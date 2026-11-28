@@ -1,6 +1,6 @@
 #pragma once
 
-// The page of the cup that is ready.
+// The page of the finished cup.
 // Its file defines it, and the shell shows it.
 
 #include <lv/shown.hpp>

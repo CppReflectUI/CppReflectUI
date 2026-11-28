@@ -1,8 +1,9 @@
-// The frame of the machine: it shows the page of the current step, and a page slides in when the
-// step changes. The pages are defined in their own files, so none of their trees is compiled here.
+// The frame of the machine: it shows the page of the current screen, and a page slides in when the
+// screen changes. The pages are defined in their own files, so none of their trees is compiled here.
 
 #include "shell.hpp"
 
+#include "design/design.hpp"
 #include "screens/brewing.hpp"
 #include "screens/cup.hpp"
 #include "screens/drinks.hpp"
@@ -19,15 +20,29 @@ namespace {
 using namespace lv::units;
 
 //! [pages]
-// A page slides in from the right, and the old one slides out to the left.
-constexpr auto slide_in  = lv::transition({.x = {width * px, 0 * px}}, 250 * lv::ms, lv::ease::out);
-constexpr auto slide_out = lv::transition({.x = {0 * px, -width * px}}, 250 * lv::ms, lv::ease::in);
+// Going on, the new page slides in from the right and the old one out to the left; going back, to
+// an earlier screen of the enum, the other way. The time and the curve are the token file's.
+constexpr auto slide_in =
+  lv::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto slide_out =
+  lv::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto back_in =
+  lv::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto back_out =
+  lv::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
+
+// The service page lies above the drinks: it comes down from the top and goes back up.
+constexpr auto from_top =
+  lv::transition({.y = {-height * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto to_top =
+  lv::transition({.y = {0 * px, -height * px}}, *tok.duration.enter, *tok.ease.out);
 
 constexpr auto ui = lv::group(
   lv::shown(
-    current, {.enter = slide_in, .leave = slide_out}, lv::is<step::drinks>(drinks_page),
-    lv::is<step::cup>(cup_page), lv::is<step::brewing>(brewing_page),
-    lv::is<step::enjoy>(enjoy_page), lv::is<step::service>(service_page)
+    current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
+    lv::is<screen::service>(service_page, {.enter = from_top, .leave = to_top}),
+    lv::is<screen::drinks>(drinks_page), lv::is<screen::your_cup>(cup_page),
+    lv::is<screen::brewing>(brewing_page), lv::is<screen::enjoy>(enjoy_page)
   )
 );
 //! [pages]
