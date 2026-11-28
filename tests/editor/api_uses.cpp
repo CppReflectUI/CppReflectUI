@@ -874,3 +874,14 @@ static_assert(std::same_as<decltype(split_label), const lv::token<const lv_font_
 constexpr auto split_text = lv::label({.text = "a", .style = {.text_font = split_label}});
 
 }  // namespace api_uses
+
+// A picture that a file of its own decodes. A file that defines the object does so before it names it.
+template <>
+const lv::decoded_image lv::image_object<"dot"> = *lv::image_file<api_uses::picture_png>;
+
+namespace api_uses {
+
+constexpr auto split_picture = lv::image({.src = lv::image_of<"dot">});
+static_assert(std::same_as<decltype(lv::image_of<"dot">), const lv_image_dsc_t* const>);  // C API
+
+}  // namespace api_uses
