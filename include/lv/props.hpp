@@ -723,10 +723,14 @@ consteval std::meta::info static_text_of(std::meta::info setter) {
   return f;
 }
 
+// static_text_of, kept: a tree asks it twice for each text member (GCC caches no metafunction).
+template <std::meta::info Setter>
+inline constexpr std::meta::info static_text = static_text_of(Setter);
+
 // Calls the setter `Target`, or its static twin when the value is a constant text.
 template <fixed W, std::meta::info Target, bool Constant, class... V>
 void set_property(lv_obj_t* o, V... v) {
-  constexpr auto kept_text = static_text_of(Target);
+  constexpr auto kept_text = static_text<Target>;
   if constexpr (Constant && kept_text != std::meta::info{}) {
     // LVGL shows static text uncut when the label cuts with dots, so that one is copied.
     bool cut = false;
@@ -863,6 +867,48 @@ void apply_member(lv_obj_t* o, const A& a) {
     }
     with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { set_property<W, targets<W>[I], Constant>(o, lower(x)...); });
   }
+}
+
+// True when member I of props<W> with a value of type A is a call of its setter: no id, no style,
+// no handler.
+template <fixed W, std::size_t I, class A>
+consteval bool plain_setter() {
+  constexpr auto target = targets<W>[I];
+  if constexpr (target == std::meta::info{} || style_value<A>) return false;
+  else return !std::meta::is_enumerator(target);
+}
+
+// A setter of a constant text: one function for every text of the setter, since it chooses between
+// two setters at run time.
+template <fixed W, std::meta::info Target, class... V>
+[[gnu::noinline]] void set_constant_text(lv_obj_t* o, V... v) {
+  set_property<W, Target, true>(o, v...);
+}
+
+// Calls the setter of member I with the values of v, lowered.
+template <fixed W, std::size_t I, class V, std::size_t... K>
+[[gnu::always_inline]] inline void set_constant(lv_obj_t* o, const V& v, std::index_sequence<K...>) {
+  if constexpr (static_text<targets<W>[I]> == std::meta::info{})
+    set_property<W, targets<W>[I], true>(o, lower(value_at<K>(v))...);
+  else
+    set_constant_text<W, targets<W>[I]>(o, lower(value_at<K>(v))...);
+}
+
+// Applies member I of a constant tree with the values themselves, as C calls a setter: inlined, so
+// that a number is an immediate operand and not the address of a copy of its lv::arg.
+template <fixed W, std::size_t I, class A>
+[[gnu::always_inline]] inline void apply_constant(lv_obj_t* o, const A& a) {
+  set_constant<W, I>(o, a.v, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
+}
+
+// Applies member I of a constant tree, whose value `a` is a constant that follows no state when `Fixed`: inline
+// with its values when it is a plain call of a setter, through apply_member otherwise.
+template <fixed W, std::size_t I, bool Fixed, class A>
+[[gnu::always_inline]] inline void apply_tree_member(lv_obj_t* o, const A& a) {
+  if constexpr (Fixed && plain_setter<W, I, A>())
+    apply_constant<W, I>(o, a);
+  else
+    apply_member<W, I, A, true>(o, a);
 }
 
 // props<W>, named so that it is generated on first use: see props_of.
