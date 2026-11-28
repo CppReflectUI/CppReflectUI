@@ -845,15 +845,13 @@ void apply_member(lv_obj_t* o, const A& a) {
   } else if constexpr (style_value<A>) {
     apply_style_local(o, a, selector_of<target>());
   } else if constexpr (std::meta::is_enumerator(target)) {
-    const auto& [... x] = a.v;
-    add_handler(o, [:target:], x...);
+    with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { add_handler(o, [:targets<W>[I]:], x...); });
   } else {
     if (a.bound != nullptr) {
       bind_member<W, I>(o, a);
       return;
     }
-    const auto& [... x] = a.v;
-    set_property<W, target, Constant>(o, lower(x)...);
+    with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { set_property<W, targets<W>[I], Constant>(o, lower(x)...); });
   }
 }
 
