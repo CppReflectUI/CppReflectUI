@@ -85,7 +85,6 @@ constexpr auto numeral_font  = type(tok.text.numeral);
 constexpr auto seconds_font  = type(tok.text.numeral_large);
 constexpr auto mark_font     = type(tok.icon.mark);
 constexpr auto small_icon    = type(tok.icon.small);
-constexpr auto icon_font     = type(tok.icon.medium);
 
 constexpr auto title_text    = lv::style({.text_font = title_font}) | tok.text.title;
 constexpr auto label_text    = lv::style({.text_font = label_font}) | tok.text.label;
@@ -101,7 +100,6 @@ constexpr auto headline_text = lv::style({.text_font = numeral_font}) | tok.text
 constexpr auto seconds_text  = lv::style({.text_font = seconds_font}) | tok.text.numeral_large;
 constexpr auto mark_text     = lv::style({.text_font = mark_font});
 constexpr auto small_icons   = lv::style({.text_font = small_icon});
-constexpr auto icons         = lv::style({.text_font = icon_font});
 //! [fonts]
 
 //! [state]
@@ -365,12 +363,12 @@ constexpr auto stepper(
     {.style = lv::look<"stepper">},
     lv::button(
       {.disabled = lv::bind(at_least), .style = lv::look<"square">, .on_clicked = less},
-      lv::icon<"minus">({.style = icons})
+      lv::icon<"minus">({.style = small_icons})
     ),
     shown,
     lv::button(
       {.disabled = lv::bind(at_most), .style = lv::look<"square">, .on_clicked = more},
-      lv::icon<"plus">({.style = icons})
+      lv::icon<"plus">({.style = small_icons})
     )
   );
 }
