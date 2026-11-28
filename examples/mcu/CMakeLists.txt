@@ -23,3 +23,10 @@ add_library(set_stack_probe OBJECT set_probe.cpp)
 target_link_libraries(set_stack_probe PRIVATE lvgl26::lvgl26)
 target_compile_options(set_stack_probe PRIVATE -Os -fstack-usage)
 add_dependencies(slice.elf set_stack_probe)
+
+# A violated precondition stops the program (tools/arm-run.sh): the contract semantic of the toolchain file.
+add_executable(violation.elf ${PROJECT_SOURCE_DIR}/tools/arm_violation.cpp ${PROJECT_SOURCE_DIR}/cmake/arm/startup.c)
+target_link_libraries(violation.elf PRIVATE lvgl26::lvgl26)
+target_compile_options(violation.elf PRIVATE -Os)
+target_link_options(violation.elf PRIVATE -T ${PROJECT_SOURCE_DIR}/cmake/arm/mps2-an386.ld)
+add_dependencies(slice.elf violation.elf)

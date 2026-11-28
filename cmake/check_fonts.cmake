@@ -1,23 +1,28 @@
 # Checks at build time that every font that a program names has a file that draws it
 # (include/lv/look.hpp, lv::font_of): "main.cpp:12: the font 'text.title' has no file that draws
-# it. Add font_text_title.cpp with ...". Without it the link says it, with the mangled name of a
+# it. Add font_text_title.cpp with ...", and every picture that it names has a file that defines it
+# (include/lv/image.hpp, lv::image_of). Without it the link says it, with the mangled name of a
 # variable template.
 #
 # Every executable that links lvgl26 gets the check with no line of its own, as the includes do
 # (cmake/check_includes.cmake): the files of the executable and of the libraries it links, and the
 # files they include with quotes. A library that draws fonts says which, in the property
-# LVGL26_FONTS of its target (the names of the typography tokens). LVGL26_CHECK_FONTS=OFF turns
-# the check off; lvgl26_check_fonts(target) checks one target, also with the option off.
+# LVGL26_FONTS of its target (the names of the typography tokens); one that defines pictures, in
+# LVGL26_IMAGES. LVGL26_CHECK_FONTS=OFF and LVGL26_CHECK_IMAGES=OFF turn each check off;
+# lvgl26_check_fonts(target) checks one target, also with both options off.
 
 option(LVGL26_CHECK_FONTS "Check at build time that every font that a program names has a file that draws it" ON)
+option(LVGL26_CHECK_IMAGES "Check at build time that every picture that a program names has a file that defines it" ON)
 
 cmake_path(ABSOLUTE_PATH CMAKE_CURRENT_LIST_DIR NORMALIZE OUTPUT_VARIABLE lvgl26_fonts_cmake_dir)
 set(LVGL26_CHECK_FONTS_SCRIPT ${lvgl26_fonts_cmake_dir}/../tools/check_fonts.py CACHE INTERNAL "")
 
-# The source files and the drawn fonts of `target` and of every target it links, in `files` and `fonts`.
-function(lvgl26_fonts_inputs target files fonts)
+# The source files, the drawn fonts and the defined pictures of `target` and of every target it links,
+# in `files`, `fonts` and `images`.
+function(lvgl26_fonts_inputs target files fonts images)
   set(all_files)
   set(all_fonts)
+  set(all_images)
   set(todo ${target})
   set(seen)
   while(todo)
@@ -35,6 +40,10 @@ function(lvgl26_fonts_inputs target files fonts)
     get_target_property(drawn ${current} LVGL26_FONTS)
     if(drawn)
       list(APPEND all_fonts ${drawn})
+    endif()
+    get_target_property(pictures ${current} LVGL26_IMAGES)
+    if(pictures)
+      list(APPEND all_images ${pictures})
     endif()
     if(NOT imported AND type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|OBJECT_LIBRARY)$")
       lvgl26_sources_to_check(${current} own)
@@ -60,6 +69,7 @@ function(lvgl26_fonts_inputs target files fonts)
   endwhile()
   set(${files} ${all_files} PARENT_SCOPE)
   set(${fonts} ${all_fonts} PARENT_SCOPE)
+  set(${images} ${all_images} PARENT_SCOPE)
 endfunction()
 
 function(lvgl26_check_fonts target)
@@ -75,7 +85,7 @@ function(lvgl26_check_fonts target)
     return()
   endif()
   set_target_properties(${target} PROPERTIES LVGL26_FONTS_CHECKED ON)
-  lvgl26_fonts_inputs(${target} files fonts)
+  lvgl26_fonts_inputs(${target} files fonts images)
   if(NOT files)
     return()
   endif()
@@ -83,6 +93,15 @@ function(lvgl26_check_fonts target)
   foreach(font IN LISTS fonts)
     list(APPEND defined --defined ${font})
   endforeach()
+  foreach(image IN LISTS images)
+    list(APPEND defined --defined-image ${image})
+  endforeach()
+  # With both options off, a call of lvgl26_check_fonts(target) checks both kinds.
+  if(LVGL26_CHECK_FONTS AND NOT LVGL26_CHECK_IMAGES)
+    list(APPEND defined --no-images)
+  elseif(LVGL26_CHECK_IMAGES AND NOT LVGL26_CHECK_FONTS)
+    list(APPEND defined --no-fonts)
+  endif()
   lvgl26_include_directories(${target} include_flags)
   set(stamp ${CMAKE_BINARY_DIR}/lvgl26_fonts/${target}.stamp)
   add_custom_command(
@@ -90,7 +109,7 @@ function(lvgl26_check_fonts target)
     COMMAND Python3::Interpreter ${LVGL26_CHECK_FONTS_SCRIPT} ${defined} --build ${stamp} ${stamp}.d ${include_flags} ${files}
     DEPENDS ${files} ${LVGL26_CHECK_FONTS_SCRIPT}
     DEPFILE ${stamp}.d
-    COMMENT "lvgl26: checking the fonts of ${target}"
+    COMMENT "lvgl26: checking the fonts and pictures of ${target}"
     VERBATIM)
   add_custom_target(${target}_lvgl26_fonts DEPENDS ${stamp})
   # As the includes: with Ninja only the link waits for the check.
@@ -124,7 +143,7 @@ function(lvgl26_check_all_fonts)
   lvgl26_check_fonts_in(${CMAKE_SOURCE_DIR})
 endfunction()
 
-if(LVGL26_CHECK_FONTS)
+if(LVGL26_CHECK_FONTS OR LVGL26_CHECK_IMAGES)
   find_package(Python3 COMPONENTS Interpreter QUIET)
   cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL lvgl26_check_all_fonts)
 endif()
