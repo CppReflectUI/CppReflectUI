@@ -48,7 +48,7 @@ Every change must pass `host-v96` and `host-v10` locally. Run the tests side by 
 
 ## Rules
 
-- Both LVGL versions must work. Use only LVGL's public `include/lvgl` API.
+- Both LVGL versions must work. Use only LVGL's public `include/lvgl` API. lvgl26 must build with an LVGL feature turned off (`LV_USE_FLEX 0`, `tests/no_flex.cpp`): a name LVGL leaves out with a feature is found by reflection (`enumerator_called`, `find_later` in `style.hpp`), and only the part that needs it refuses with a message.
 - Mistakes should be compile errors with a message that says how to fix them. Add a
   compile-fail test in `tests/fail/` for every new one.
 - The library throws nothing: compile error first, then contracts, then `std::expected`.

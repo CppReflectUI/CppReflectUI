@@ -55,6 +55,8 @@ The firmware names lvgl26's headers `lvgl26/include/lv/...`, not by the director
 
 A program may link with `-flto`. GCC 16 cannot write a structured binding pack into an LTO stream (GCC bug 123970), so lvgl26's run-time code uses none; `tests/lto.cpp` compiles with `-flto` on every pull request. On the slice, full LTO of every file measured 238,192 bytes of code against 279,500 without (2026-11-28, `docs/research/gcc-lto-pack-ice.md`).
 
+lvgl26 builds with LVGL's flex left out (`LV_USE_FLEX 0`, with LVGL's list and menu, which need it): only `lv::row` and `lv::column` need flex, and they say so at compile time. `tests/no_flex.cpp` is the check.
+
 ## A browser
 
 `examples/wasm` is an interactive application built for WebAssembly every night, by GCC trunk with a third-party back end. It is an experiment, not a supported target.

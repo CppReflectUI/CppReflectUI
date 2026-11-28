@@ -654,6 +654,15 @@ enum class start : unsigned char { plain, group, row, column };
 // does not find it, and lv_obj_remove_style_all removes it, as it removes a local one.
 // The properties of the start of S: two, written as LVGL's own property list, since a pass
 // through the members of lv::style would cost every file that builds a tree.
+// An enumerator of `type` by name, or null: LVGL leaves out the names of a feature it is built without. D delays the
+// search until a template that needs it is used.
+template <class D>
+consteval std::meta::info enumerator_called(std::meta::info type, std::string_view name) {
+  for (const auto e : std::meta::enumerators_of(std::meta::dealias(type)))
+    if (std::meta::identifier_of(e) == name) return e;
+  return {};
+}
+
 template <start S>
 consteval std::array<lv_style_const_prop_t, 3> start_props() {
   std::array<lv_style_const_prop_t, 3> p{};
@@ -663,10 +672,20 @@ consteval std::array<lv_style_const_prop_t, 3> start_props() {
     p[1].prop = LV_STYLE_HEIGHT;
     p[1].value = p[0].value;
   } else {
-    p[0].prop = LV_STYLE_LAYOUT;
-    p[0].value = lvgl_style_value(LV_LAYOUT_FLEX);
-    p[1].prop = LV_STYLE_FLEX_FLOW;
-    p[1].value = lvgl_style_value(S == start::row ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN);
+    // LVGL built with LV_USE_FLEX 0 has no LV_LAYOUT_FLEX and no flex flow: lvgl26 compiles there and refuses only
+    // lv::row and lv::column.
+    using later = std::integral_constant<start, S>;
+    constexpr auto layout = enumerator_called<later>(^^lv_layout_t, "LV_LAYOUT_FLEX");
+    static_assert(layout != std::meta::info{},
+                  "lv::row and lv::column lay out their children with LVGL's flex, and this LVGL is built without it "
+                  "(LV_USE_FLEX 0). Turn LV_USE_FLEX on, or lay the children out yourself in an lv::group.");
+    if constexpr (layout != std::meta::info{}) {
+      constexpr auto flow = std::meta::type_of(std::meta::parameters_of(find_later<later>("lv_obj_set_flex_flow"))[1]);
+      p[0].prop = LV_STYLE_LAYOUT;
+      p[0].value = lvgl_style_value([:layout:]);
+      p[1].prop = LV_STYLE_FLEX_FLOW;
+      p[1].value = lvgl_style_value([:enumerator_called<later>(flow, S == start::row ? "LV_FLEX_FLOW_ROW" : "LV_FLEX_FLOW_COLUMN"):]);
+    }
   }
   p[2].prop = LV_STYLE_PROP_INV;
   return p;
