@@ -51,6 +51,8 @@ What differs, from the object file of the slice and the two link maps:
 
 On the device the contracts stop the program: `cmake/arm/toolchain.cmake` sets `-fcontract-evaluation-semantic=quick_enforce`, and links `std::terminate` to newlib's `abort` (`-Wl,--defsym=_ZSt9terminatev=abort`), because `quick_enforce` calls `std::terminate`, and libstdc++'s brings the run time of exceptions with it (10 KB). `tools/arm-run.sh` runs `tools/arm_violation.cpp`, which violates a precondition, and fails if the program goes on or links the exception run time. A build that keeps `enforce` (to print what was violated) defines `handle_contract_violation` itself, as the slice does: the standard library's handler also brings the run time of exceptions with it.
 
+The firmware names lvgl26's headers `lvgl26/include/lv/...`, not by the directory they were built in: the target `lvgl26` maps that path with `-fmacro-prefix-map` (a contract check keeps the file it is written in). Two builds of the slice from one commit in two directories gave the same `slice.elf`, byte for byte (2026-11-28), and 352 bytes less code than with the paths.
+
 ## A browser
 
 `examples/wasm` is an interactive application built for WebAssembly every night, by GCC trunk with a third-party back end. It is an experiment, not a supported target.
