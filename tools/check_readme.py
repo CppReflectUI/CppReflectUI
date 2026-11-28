@@ -13,11 +13,11 @@ The README is the front door, and a change of syntax or of a feature must reach 
 4. "GCC X.Y or newer" with another version than the minimum in CMakeLists.txt.
 5. "N of LVGL's M widget examples" or "N of LVGL's M examples" with other counts than
    examples/README.md.
-6. "more than N compile-fail tests" when tests/fail/ holds N files or fewer.
-7. A build line other than the one CLAUDE.md gives under "Build and test".
+6. A build line other than the one CLAUDE.md gives under "Build and test".
 
-`python3 tools/docs.py check` holds the README's code blocks to the files they show. Uses the
-standard library only.
+`python3 tools/docs.py check` holds the README's code blocks to the files they show, and
+`python3 tools/page_numbers.py check` its count of compile-fail tests. Uses the standard library
+only.
 """
 
 import pathlib
@@ -41,7 +41,6 @@ WIDGET_COUNT = re.compile(r"(\d+) of LVGL's (\d+) widget examples")
 ALL_COUNT = re.compile(r"(\d+) of LVGL's (\d+) examples")
 EXAMPLES_WIDGETS = re.compile(r"Of LVGL v[\d.]+'s (\d+) widget examples, (\d+) are ported")
 EXAMPLES_ROW = re.compile(r"^\| LVGL [^|]*\| (\d+) \| (\d+) \|", re.M)
-FAIL_COUNT = re.compile(r"[Mm]ore than (\d+) \[?compile-fail tests")
 BUILD_LINE = re.compile(r"^cmake --preset .*$", re.M)
 
 
@@ -88,11 +87,6 @@ def count_problems(text: str, examples: str) -> list[str]:
     return problems
 
 
-def fail_count_problems(text: str, tests: int) -> list[str]:
-    return [f"it says more than {n} compile-fail tests, and tests/fail/ holds {tests}"
-            for n in FAIL_COUNT.findall(text) if tests <= int(n)]
-
-
 def build_line_problems(text: str, claude: str) -> list[str]:
     section = claude.split("## Build and test", 1)[-1]
     wanted = BUILD_LINE.search(section)
@@ -105,7 +99,6 @@ def problems(text: str, folder: pathlib.Path = ROOT) -> list[str]:
     return (old_form_problems(text) + c_name_problems(text) + link_problems(text, folder) +
             gcc_problems(text, (ROOT / "CMakeLists.txt").read_text()) +
             count_problems(text, (ROOT / "examples" / "README.md").read_text()) +
-            fail_count_problems(text, len(list((ROOT / "tests" / "fail").glob("*.cpp")))) +
             build_line_problems(text, (ROOT / "CLAUDE.md").read_text()))
 
 

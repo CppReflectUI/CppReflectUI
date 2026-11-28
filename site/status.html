@@ -8,8 +8,9 @@
   data-state replaces it for one row ("In review", "In development").
   A new idea goes into PLANNED as one line of the same shape:
     <li><strong>Name</strong> <span>What it is.</span> <small>where</small></li>
-  Then update the numbers under "What runs on every push" if tests were added
-  (tools/check_site.py does not check them), and run python3 tools/check_site.py.
+  Then update the numbers under "What runs on every push" if tests were added,
+  and run python3 tools/check_site.py. A number inside the comments "number: key" and
+  "/number" is written by python3 tools/page_numbers.py write, never by hand.
 -->
 <html lang="en">
 <head>
@@ -162,7 +163,7 @@
       <li><strong>Example port: Slint's printer panel</strong> <span>The printer demo of Slint (MIT): a side bar, seven pages that slide in, a queue and bound controls. Each page is its own tree in its own source file, and compiles on its own.</span> <small>examples/ports/slint/printer/; ports_printer</small></li>
       <li><strong>Example port: Qt Design Studio treadmill</strong> <span>The treadmill panel of Qt Design Studio (BSD-3-Clause): a splash screen and a main screen in three looks.</span> <small>examples/ports/qt/treadmill/; ports_treadmill</small></li>
       <li><strong>Migration pages</strong> <span>From Qt Quick, From Slint and From TouchGFX: each concept of the toolkit next to lvgl26's answer, and what is not there yet. The readiness table is in the Migration section below.</span> <small>docs/from-*.md; docs_check</small></li>
-      <li><strong>Runs on a microcontroller</strong> <span>The slice (a compile-time tree, a label bound to a state, a task) is built for an Arm Cortex-M4 with <code>-fno-exceptions -fno-rtti</code> and run in QEMU every night. Measured: 269 KB of code with LVGL's default configuration, 1052 bytes of LVGL's heap for the screen, 128 for the task.</span> <small>examples/mcu, cmake/arm, tools/arm-run.sh</small></li>
+      <li><strong>Runs on a microcontroller</strong> <span>The slice (a compile-time tree, a label bound to a state, a task) is built for an Arm Cortex-M4 with <code>-fno-exceptions -fno-rtti</code> and run in QEMU every night. Measured on <!-- number: arm_m4.lvgl26.date -->2026-11-28<!-- /number -->: <!-- number: arm_m4.lvgl26.text -->279,364<!-- /number --> bytes of code with LVGL's default configuration, <!-- number: arm_m4.lvgl26.heap_screen -->988<!-- /number --> bytes of LVGL's heap for the screen, <!-- number: arm_m4.lvgl26.heap_task -->128<!-- /number --> for the task.</span> <small>examples/mcu, cmake/arm, tools/arm-run.sh</small></li>
     </ul>
   </div>
 </section>
@@ -185,7 +186,7 @@
         <tbody>
           <tr><th scope="row">LVGL versions</th><td class="num">2</td><td>v9.6.0 and a pinned commit of the v10 development line. One reference picture serves both, because they render the same pixels.</td></tr>
           <tr><th scope="row">Build presets</th><td class="num">9</td><td><span class="path">host-v96, host-v10, host-v96-asan, host-v10-asan, host-v96-tsan, host-v96-no-theme, host-v96-analyze, host-v96-coverage, arm-m4</span>. All with warnings as errors.</td></tr>
-          <tr><th scope="row">Compile-fail tests</th><td class="num">298</td><td>Each is a file in <code>tests/fail/</code> that must not compile, with the text its error must contain.</td></tr>
+          <tr><th scope="row">Compile-fail tests</th><td class="num"><!-- number: compile_fail.more_than -->350<!-- /number -->+</td><td>Each is a file in <code>tests/fail/</code> that must not compile, with the text its error must contain.</td></tr>
           <tr><th scope="row">Test sources</th><td class="num">85</td><td>The C++ files in <code>tests/</code>: run-time tests of the library, the agent kit and the examples, and the programs that replay the fuzz corpora.</td></tr>
           <tr><th scope="row">Reference pictures</th><td class="num">27</td><td><span class="path">tests/ref/</span>: the slice, styled, tokens, font, image, Signal type, bounce, printer and treadmill pictures.</td></tr>
           <tr><th scope="row">Fuzz targets</th><td class="num">4</td><td>The JSON reader (libFuzzer, one minute on every push), runtime documents, MCP messages and MCP streams (AFL++).</td></tr>

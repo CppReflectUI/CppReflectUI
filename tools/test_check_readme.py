@@ -62,11 +62,6 @@ class Facts(unittest.TestCase):
         self.assertEqual(len(cr.count_problems("74 of LVGL's 163 widget examples", EXAMPLES)), 1)
         self.assertEqual(len(cr.count_problems("79 of LVGL's 299 examples", EXAMPLES)), 1)
 
-    def test_more_than_n_compile_fail_tests_must_hold(self):
-        self.assertEqual(cr.fail_count_problems("More than 340 [compile-fail tests](tests/fail)", 344), [])
-        self.assertEqual(cr.fail_count_problems("more than 340 compile-fail tests", 340),
-                         ["it says more than 340 compile-fail tests, and tests/fail/ holds 340"])
-
     def test_the_build_line_is_that_of_claude_md(self):
         self.assertEqual(cr.build_line_problems("cmake --preset host-v96 && ctest --preset host-v96\n", CLAUDE), [])
         self.assertEqual(len(cr.build_line_problems("cmake --preset host-v10 && ctest --preset host-v10\n", CLAUDE)), 1)

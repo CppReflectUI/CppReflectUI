@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks the website: every local link, asset and anchor resolves, every image
-has alt text, and nothing is loaded from another site.
+has alt text, nothing is loaded from another site, and every marked number is the one
+tools/page_numbers.py writes (README.md and docs/ too).
 
     python3 tools/check_site.py
 
@@ -10,6 +11,9 @@ Uses the standard library only. Exits with 1 and a list of problems if any.
 import pathlib
 import sys
 from html.parser import HTMLParser
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import page_numbers  # noqa: E402
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "site"
 
@@ -81,6 +85,8 @@ def main():
     for name, page in pages.items():
         problems += [f"{name}: {p}" for p in page.problems]
         problems += reference_problems(name, page, pages)
+
+    problems += page_numbers.all_page_problems()
 
     css = (SITE / "style.css").read_text(encoding="utf-8")
     if "@import" in css or "url(" in css:
