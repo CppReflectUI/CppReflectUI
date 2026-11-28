@@ -189,7 +189,7 @@
         <tbody>
           <tr><th scope="row">LVGL versions</th><td class="num">2</td><td>v9.6.0 and a pinned commit of the v10 development line. One reference picture serves both, because they render the same pixels.</td></tr>
           <tr><th scope="row">Build presets</th><td class="num">9</td><td><span class="path">host-v96, host-v10, host-v96-asan, host-v10-asan, host-v96-tsan, host-v96-no-theme, host-v96-analyze, host-v96-coverage, arm-m4</span>. All with warnings as errors.</td></tr>
-          <tr><th scope="row">Compile-fail tests</th><td class="num"><!-- number: compile_fail.more_than -->350<!-- /number -->+</td><td>Each is a file in <code>tests/fail/</code> that must not compile, with the text its error must contain.</td></tr>
+          <tr><th scope="row">Compile-fail tests</th><td class="num"><!-- number: compile_fail.more_than -->400<!-- /number -->+</td><td>Each is a file in <code>tests/fail/</code> that must not compile, with the text its error must contain.</td></tr>
           <tr><th scope="row">Test sources</th><td class="num">85</td><td>The C++ files in <code>tests/</code>: run-time tests of the library, the agent kit and the examples, and the programs that replay the fuzz corpora.</td></tr>
           <tr><th scope="row">Reference pictures</th><td class="num">27</td><td><span class="path">tests/ref/</span>: the slice, styled, tokens, font, image, Signal type, bounce, printer and treadmill pictures.</td></tr>
           <tr><th scope="row">Fuzz targets</th><td class="num">4</td><td>The JSON reader (libFuzzer, one minute on every push), runtime documents, MCP messages and MCP streams (AFL++).</td></tr>
