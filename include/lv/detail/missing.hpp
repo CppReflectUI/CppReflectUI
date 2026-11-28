@@ -72,6 +72,7 @@ inline constexpr fallback fallbacks[] = {
     {"runtime"sv, "lv/runtime.hpp"sv},     {"one_of"sv, "lv/one_of.hpp"sv},
     {"pointer"sv, "lv/pointer.hpp"sv},     {"most_pointer_samples"sv, "lv/pointer.hpp"sv},
     {"shown"sv, "lv/shown.hpp"sv},         {"when"sv, "lv/shown.hpp"sv},
+    {"swiped"sv, "lv/gesture.hpp"sv},      {"hold"sv, "lv/gesture.hpp"sv},
 };
 
 // What lv::theme's fallback takes: a type that no braced list of a theme converts to.
@@ -106,6 +107,15 @@ void for_each_field(A&&...) = delete("lv::for_each_field is in <lv/repeat.hpp>: 
 template <class D = void>
   requires detail::not_read<"lv/theme.hpp", D>
 theme_styles theme(detail::needs_theme_header) = delete("lv::theme is in <lv/theme.hpp>: add #include <lv/theme.hpp>");
+
+// lv/gesture.hpp
+template <swipe... Wanted, class... A>
+  requires detail::not_read<"lv/gesture.hpp", A...>
+void swiped(A&&...) = delete("lv::swiped is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>");
+
+template <class... A>
+  requires detail::not_read<"lv/gesture.hpp", A...>
+void hold(A&&...) = delete("lv::hold is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>");
 
 // lv/look.hpp
 template <detail::fixed Paths, class D = override>

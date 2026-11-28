@@ -7,7 +7,6 @@
 
 #include "design.hpp"
 
-#include <lv/gesture.hpp>
 #include <lv/image.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
