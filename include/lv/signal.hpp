@@ -25,17 +25,20 @@ namespace lv::signal {
 // with the themes in this order (lv/display.hpp).
 enum class mode { day, dark };
 
+// Signal's token files, for a project file whose aliases name Signal's tokens:
+//   lv::tokens_over<tokens_json, lv::signal::day_document>   ("{color.surface}" is Signal's surface by day)
+constexpr char dark_document[] = {
+#embed "signal/dark.json"
+    , 0};
+constexpr char day_document[] = {
+#embed "signal/day.json"
+    , 0};
+
 namespace detail {
 
 // The settings of Signal's own token files, which are in the standard's forms whatever the project sets.
 struct signal_settings {};
 
-constexpr char dark_json[] = {
-#embed "signal/dark.json"
-    , 0};
-constexpr char day_json[] = {
-#embed "signal/day.json"
-    , 0};
 
 // Shown or not shown: a switch, not a design value.
 inline constexpr auto shown = lv::raw(lv::opa::cover);
@@ -92,8 +95,8 @@ consteval lv::theme_styles themed(font body = {}, font label = {}, spacing label
 
 }  // namespace detail
 
-inline constexpr auto dark_tokens = lv::tokens<detail::dark_json, detail::signal_settings>;
-inline constexpr auto day_tokens = lv::tokens<detail::day_json, detail::signal_settings>;
+inline constexpr auto dark_tokens = lv::tokens<dark_document, detail::signal_settings>;
+inline constexpr auto day_tokens = lv::tokens<day_document, detail::signal_settings>;
 
 inline constexpr lv::theme_styles dark = detail::themed<dark_tokens>();
 inline constexpr lv::theme_styles day = detail::themed<day_tokens>();
