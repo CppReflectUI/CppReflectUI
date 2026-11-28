@@ -1,7 +1,8 @@
 // Step 5 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): a design system.
-// The program of step 4 with icons: a tick on the chosen tile and before READY, a chevron on BACK,
-// and minus and plus on the steppers. The icons are characters of Phosphor's font, drawn with the
-// machine's own typeface.
+// The program of step 4 in Signal's colours, with icons. The token file names Signal's colours
+// instead of copying them, and each look with a colour follows the mode (design.hpp). The icons
+// are a tick on the chosen tile and before READY, a chevron on BACK, and minus and plus on the
+// steppers: characters of Phosphor's font, drawn with the machine's own typeface.
 //
 //   coffee_5    checks the screens as step 4 does, then writes coffee_5.png (the drinks),
 //               coffee_5_cup.png (the cup) and coffee_5_enjoy.png (the finished cup)
@@ -13,6 +14,7 @@
 #include <lv/image.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
 #include <lv/png.hpp>
 #include <lv/pointer.hpp>
 #include <lv/shown.hpp>
@@ -215,7 +217,7 @@ constinit lv::computed size_range{
 //! [parts]
 // The header: the title top left, and the step top right as dots and "n / 4".
 constexpr auto dot(bool on) {
-  return lv::group({.style = on ? lv::look<"dot dot-on"> : lv::look<"dot">});
+  return lv::group({.look = on ? lv::mode_look<"dot dot-on"> : lv::mode_look<"dot">});
 }
 
 constexpr auto header(const char* title, int step, const char* count) {
@@ -228,7 +230,7 @@ constexpr auto header(const char* title, int step, const char* count) {
       dot(step >= 2),
       dot(step >= 3),
       dot(step >= 4),
-      lv::label({.text = count, .style = lv::look<"step"> | caption_text})
+      lv::label({.text = count, .look = lv::mode_look<"step">, .style = caption_text})
     )
   );
 }
@@ -236,7 +238,7 @@ constexpr auto header(const char* title, int step, const char* count) {
 // The footer: going back bottom left, after a chevron, going on bottom right.
 constexpr auto back(const char* text, lv::tree_handler auto go_to) {
   return lv::button(
-    {.style = lv::look<"ghost">, .on_clicked = go_to},
+    {.look = lv::mode_look<"ghost">, .on_clicked = go_to},
     lv::icon<"caret-left">({.style = small_icons}),
     lv::label({.text = text, .style = label_text})
   );
@@ -244,7 +246,7 @@ constexpr auto back(const char* text, lv::tree_handler auto go_to) {
 
 constexpr auto primary(const char* text, lv::tree_handler auto go_to) {
   return lv::button(
-    {.style = lv::look<"primary">, .on_clicked = go_to},
+    {.look = lv::mode_look<"primary">, .on_clicked = go_to},
     lv::label({.text = text, .style = label_text})
   );
 }
@@ -252,7 +254,7 @@ constexpr auto primary(const char* text, lv::tree_handler auto go_to) {
 // A button with an outline: what stops something, where going back would be.
 constexpr auto outline(const char* text, lv::tree_handler auto go_to) {
   return lv::button(
-    {.style = lv::look<"outline">, .on_clicked = go_to},
+    {.look = lv::mode_look<"outline">, .on_clicked = go_to},
     lv::label({.text = text, .style = label_text})
   );
 }
@@ -277,7 +279,7 @@ constexpr auto tile() {
   return lv::button(
     {
       .checked    = lv::bind(picked<D>),
-      .style      = lv::look<"tile">,
+      .look       = lv::mode_look<"tile">,
       .on_clicked = [] { chosen = D, cup = sizes_of(D).usual; },
     },
     lv::image({.src = photos[std::to_underlying(D)]}),
@@ -291,7 +293,7 @@ constexpr auto tile() {
       )
     ),
     lv::group(
-      {.floating = true, .hidden = lv::bind(not_picked<D>), .style = lv::look<"tick">},
+      {.floating = true, .hidden = lv::bind(not_picked<D>), .look = lv::mode_look<"tick">},
       lv::icon<"check">({.style = mark_text})
     )
   );
@@ -309,7 +311,7 @@ void drinks_swiped(lv::swipe way) {
 }
 
 constexpr auto drinks = lv::group(
-  {.scroll_dir = "none", .style = lv::look<"page">, .on_swiped = &drinks_swiped},
+  {.scroll_dir = "none", .look = lv::mode_look<"page">, .on_swiped = &drinks_swiped},
   header("CHOOSE A DRINK", 1, "1 / 4"), tiles,
   footer(nothing, primary("NEXT", &go<screen::your_cup>))
 );
@@ -324,12 +326,12 @@ constexpr auto stepper(
   return lv::group(
     {.style = lv::look<"stepper">},
     lv::button(
-      {.disabled = lv::bind(at_least), .style = lv::look<"square">, .on_clicked = less},
+      {.disabled = lv::bind(at_least), .look = lv::mode_look<"square">, .on_clicked = less},
       lv::icon<"minus">({.style = small_icons})
     ),
     shown,
     lv::button(
-      {.disabled = lv::bind(at_most), .style = lv::look<"square">, .on_clicked = more},
+      {.disabled = lv::bind(at_most), .look = lv::mode_look<"square">, .on_clicked = more},
       lv::icon<"plus">({.style = small_icons})
     )
   );
@@ -343,7 +345,7 @@ constexpr auto field(
     {.size = {100 * pct, lv::size_content}, .style = lv::look<"field">},
     lv::group(
       {.size = {100 * pct, lv::size_content}, .style = lv::look<"field-top">},
-      lv::label({.text = text, .style = lv::look<"overline"> | overline_text}),
+      lv::label({.text = text, .look = lv::mode_look<"overline">, .style = overline_text}),
       lv::label({.text = lv::bind(note), .style = note_text})
     ),
     control
@@ -356,7 +358,7 @@ constinit lv::computed segment_on{[](strength s) { return s.value >= I; }, bold}
 
 template <int I>
 constexpr auto segment() {
-  return lv::group({.checked = lv::bind(segment_on<I>), .style = lv::look<"segment">});
+  return lv::group({.checked = lv::bind(segment_on<I>), .look = lv::mode_look<"segment">});
 }
 
 constexpr auto segments = lv::group(
@@ -366,7 +368,7 @@ constexpr auto segments = lv::group(
 
 constexpr auto size_value = lv::group(
   {.style = lv::look<"value">}, lv::label({.text = lv::bind(cup, "{}"), .style = numeral_text}),
-  lv::label({.text = "mL", .style = lv::look<"unit"> | body_text})
+  lv::label({.text = "mL", .look = lv::mode_look<"unit">, .style = body_text})
 );
 
 constexpr auto fields = lv::group(
@@ -377,18 +379,22 @@ constexpr auto fields = lv::group(
 
 // The summary of the cup: the chosen drink's photo, name, beans and price.
 constexpr auto summary = lv::group(
-  {.id = "summary", .style = lv::look<"summary">},
+  {.id = "summary", .look = lv::mode_look<"summary">},
   lv::group(
     {.size = {100 * pct, lv::size_content}, .style = lv::look<"photo-box">},
     lv::image({.id = "summary-photo", .src = lv::bind(photo)})
   ),
   lv::label({.text = lv::bind(name), .style = lv::look<"summary-name"> | label_text}),
-  lv::label({.text = lv::bind(beans, "{} g of beans"), .style = lv::look<"beans"> | caption_text}),
+  lv::label(
+    {.text  = lv::bind(beans, "{} g of beans"),
+     .look  = lv::mode_look<"beans">,
+     .style = caption_text}
+  ),
   lv::group({.style = lv::look<"spacer">}),
   lv::group(
     {.size = {lv::size_content, lv::size_content}, .style = lv::look<"price-row">},
     lv::label({.text = lv::bind(price), .style = numeral_text}),
-    lv::label({.text = "€", .style = lv::look<"unit"> | body_text})
+    lv::label({.text = "€", .look = lv::mode_look<"unit">, .style = body_text})
   )
 );
 
@@ -399,7 +405,7 @@ void cup_swiped(lv::swipe way) {
 }
 
 constexpr auto your_cup = lv::group(
-  {.scroll_dir = "none", .style = lv::look<"page">, .on_swiped = &cup_swiped},
+  {.scroll_dir = "none", .look = lv::mode_look<"page">, .on_swiped = &cup_swiped},
   header("YOUR CUP", 2, "2 / 4"), lv::group({.style = lv::look<"cup">}, fields, summary),
   footer(back("BACK", &go<screen::drinks>), primary("BREW", &go<screen::brewing>))
 );
@@ -461,22 +467,24 @@ constexpr auto ring = lv::group(
     .range     = {0, ring_full},
     .rotation  = 270 * lv::deg,
     .value     = 0,
-    .style     = lv::look<"ring"> | lv::style({.arc_rounded = false}) |
-             lv::on("indicator", {.arc_rounded = false}),
+    .look      = lv::mode_look<"ring">,
+    .style     = lv::style({.arc_rounded = false}) | lv::on("indicator", {.arc_rounded = false}),
   }),
   // The middle passes a press on to the ring's box, which the hold waits on.
   lv::group(
     {.clickable = false, .style = lv::look<"ring-centre">},
     lv::label({.text = lv::bind(left, "{}"), .style = seconds_text}),
-    lv::label({.text = "SECONDS LEFT", .style = lv::look<"seconds-label"> | overline_text})
+    lv::label(
+      {.text = "SECONDS LEFT", .look = lv::mode_look<"seconds-label">, .style = overline_text}
+    )
   )
 );
 
 // A fact of the cup: its name, and its value.
 constexpr auto fact(const char* what, const lv::dependency auto& value) {
   return lv::group(
-    {.size = {100 * pct, lv::size_content}, .style = lv::look<"fact">},
-    lv::label({.text = what, .style = lv::look<"fact-name"> | body_text}),
+    {.size = {100 * pct, lv::size_content}, .look = lv::mode_look<"fact">},
+    lv::label({.text = what, .look = lv::mode_look<"fact-name">, .style = body_text}),
     lv::label({.text = lv::bind(value), .style = fact_text})
   );
 }
@@ -485,7 +493,7 @@ constexpr auto side = lv::group(
   {.size = {100 * pct, lv::size_content}, .style = lv::look<"side">},
   lv::group(
     {.size = {100 * pct, lv::size_content}, .style = lv::look<"stage">},
-    lv::label({.text = "NOW", .style = lv::look<"overline"> | overline_text}),
+    lv::label({.text = "NOW", .look = lv::mode_look<"overline">, .style = overline_text}),
     lv::label({.id = "stage", .text = lv::bind(stage), .style = label_text})
   ),
   lv::group(
@@ -497,7 +505,7 @@ constexpr auto side = lv::group(
 // The brewing takes no swipe: the page keeps the swipes of what lies in it and does nothing with
 // them. Only the hold of the ring, or CANCEL, stops it.
 constexpr auto brewing = lv::group(
-  {.gesture_bubble = false, .style = lv::look<"page">}, header("BREWING", 3, "3 / 4"),
+  {.gesture_bubble = false, .look = lv::mode_look<"page">}, header("BREWING", 3, "3 / 4"),
   lv::group({.style = lv::look<"brew">}, ring, side),
   footer(outline("CANCEL", &go<screen::your_cup>), nothing)
 );
@@ -631,21 +639,21 @@ constexpr auto finished_cup = lv::group(
     .hidden = lv::bind(no_steam),
     .pivot  = {50 * pct, 100 * pct},
     .src    = steam,
-    .style  = lv::look<"steam steam-1">,
+    .look   = lv::mode_look<"steam steam-1">,
   }),
   lv::image({
     .id     = "steam-2",
     .hidden = lv::bind(no_steam),
     .pivot  = {50 * pct, 100 * pct},
     .src    = steam,
-    .style  = lv::look<"steam steam-2">,
+    .look   = lv::mode_look<"steam steam-2">,
   }),
   lv::image({
     .id     = "steam-3",
     .hidden = lv::bind(no_steam),
     .pivot  = {50 * pct, 100 * pct},
     .src    = steam,
-    .style  = lv::look<"steam steam-3">,
+    .look   = lv::mode_look<"steam steam-3">,
   })
 );
 
@@ -653,14 +661,14 @@ constexpr auto ready = lv::group(
   {.size = {lv::size_content, lv::size_content}, .style = lv::look<"done-text">},
   lv::group(
     {.size = {lv::size_content, lv::size_content}, .style = lv::look<"ready-row">},
-    lv::group({.style = lv::look<"ok">}, lv::icon<"check">({.style = mark_text})),
-    lv::label({.text = "READY", .style = lv::look<"ready"> | overline_text})
+    lv::group({.look = lv::mode_look<"ok">}, lv::icon<"check">({.style = mark_text})),
+    lv::label({.text = "READY", .look = lv::mode_look<"ready">, .style = overline_text})
   ),
   lv::label(
     {.id = "headline", .text = lv::bind(name), .style = lv::look<"headline"> | headline_text}
   ),
   lv::group(
-    {.size = {lv::size_content, lv::size_content}, .style = lv::look<"line">},
+    {.size = {lv::size_content, lv::size_content}, .look = lv::mode_look<"line">},
     lv::label({.text = lv::bind(cup), .style = caption_text}),
     lv::label({.text = " ·\u00A0", .style = caption_text}),
     lv::label({.text = lv::bind(strength_name), .style = caption_text}),
@@ -668,11 +676,13 @@ constexpr auto ready = lv::group(
     lv::label({.text = lv::bind(price), .style = caption_text}),
     lv::label({.text = " €", .style = caption_text})
   ),
-  lv::label({.text = "Back to the drinks in 10 s", .style = lv::look<"line"> | caption_text})
+  lv::label(
+    {.text = "Back to the drinks in 10 s", .look = lv::mode_look<"line">, .style = caption_text}
+  )
 );
 
 constexpr auto enjoy = lv::group(
-  {.style = lv::look<"page">}, header("ENJOY", 4, "4 / 4"),
+  {.look = lv::mode_look<"page">}, header("ENJOY", 4, "4 / 4"),
   lv::group({.style = lv::look<"done">}, finished_cup, ready),
   footer(nothing, primary("NEW DRINK", &go<screen::drinks>))
 );

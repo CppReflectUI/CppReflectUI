@@ -253,4 +253,27 @@ template <const auto& File>
   requires detail::embedded_bytes<decltype(File)> && detail::included<"lv/image.hpp">
 inline constexpr const lv_image_dsc_t* mask_file<File> = detail::mask_of<File>;
 
+// A picture that is decoded in a file of its own. Every file that shows it names it, and only that
+// file pays for the decoding (docs/images.md, "Pictures of a program in several files"):
+//
+//   lv::image({.src = lv::image_of<"espresso-72">})
+//
+// The picture is an object that one file defines, from a picture or a mask that it decodes:
+//
+//   template <>
+//   const lv::decoded_image lv::image_object<"espresso-72"> = *lv::image_file<espresso_png>;
+//
+// The object is the description of the picture; its pixels stay in the defining file. A file that
+// names a picture and defines none decodes nothing: the address of an object is a constant. No
+// token names a picture, so the name is checked by the build, which stops before the link when a
+// picture that a file names has no defining file (cmake/check_fonts.cmake).
+using decoded_image = lv_image_dsc_t;
+
+template <detail::fixed Name>
+extern const decoded_image image_object;
+
+template <detail::fixed Name>
+  requires detail::included<"lv/image.hpp">
+inline constexpr const lv_image_dsc_t* image_of<Name> = &image_object<Name>;
+
 }  // namespace lv

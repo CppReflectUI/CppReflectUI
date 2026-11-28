@@ -154,6 +154,27 @@ Why no compiler counter guards it, `measured` the same day:
 
 An open optimisation, not built: `detail/api.hpp` builds `api` (every `lv_*` function) at namespace scope, 9.0 G in every file (13.18 G with the header, 4.18 G with its includes). Every file that names a widget needs the scan, so only files without widgets would gain. Making it lazy turns `find`, `names_after`, `resolve*` and the loops over `api` in `props.hpp` and `style.hpp` into templates on D, about 30 call sites. With it lazy, the largest evaluation of an include-only file would fall under 1 M operations, and an operation limit on such a file would become a real guard. `tools/eager_allowed.json` lists `api` with this reason.
 
+## Peak memory of fonts drawn in place (2026-11-28)
+
+Measured on a Mac with `/usr/bin/time -l`, `-fsyntax-only`, the flags of coffee step 4 (`examples/coffee/4-time`, on main with the step-4 branch). The probe is the step's includes and token file, plus N text fonts drawn in place with `type(tok.text...)` (13 to 24 px, ASCII and a few more characters). Instructions are `instructions retired` of `cc1plus`. `measured`
+
+| Probe | Peak RSS | Instructions |
+|---|---:|---:|
+| no font | 0.69 GB | 46 G |
+| 1 font | 1.37 GB | 101 G |
+| 2 fonts | 2.03 GB | 154 G |
+| 3 fonts | 2.76 GB | 210 G |
+| 9 fonts | 5.97 GB | 460 G |
+| 3 fonts, GC held off (`ggc-min-expand=1000`, `ggc-min-heapsize` 16 GB) | 2.96 GB | 207 G |
+| 3 fonts, GC at every chance (`ggc-min-expand=0`, `ggc-min-heapsize=0`) | 2.76 GB | 3,290 G |
+| the 72 px numeral alone (digits only) | 1.16 GB | 86 G |
+| 8 pictures of 72 and 144 px, no font | 1.05 GB | 110 G |
+| the whole step-4 file (three runs) | 4.85 to 5.95 GB | 712 to 770 G |
+
+- Each font drawn in place adds about 0.7 GB to the peak, and it stays until the compile ends. Collecting at every chance frees none of it, so it is reachable and no garbage. `-fmem-report` shows 363 MB of GC memory in use at the end with one font and 376 MB with nine, so it is gone by the end. The cause is likely a GCC cache of the font's nested evaluations (one variable template for each glyph and each kerning row, each opening the TrueType file again), not data that lvgl26 keeps. Which structure of GCC holds it is `unmeasured`.
+- A header cannot release it. One font per file (`lv::font_of`) bounds the peak of each file.
+- Step 3 measured the same as step 4 (4.9 to 6.0 GB): both draw ten fonts in place.
+
 ## The nightly measure
 
 `nightly.yml` measures the compile cost of eight files every night, so that a change that made lvgl26 dearer shows within a day.

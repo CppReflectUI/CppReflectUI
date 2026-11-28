@@ -67,6 +67,7 @@ inline constexpr fallback fallbacks[] = {
     {"theme"sv, "lv/theme.hpp"sv},         {"look"sv, "lv/look.hpp"sv},
     {"mode_look"sv, "lv/mode_look.hpp"sv},
     {"image_file"sv, "lv/image.hpp"sv},    {"mask_file"sv, "lv/image.hpp"sv},
+    {"image_of"sv, "lv/image.hpp"sv},
     {"encoded_image"sv, "lv/encoded_image.hpp"sv},
     {"runtime"sv, "lv/runtime.hpp"sv},     {"one_of"sv, "lv/one_of.hpp"sv},
     {"pointer"sv, "lv/pointer.hpp"sv},     {"most_pointer_samples"sv, "lv/pointer.hpp"sv},
@@ -132,6 +133,12 @@ template <const auto& File>
   requires detail::embedded_bytes<decltype(File)>
 inline constexpr const lv_image_dsc_t* mask_file = [] {
   static_assert(detail::header_missing<decltype(File)>, "lv::mask_file is in <lv/image.hpp>: add #include <lv/image.hpp>");
+  return static_cast<const lv_image_dsc_t*>(nullptr);
+}();
+
+template <detail::fixed Name>
+inline constexpr const lv_image_dsc_t* image_of = [] {
+  static_assert(detail::header_missing<decltype(Name)>, "lv::image_of is in <lv/image.hpp>: add #include <lv/image.hpp>");
   return static_cast<const lv_image_dsc_t*>(nullptr);
 }();
 
