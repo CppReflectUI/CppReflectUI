@@ -450,7 +450,7 @@ constexpr auto ring = lv::group(
     .rotation  = 270 * lv::deg,
     .value     = 0,
     .style     = lv::look<"ring"> | lv::style({.arc_rounded = false}) |
-                 lv::on("indicator", {.arc_rounded = false}),
+             lv::on("indicator", {.arc_rounded = false}),
   }),
   // The middle passes a press on to the ring's box, which the hold waits on.
   lv::group(
