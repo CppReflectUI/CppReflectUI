@@ -9,7 +9,6 @@
 #include "../parts/photos.hpp"
 #include "../state.hpp"
 
-#include <lv/gesture.hpp>
 #include <lv/icons.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
