@@ -18,15 +18,15 @@ tools/arm-toolchain.sh build/_tools/arm                      # builds newlib and
 tools/arm-run.sh                                             # builds the slice, runs it in QEMU
 ```
 
-The nightly run of 2026-11-21 measured this, with LVGL's default configuration, where every widget and feature is on:
+The nightly run of <!-- number: arm_m4.lvgl26.date -->2026-11-28<!-- /number --> measured this at commit <!-- number: arm_m4.lvgl26.commit -->34a61ac<!-- /number -->, with LVGL's default configuration, where every widget and feature is on:
 
 | What | Size |
 |---|---|
-| Code of the slice (text) | 279,188 bytes |
-| LVGL's heap for the screen | 988 bytes |
-| LVGL's heap for the task | 128 bytes |
-
-On 2026-11-15 the application and the display objects were 1.6 KB of the code.
+| Code of the slice (text) | <!-- number: arm_m4.lvgl26.text -->279,364<!-- /number --> bytes |
+| Initialised data (data) | <!-- number: arm_m4.lvgl26.data -->4,224<!-- /number --> bytes |
+| Zeroed data (bss) | <!-- number: arm_m4.lvgl26.bss -->73,016<!-- /number --> bytes |
+| LVGL's heap for the screen | <!-- number: arm_m4.lvgl26.heap_screen -->988<!-- /number --> bytes |
+| LVGL's heap for the task | <!-- number: arm_m4.lvgl26.heap_task -->128<!-- /number --> bytes |
 
 ### The same screen in plain C
 
