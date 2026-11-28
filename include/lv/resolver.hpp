@@ -72,18 +72,21 @@ consteval json::value resolver_item(json::value root, json::value entry) {
   return at;
 }
 
+// A modifier holds its contexts under "contexts", as the Resolver Module 2025.10 writes it.
+consteval void check_modifier(std::string_view name, json::value modifier) {
+  if (modifier["context"] && !modifier["contexts"])
+    resolver_fail("the modifier '" + str(name) + "' has \"context\". The Resolver Module 2025.10 writes \"contexts\"");
+  if (!modifier["contexts"].is(json::kind::object))
+    resolver_fail("the modifier '" + str(name) + "' has no \"contexts\" object");
+}
+
 // The modifiers of the document, by name: those under "modifiers", and those written in resolutionOrder with a "name".
 consteval std::vector<std::pair<std::string_view, json::value>> resolver_modifiers(json::value root) {
   std::vector<std::pair<std::string_view, json::value>> out;
   for (const json::member m : root["modifiers"].members()) out.push_back({m.key, json::value{m.text}});
   for (const json::value entry : root["resolutionOrder"].elements())
     if (entry["$ref"].string().empty() && entry["contexts"]) out.push_back({entry["name"].string(), entry});
-  for (const auto& [name, modifier] : out) {
-    if (modifier["context"] && !modifier["contexts"])
-      resolver_fail("the modifier '" + str(name) + "' has \"context\". The Resolver Module 2025.10 writes \"contexts\"");
-    if (!modifier["contexts"].is(json::kind::object))
-      resolver_fail("the modifier '" + str(name) + "' has no \"contexts\" object");
-  }
+  for (const auto& [name, modifier] : out) check_modifier(name, modifier);
   return out;
 }
 
