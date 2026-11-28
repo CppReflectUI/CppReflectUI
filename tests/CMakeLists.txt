@@ -1534,6 +1534,8 @@ lvgl26_compile_fail_message(mode_look_shape_layer constexpr "lv: the mode look '
 lvgl26_compile_fail_message(mode_look_unknown_group constexpr "lv: the look 'page' has no group 'page' in the token file. The groups there: <<names>>. Did you mean 'panel'?")
 lvgl26_compile_fail_message(mode_look_no_designs static_assert "lv: no designs are named for lv::mode_look. Name the token file of each mode once, in a header that every file includes: template <> inline constexpr lv::mode_designs_of<day, dark> lv::mode_designs<lv::override>{}; with lv::design<day> and lv::design<dark> specialized as lv::design<lv::override> is for lv::look.")
 lvgl26_compile_fail(missing_header_image_file "lv::image_file is in <lv/image.hpp>: add #include <lv/image.hpp>")
+lvgl26_compile_fail(missing_header_swiped "lv::swiped is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>")
+lvgl26_compile_fail(missing_header_hold "lv::hold is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>")
 lvgl26_compile_fail(missing_header_mask_file "lv::mask_file is in <lv/image.hpp>: add #include <lv/image.hpp>")
 lvgl26_compile_fail(missing_header_image_of "lv::image_of is in <lv/image.hpp>: add #include <lv/image.hpp>")
 lvgl26_compile_fail(missing_header_encoded_image "lv::encoded_image is in <lv/encoded_image.hpp>: add #include <lv/encoded_image.hpp>")

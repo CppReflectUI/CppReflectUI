@@ -222,6 +222,7 @@ void a_task_waits_for_a_swipe(lv::application& app, lv::pointer<>& mouse, lv::ob
   check(waited == 0);
   drag(app, mouse, blank, -10, 0, 6);
   check(waited == 1 && waited_for == lv::swipe::left);
+  check(!lv_obj_is_gesture_bubble(page.raw()));  // .on_swiped keeps the page's gestures for its whole life
 }
 
 // A list that scrolls up and down takes a vertical drag as a scroll, and gives no swipe for it. Across the
@@ -307,14 +308,22 @@ void a_wait_for_one_direction(lv::application& app, lv::pointer<>& mouse, lv::ob
   check(waited == 1 && waited_for == lv::swipe::down);
 }
 
-// A wait on a widget inside the page gets the swipe: the widget keeps it from the page while it waits.
+// A wait on a widget inside the page gets the swipe: the widget keeps it from the page while it waits, and
+// gives it back when the wait ends, by a swipe or by its task's end, so the next swipe reaches the page again.
 void a_wait_inside_the_page_gets_the_swipe(lv::application& app, lv::pointer<>& mouse, lv::obj tall) {
   reset();
+  const lv::point inside = middle(lv::obj{lv_obj_get_parent(tall.raw())});
   auto holder = lv::screen_active().add<"obj">();
   check(lv::spawn(wait_for_a_swipe(tall), holder));
-  drag(app, mouse, middle(lv::obj{lv_obj_get_parent(tall.raw())}), 10, 0, 6);
+  check(!lv_obj_is_gesture_bubble(tall.raw()));
+  drag(app, mouse, inside, 10, 0, 6);
   check(waited == 1 && waited_for == lv::swipe::right && swipes == 0);
-  lv_obj_delete(holder.raw());
+  check(lv_obj_is_gesture_bubble(tall.raw()));
+  drag(app, mouse, inside, 10, 0, 6);
+  check(waited == 1 && swipes == 1);  // the page's .on_swiped
+  check(lv::spawn(wait_for_a_swipe(tall), holder));
+  lv_obj_delete(holder.raw());  // the task ends before a swipe
+  check(lv_obj_is_gesture_bubble(tall.raw()));
 }
 
 // A finger that is down when the hold starts: the time runs from then, and the progress starts at nothing
