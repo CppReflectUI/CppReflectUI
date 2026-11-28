@@ -1012,6 +1012,22 @@ if(LVGL26_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
   set_tests_properties(example_images_picture PROPERTIES FIXTURES_REQUIRED example_images_picture)
 endif()
 
+# The example of docs/images.md with each picture decoded in a file of its own: the same picture as example_images.
+set(images_split_dir ${PROJECT_SOURCE_DIR}/examples/images_split)
+add_executable(example_images_split ${images_split_dir}/main.cpp ${images_split_dir}/image_sky.cpp
+                                    ${images_split_dir}/image_sun.cpp)
+target_compile_options(example_images_split PRIVATE --embed-dir=${PROJECT_SOURCE_DIR}/examples/images)
+target_link_libraries(example_images_split PRIVATE lvgl26::lvgl26 lvgl26_warnings)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out)
+add_test(NAME example_images_split COMMAND example_images_split
+         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out)
+set_tests_properties(example_images_split PROPERTIES FIXTURES_SETUP example_images_split_picture)
+if(LVGL26_LVGL_REF STREQUAL "v9.6.0")
+  add_test(NAME example_images_split_picture
+           COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out/images_split.png
+                   ${PROJECT_SOURCE_DIR}/docs/media/images.png)
+  set_tests_properties(example_images_split_picture PROPERTIES FIXTURES_REQUIRED example_images_split_picture)
+endif()
 # The example of docs/icons.md. Its picture is the one on the page.
 add_executable(example_icons ${PROJECT_SOURCE_DIR}/examples/icons/main.cpp)
 target_compile_options(example_icons PRIVATE --embed-dir=${PROJECT_SOURCE_DIR}/examples/icons
