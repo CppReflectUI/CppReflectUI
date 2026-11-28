@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Checks that every font that a program names has a file that draws it.
+"""Checks that every font and every picture that a program names has a file that defines it.
 
     python3 tools/check_fonts.py [-I dir ...] main.cpp screens.hpp font_title.cpp ...
-    python3 tools/check_fonts.py --defined text.body main.cpp
+    python3 tools/check_fonts.py --defined text.body --defined-image espresso-72 main.cpp
 
 A file that styles with lv::font_of<"text.title"> holds the address of an object that another
 file defines (include/lv/look.hpp). A program that names a font and has no file that defines it
@@ -18,6 +18,16 @@ include that no directory resolves is a warning on stderr, never read as a file 
 strings are not read, so a name in a comment or in a text is no use. --defined NAME says that a
 library that the program links draws that font (the property LVGL26_FONTS of a target): `text.title`, or
 `text.title@lv::signal::type_design` for a font of another design.
+
+A picture is the same: lv::image_of<"espresso-72"> names an object that one file defines
+(include/lv/image.hpp), and the message names the file to add:
+
+    screens.hpp:14: the picture 'espresso-72' has no file that defines it. Add image_espresso_72.cpp with
+    template <> const lv::decoded_image lv::image_object<"espresso-72"> = *lv::image_file<espresso_72_png>;
+
+--defined-image NAME says that a library that the program links defines that picture (the property
+LVGL26_IMAGES of a target). --no-fonts and --no-images leave one kind out (LVGL26_CHECK_FONTS,
+LVGL26_CHECK_IMAGES).
 
 --build STAMP DEPFILE [-I dir ...] sources... is the form a build runs (cmake/check_fonts.cmake): it writes
 STAMP when all is well, and DEPFILE, so that the check runs again only when a file changes.
@@ -35,6 +45,8 @@ import include_graph  # noqa: E402
 # (lv::font_of<"text.title", lv::signal::type_design>), and is told apart by it.
 USE = re.compile(r'\bfont_of\s*<\s*"([^"]+)"\s*(?:,\s*([\w:]+)\s*)?>')
 DEFINITION = re.compile(r'\bfont_object\s*<\s*"([^"]+)"\s*(?:,\s*([\w:]+)\s*)?>\s*=')
+IMAGE_USE = re.compile(r'\bimage_of\s*<\s*"([^"]+)"\s*>')
+IMAGE_DEFINITION = re.compile(r'\bimage_object\s*<\s*"([^"]+)"\s*>\s*=')
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 PLACEHOLDER = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
 
@@ -44,9 +56,14 @@ def key_of(name: str, design: str | None) -> str:
     return f"{name}@{design}" if design else name
 
 
-def file_name_of(font: str) -> str:
-    """font_text_title.cpp for 'text.title'."""
-    return "font_" + re.sub(r"[^A-Za-z0-9]+", "_", font) + ".cpp"
+def file_name_of(font: str, prefix: str = "font_") -> str:
+    """font_text_title.cpp for 'text.title'; image_espresso_72.cpp for an image 'espresso-72'."""
+    return prefix + re.sub(r"[^A-Za-z0-9]+", "_", font) + ".cpp"
+
+
+def symbol_of(name: str) -> str:
+    """espresso_72 for 'espresso-72': a name for the embedded file in the message."""
+    return re.sub(r"[^A-Za-z0-9]+", "_", name)
 
 
 def without_comments(text: str) -> str:
@@ -88,14 +105,38 @@ def missing_fonts(files: list[pathlib.Path], defined: set[str]) -> list[str]:
     return out
 
 
+def missing_images(files: list[pathlib.Path], defined: set[str]) -> list[str]:
+    """One message for each picture that is named and defined nowhere, at its first use."""
+    uses: dict[str, tuple[pathlib.Path, int]] = {}
+    for path in files:
+        text = without_comments(path.read_text(errors="replace"))
+        defined |= set(IMAGE_DEFINITION.findall(text))
+        for match in IMAGE_USE.finditer(text):
+            uses.setdefault(match.group(1), (path, text.count("\n", 0, match.start()) + 1))
+    return [
+        f"{path.name}:{line}: the picture '{name}' has no file that defines it. Add {file_name_of(name, 'image_')} with "
+        f'template <> const lv::decoded_image lv::image_object<"{name}"> = *lv::image_file<{symbol_of(name)}_png>;'
+        for name, (path, line) in uses.items()
+        if name not in defined
+    ]
+
+
 def main(argv: list[str]) -> int:
     args = argv[1:]
     defined: set[str] = set()
+    defined_images: set[str] = set()
+    fonts = images = True
     stamp = depfile = None
     while args and args[0].startswith("--"):
         flag = args.pop(0)
         if flag == "--defined":
             defined.add(args.pop(0))
+        elif flag == "--defined-image":
+            defined_images.add(args.pop(0))
+        elif flag == "--no-fonts":
+            fonts = False
+        elif flag == "--no-images":
+            images = False
         elif flag == "--build":
             stamp, depfile = args.pop(0), args.pop(0)
         else:
@@ -103,7 +144,7 @@ def main(argv: list[str]) -> int:
             return 2
     include_dirs, args = include_graph.split_include_dirs(args)
     files = program_files([pathlib.Path(a) for a in args], include_dirs)
-    problems = missing_fonts(files, defined)
+    problems = (missing_fonts(files, defined) if fonts else []) + (missing_images(files, defined_images) if images else [])
     for problem in problems:
         print(problem)
     if problems:

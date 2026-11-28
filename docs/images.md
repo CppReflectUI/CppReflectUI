@@ -90,6 +90,45 @@ The limit is a project setting, in the [settings file](settings.md):
 {"limits": {"compile_time_image": {"value": 76800, "unit": "px"}}}
 ```
 
+## Pictures of a program in several files
+
+`lv::image_file<sky_png>` decodes the picture in the file that writes it. A program of many files that shows the same picture in each decodes it in each, and holds its pixels once for each. Decode each picture once, in a file of its own, and name it everywhere else:
+
+<!-- snippet: examples/images_split/main.cpp tree -->
+```cpp
+constexpr auto ui = lv::box(
+  {.size = {320 * px, 240 * px}}, lv::image({.align = "center", .src = lv::image_of<"sky">}),
+  lv::image({.align = "center", .src = lv::image_of<"sun">}),
+  lv::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
+);
+```
+
+`lv::image_of<"sky">` is the picture that one file of the program defines under that name. A file that names a picture holds only its address, which is a constant whatever the picture holds, so it decodes nothing.
+
+The picture is decoded by one file for each picture, `image_sun.cpp` for this one. It embeds the PNG file and defines the object from its picture:
+
+<!-- snippet: examples/images_split/image_sun.cpp image -->
+```cpp
+#include <lv/image.hpp>
+
+namespace {
+
+constexpr unsigned char sun_png[] = {
+#embed "sun.png"
+};
+
+}  // namespace
+
+template <>
+const lv::decoded_image lv::image_object<"sun"> = *lv::image_file<sun_png>;
+```
+
+- The object is the description of the picture (`lv::decoded_image`); its pixels stay in the file that decodes it. A mask is defined the same way, from `*lv::mask_file<steam_png>`.
+- Define a picture before you name it in the same file, never after: a file that names a picture and defines it later stops with "specialization after instantiation".
+- No token names a picture, so a name is not checked where it is written. A picture that is named and has no defining file stops the build, before the link, with the name of the file to add: `main.cpp:12: the picture 'sky' has no file that defines it. Add image_sky.cpp with ...`. `LVGL26_CHECK_IMAGES=OFF` turns the check off. A library that defines pictures for its users lists their names in the property `LVGL26_IMAGES` of its target.
+- Both forms live together. Switch to the split form when a second file shows a picture that the first decodes.
+- The picture of the example is the one of the example above, pixel for pixel.
+
 ## A picture kept as its file
 
 A photo, or a picture too large for the compiler, can stay a file. `lv::encoded_image` keeps the bytes of a PNG or JPEG as they are, and LVGL's decoder draws them on the device:
