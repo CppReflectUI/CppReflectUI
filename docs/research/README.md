@@ -32,6 +32,7 @@ These files hold what has already been looked up for lvgl26, with sources. Read 
 | [images.md](images.md) | What LVGL draws from read-only memory, its compression and decoders, what other frameworks choose at build time, and a rule for the compile-time path. |
 | [memory.md](memory.md) | Where lvgl26 duplicates or copies data that LVGL already holds, what each copy costs in bytes, and which copies can go without changing LVGL. |
 | [memory-region.md](memory-region.md) | Everything an lvgl26 program allocates, measured; how a program declares its whole memory as one typed layout reserved at the start, with LVGL's heap and task frames inside it; how to prove it asks for no more. |
+| [size-vs-c.md](size-vs-c.md) | Where the flash, RAM and heap of the Cortex-M4 slice go against the same screen in plain C, measured: the run-time set, contract records, LVGL's configuration, flash per widget, layout, themes, a size gate, and a ranked list of fixes. |
 | [web-emulator.md](web-emulator.md) | Whether a small own emulator can run the firmware in a browser instead of QEMU, with a survey of small emulators and measured size and speed. |
 | [dev-container.md](dev-container.md) | Which base image and install route give a dev container with GCC 16 on both architectures. |
 | [constexpr-limits.md](constexpr-limits.md) | What the constant-evaluation limit costs us: the operations each file needs, what a very high limit risks, and how fonts can need none. |
@@ -50,6 +51,7 @@ These files hold what has already been looked up for lvgl26, with sources. Read 
 | [design-sync.md](design-sync.md) | Whether a tool can read Signal's design system from Claude Design without a login, which routes exist, and four options to check or sync it: a recorded hash, a manual target, a scheduled job, a build step. |
 | [task-handles.md](task-handles.md) | A handle that controls the lifetime of a spawned task: what jthread, std::execution, Trio, Kotlin, Swift, tokio, Qt and Slint do, the options for lvgl26 with a measured probe, and a recommendation. |
 | [visibility.md](visibility.md) | Work that nobody sees: what LVGL does for hidden, scrolled, covered and off-screen widgets (measured on v9.6.0 and the v10 pin), what other toolkits pause, and a model for what lvgl26 pauses and what must go on. |
+| [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | Why GCC 16 crashes on lvgl26 with `-flto`: a structured binding pack (GCC bug 123970), not reflection. The three-line repro, trunk status, two workarounds, the slice with full LTO against C, and a comment to add to the bug. |
 
 ## How each claim is marked
 
