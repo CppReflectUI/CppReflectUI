@@ -76,8 +76,7 @@ coffee_picture(5 coffee_5_cup coffee-5-cup.png)
 coffee_picture(5 coffee_5_enjoy coffee-5-enjoy.png)
 
 # Step 6 is the program of step 5 split into files: the pictures are step 5's. Its settings are
-# step 5's too, for the file that decodes the finished cup. Its files compile one at a time, as the
-# steps before it do.
+# step 5's too, for the file that decodes the finished cup.
 coffee_files(6 6-files shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
              design/font_text_caption.cpp design/font_text_body.cpp design/font_text_title.cpp
              design/font_text_currency.cpp design/font_text_label.cpp design/font_text_overline.cpp
@@ -89,7 +88,6 @@ lvgl26_settings(coffee_6 6-files/lvgl26.json)
 if(TARGET coffee_6_window)
   lvgl26_settings(coffee_6_window 6-files/lvgl26.json)
 endif()
-set_target_properties(coffee_6 coffee_6_pages PROPERTIES JOB_POOL_COMPILE coffee_fonts)
 coffee_picture(6 coffee_6 coffee-5.png)
 coffee_picture(6 coffee_6_cup coffee-5-cup.png)
 coffee_picture(6 coffee_6_enjoy coffee-5-enjoy.png)
