@@ -131,7 +131,8 @@ inline constexpr token_scope scope_of = Src::scope();
 // A message about the token that holds the text `inside`, which is part of the document `root`.
 [[noreturn]] consteval void token_fail_in(const token_scope& root, std::string_view inside,
                                           std::initializer_list<std::string_view> what) {
-  const auto path = token_path(root.root, inside);
+  auto path = token_path(root.root, inside);
+  for (std::size_t i = 0; path.empty() && i < root.ref_count; ++i) path = token_path(root.refs[i], inside);
   fail(join({"lv: design tokens: ", path.empty() ? "" : "'", path, path.empty() ? "" : "': ", join(what)}));
 }
 
@@ -174,17 +175,42 @@ struct resolved_token {
 consteval resolved_token resolve_token(const token_scope& root, json::value token, token_type inherited,
                                        int depth = 0);
 
-// The token that an alias names, or an empty value: the groups and the token, walked from the root.
-consteval json::value alias_target(const token_scope& root, std::string_view alias) {
-  auto path = alias.substr(1, alias.size() - 2);
-  json::value at = root.root;
-  while (at.is(json::kind::object)) {
+// Where a path leads in one document: the object there, and the "$type" of the groups on the way.
+struct path_end {
+  json::value at;
+  token_type type = token_type::none;
+};
+
+consteval path_end walk_path(json::value document, std::string_view path) {
+  json::value at = document;
+  token_type type = token_type::none;
+  while (true) {
     const auto dot = path.find('.');
     at = at[path.substr(0, dot)];
-    if (dot == std::string_view::npos) return at;
+    if (!at.is(json::kind::object)) return {};
+    if (auto t = at["$type"]) type = token_type_of(t.string());
+    if (dot == std::string_view::npos) return {at, type};
     path.remove_prefix(dot + 1);
   }
+}
+
+// The token that an alias names: in the file first, then in each file it refers to, in order
+// (lv::tokens_over). A group at the path in one file hides no token at that path in another.
+consteval path_end find_token(const token_scope& root, std::string_view alias) {
+  const auto path = alias.substr(1, alias.size() - 2);
+  if (const auto own = walk_path(root.root, path); own.at["$value"]) return own;
+  for (std::size_t i = 0; i < root.ref_count; ++i)
+    if (const auto found = walk_path(root.refs[i], path); found.at["$value"]) return found;
   return {};
+}
+
+// Whether any document holds a group, not a token, at the path of the alias.
+consteval bool names_a_group(const token_scope& root, std::string_view alias) {
+  const auto path = alias.substr(1, alias.size() - 2);
+  if (walk_path(root.root, path).at) return true;
+  for (std::size_t i = 0; i < root.ref_count; ++i)
+    if (walk_path(root.refs[i], path).at) return true;
+  return false;
 }
 
 inline constexpr int most_aliases_in_a_row = 8;
@@ -195,7 +221,7 @@ inline constexpr int most_aliases_in_a_row = 8;
   auto next = alias;
   bool circle = false;
   for (int hop = 0; hop < most_hops && !circle; ++hop) {
-    const auto value = alias_target(root, next)["$value"];
+    const auto value = find_token(root, next).at["$value"];
     if (!value.is(json::kind::string) || !value.string().starts_with("{")) break;
     next = value.string();
     circle = next == alias;
@@ -205,21 +231,18 @@ inline constexpr int most_aliases_in_a_row = 8;
                               " aliases in a row, the most lvgl26 follows. Point the first alias of the chain nearer its value."});
 }
 
+[[noreturn]] consteval void fail_missing_target(const token_scope& root, std::string_view alias) {
+  if (names_a_group(root, alias)) token_fail_in(root, alias, {"the alias ", alias, " points at a group, not a token."});
+  if (root.ref_count == 0) token_fail_in(root, alias, {"the alias ", alias, " points at nothing."});
+  token_fail_in(root, alias, {"the alias ", alias, " points at nothing, in this file or in the ", decimal(root.ref_count),
+                              root.ref_count == 1 ? " file it refers to." : " files it refers to."});
+}
+
 consteval resolved_token follow_alias(const token_scope& root, std::string_view alias, int depth) {
   if (depth > most_aliases_in_a_row) fail_alias_chain(root, alias);
-  auto path = alias.substr(1, alias.size() - 2);
-  json::value at = root.root;
-  token_type type = token_type::none;
-  while (true) {
-    const auto dot = path.find('.');
-    at = at[path.substr(0, dot)];
-    if (!at.is(json::kind::object)) token_fail_in(root, alias, {"the alias ", alias, " points at nothing."});
-    if (auto t = at["$type"]) type = token_type_of(t.string());
-    if (dot == std::string_view::npos) break;
-    path.remove_prefix(dot + 1);
-  }
-  if (!at["$value"]) token_fail_in(root, alias, {"the alias ", alias, " points at a group, not a token."});
-  return resolve_token(root, at, type, depth + 1);
+  const auto found = find_token(root, alias);
+  if (!found.at) fail_missing_target(root, alias);
+  return resolve_token(root, found.at, found.type, depth + 1);
 }
 
 consteval resolved_token resolve_token(const token_scope& root, json::value token, token_type inherited,
@@ -720,8 +743,15 @@ inline constexpr std::size_t token_root_offset =
 // The documents of one reading: the file `Doc` and the files `Refs` it refers to.
 template <const auto& Doc, const auto&... Refs>
 struct token_sources {
+  static_assert(sizeof...(Refs) <= most_token_references,
+                "lv::tokens_over: a token file refers to at most four files. Name fewer, or merge two of them.");
   static constexpr std::size_t root_offset = token_root_offset<Doc>;
   static consteval std::string_view text() { return token_text<Doc>(); }
+  // The name of the i-th file referred to, as the program spells its array: "day_document".
+  static consteval std::string_view reference_name(std::size_t i) {
+    const std::string_view names[] = {std::meta::display_string_of(std::meta::reflect_object(Refs))..., {}};
+    return names[i];
+  }
   static consteval token_scope scope() {
     if constexpr (sizeof...(Refs) == 0) {
       return token_scope{token_root<Doc>()};
@@ -731,11 +761,39 @@ struct token_sources {
   }
 };
 
-template <class Src, bool Legacy>
+// A token of the file at a path that a file it refers to holds too, while the settings forbid it.
+template <class Src>
+consteval void check_not_shadowed(json::value group, const std::string& prefix) {
+  const token_scope& scope = scope_of<Src>;
+  for (const json::member m : group.members()) {
+    const json::value child{m.text};
+    if (m.key.starts_with("$") || !child.is(json::kind::object)) continue;
+    const std::string path = prefix.empty() ? std::string(m.key) : prefix + "." + std::string(m.key);
+    if (!child["$value"]) {
+      check_not_shadowed<Src>(child, path);
+      continue;
+    }
+    for (std::size_t i = 0; i < scope.ref_count; ++i)
+      if (walk_path(scope.refs[i], path).at["$value"])
+        token_fail("the token '" + path + "' is in this file and in " + str(Src::reference_name(i)) +
+                   ", the file it refers to, and the settings forbid that (allow.shadowed_tokens is false). Rename "
+                   "the token, or allow it: this file's token then wins for every alias");
+  }
+}
+
+template <class Src, bool Legacy, bool Shadowing = true>
 consteval auto load_tokens() {
+  if constexpr (!Shadowing) check_not_shadowed<Src>(scope_of<Src>.root, {});
   return fill_tokens<token_group_t<Src, Src::root_offset, token_type::none>, Src, Legacy>(
       scope_of<Src>.root, token_type::none);
 }
+
+// The settings of a project, named through a template parameter so that they are read where a token
+// file is, after the project's settings are known.
+template <const auto& Doc>
+struct settings_for {
+  using type = override;
+};
 
 }  // namespace detail
 
@@ -753,5 +811,20 @@ concept embedded_text = std::is_bounded_array_v<std::remove_cvref_t<T>> &&
 template <const auto& Doc, class O = override>
   requires detail::embedded_text<decltype(Doc)>
 inline constexpr auto tokens = detail::load_tokens<detail::token_sources<Doc>, detail::project<O>.rules.tokens_legacy_values>();
+
+// The design tokens of the embedded document `Doc`, whose aliases may name the tokens of the files `Refs`:
+//
+//   constexpr auto day = lv::tokens_over<tokens_json, lv::signal::day_document>;   // "{color.surface}" is Signal's
+//
+// An alias is looked up in `Doc` first, then in each of `Refs` in order: a token of the file wins over one at the
+// same path in a file it refers to (allow.shadowed_tokens = false in the settings makes that a compile error).
+// The struct holds the groups of `Doc` only. An alias that no file holds is a compile error. The project's
+// settings read the file, as lv::tokens with lv::override does; a resolver document beside the token file names
+// the same files for design tools and tools/check_tokens.py (docs/tokens.md).
+template <const auto& Doc, const auto&... Refs>
+  requires detail::embedded_text<decltype(Doc)> && (detail::embedded_text<decltype(Refs)> && ...)
+inline constexpr auto tokens_over = detail::load_tokens<
+    detail::token_sources<Doc, Refs...>, detail::project<typename detail::settings_for<Doc>::type>.rules.tokens_legacy_values,
+    detail::project<typename detail::settings_for<Doc>::type>.allow.shadowed_tokens>();
 
 }  // namespace lv

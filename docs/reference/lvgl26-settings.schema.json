@@ -19,6 +19,8 @@
         "files": {"description": "Files and the standard streams: fopen, stdin, stdout.",
           "type": "boolean", "default": true},
         "floating_point": {"description": "Floating-point arithmetic while the program runs. The compiler still uses it to make fonts, pictures and tokens.",
+          "type": "boolean", "default": true},
+        "shadowed_tokens": {"description": "A token of a file read with lv::tokens_over at the path of a token in a file it refers to. The file's own token wins for every alias; false makes it a compile error that names both.",
           "type": "boolean", "default": true}
       }
     },

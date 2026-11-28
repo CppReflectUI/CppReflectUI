@@ -30,7 +30,7 @@
   "lv/task.hpp": ["task", "spawn", "sleep", "changed", "first"],
   "lv/theme.hpp": ["theme"],
   "lv/token_types.hpp": ["rgba_color", "bezier", "shadow_token", "border_token", "typography_token", "transition_token", "gradient_stop", "gradient_token"],
-  "lv/tokens.hpp": ["tokens"],
+  "lv/tokens.hpp": ["tokens", "tokens_over"],
   "lv/tree.hpp": ["node", "tree_node", "widget", "box", "label", "button", "arc", "bar", "slider", "toggle", "checkbox", "image", "textarea", "dropdown", "roller", "spinner", "group", "column", "row", "mount_error", "mounted", "storage_size", "mount", "mount_in", "place"],
   "lv/units.hpp": ["percent", "length", "size_content", "decidegrees", "angle", "duration", "opa", "x_axis", "y_axis", "along", "horizontal", "vertical", "counter", "rgb"],
   "lv/values.hpp": ["state", "token", "raw_value", "styled", "strict", "nonnegative", "tree_handler", "swipe", "handler", "binding", "text_format", "font_binding", "formatted_binding", "arg", "raw", "token_value", "token_of", "font_value"],

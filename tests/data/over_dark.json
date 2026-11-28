@@ -1,0 +1,55 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "A file that another refers to, as Signal's day.json: tests/tokens_over.cpp.",
+  "color": {
+    "$type": "color",
+    "ground": {
+      "$value": {
+        "hex": "#000000",
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "surface": {
+      "$value": {
+        "hex": "#202020",
+        "colorSpace": "srgb",
+        "components": [
+          0.1255,
+          0.1255,
+          0.1255
+        ]
+      }
+    },
+    "line": {
+      "$value": {
+        "hex": "#e0e0e0",
+        "colorSpace": "srgb",
+        "components": [
+          0.8784,
+          0.8784,
+          0.8784
+        ]
+      }
+    },
+    "border": {
+      "$value": "{color.line}"
+    },
+    "accent": {
+      "$value": "{color.brand}"
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "target": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    }
+  }
+}
