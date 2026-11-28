@@ -71,10 +71,11 @@ coffee_picture(4 coffee_4_enjoy coffee-4-enjoy.png)
 # of 33,554,432: the step gets about twice its need. A source file's options come last.
 set_source_files_properties(4-time/main.cpp PROPERTIES COMPILE_OPTIONS "-fconstexpr-ops-limit=67108864")
 
-# Step 6 is the program of step 5 split into files by screen: its picture is step 5's.
+# Step 6 is the program of the earlier step 5 split into files by screen, with that step's picture,
+# until it follows the redesigned step 5.
 coffee_files(6 6-files shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
              design/font_text_title.cpp design/font_text_body.cpp)
-coffee_picture(6 coffee_6 coffee-5.png)
+coffee_picture(6 coffee_6 coffee-6.png)
 
 # Step 7 adds a page and the program's settings, which apply to the pages too.
 coffee_files(7 7-service shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
