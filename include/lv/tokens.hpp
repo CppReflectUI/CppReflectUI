@@ -25,6 +25,7 @@
 #include <lv/units.hpp>
 #include <lv/values.hpp>
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -108,10 +109,29 @@ consteval std::string token_path(json::value group, std::string_view inside) {
   return {};
 }
 
+// The documents a reader resolves aliases in: the file that is read, then the files it refers to
+// (lv::tokens_over), in that order. A plain token file has no references.
+inline constexpr std::size_t most_token_references = 4;  // Signal's two modes and a library's file, with room
+
+struct token_scope {
+  json::value root;
+  std::array<json::value, most_token_references> refs{};
+  std::size_t ref_count = 0;
+
+  // A document on its own: what the plain reader, the tests and a value with no document pass.
+  constexpr token_scope(json::value document) : root(document) {}  // NOLINT: implicit on purpose
+  constexpr token_scope(json::value document, std::array<json::value, most_token_references> references, std::size_t count)
+      : root(document), refs(references), ref_count(count) {}
+};
+
+// The scope of the documents `Src`, worked out once.
+template <class Src>
+inline constexpr token_scope scope_of = Src::scope();
+
 // A message about the token that holds the text `inside`, which is part of the document `root`.
-[[noreturn]] consteval void token_fail_in(json::value root, std::string_view inside,
+[[noreturn]] consteval void token_fail_in(const token_scope& root, std::string_view inside,
                                           std::initializer_list<std::string_view> what) {
-  const auto path = token_path(root, inside);
+  const auto path = token_path(root.root, inside);
   fail(join({"lv: design tokens: ", path.empty() ? "" : "'", path, path.empty() ? "" : "': ", join(what)}));
 }
 
@@ -151,13 +171,13 @@ struct resolved_token {
   token_type type = token_type::none;
 };
 
-consteval resolved_token resolve_token(json::value root, json::value token, token_type inherited,
+consteval resolved_token resolve_token(const token_scope& root, json::value token, token_type inherited,
                                        int depth = 0);
 
 // The token that an alias names, or an empty value: the groups and the token, walked from the root.
-consteval json::value alias_target(json::value root, std::string_view alias) {
+consteval json::value alias_target(const token_scope& root, std::string_view alias) {
   auto path = alias.substr(1, alias.size() - 2);
-  json::value at = root;
+  json::value at = root.root;
   while (at.is(json::kind::object)) {
     const auto dot = path.find('.');
     at = at[path.substr(0, dot)];
@@ -170,7 +190,7 @@ consteval json::value alias_target(json::value root, std::string_view alias) {
 inline constexpr int most_aliases_in_a_row = 8;
 
 // The chain of aliases is too long, or it comes back to its start: a real circle.
-[[noreturn]] consteval void fail_alias_chain(json::value root, std::string_view alias) {
+[[noreturn]] consteval void fail_alias_chain(const token_scope& root, std::string_view alias) {
   const auto most_hops = 64;
   auto next = alias;
   bool circle = false;
@@ -185,10 +205,10 @@ inline constexpr int most_aliases_in_a_row = 8;
                               " aliases in a row, the most lvgl26 follows. Point the first alias of the chain nearer its value."});
 }
 
-consteval resolved_token follow_alias(json::value root, std::string_view alias, int depth) {
+consteval resolved_token follow_alias(const token_scope& root, std::string_view alias, int depth) {
   if (depth > most_aliases_in_a_row) fail_alias_chain(root, alias);
   auto path = alias.substr(1, alias.size() - 2);
-  json::value at = root;
+  json::value at = root.root;
   token_type type = token_type::none;
   while (true) {
     const auto dot = path.find('.');
@@ -202,7 +222,7 @@ consteval resolved_token follow_alias(json::value root, std::string_view alias, 
   return resolve_token(root, at, type, depth + 1);
 }
 
-consteval resolved_token resolve_token(json::value root, json::value token, token_type inherited,
+consteval resolved_token resolve_token(const token_scope& root, json::value token, token_type inherited,
                                        int depth) {
   const auto v = token["$value"];
   auto type = inherited;
@@ -224,7 +244,7 @@ consteval bool is_group_or_token(json::member m) {
 
 // Whether a member of a group becomes a struct member: a sub-group, or a token of
 // a supported type. "$type", "$description" and the like are not members.
-consteval bool token_member_used(json::value root, json::member m, token_type inherited) {
+consteval bool token_member_used(const token_scope& root, json::member m, token_type inherited) {
   if (!is_group_or_token(m)) return false;
   const json::value child{m.text};
   if (!child["$value"]) return true;
@@ -262,15 +282,15 @@ consteval std::string token_member_name(std::string_view key) {
   return out;
 }
 
-template <const auto& Doc, std::size_t Offset, token_type Inherited>
+template <class Src, std::size_t Offset, token_type Inherited>
 struct token_group;
 
 // The struct of the vendor data of a group: a string token for each key.
-template <const auto& Doc, std::size_t Offset>
+template <class Src, std::size_t Offset>
 struct vendor_group;
 
-template <const auto& Doc, std::size_t Offset>
-using vendor_group_t = typename vendor_group<Doc, Offset>::type;
+template <class Src, std::size_t Offset>
+using vendor_group_t = typename vendor_group<Src, Offset>::type;
 
 // The vendor object of a group, or a null value.
 consteval json::value vendor_object(json::value group) {
@@ -279,27 +299,26 @@ consteval json::value vendor_object(json::value group) {
   return extensions[vendor_key];
 }
 
-template <const auto& Doc, std::size_t Offset, token_type Inherited>
-using token_group_t = typename token_group<Doc, Offset, Inherited>::type;
+template <class Src, std::size_t Offset, token_type Inherited>
+using token_group_t = typename token_group<Src, Offset, Inherited>::type;
 
 // The members that follow the tokens of a group: its vendor data, and "$extends" for a group that has it.
-template <const auto& Doc>
+template <class Src>
 consteval void add_group_extras(std::vector<std::meta::info>& specs, json::value group) {
   if (const auto mine = vendor_object(group); mine.is(json::kind::object)) {
-    const auto at = static_cast<std::size_t>(mine.text().data() - token_text<Doc>().data());
+    const auto at = static_cast<std::size_t>(mine.text().data() - Src::text().data());
     specs.push_back(std::meta::data_member_spec(
-        std::meta::dealias(std::meta::substitute(
-            ^^vendor_group_t, {std::meta::reflect_object(Doc), std::meta::reflect_constant(at)})),
+        std::meta::dealias(std::meta::substitute(^^vendor_group_t, {^^Src, std::meta::reflect_constant(at)})),
         {.name = vendor_member}));
   }
   if (group["$extends"]) specs.push_back(std::meta::data_member_spec(^^unsupported_extends, {.name = extends_member}));
 }
 
 // The members of the struct for the group that starts at `offset` in the document.
-template <const auto& Doc>
+template <class Src>
 consteval std::vector<std::meta::info> token_specs(std::size_t offset, token_type inherited) {
-  const auto doc = token_text<Doc>();
-  const auto root = token_root<Doc>();
+  const auto doc = Src::text();
+  const token_scope& root = scope_of<Src>;
   const auto group = value_at(doc, offset);
   if (auto t = group["$type"]) inherited = token_type_of(t.string());
 
@@ -316,8 +335,7 @@ consteval std::vector<std::meta::info> token_specs(std::size_t offset, token_typ
     } else {
       const auto child_offset = static_cast<std::size_t>(m.text.data() - doc.data());
       type = std::meta::dealias(std::meta::substitute(
-          ^^token_group_t, {std::meta::reflect_object(Doc), std::meta::reflect_constant(child_offset),
-                            std::meta::reflect_constant(inherited)}));
+          ^^token_group_t, {^^Src, std::meta::reflect_constant(child_offset), std::meta::reflect_constant(inherited)}));
     }
 
     auto name = token_member_name(m.key);
@@ -326,13 +344,13 @@ consteval std::vector<std::meta::info> token_specs(std::size_t offset, token_typ
     specs.push_back(std::meta::data_member_spec(type, {.name = name}));
     names.push_back(std::move(name));
   }
-  add_group_extras<Doc>(specs, group);
+  add_group_extras<Src>(specs, group);
   return specs;
 }
 
-template <const auto& Doc>
+template <class Src>
 consteval std::vector<std::meta::info> vendor_specs(std::size_t offset) {
-  const auto object = value_at(token_text<Doc>(), offset);
+  const auto object = value_at(Src::text(), offset);
   std::vector<std::meta::info> specs;
   for (const json::member m : object.members()) {
     if (!json::value{m.text}.is(json::kind::string))
@@ -343,16 +361,16 @@ consteval std::vector<std::meta::info> vendor_specs(std::size_t offset) {
   return specs;
 }
 
-template <const auto& Doc, std::size_t Offset>
+template <class Src, std::size_t Offset>
 struct vendor_group {
   struct type;
-  consteval { std::meta::define_aggregate(^^type, vendor_specs<Doc>(Offset)); }
+  consteval { std::meta::define_aggregate(^^type, vendor_specs<Src>(Offset)); }
 };
 
-template <const auto& Doc, std::size_t Offset, token_type Inherited>
+template <class Src, std::size_t Offset, token_type Inherited>
 struct token_group {
   struct type;
-  consteval { std::meta::define_aggregate(^^type, token_specs<Doc>(Offset, Inherited)); }
+  consteval { std::meta::define_aggregate(^^type, token_specs<Src>(Offset, Inherited)); }
 };
 
 // ---- reading values ---------------------------------------------------------
@@ -366,19 +384,19 @@ consteval int hex_digit(char c) {
 }
 
 // Stops at the first character of `s` after the # that is not a hex digit.
-consteval void check_hex_digits(json::value root, std::string_view s) {
+consteval void check_hex_digits(const token_scope& root, std::string_view s) {
   for (std::size_t i = 1; i < s.size(); ++i)
     if (hex_digit(s[i]) < 0)
       token_fail_in(root, s, {"the color '", s, "' has the character '", s.substr(i, 1),
                               "', which is not a hex digit. Write it as #rgb or #rrggbb."});
 }
 
-consteval lv_color_t color_from_hex(json::value root, std::string_view s);
+consteval lv_color_t color_from_hex(const token_scope& root, std::string_view s);
 
 // A color that is not in a document: a message cannot say which token it is in.
 consteval lv_color_t color_from_hex(std::string_view s) { return color_from_hex(json::value{}, s); }
 
-consteval lv_color_t color_from_hex(json::value root, std::string_view s) {
+consteval lv_color_t color_from_hex(const token_scope& root, std::string_view s) {
   if (s.starts_with("#") && s.size() == 9) {
     check_hex_digits(root, s);
     token_fail_in(root, s, {"the color '", s, "' has an alpha channel, which a color token does not carry. ",
@@ -408,7 +426,7 @@ struct quantity {
   std::string_view unit;
 };
 
-consteval quantity read_quantity(json::value root, json::value v) {
+consteval quantity read_quantity(const token_scope& root, json::value v) {
   if (v.is(json::kind::object)) return {v["value"].number(), v["unit"].string()};
   if (v.is(json::kind::number)) return {v.number(), {}};
   if (!v.is(json::kind::string)) token_fail_in(root, v.text(), {"a dimension or duration must be a string or an object."});
@@ -423,7 +441,7 @@ consteval quantity read_quantity(json::value root, json::value v) {
 template <class T>
 using read_as = std::type_identity<T>;
 
-consteval lv_color_t read_token(read_as<lv_color_t>, json::value root, json::value v) {
+consteval lv_color_t read_token(read_as<lv_color_t>, const token_scope& root, json::value v) {
   if (v.is(json::kind::string)) return color_from_hex(root, v.string());
   if (auto hex = v["hex"]) return color_from_hex(root, hex.string());
   const auto parts = v["components"];
@@ -437,7 +455,7 @@ consteval lv_color_t read_token(read_as<lv_color_t>, json::value root, json::val
   return c;
 }
 
-consteval rgba_color read_token(read_as<rgba_color>, json::value root, json::value v) {
+consteval rgba_color read_token(read_as<rgba_color>, const token_scope& root, json::value v) {
   if (v.is(json::kind::object))
     return {read_token(read_as<lv_color_t>{}, root, v), static_cast<std::uint8_t>(rounded(v["alpha"].number() * 255))};
   const auto s = v.string();
@@ -446,7 +464,7 @@ consteval rgba_color read_token(read_as<rgba_color>, json::value root, json::val
   return {rgb, static_cast<std::uint8_t>(hex_digit(s[7]) * 16 + hex_digit(s[8]))};
 }
 
-consteval length read_token(read_as<length>, json::value root, json::value v) {
+consteval length read_token(read_as<length>, const token_scope& root, json::value v) {
   const auto q = read_quantity(root, v);
   if (q.unit == "px" || q.unit.empty()) return length::px(rounded(q.value));
   if (q.unit == "rem") return length::px(rounded(q.value * 16));
@@ -454,33 +472,33 @@ consteval length read_token(read_as<length>, json::value root, json::value v) {
   token_fail_in(root, v.text(), {"the dimension unit '", q.unit, "' is not px, rem or %."});
 }
 
-consteval duration read_token(read_as<duration>, json::value root, json::value v) {
+consteval duration read_token(read_as<duration>, const token_scope& root, json::value v) {
   const auto q = read_quantity(root, v);
   if (q.unit == "ms" || q.unit.empty()) return {static_cast<std::uint32_t>(rounded(q.value))};
   if (q.unit == "s") return {static_cast<std::uint32_t>(rounded(q.value * 1000))};
   token_fail_in(root, v.text(), {"the duration unit '", q.unit, "' is not ms or s."});
 }
 
-consteval double read_token(read_as<double>, json::value root, json::value v) {
+consteval double read_token(read_as<double>, const token_scope& root, json::value v) {
   if (!v.is(json::kind::number)) token_fail_in(root, v.text(), {"a number token must be a JSON number."});
   return v.number();
 }
 
-consteval std::int32_t read_token(read_as<std::int32_t>, json::value root, json::value v) {
+consteval std::int32_t read_token(read_as<std::int32_t>, const token_scope& root, json::value v) {
   if (v.is(json::kind::number)) return rounded(v.number());
   if (v.string() == "normal") return 400;
   if (v.string() == "bold") return 700;
   token_fail_in(root, v.text(), {"the font weight '", v.string(), "' is not a number, normal or bold."});
 }
 
-consteval std::string_view read_token(read_as<std::string_view>, json::value, json::value v) {
+consteval std::string_view read_token(read_as<std::string_view>, const token_scope&, json::value v) {
   // A font family may be a list of fallbacks: the first one is used.
   if (v.is(json::kind::array)) return v.at(0).string();
   if (v.is(json::kind::object)) return "custom";  // a strokeStyle written as an object
   return v.string();
 }
 
-consteval bezier read_token(read_as<bezier>, json::value root, json::value v) {
+consteval bezier read_token(read_as<bezier>, const token_scope& root, json::value v) {
   if (!v.is(json::kind::array))
     token_fail_in(root, v.text(), {"a cubicBezier token must be a list of four numbers, and this one is not a list."});
   if (v.size() != 4)
@@ -490,7 +508,7 @@ consteval bezier read_token(read_as<bezier>, json::value root, json::value v) {
 
 // A part of a composite token. It may be a literal or an alias to another token.
 template <class T>
-consteval T read_part(json::value root, json::value owner, std::string_view what) {
+consteval T read_part(const token_scope& root, json::value owner, std::string_view what) {
   const auto v = owner[what];
   if (!v) token_fail_in(root, owner.text(), {"this composite token has no '", what, "'. Add it."});
   if (v.is(json::kind::string) && v.string().starts_with("{") && v.string().ends_with("}"))
@@ -498,7 +516,7 @@ consteval T read_part(json::value root, json::value owner, std::string_view what
   return read_token(read_as<T>{}, root, v);
 }
 
-consteval shadow_token read_token(read_as<shadow_token>, json::value root, json::value v) {
+consteval shadow_token read_token(read_as<shadow_token>, const token_scope& root, json::value v) {
   const auto s = v.is(json::kind::array) ? v.at(0) : v;
   return {read_part<lv_color_t>(root, s, "color"),
           read_part<length>(root, s, "offsetX"),
@@ -507,13 +525,13 @@ consteval shadow_token read_token(read_as<shadow_token>, json::value root, json:
           read_part<length>(root, s, "spread")};
 }
 
-consteval border_token read_token(read_as<border_token>, json::value root, json::value v) {
+consteval border_token read_token(read_as<border_token>, const token_scope& root, json::value v) {
   return {read_part<lv_color_t>(root, v, "color"),
           read_part<length>(root, v, "width"),
           read_part<std::string_view>(root, v, "style")};
 }
 
-consteval typography_token read_token(read_as<typography_token>, json::value root, json::value v) {
+consteval typography_token read_token(read_as<typography_token>, const token_scope& root, json::value v) {
   return {read_part<std::string_view>(root, v, "fontFamily"),
           read_part<length>(root, v, "fontSize"),
           read_part<std::int32_t>(root, v, "fontWeight"),
@@ -521,13 +539,13 @@ consteval typography_token read_token(read_as<typography_token>, json::value roo
           read_part<double>(root, v, "lineHeight")};
 }
 
-consteval transition_token read_token(read_as<transition_token>, json::value root, json::value v) {
+consteval transition_token read_token(read_as<transition_token>, const token_scope& root, json::value v) {
   return {read_part<duration>(root, v, "duration"),
           read_part<duration>(root, v, "delay"),
           read_part<bezier>(root, v, "timingFunction")};
 }
 
-consteval gradient_token read_token(read_as<gradient_token>, json::value root, json::value v) {
+consteval gradient_token read_token(read_as<gradient_token>, const token_scope& root, json::value v) {
   gradient_token g{};
   if (!v.is(json::kind::array))
     token_fail_in(root, v.text(), {"a gradient token must be a list of at most eight stops, and this one is not a list."});
@@ -596,8 +614,8 @@ consteval std::string standard_form(token_type kind, json::value v) {
 }
 
 // `member` is empty for the value of a token, and the name of a part of a composite token otherwise.
-consteval void fail_legacy(json::value root, std::string_view member, token_type kind, json::value v) {
-  token_fail(join({"'", token_path(root, v.text()), "'", member.empty() ? "" : " member '", member, member.empty() ? "" : "'",
+consteval void fail_legacy(const token_scope& root, std::string_view member, token_type kind, json::value v) {
+  token_fail(join({"'", token_path(root.root, v.text()), "'", member.empty() ? "" : " member '", member, member.empty() ? "" : "'",
                    " is written ", v.text(), ", a form from before the Design Tokens Format 2025.10. The standard writes it as ",
                    standard_form(kind, v), ". Run python3 tools/dtcg_fix.py on the token file, or set rules.tokens_legacy_values "
                    "in the settings while the files convert"}));
@@ -610,11 +628,11 @@ struct composite_part {
   token_type kind;
 };
 
-consteval void check_part(json::value root, std::string_view member, token_type kind, json::value v) {
+consteval void check_part(const token_scope& root, std::string_view member, token_type kind, json::value v) {
   if (is_legacy_form(kind, v)) fail_legacy(root, member, kind, v);
 }
 
-consteval void check_parts(json::value root, token_type owner, json::value v) {
+consteval void check_parts(const token_scope& root, token_type owner, json::value v) {
   const std::initializer_list<composite_part> parts = {
       {token_type::border, "color", token_type::color}, {token_type::border, "width", token_type::dimension},
       {token_type::shadow, "color", token_type::color}, {token_type::shadow, "offsetX", token_type::dimension},
@@ -628,7 +646,7 @@ consteval void check_parts(json::value root, token_type owner, json::value v) {
 }
 
 // A shadow may be a list of shadows and a gradient is a list of stops: each element is checked.
-consteval void check_forms(json::value root, token_type kind, json::value v) {
+consteval void check_forms(const token_scope& root, token_type kind, json::value v) {
   if (v.is(json::kind::array)) {
     for (const json::value element : v.elements()) check_forms(root, kind, element);
   } else if (is_legacy_form(kind, v)) {
@@ -657,7 +675,7 @@ consteval bool is_named(std::meta::info member, std::string_view name) {
 
 // One token: its value is checked for a form from before the standard (unless the settings allow it) and read.
 template <class M, bool Legacy>
-consteval M fill_leaf(json::value root, const resolved_token& resolved) {
+consteval M fill_leaf(const token_scope& root, const resolved_token& resolved) {
   if constexpr (!Legacy) check_forms(root, resolved.type, resolved.value);
   return M{read_token(read_as<typename token_payload<M>::type>{}, root, resolved.value), from_design_tokens{}};
 }
@@ -665,9 +683,9 @@ consteval M fill_leaf(json::value root, const resolved_token& resolved) {
 // Fills the generated struct G from its group. Struct members and used JSON
 // members are in the same order, so they are walked together; the members that
 // hold vendor data and "$extends" come last and have no JSON member of their own.
-template <class G, const auto& Doc, bool Legacy>
+template <class G, class Src, bool Legacy>
 consteval G fill_tokens(json::value group, token_type inherited) {
-  const auto root = token_root<Doc>();
+  const token_scope& root = scope_of<Src>;
   if (auto t = group["$type"]) inherited = token_type_of(t.string());
 
   G out{};
@@ -687,7 +705,7 @@ consteval G fill_tokens(json::value group, token_type inherited) {
       if constexpr (is_token_leaf<M>) {
         out.[:m:] = fill_leaf<M, Legacy>(root, resolve_token(root, child, inherited));
       } else {
-        out.[:m:] = fill_tokens<M, Doc, Legacy>(child, inherited);
+        out.[:m:] = fill_tokens<M, Src, Legacy>(child, inherited);
       }
     }
   }
@@ -699,10 +717,24 @@ template <const auto& Doc>
 inline constexpr std::size_t token_root_offset =
     static_cast<std::size_t>(token_root<Doc>().text().data() - token_text<Doc>().data());
 
-template <const auto& Doc, bool Legacy>
+// The documents of one reading: the file `Doc` and the files `Refs` it refers to.
+template <const auto& Doc, const auto&... Refs>
+struct token_sources {
+  static constexpr std::size_t root_offset = token_root_offset<Doc>;
+  static consteval std::string_view text() { return token_text<Doc>(); }
+  static consteval token_scope scope() {
+    if constexpr (sizeof...(Refs) == 0) {
+      return token_scope{token_root<Doc>()};
+    } else {
+      return token_scope{token_root<Doc>(), {token_root<Refs>()...}, sizeof...(Refs)};
+    }
+  }
+};
+
+template <class Src, bool Legacy>
 consteval auto load_tokens() {
-  return fill_tokens<token_group_t<Doc, token_root_offset<Doc>, token_type::none>, Doc, Legacy>(
-      token_root<Doc>(), token_type::none);
+  return fill_tokens<token_group_t<Src, Src::root_offset, token_type::none>, Src, Legacy>(
+      scope_of<Src>.root, token_type::none);
 }
 
 }  // namespace detail
@@ -720,6 +752,6 @@ concept embedded_text = std::is_bounded_array_v<std::remove_cvref_t<T>> &&
 // unless the settings `O` set rules.tokens_legacy_values. tools/dtcg_fix.py rewrites a file.
 template <const auto& Doc, class O = override>
   requires detail::embedded_text<decltype(Doc)>
-inline constexpr auto tokens = detail::load_tokens<Doc, detail::project<O>.rules.tokens_legacy_values>();
+inline constexpr auto tokens = detail::load_tokens<detail::token_sources<Doc>, detail::project<O>.rules.tokens_legacy_values>();
 
 }  // namespace lv
