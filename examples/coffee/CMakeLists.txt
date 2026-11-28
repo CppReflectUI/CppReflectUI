@@ -82,7 +82,9 @@ coffee_files(6 6-files shell.cpp screens/drinks.cpp screens/cup.cpp screens/brew
              design/font_text_caption.cpp design/font_text_body.cpp design/font_text_title.cpp
              design/font_text_currency.cpp design/font_text_label.cpp design/font_text_overline.cpp
              design/font_text_price.cpp design/font_text_numeral.cpp design/font_text_numeral_large.cpp
-             design/font_icon_mark.cpp design/font_icon_small.cpp)
+             design/font_icon_mark.cpp design/font_icon_small.cpp
+             images/image_espresso_72.cpp images/image_lungo_72.cpp images/image_cappuccino_72.cpp
+             images/image_latte_72.cpp)
 lvgl26_settings(coffee_6 6-files/lvgl26.json)
 if(TARGET coffee_6_window)
   lvgl26_settings(coffee_6_window 6-files/lvgl26.json)
