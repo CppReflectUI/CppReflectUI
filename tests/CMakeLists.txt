@@ -730,6 +730,10 @@ lvgl26_compile_fail_message(token_unit_without_number constexpr "lv: design toke
 lvgl26_compile_fail_message(token_bad_weight constexpr "lv: design tokens: 'type.weight': the font weight 'thin' is not a number, normal or bold.")
 lvgl26_compile_fail_message(token_gradient_not_a_list constexpr "lv: design tokens: 'fill.sky': a gradient token must be a list of at most eight stops, and this one is not a list.")
 lvgl26_compile_fail_message(token_alias_too_deep constexpr "lv: design tokens: 'g.t8': the alias {g.t9} follows more than 8 aliases in a row, the most lvgl26 follows. Point the first alias of the chain nearer its value.")
+# set<"value", "range">(...): the names are checked at compile time.
+lvgl26_compile_fail_message(set_names_unknown constexpr "lv: set<\"vlaue\", ...>: arc has no property 'vlaue'. Did you mean 'value'? The nearest: <<names>>.")
+lvgl26_compile_fail_message(set_names_twice constexpr "lv: set<...> names the property 'value' twice. Name each property once.")
+lvgl26_compile_fail_message(set_names_wrong_type static_assert "lv: wrong value for this property. It takes a whole number (not bool, not floating point). You gave a text.")
 lvgl26_compile_fail_message(token_alias_circle constexpr "lv: design tokens: 'g.a': the alias {g.b} goes in a circle.")
 lvgl26_compile_fail_message(token_ref_missing constexpr "lv: design tokens: 'tile.bg_color': the alias {color.surfce} points at nothing, in this file or in the 1 file it refers to.")
 lvgl26_compile_fail_message(token_ref_group constexpr "lv: design tokens: 'tile.bg_color': the alias {color} points at a group, not a token.")

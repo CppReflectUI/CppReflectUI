@@ -45,6 +45,10 @@ struct anything {
   constexpr operator T() const;
 };
 
+/// anything, once for each value of a pack: set<"value", "range">(...) takes one argument for each name.
+template <auto>
+using any_for = anything;
+
 /// The tokens of a file that the stub generator has not seen. Run CMake again, or
 /// name the file: lvgl26_editor_support(TOKENS file.json).
 struct unknown_token_file {};

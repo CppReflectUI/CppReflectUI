@@ -16,6 +16,7 @@
 #include <lv/detail/api.hpp>
 #include <lv/detail/fixed_string.hpp>
 #include <lv/detail/mode_look.hpp>
+#include <lv/detail/nearest.hpp>
 #include <lv/detail/setter_order.hpp>
 #include <lv/detail/source.hpp>
 #include <lv/event.hpp>
@@ -1046,6 +1047,59 @@ void apply_set_props(lv_obj_t* o, const set_props<W, D>& p) {
       constexpr auto m = members_of_set_props<W, D>[i];
       if (is_set(p.[:m:])) apply_set_member<W, i>(o, p.[:m:]);
     }
+  }
+}
+
+// ---- set<"value", "range">(...): the named properties only --------------------------------
+
+// The number of the member of set_props<W, D> called `name`; a name the widget has no property of is a compile
+// error that names the nearest.
+template <fixed W, class D>
+consteval std::size_t set_member_number(std::string_view name) {
+  const auto members = members_of_set_props<W, D>;
+  for (std::size_t i = 0; i < members.size(); ++i)
+    if (std::meta::identifier_of(members[i]) == name) return i;
+  std::vector<std::string> names;
+  for (const auto m : members) names.push_back(str(std::meta::identifier_of(m)));
+  fail("lv: set<\"" + str(name) + "\", ...>: " + str(W.sv()) + " has no property '" + str(name) + "'." +
+       did_you_mean(name, names) + " The nearest: " + nearest_names(name, names) + ".");
+}
+
+// The type of the member called P: what set<P, ...>(...) takes for it, as set({.P = ...}) does.
+template <fixed W, class D, fixed P>
+using set_member_t = typename[:std::meta::type_of(members_of_set_props<W, D>[set_member_number<W, D>(P.sv())]):];
+
+// The members named in a call, in the order set({...}) applies them (setter_order.hpp), each with the place of
+// its value among the arguments. Two names of one member are a compile error.
+struct named_member {
+  std::size_t member;
+  std::size_t argument;
+};
+
+template <fixed W, class D>
+consteval std::vector<named_member> named_in_order(std::vector<std::size_t> members) {
+  for (std::size_t a = 0; a < members.size(); ++a)
+    for (std::size_t b = a + 1; b < members.size(); ++b)
+      if (members[a] == members[b])
+        fail("lv: set<...> names the property '" + str(std::meta::identifier_of(members_of_set_props<W, D>[members[a]])) +
+             "' twice. Name each property once.");
+  std::vector<named_member> out;
+  for (const std::size_t member : set_apply_order<W, D>)
+    for (std::size_t a = 0; a < members.size(); ++a)
+      if (members[a] == member) out.push_back({member, a});
+  return out;
+}
+
+template <fixed W, class D, fixed... P>
+inline constexpr auto named_order =
+    std::define_static_array(named_in_order<W, D>({set_member_number<W, D>(P.sv())...}));
+
+// Applies the named members, and links their setters only: set({...}) tests every member at run time.
+template <fixed W, class D, fixed... P, class... A>
+void apply_named(lv_obj_t* o, const A&... values) {
+  const auto args = std::forward_as_tuple(values...);
+  template for (constexpr named_member n : named_order<W, D, P...>) {
+    apply_set_member<W, n.member>(o, std::get<n.argument>(args));
   }
 }
 
