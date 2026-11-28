@@ -45,6 +45,12 @@ function(lvgl26_compile_fail_message name form text)
 endfunction()
 
 lvgl26_test(smoke)
+# LVGL with flex left out: lvgl26 compiles, and lv::row says what it needs (docs/research/size-vs-c.md, change 8).
+# It is compiled with these settings and run, but builds nothing: the LVGL it links has flex.
+add_executable(no_flex no_flex.cpp)
+target_link_libraries(no_flex PRIVATE lvgl26::lvgl26 lvgl26_warnings)
+add_test(NAME no_flex COMMAND no_flex)
+target_compile_definitions(no_flex PRIVATE LV_USE_FLEX=0 LV_USE_LIST=0 LV_USE_MENU=0)  # LVGL needs flex for its list and menu
 lvgl26_test(icons)
 lvgl26_test(icons_font)
 # The search of an icon's name under a fixed operation limit: it needed 24,659 operations on 2026-11-28,
@@ -730,6 +736,8 @@ lvgl26_compile_fail_message(token_unit_without_number constexpr "lv: design toke
 lvgl26_compile_fail_message(token_bad_weight constexpr "lv: design tokens: 'type.weight': the font weight 'thin' is not a number, normal or bold.")
 lvgl26_compile_fail_message(token_gradient_not_a_list constexpr "lv: design tokens: 'fill.sky': a gradient token must be a list of at most eight stops, and this one is not a list.")
 lvgl26_compile_fail_message(token_alias_too_deep constexpr "lv: design tokens: 'g.t8': the alias {g.t9} follows more than 8 aliases in a row, the most lvgl26 follows. Point the first alias of the chain nearer its value.")
+lvgl26_compile_fail_message(no_flex_row static_assert "lv::row and lv::column lay out their children with LVGL's flex, and this LVGL is built without it (LV_USE_FLEX 0). Turn LV_USE_FLEX on, or lay the children out yourself in an lv::group.")
+target_compile_definitions(fail_no_flex_row PRIVATE LV_USE_FLEX=0 LV_USE_LIST=0 LV_USE_MENU=0)
 lvgl26_compile_fail_message(token_alias_circle constexpr "lv: design tokens: 'g.a': the alias {g.b} goes in a circle.")
 lvgl26_compile_fail_message(token_ref_missing constexpr "lv: design tokens: 'tile.bg_color': the alias {color.surfce} points at nothing, in this file or in the 1 file it refers to.")
 lvgl26_compile_fail_message(token_ref_group constexpr "lv: design tokens: 'tile.bg_color': the alias {color} points at a group, not a token.")

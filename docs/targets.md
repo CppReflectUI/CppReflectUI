@@ -51,6 +51,8 @@ What differs, from the object file of the slice and the two link maps:
 
 A program for a device should define `handle_contract_violation` itself, as the example does. The standard library's handler brings the run time of exceptions with it: 12 KB, measured on 2026-11-15.
 
+lvgl26 builds with LVGL's flex left out (`LV_USE_FLEX 0`, with LVGL's list and menu, which need it): only `lv::row` and `lv::column` need flex, and they say so at compile time. `tests/no_flex.cpp` is the check.
+
 ## A browser
 
 `examples/wasm` is an interactive application built for WebAssembly every night, by GCC trunk with a third-party back end. It is an experiment, not a supported target.
