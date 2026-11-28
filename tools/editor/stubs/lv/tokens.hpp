@@ -76,4 +76,12 @@ template <const auto& Doc, class O = override>
   requires detail::embedded_text<decltype(Doc)>
 inline constexpr typename stub::token_file<stub::token_key(Doc)>::type tokens{};
 
+/// The design tokens of the embedded document `Doc`, whose aliases may name the tokens of the files `Refs`:
+/// lv::tokens_over<tokens_json, lv::signal::day_document>. An alias is looked up in `Doc` first, then in each of
+/// `Refs` in order; the struct holds the groups of `Doc` only. The editor finds the files through the resolver
+/// document beside the token file.
+template <const auto& Doc, const auto&... Refs>
+  requires detail::embedded_text<decltype(Doc)> && (detail::embedded_text<decltype(Refs)> && ...)
+inline constexpr typename stub::token_file<stub::token_key(Doc)>::type tokens_over{};
+
 }  // namespace lv

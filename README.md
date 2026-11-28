@@ -121,7 +121,7 @@ constexpr auto ui = lv::group(
 
 `lv::look<"tile">` builds a constant style from the group `tile` of [tokens.json](examples/looks/tokens.json). The compiler checks each entry against the style property of its name. The token file stays plain Design Tokens Format 2025.10, which design tools open.
 
-[Looks](docs/looks.md) and [Design tokens](docs/tokens.md) have the rest.
+A project's token file may name another file's tokens instead of copying them: `lv::tokens_over<tokens_json, lv::signal::day_document>` reads it over Signal's colours. [Looks](docs/looks.md) and [Design tokens](docs/tokens.md) have the rest.
 
 ## A task
 

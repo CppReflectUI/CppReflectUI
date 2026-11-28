@@ -384,6 +384,13 @@ set_source_files_properties(large_tree.cpp PROPERTIES
   COMPILE_OPTIONS "-fno-analyzer;-fconstexpr-ops-limit=6500000")
 add_test(NAME large_tree COMMAND large_tree)
 
+# A token file whose aliases name the tokens of the files it refers to (lv::tokens_over).
+add_executable(tokens_over tokens_over.cpp)
+target_link_libraries(tokens_over PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
+add_test(NAME tokens_over COMMAND tokens_over)
+add_executable(tokens_over_values tokens_over_values.cpp)
+target_link_libraries(tokens_over_values PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
+add_test(NAME tokens_over_values COMMAND tokens_over_values)
 add_executable(tokens tokens.cpp)
 target_link_libraries(tokens PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
 add_test(NAME tokens COMMAND tokens A:${CMAKE_CURRENT_SOURCE_DIR}/ref/tokens_dark.png
@@ -724,6 +731,10 @@ lvgl26_compile_fail_message(token_bad_weight constexpr "lv: design tokens: 'type
 lvgl26_compile_fail_message(token_gradient_not_a_list constexpr "lv: design tokens: 'fill.sky': a gradient token must be a list of at most eight stops, and this one is not a list.")
 lvgl26_compile_fail_message(token_alias_too_deep constexpr "lv: design tokens: 'g.t8': the alias {g.t9} follows more than 8 aliases in a row, the most lvgl26 follows. Point the first alias of the chain nearer its value.")
 lvgl26_compile_fail_message(token_alias_circle constexpr "lv: design tokens: 'g.a': the alias {g.b} goes in a circle.")
+lvgl26_compile_fail_message(token_ref_missing constexpr "lv: design tokens: 'tile.bg_color': the alias {color.surfce} points at nothing, in this file or in the 1 file it refers to.")
+lvgl26_compile_fail_message(token_ref_group constexpr "lv: design tokens: 'tile.bg_color': the alias {color} points at a group, not a token.")
+lvgl26_compile_fail_message(token_ref_shadowed constexpr "lv: design tokens: the token 'color.surface' is in this file and in signal_like, the file it refers to, and the settings forbid that (allow.shadowed_tokens is false). Rename the token, or allow it: this file's token then wins for every alias")
+lvgl26_compile_fail(token_ref_too_many "lv::tokens_over: a token file refers to at most four files. Name fewer, or merge two of them.")
 lvgl26_compile_fail(token_value_at_end "contract predicate is false")
 lvgl26_compile_fail_message(token_bezier_three_numbers constexpr "lv: design tokens: 'ease.out': a cubicBezier token must be a list of four numbers, and this one has 3.")
 lvgl26_compile_fail_message(token_bezier_not_a_list constexpr "lv: design tokens: 'ease.out': a cubicBezier token must be a list of four numbers, and this one is not a list.")
@@ -771,7 +782,7 @@ lvgl26_compile_fail(settings_both_forms "lv: the settings of this project are in
 lvgl26_settings_header(${CMAKE_CURRENT_SOURCE_DIR}/settings/project.json settings/project.json
                        ${CMAKE_CURRENT_BINARY_DIR}/lvgl26-settings/fail both_forms_hash)
 target_compile_options(fail_settings_both_forms PRIVATE -include ${CMAKE_CURRENT_BINARY_DIR}/lvgl26-settings/fail/settings.hpp)
-lvgl26_compile_fail_message(settings_unknown_key static_assert "lv: test.json: unknown key 'thread' in allow. Did you mean 'threads'? The keys of allow: allocation, threads, files, floating_point.")
+lvgl26_compile_fail_message(settings_unknown_key static_assert "lv: test.json: unknown key 'thread' in allow. Did you mean 'threads'? The keys of allow: allocation, threads, files, floating_point, shadowed_tokens.")
 lvgl26_compile_fail_message(settings_unknown_section static_assert "lv: test.json: unknown key 'alow'. Did you mean 'allow'? The keys of the file: allow, rules, limits.")
 lvgl26_compile_fail_message(settings_not_bool static_assert "lv: test.json: allow.threads takes true or false, not \"no\".")
 lvgl26_compile_fail_message(settings_section_not_object static_assert "lv: test.json: rules takes an object of settings, not true. Its keys: raw_style_values, raw_integer_state, tokens_legacy_values.")
@@ -1361,7 +1372,7 @@ if(Python3_FOUND)
                      --reference ${PROJECT_SOURCE_DIR}/docs/reference/${LVGL26_REFERENCE_FILE}
                      --out ${LVGL26_EDITOR_STUBS} --real-include ${PROJECT_SOURCE_DIR}/include
                      --scan ${PROJECT_SOURCE_DIR}/examples --scan ${CMAKE_CURRENT_SOURCE_DIR}/editor
-                     --tokens ${CMAKE_CURRENT_SOURCE_DIR}/data/tokens.json)
+                     --tokens ${CMAKE_CURRENT_SOURCE_DIR}/data/tokens.json ${CMAKE_CURRENT_SOURCE_DIR}/data/over_project.json)
     set_tests_properties(editor_stubs PROPERTIES FIXTURES_SETUP editor_stubs)
     set(LVGL26_EDITOR_CHECK Python3::Interpreter ${LVGL26_EDITOR}/check.py --clang ${LVGL26_CLANGXX}
                             --commands ${CMAKE_BINARY_DIR}/compile_commands.json --stubs ${LVGL26_EDITOR_STUBS})

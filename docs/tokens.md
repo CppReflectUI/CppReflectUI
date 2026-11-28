@@ -23,6 +23,62 @@ lv::box({.style = {.bg_color = tok.color.surface, .radius = tok.radius.card}})
 
 The forms a token file is written in, and the tools that check and convert one, are in [Editor support](editor-support.md#design-token-files).
 
+## Name the tokens of another file
+
+A project's token file can name the tokens of another file instead of copying them: `"{color.surface}"` in the project's `tokens.json` is Signal's surface. `lv::tokens_over` reads the file over the files it refers to:
+
+<!-- snippet: tests/tokens_over.cpp over -->
+```cpp
+constexpr char project_json[] = {
+#embed "over_project.json"
+    , 0};
+constexpr char day_document[] = {
+#embed "over_day.json"
+    , 0};
+constexpr char dark_document[] = {
+#embed "over_dark.json"
+    , 0};
+
+constexpr auto day = lv::tokens_over<project_json, day_document>;
+constexpr auto dark = lv::tokens_over<project_json, dark_document>;
+```
+
+- An alias is looked up in the project's file first, then in each file it refers to, in the order written. A group the project shares with the other file, such as `color`, hides none of the other file's tokens.
+- An alias inside the other file is resolved the same way, so it may name the project's tokens.
+- The struct holds the project's groups only. The other file's tokens are its own reading, such as `lv::signal::day_tokens`.
+- Signal's files are `lv::signal::day_document` and `lv::signal::dark_document` (`<lv/signal.hpp>`).
+- An alias that no file holds is a compile error that says how many files it searched.
+- A token of the project at the path of a token of the other file wins for every alias. To make that a compile error that names both, forbid it in the [settings file](settings.md):
+
+```json
+{"allow": {"shadowed_tokens": false}}
+```
+
+One project file read over Signal's day file and over its dark file gives two readings of one shape, the two designs of a [look that follows the mode](looks.md#a-look-that-follows-the-mode):
+
+<!-- snippet: tests/tokens_over.cpp modes -->
+```cpp
+template <>
+inline constexpr lv::design_of<decltype(day)> lv::design<day_design>{.tokens = day};
+template <>
+inline constexpr lv::design_of<decltype(dark)> lv::design<dark_design>{.tokens = dark};
+template <>
+inline constexpr lv::mode_designs_of<day_design, dark_design> lv::mode_designs<lv::override>{};
+```
+
+Design tools read the pair through a resolver document of the Design Tokens Format 2025.10 beside the token file. It names the same files, the other file as a modifier with a context for each mode and the project as the last set, since a later file wins on the same path. `tools/check_tokens.py` checks it against the standard's schema, warns about a path that two of its files hold, and the editor stubs resolve the aliases through it:
+
+```json
+{
+  "version": "2025.10",
+  "modifiers": {"mode": {"contexts": {"day": [{"$ref": "signal/day.json"}], "dark": [{"$ref": "signal/dark.json"}]}, "default": "day"}},
+  "sets": {"project": {"sources": [{"$ref": "tokens.json"}]}},
+  "resolutionOrder": [{"$ref": "#/modifiers/mode"}, {"$ref": "#/sets/project"}]
+}
+```
+
+The paths of a resolver are relative to it, so a project names Signal's files where its build finds lvgl26's headers.
+
 ## Styles take tokens
 
 A design value in a style must be a token: a color, a length, an opacity, a time, a number.

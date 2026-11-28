@@ -1,0 +1,46 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "A project file whose aliases name the tokens of over_day.json or over_dark.json: tests/tokens_over.cpp.",
+  "color": {
+    "$type": "color",
+    "brand": {
+      "$value": {
+        "hex": "#3366ff",
+        "colorSpace": "srgb",
+        "components": [
+          0.2,
+          0.4,
+          1.0
+        ]
+      }
+    },
+    "ground": {
+      "$value": {
+        "hex": "#123456",
+        "colorSpace": "srgb",
+        "components": [
+          0.0706,
+          0.2039,
+          0.3373
+        ]
+      }
+    }
+  },
+  "tile": {
+    "bg_color": {
+      "$value": "{color.surface}"
+    },
+    "border_color": {
+      "$value": "{color.border}"
+    },
+    "text_color": {
+      "$value": "{color.accent}"
+    },
+    "outline_color": {
+      "$value": "{color.ground}"
+    },
+    "height": {
+      "$value": "{size.target}"
+    }
+  }
+}

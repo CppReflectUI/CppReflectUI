@@ -70,8 +70,9 @@ int main() {
 | `allow.threads` | `lv::ui_scheduler` |
 | `allow.files` | `lv::write_png`, `lv::write_new_png`, `lv::mcp::server::serve` |
 | `allow.floating_point` | `lv::runtime`, which reads the numbers of a document as `double` |
+| `allow.shadowed_tokens` | `lv::tokens_over`, when a token of the project's file has the path of a token in a file it refers to: the project's token wins ([Design tokens](tokens.md#name-the-tokens-of-another-file)) |
 
-A restriction changes no code: a test compiles one file with none of them and with all four, and compares the objects.
+A restriction changes no code: a test compiles one file with none of them and with all five, and compares the objects.
 
 The message names what needs the feature and the key that forbids it:
 
@@ -94,7 +95,7 @@ A misspelled key, a wrong type and a wrong unit stop the build with the file's n
 
 ```text
 error: static assertion failed: lv: lvgl26.json: unknown key 'thread' in allow. Did you mean
-'threads'? The keys of allow: allocation, threads, files, floating_point.
+'threads'? The keys of allow: allocation, threads, files, floating_point, shadowed_tokens.
 ```
 
 ## One file for the whole program

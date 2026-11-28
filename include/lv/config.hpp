@@ -81,6 +81,9 @@ struct allow_settings {
   [[=described{"Floating-point arithmetic while the program runs. The compiler still uses it to make fonts, "
                "pictures and tokens."}]]
   bool floating_point = true;
+  [[=described{"A token of a file read with lv::tokens_over at the path of a token in a file it refers to. The "
+               "file's own token wins for every alias; false makes it a compile error that names both."}]]
+  bool shadowed_tokens = true;
 };
 
 // The library's own strictness. Each is strict by default; true relaxes it.

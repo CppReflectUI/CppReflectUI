@@ -50,8 +50,8 @@
       "targets": "runtime_ui json"
     },
     "include/lv/tokens.hpp": {
-      "tests": "^tokens$|fail_token|^look$",
-      "targets": "tokens look",
+      "tests": "^tokens$|^tokens_over|fail_token|^look$",
+      "targets": "tokens tokens_over tokens_over_values look",
       "parts": 4
     },
     "include/lv/look.hpp": {
