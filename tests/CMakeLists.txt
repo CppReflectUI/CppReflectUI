@@ -46,6 +46,10 @@ endfunction()
 lvgl26_test(smoke)
 lvgl26_test(icons)
 lvgl26_test(icons_font)
+# The search of an icon's name under a fixed operation limit: it needed 24,659 operations on 2026-11-28,
+# a search that reads the lines one by one 2.6 to 3.5 million. The limit is about twice the need.
+lvgl26_test(icons_search)
+set_source_files_properties(icons_search.cpp PROPERTIES COMPILE_OPTIONS "-fno-analyzer;-fconstexpr-ops-limit=50000")
 lvgl26_test(api_helpers)
 lvgl26_test(nearest)
 lvgl26_test(all_header)
@@ -102,6 +106,13 @@ lvgl26_test(for_each)
 lvgl26_test(mounted_storage)
 lvgl26_test(pointer)
 lvgl26_test(gesture)
+lvgl26_test(gesture_internals)
+# A wait on a widget that is none, and a wait armed by no task, end the program.
+foreach(case swipe_of_nothing hold_of_nothing swipe_without_task hold_without_task)
+  add_test(NAME gesture_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:gesture_internals> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 lvgl26_test(input_queue)
 # back() of an empty queue ends the program.
 add_test(NAME input_queue_violation_back_of_empty
@@ -481,6 +492,10 @@ add_executable(encoded_image encoded_image.cpp)
 target_link_libraries(encoded_image PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
 add_test(NAME encoded_image COMMAND encoded_image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/encoded_image.png)
 target_link_libraries(image_alone PRIVATE lvgl26_test_data)
+# A photo of 144 x 144 pixels decodes within GCC's default operation limit, also under the sanitizers.
+lvgl26_test(image_144)
+target_link_libraries(image_144 PRIVATE lvgl26_test_data)
+lvgl26_settings(image_144 settings/image_144.json)
 
 add_executable(styles styles.cpp)
 target_link_libraries(styles PRIVATE lvgl26::lvgl26 lvgl26_warnings)
@@ -1509,6 +1524,7 @@ lvgl26_compile_fail(missing_header_shown_arm "lv::is<...>\\(tree\\) is an arm of
 # Icons (lv/icons.hpp): a name that is no icon lists the nearest.
 lvgl26_compile_fail_message(icon_unknown_name constexpr "lv: there is no icon 'arow-left' in Phosphor. Did you mean 'arrow-left'? The nearest names: arrow-left, caret-left, align-left, copyleft, arrow-down.")
 lvgl26_compile_fail_message(icon_far_name constexpr "lv: there is no icon 'steam-engine' in Phosphor. The nearest names: steam-logo, gear-fine, bell-ringing, champagne, dots-nine.")
+lvgl26_compile_fail_message(icon_name_too_long constexpr "lv: there is no icon 'the-gear-icon-at-the-top-right-corner' in Phosphor.")
 
 # Gestures (lv/gesture.hpp).
 lvgl26_compile_fail_message(hold_progress_not_percent deleted "lv: the progress of lv::hold is an lv::state<lv::percent>: lv::state<lv::percent> progress{lv::percent{0}}. It goes from 0 to 100 while the finger stays.")
