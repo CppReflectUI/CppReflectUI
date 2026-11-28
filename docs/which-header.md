@@ -19,7 +19,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<lv/encoded_image.hpp>` | `lv::encoded_image` |
 | `<lv/font.hpp>` | `lv::ascii_plus`, `lv::face_file`, `lv::font`, `lv::latin1`, `lv::latin1_plus`, `lv::typeface` |
 | `<lv/gesture.hpp>` | `lv::hold`, `lv::swiped` |
-| `<lv/image.hpp>` | `lv::image_file`, `lv::mask_file` |
+| `<lv/image.hpp>` | `lv::decoded_image`, `lv::image_file`, `lv::image_object`, `lv::image_of`, `lv::mask_file` |
 | `<lv/list.hpp>` | `lv::each`, `lv::list`, `lv::list_error`, `lv::row_view` |
 | `<lv/look.hpp>` | `lv::design`, `lv::design_of`, `lv::draw`, `lv::drawn_font`, `lv::font_object`, `lv::font_of`, `lv::look`, `lv::look_of` |
 | `<lv/mode_look.hpp>` | `lv::mode_designs`, `lv::mode_designs_of`, `lv::mode_look` |
@@ -51,7 +51,7 @@ For a template or a function of an opt-in header, the compiler names the header 
 error: static assertion failed: lv::list is in <lv/list.hpp>: add #include <lv/list.hpp>
 ```
 
-`lv::list`, `lv::each`, `lv::for_each`, `lv::for_each_field`, `lv::look`, `lv::image_file`, `lv::encoded_image`, `lv::runtime`, `lv::one_of`, `lv::pointer`, `lv::swiped` and `lv::hold` say so on the error line. For `lv::theme({...})` GCC says `no matching function for call to 'theme(<brace-enclosed initializer list>)'`, and the note below it quotes the line `lv::theme is in <lv/theme.hpp>`.
+`lv::list`, `lv::each`, `lv::for_each`, `lv::for_each_field`, `lv::look`, `lv::image_file`, `lv::encoded_image`, `lv::runtime`, `lv::one_of` and `lv::pointer` say so on the error line. For `lv::theme({...})` GCC says `no matching function for call to 'theme(<brace-enclosed initializer list>)'`, and the note below it quotes the line `lv::theme is in <lv/theme.hpp>`.
 
 A class that is no template (`lv::scaled_font`, `lv::typeface`, `lv::pointer_feed`) cannot be declared without its header, so for it the compiler says only that the name does not exist. These are the messages, and what to add:
 

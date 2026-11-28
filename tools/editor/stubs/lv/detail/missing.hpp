@@ -96,6 +96,12 @@ inline constexpr const lv_image_dsc_t* mask_file = [] {
   return static_cast<const lv_image_dsc_t*>(nullptr);
 }();
 
+template <detail::fixed Name>
+inline constexpr const lv_image_dsc_t* image_of = [] {
+  static_assert(detail::header_missing<decltype(Name)>, "lv::image_of is in <lv/image.hpp>: add #include <lv/image.hpp>");
+  return static_cast<const lv_image_dsc_t*>(nullptr);
+}();
+
 template <const auto& File>
   requires detail::embedded_bytes<decltype(File)>
 inline constexpr const lv_image_dsc_t* encoded_image = [] {

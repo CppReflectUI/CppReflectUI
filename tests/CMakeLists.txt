@@ -1024,6 +1024,29 @@ if(LVGL26_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
   set_tests_properties(example_images_picture PROPERTIES FIXTURES_REQUIRED example_images_picture)
 endif()
 
+# The example of docs/images.md with each picture decoded in a file of its own: the same picture as example_images.
+set(images_split_dir ${PROJECT_SOURCE_DIR}/examples/images_split)
+add_executable(example_images_split ${images_split_dir}/main.cpp ${images_split_dir}/image_sky.cpp
+                                    ${images_split_dir}/image_sun.cpp)
+target_compile_options(example_images_split PRIVATE --embed-dir=${PROJECT_SOURCE_DIR}/examples/images)
+target_link_libraries(example_images_split PRIVATE lvgl26::lvgl26 lvgl26_warnings)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out)
+add_test(NAME example_images_split COMMAND example_images_split
+         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out)
+set_tests_properties(example_images_split PROPERTIES FIXTURES_SETUP example_images_split_picture)
+if(LVGL26_LVGL_REF STREQUAL "v9.6.0")
+  add_test(NAME example_images_split_picture
+           COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out/images_split.png
+                   ${PROJECT_SOURCE_DIR}/docs/media/images.png)
+  set_tests_properties(example_images_split_picture PROPERTIES FIXTURES_REQUIRED example_images_split_picture)
+endif()
+# The build checks that every picture a program names has a file that defines it (tools/check_fonts.py).
+add_test(NAME check_images_missing
+         COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_fonts.py ${images_split_dir}/main.cpp
+                 ${images_split_dir}/image_sky.cpp)
+set_tests_properties(check_images_missing PROPERTIES PASS_REGULAR_EXPRESSION
+                     "main.cpp:[0-9]+: the picture 'sun' has no file that defines it. Add image_sun.cpp")
+
 # The example of docs/icons.md. Its picture is the one on the page.
 add_executable(example_icons ${PROJECT_SOURCE_DIR}/examples/icons/main.cpp)
 target_compile_options(example_icons PRIVATE --embed-dir=${PROJECT_SOURCE_DIR}/examples/icons
@@ -1501,6 +1524,7 @@ lvgl26_compile_fail(missing_header_image_file "lv::image_file is in <lv/image.hp
 lvgl26_compile_fail(missing_header_swiped "lv::swiped is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>")
 lvgl26_compile_fail(missing_header_hold "lv::hold is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>")
 lvgl26_compile_fail(missing_header_mask_file "lv::mask_file is in <lv/image.hpp>: add #include <lv/image.hpp>")
+lvgl26_compile_fail(missing_header_image_of "lv::image_of is in <lv/image.hpp>: add #include <lv/image.hpp>")
 lvgl26_compile_fail(missing_header_encoded_image "lv::encoded_image is in <lv/encoded_image.hpp>: add #include <lv/encoded_image.hpp>")
 lvgl26_compile_fail(missing_header_runtime "lv::runtime is in <lv/runtime.hpp>: add #include <lv/runtime.hpp>")
 lvgl26_compile_fail(missing_header_one_of "lv::one_of is in <lv/one_of.hpp>: add #include <lv/one_of.hpp>")
