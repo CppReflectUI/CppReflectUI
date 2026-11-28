@@ -40,6 +40,11 @@ target_compile_options(lvgl26 INTERFACE -freflection -Wno-missing-field-initiali
 # GCC looks for an embedded file in its embed directories, not in the include path.
 target_compile_options(lvgl26 INTERFACE
   "$<LIST:TRANSFORM,$<TARGET_PROPERTY:lvgl::lvgl,INTERFACE_INCLUDE_DIRECTORIES>,PREPEND,--embed-dir=>")
+# A contract check keeps the file it is written in (std::source_location), so a program names the headers of
+# lvgl26 by the path they were built from: the home directory of whoever built the firmware ended up in it, and
+# two builds of one source in two places differed. The map names them "lvgl26/include/lv/...". Only the macro
+# form: the paths of debug information and of coverage stay real, for debuggers and gcovr.
+target_compile_options(lvgl26 INTERFACE "-fmacro-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/include/=lvgl26/include/")
 # stdc++exp holds GCC's default contract violation handler.
 target_link_libraries(lvgl26 INTERFACE lvgl::lvgl stdc++exp)
 if(LVGL26_UNITS)
