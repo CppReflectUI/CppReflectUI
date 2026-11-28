@@ -31,6 +31,7 @@ function(lvgl26_compile_fail name message)
                    ${CMAKE_CURRENT_SOURCE_DIR}/fail/${name}.cpp
            COMMAND_EXPAND_LISTS)
   set_tests_properties(${target} PROPERTIES PASS_REGULAR_EXPRESSION "${message}" LABELS compile-fail)
+  set_property(GLOBAL APPEND PROPERTY LVGL26_COMPILE_FAIL_TESTS ${target})
 endfunction()
 
 # The same, for a message that the library writes: the text is the whole message, as the user reads it, and the
@@ -1146,6 +1147,15 @@ if(Python3_FOUND)
   add_test(NAME readme_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_readme.py)
   # The numbers the pages show come from tools/metrics/numbers.json and from a count (tools/page_numbers.py).
   add_test(NAME page_numbers_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_page_numbers.py)
+  # The pages show the count of compile-fail tests that CMake registered: the call is deferred to the end of this
+  # directory, so that it counts the tests added below it too.
+  function(lvgl26_page_numbers_check)
+    get_property(registered GLOBAL PROPERTY LVGL26_COMPILE_FAIL_TESTS)
+    list(LENGTH registered count)
+    add_test(NAME page_numbers_check
+             COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/page_numbers.py check --compile-fail ${count})
+  endfunction()
+  cmake_language(DEFER CALL lvgl26_page_numbers_check)
   # The hook that reminds an agent of the README before a commit of syntax or features.
   add_test(NAME readme_reminder_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_readme_reminder.py)
   # The rules of good code are data; the page "Writing good lvgl26 code" is written from it.
