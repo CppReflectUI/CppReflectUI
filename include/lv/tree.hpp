@@ -595,11 +595,7 @@ bool apply_node(lv_obj_t* w) {
         static_assert(a.follows == follows_nothing || bindable<W, i>(),
                       "lv: this property cannot follow a state. LVGL has no bind function "
                       "for it and it takes more than one value.");
-        using A = std::remove_cvref_t<decltype(a)>;
-        if constexpr (a.follows == follows_nothing && plain_setter<W, i, A>())
-          apply_constant<W, i>(w, a);
-        else
-          apply_member<W, i, A, true>(w, a);
+        apply_tree_member<W, i, a.follows == follows_nothing>(w, a);
       }
     }
   }

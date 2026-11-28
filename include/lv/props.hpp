@@ -901,6 +901,16 @@ template <fixed W, std::size_t I, class A>
   set_constant<W, I>(o, a.v, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
 }
 
+// Applies member I of a constant tree, whose value `a` is a constant that follows no state when `Fixed`: inline
+// with its values when it is a plain call of a setter, through apply_member otherwise.
+template <fixed W, std::size_t I, bool Fixed, class A>
+[[gnu::always_inline]] inline void apply_tree_member(lv_obj_t* o, const A& a) {
+  if constexpr (Fixed && plain_setter<W, I, A>())
+    apply_constant<W, I>(o, a);
+  else
+    apply_member<W, I, A, true>(o, a);
+}
+
 // props<W>, named so that it is generated on first use: see props_of.
 template <fixed W, class D>
 using lazy_props = typename props_of<W, D>::type;
