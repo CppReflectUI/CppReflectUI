@@ -10,6 +10,7 @@
   "lv/event.hpp": ["event"],
   "lv/events.hpp": ["event_ref"],
   "lv/font.hpp": ["font", "ascii_plus", "latin1_plus", "latin1", "face_file", "typeface"],
+  "lv/gesture.hpp": ["swiped", "hold"],
   "lv/image.hpp": ["image_file", "mask_file"],
   "lv/list.hpp": ["list", "each", "list_error", "bind", "row_view"],
   "lv/look.hpp": ["look", "design_of", "design", "drawn_font", "font_object", "look_of", "font_of", "draw"],
