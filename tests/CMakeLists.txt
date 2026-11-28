@@ -45,6 +45,11 @@ function(lvgl26_compile_fail_message name form text)
 endfunction()
 
 lvgl26_test(smoke)
+# lvgl26 compiles with link-time optimization: GCC 16 cannot stream a structured binding pack (GCC bug 123970), so
+# the run-time code has none. Compiled only: the link of an LTO program is the platform's.
+add_library(lto OBJECT lto.cpp)
+target_link_libraries(lto PRIVATE lvgl26::lvgl26 lvgl26_warnings)
+set_source_files_properties(lto.cpp PROPERTIES COMPILE_OPTIONS "-fno-analyzer;-flto")
 lvgl26_test(icons)
 lvgl26_test(icons_font)
 # The search of an icon's name under a fixed operation limit: it needed 24,659 operations on 2026-11-28,

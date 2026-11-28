@@ -679,13 +679,23 @@ void watch_member(lv_obj_t* o, const A& a) {
   }
 }
 
+// The checks of bind_member, out of the template. GCC keeps a record of the function's name and the condition,
+// in writable memory, for each function a check is written in: here it is one record for the program, not one
+// for each member a set can bind.
+inline void check_not_a_choice(follow follows) {
+  contract_assert(follows != follows_choice && "a state of an enum follows the choice of options in a constexpr tree only");
+}
+[[noreturn]] inline void refuse_several_values() {
+  contract_assert(false && "this property takes several values and cannot follow a state");
+  __builtin_unreachable();
+}
+
 // Makes member number I of props<W> follow the state it is bound to: through LVGL's bind
 // function where there is no other way (keeps_lvgl_binder), through a watcher otherwise.
 template <fixed W, std::size_t I, class A>
 void bind_member(lv_obj_t* o, const A& a) {
   constexpr auto setter = targets<W>[I];
-  contract_assert(a.follows != follows_choice &&
-                  "a state of an enum follows the choice of options in a constexpr tree only");
+  check_not_a_choice(a.follows);
   constexpr auto native = binder<setter>;
   if constexpr (keeps_binder<setter>) {
     lv_subject_t* subject = a.bound_ops().subject(a.bound);
@@ -696,7 +706,7 @@ void bind_member(lv_obj_t* o, const A& a) {
       [:native:](o, subject);
   } else if constexpr (std::tuple_size_v<typename A::types> != 1) {
     // lv::mount rejects this at compile time; set() at run time ends up here.
-    contract_assert(false && "this property takes several values and cannot follow a state");
+    refuse_several_values();
   } else {
     watch_member<W, I, A>(o, a);
   }
@@ -845,15 +855,13 @@ void apply_member(lv_obj_t* o, const A& a) {
   } else if constexpr (style_value<A>) {
     apply_style_local(o, a, selector_of<target>());
   } else if constexpr (std::meta::is_enumerator(target)) {
-    const auto& [... x] = a.v;
-    add_handler(o, [:target:], x...);
+    with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { add_handler(o, [:targets<W>[I]:], x...); });
   } else {
     if (a.bound != nullptr) {
       bind_member<W, I>(o, a);
       return;
     }
-    const auto& [... x] = a.v;
-    set_property<W, target, Constant>(o, lower(x)...);
+    with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { set_property<W, targets<W>[I], Constant>(o, lower(x)...); });
   }
 }
 
