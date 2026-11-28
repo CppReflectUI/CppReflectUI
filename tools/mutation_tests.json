@@ -321,7 +321,7 @@
       "targets": "icons icons_font icons_search"
     },
     "include/lv/gesture.hpp": {
-      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped",
+      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped|fail_missing_header_swiped$|fail_missing_header_hold$",
       "targets": "gesture gesture_internals"
     },
     "include/lv/signal_gesture.hpp": {

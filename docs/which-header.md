@@ -50,7 +50,7 @@ For a template or a function of an opt-in header, the compiler names the header 
 error: static assertion failed: lv::list is in <lv/list.hpp>: add #include <lv/list.hpp>
 ```
 
-`lv::list`, `lv::each`, `lv::for_each`, `lv::for_each_field`, `lv::look`, `lv::image_file`, `lv::encoded_image`, `lv::runtime`, `lv::one_of` and `lv::pointer` say so on the error line. For `lv::theme({...})` GCC says `no matching function for call to 'theme(<brace-enclosed initializer list>)'`, and the note below it quotes the line `lv::theme is in <lv/theme.hpp>`.
+`lv::list`, `lv::each`, `lv::for_each`, `lv::for_each_field`, `lv::look`, `lv::image_file`, `lv::encoded_image`, `lv::runtime`, `lv::one_of`, `lv::pointer`, `lv::swiped` and `lv::hold` say so on the error line. For `lv::theme({...})` GCC says `no matching function for call to 'theme(<brace-enclosed initializer list>)'`, and the note below it quotes the line `lv::theme is in <lv/theme.hpp>`.
 
 A class that is no template (`lv::scaled_font`, `lv::typeface`, `lv::pointer_feed`) cannot be declared without its header, so for it the compiler says only that the name does not exist. These are the messages, and what to add:
 

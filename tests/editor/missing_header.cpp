@@ -64,6 +64,12 @@ auto by_mode_node = lv::shown(current_mode);
 // expected-error@+1 {{lv::when is in <lv/shown.hpp>: add #include <lv/shown.hpp>}}
 auto while_flag = lv::when(flag);
 
+// expected-error@+1 {{lv::swiped is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>}}
+auto next_swipe = lv::swiped<lv::swipe::left>(lv::obj{nullptr});
+
+// expected-error@+1 {{lv::hold is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>}}
+auto next_hold = lv::hold(lv::obj{nullptr}, lv::duration{1000});
+
 // expected-error@*:* {{lv::is<...>(tree) is an arm of lv::shown, in <lv/shown.hpp>: add #include <lv/shown.hpp>}}
 auto an_arm = lv::is<mode::a>(a);
 
