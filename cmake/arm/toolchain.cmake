@@ -27,9 +27,16 @@ set(arm_cxx "-isystem ${LVGL26_ARM_SYSROOT}/include/c++/16.2.0 -isystem ${LVGL26
 # GCC bug 128870: -Os turns on -fdeclone-ctor-dtor, and GCC 16.2 then rejects valid consteval code at random. Remove with GCC 16.3.
 set(arm_declone "-fno-declone-ctor-dtor")
 set(CMAKE_C_FLAGS_INIT "${arm_cpu} ${arm_c} -ffunction-sections -fdata-sections")
+# Contracts stay on and stop the program at once, with no message (docs/research/size-vs-c.md, section 2):
+# enforce keeps the text of each check in RAM, quick_enforce keeps none and costs 364 bytes of flash over no checks.
+set(arm_contracts "-fcontract-evaluation-semantic=quick_enforce")
 # The order matters: the C++ headers come before the C ones.
-set(CMAKE_CXX_FLAGS_INIT "${arm_cpu} ${arm_cxx} ${arm_c} -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti ${arm_declone}")
-set(CMAKE_EXE_LINKER_FLAGS_INIT "-L${LVGL26_ARM_SYSROOT}/lib --specs=rdimon.specs -nostartfiles -Wl,--gc-sections")
+set(CMAKE_CXX_FLAGS_INIT "${arm_cpu} ${arm_cxx} ${arm_c} -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti ${arm_declone} ${arm_contracts}")
+# quick_enforce calls std::terminate, which links libstdc++'s exception run-time (10 KB, and __cxa_throw, which
+# tools/arm-run.sh refuses). With no exceptions terminate has nothing to do but stop: it becomes newlib's abort.
+# Outside the standard (terminate is no replaceable function), so it is the bare-metal toolchain's, not the library's.
+set(arm_terminate "-Wl,--defsym=_ZSt9terminatev=abort")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-L${LVGL26_ARM_SYSROOT}/lib --specs=rdimon.specs -nostartfiles -Wl,--gc-sections ${arm_terminate}")
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)

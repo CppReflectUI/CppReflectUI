@@ -104,5 +104,67 @@ class Fonts(unittest.TestCase):
         self.assertEqual(tool.file_name_of("text.body-large"), "font_text_body_large.cpp")
 
 
+def pictures(files: dict[str, str], *, defined=()) -> list[str]:
+    """The missing pictures of a program of `files`, the first of them a source."""
+    with tempfile.TemporaryDirectory() as d:
+        paths = []
+        for name, text in files.items():
+            p = pathlib.Path(d) / name
+            p.write_text(text)
+            paths.append(p)
+        return tool.missing_images(tool.program_files([p for p in paths if p.suffix == ".cpp"]), set(defined))
+
+
+SHOW = 'lv::image({.src = lv::image_of<"espresso-72">});\n'
+DECODE = 'template <> const lv::decoded_image lv::image_object<"espresso-72"> = *lv::image_file<espresso_png>;\n'
+
+
+class Images(unittest.TestCase):
+    def test_a_picture_with_its_file_is_fine(self):
+        self.assertEqual(pictures({"main.cpp": SHOW, "image_espresso_72.cpp": DECODE}), [])
+
+    def test_a_picture_with_no_file_is_named_with_the_file_to_add(self):
+        (message,) = pictures({"main.cpp": "\n\n" + SHOW})
+        self.assertIn("main.cpp:3: the picture 'espresso-72' has no file that defines it", message)
+        self.assertIn("Add image_espresso_72.cpp", message)
+        self.assertIn('lv::image_object<"espresso-72"> = *lv::image_file<espresso_72_png>;', message)
+
+    def test_a_definition_in_an_included_file_counts(self):
+        self.assertEqual(pictures({"main.cpp": '#include "images.hpp"\n' + SHOW, "images.hpp": DECODE}), [])
+
+    def test_a_picture_that_a_library_defines_is_defined(self):
+        self.assertEqual(pictures({"main.cpp": SHOW}, defined={"espresso-72"}), [])
+
+    def test_a_name_in_a_comment_is_no_use(self):
+        self.assertEqual(pictures({"main.cpp": "// " + SHOW + "/* " + SHOW + " */\n"}), [])
+
+    def test_each_missing_picture_is_listed_once(self):
+        text = SHOW + SHOW + 'auto g = lv::image_of<"latte-72">;\n'
+        self.assertEqual(len(pictures({"main.cpp": text})), 2)
+
+    def test_a_font_name_is_no_picture_and_a_picture_no_font(self):
+        self.assertEqual(pictures({"main.cpp": USE}), [])
+        self.assertEqual(program({"main.cpp": SHOW}), [])
+
+
+class Options(unittest.TestCase):
+    def run_tool(self, *flags: str) -> int:
+        with tempfile.TemporaryDirectory() as d:
+            main = pathlib.Path(d) / "main.cpp"
+            main.write_text(USE + SHOW)
+            with contextlib.redirect_stdout(io.StringIO()):
+                return tool.main(["check_fonts.py", *flags, str(main)])
+
+    def test_both_kinds_are_checked(self):
+        self.assertEqual(self.run_tool(), 1)
+        self.assertEqual(self.run_tool("--defined", "text.title"), 1)
+        self.assertEqual(self.run_tool("--defined-image", "espresso-72"), 1)
+        self.assertEqual(self.run_tool("--defined", "text.title", "--defined-image", "espresso-72"), 0)
+
+    def test_each_kind_can_be_left_out(self):
+        self.assertEqual(self.run_tool("--no-fonts", "--defined-image", "espresso-72"), 0)
+        self.assertEqual(self.run_tool("--no-images", "--defined", "text.title"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

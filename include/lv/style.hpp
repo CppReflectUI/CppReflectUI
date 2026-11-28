@@ -247,6 +247,13 @@ struct font_resolver {
   const lv_font_t* (*resolve)(const void* font);
 };
 
+// Calls a style setter with the values of v, lowered, and the selector.
+template <class V, class Setter, std::size_t... K>
+[[gnu::always_inline]] inline void call_with_values(lv_obj_t* o, const V& v, Setter setter, lv_style_selector_t selector,
+                                                    std::index_sequence<K...>) {
+  setter(o, lower(value_at<K>(v))..., selector);
+}
+
 // Calls a style setter with the value of one member: what it holds, or the font it follows.
 template <class A, class Setter>
 void set_style_value(lv_obj_t* o, const A& a, Setter setter, lv_style_selector_t selector) {
@@ -255,8 +262,7 @@ void set_style_value(lv_obj_t* o, const A& a, Setter setter, lv_style_selector_t
       return setter(o, static_cast<const font_resolver*>(a.bound)->resolve(a.bound), selector);
     }
   }
-  const auto& [... x] = a.v;
-  setter(o, lower(x)..., selector);
+  call_with_values(o, a.v, setter, selector, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
 }
 
 // True when at least one property of the style is set, not counting its layers.
