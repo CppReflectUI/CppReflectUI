@@ -53,6 +53,8 @@ On the device the contracts stop the program: `cmake/arm/toolchain.cmake` sets `
 
 The firmware names lvgl26's headers `lvgl26/include/lv/...`, not by the directory they were built in: the target `lvgl26` maps that path with `-fmacro-prefix-map` (a contract check keeps the file it is written in). Two builds of the slice from one commit in two directories gave the same `slice.elf`, byte for byte (2026-11-28), and 352 bytes less code than with the paths.
 
+A program may link with `-flto`. GCC 16 cannot write a structured binding pack into an LTO stream (GCC bug 123970), so lvgl26's run-time code uses none; `tests/lto.cpp` compiles with `-flto` on every pull request. On the slice, full LTO of every file measured 238,192 bytes of code against 279,500 without (2026-11-28, `docs/research/gcc-lto-pack-ice.md`).
+
 ## A browser
 
 `examples/wasm` is an interactive application built for WebAssembly every night, by GCC trunk with a third-party back end. It is an experiment, not a supported target.
