@@ -283,7 +283,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
         <div class="out"><pre>error: ... It takes a design token (for example tok.space.md) or lv::raw(...), holding a length ... You gave lv::length</pre></div>
       </figure>
     </div>
-    <p class="cap">Each message is the text that a compile-fail test in <code>tests/CMakeLists.txt</code> requires. "..." stands for the part of the compiler's line that the test does not pin down. There are more than <!-- number: compile_fail.more_than -->350<!-- /number --> compile-fail tests in all.</p>
+    <p class="cap">Each message is the text that a compile-fail test in <code>tests/CMakeLists.txt</code> requires. "..." stands for the part of the compiler's line that the test does not pin down. There are more than <!-- number: compile_fail.more_than -->400<!-- /number --> compile-fail tests in all.</p>
 
     <div class="feature two">
       <div class="prose">
@@ -440,7 +440,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <li><strong>One slot for one of several trees</strong>: <code>lv::one_of</code> in the memory of the largest, with a <code>visit</code> whose arms are chosen by their parameter type</li>
         <li><strong>Units</strong> for lengths, angles, times and opacity, and strict integers</li>
         <li><strong>Design tokens</strong> from W3C DTCG JSON through <code>#embed</code></li>
-        <li><strong>Token files that name each other</strong>: <code>lv::tokens_over&lt;tokens_json, lv::signal::day_document&gt;</code> reads a project's file over Signal's, so <code>"{color.surface}"</code> is Signal's colour by day and by dark</li>
+        <li><strong>Token files that name each other</strong>: <code>lv::tokens_over&lt;tokens_json, lv::signal::day_document&gt;</code> reads a project's file over Signal's, so <code>"{color.surface}"</code> is Signal's colour by day and by dark; <code>lv::resolved_tokens</code> reads the same files from the standard's resolver document</li>
         <li><strong>Themes</strong>: one constant styles every widget of a kind; Signal is built in</li>
         <li><strong>Images</strong> decoded by the compiler from a PNG file into the display's pixels, once for a program of many files (<code>lv::image_of&lt;"sky"&gt;</code>)</li>
         <li><strong>Fonts</strong> made by the compiler from a TrueType file, chosen by a typography token, drawn once for a program of many files, with extra characters on top of the default set (<code>lv::ascii_plus</code>)</li>
@@ -576,7 +576,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
     </div>
 
     <ul class="facts">
-      <li><b><!-- number: compile_fail.more_than -->350<!-- /number -->+</b><span>compile-fail tests, each with the message the user must see</span><small>tests/CMakeLists.txt</small></li>
+      <li><b><!-- number: compile_fail.more_than -->400<!-- /number -->+</b><span>compile-fail tests, each with the message the user must see</span><small>tests/CMakeLists.txt</small></li>
       <li><b>2</b><span>LVGL versions on every change: v9.6.0 and the v10 pin</span><small>CMakePresets.json</small></li>
       <li><b>9</b><span>build presets: warnings as errors, sanitizers, analyzer, coverage, a microcontroller</span><small>CMakePresets.json</small></li>
       <li><b>8</b><span>the limit for complexity and for CRAP, for every function</span><small>tools/crap.py</small></li>
