@@ -52,6 +52,7 @@ These files hold what has already been looked up for lvgl26, with sources. Read 
 | [task-handles.md](task-handles.md) | A handle that controls the lifetime of a spawned task: what jthread, std::execution, Trio, Kotlin, Swift, tokio, Qt and Slint do, the options for lvgl26 with a measured probe, and a recommendation. |
 | [visibility.md](visibility.md) | Work that nobody sees: what LVGL does for hidden, scrolled, covered and off-screen widgets (measured on v9.6.0 and the v10 pin), what other toolkits pause, and a model for what lvgl26 pauses and what must go on. |
 | [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | Why GCC 16 crashes on lvgl26 with `-flto`: a structured binding pack (GCC bug 123970), not reflection. The three-line repro, trunk status, two workarounds, the slice with full LTO against C, and a comment to add to the bug. |
+| [gcc-constexpr-garbage.md](gcc-constexpr-garbage.md) | Why each font drawn in place adds 0.7 GB to the peak: garbage of constant evaluation that GCC collects only after a function definition. A reduced repro, the collection points in GCC's source, what it means for lvgl26, and a report the owner can file. |
 
 ## How each claim is marked
 
