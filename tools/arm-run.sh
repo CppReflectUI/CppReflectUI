@@ -40,6 +40,26 @@ if arm-none-eabi-nm "${elf}" | grep -E '__cxa_throw|__cxa_allocate_exception|__g
   echo "the exception run-time is linked into ${elf}" >&2
   exit 1
 fi
+# A violated precondition stops the program, with no exception run-time either (tools/arm_violation.cpp).
+violation=build/arm-m4/examples/mcu/violation.elf
+qemu-system-arm -M mps2-an386 -cpu cortex-m4 -nographic \
+    -semihosting-config enable=on,target=native -kernel "${violation}" > build/arm-m4/violation.out 2>&1 &
+qemu=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  kill -0 "${qemu}" 2>/dev/null || break
+  sleep 1
+done
+kill "${qemu}" 2>/dev/null || true
+if ! grep -q '^violating$' build/arm-m4/violation.out || grep -q 'not stopped' build/arm-m4/violation.out; then
+  echo "a violated precondition did not stop ${violation}:" >&2
+  cat build/arm-m4/violation.out >&2
+  exit 1
+fi
+if arm-none-eabi-nm "${violation}" | grep -E '__cxa_throw|__cxa_allocate_exception|__gxx_personality'; then
+  echo "the exception run-time is linked into ${violation}" >&2
+  exit 1
+fi
+echo "a violated precondition stops the program"
 # The same screen as plain LVGL C (tools/arm_slice_c.c): the baseline in docs/targets.md.
 echo
 run build/arm-m4/examples/mcu/slice_c.elf build/arm-m4/slice_c.out
