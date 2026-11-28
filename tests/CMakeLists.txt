@@ -109,9 +109,11 @@ add_test(NAME input_queue_violation_back_of_empty
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 # The application's loop: sources, a window that feeds a pointer and closes, a hidden display.
 lvgl26_test(app_loop)
-add_test(NAME app_loop_violation_display_of_c_display
-         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:app_loop> -DCASE=display_of_c_display
-                 -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+foreach(case display_of_c_display display_of_no_widget)
+  add_test(NAME app_loop_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:app_loop> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # The application of examples/window, fed by an lv::pointer as its window feeds it.
 lvgl26_test(window_app)
 # The host build of examples/wasm: its platform and host program with each application,
@@ -234,6 +236,12 @@ add_test(NAME options_violation_enum_state_in_set
 lvgl26_test(animate)
 # Local style values: of the main part with the plain call, of a part and a state with lv::in.
 lvgl26_test(animate_style)
+# lv::animate on a part or a state with no widget, no property or two, too long a time, a curve LVGL cannot follow.
+foreach(case in_no_widget in_no_property in_two_properties in_too_long in_unusable_curve)
+  add_test(NAME animate_style_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:animate_style> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 lvgl26_test(enum_names)
 lvgl26_test(unsigned_values)
 add_test(NAME unsigned_values_violation_negative
@@ -248,9 +256,12 @@ add_executable(theme_follow theme_follow.cpp)
 target_link_libraries(theme_follow PRIVATE lvgl26::lvgl26 lvgl26_warnings)
 add_test(NAME theme_follow COMMAND theme_follow A:${CMAKE_CURRENT_SOURCE_DIR}/ref/theme_follow_day.png
                                                 A:${CMAKE_CURRENT_SOURCE_DIR}/ref/theme_follow_dark.png)
-add_test(NAME theme_follow_violation_shape
-         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:theme_follow> -DCASE=shape
-                 -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+foreach(case shape one_theme more_themes_than_room fewer_themes_than_values more_themes_than_values following_twice
+             constructor_shape no_room_for_the_theme)
+  add_test(NAME theme_follow_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:theme_follow> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # Only a build without LVGL's default theme can run it (preset host-v96-no-theme).
 if(LVGL26_NO_DEFAULT_THEME)
   lvgl26_test(no_default_theme)
@@ -730,7 +741,7 @@ lvgl26_compile_fail(restrict_encode_png "lv: lv::encode_png needs allocation, an
 lvgl26_compile_fail(restrict_write_png "lv: lv::write_png needs files, and this project does not allow them \\(allow\\.files\\)\\.")
 lvgl26_compile_fail(restrict_mcp_server "lv: lv::mcp::server needs allocation, and this project does not allow it \\(allow\\.allocation\\)\\. Its answers are std::string\\.")
 lvgl26_compile_fail(restrict_mcp_serve "lv: lv::mcp::server::serve needs files, and this project does not allow them \\(allow\\.files\\)\\. It reads and writes standard streams\\.")
-lvgl26_compile_fail(restrict_runtime "lv: lv::runtime needs floating point, and this project does not allow it \\(allow\\.floating_point\\)\\. It reads the numbers of a document as double\\.")
+lvgl26_compile_fail_message(restrict_runtime static_assert "lv: lv::runtime needs floating point, and this project does not allow it (allow.floating_point). It reads the numbers of a document as double.")
 lvgl26_compile_fail_message(restrict_spawn static_assert "lv: lv::spawn needs allocation, and this project does not allow it (allow.allocation). A task's frame is taken while the program runs, in a number the compiler does not know; until tasks get a fixed region of memory of their own, a program without allocation runs no task.")
 lvgl26_compile_fail_message(restrict_spawn_owned static_assert "lv: lv::spawn needs allocation, and this project does not allow it (allow.allocation). A task's frame is taken while the program runs, in a number the compiler does not know; until tasks get a fixed region of memory of their own, a program without allocation runs no task.")
 lvgl26_compile_fail(restrict_from_file "lv: lv::ui_scheduler needs threads, and this project does not allow them \\(allow.threads in settings/restricted.json\\).")
@@ -1459,9 +1470,11 @@ lvgl26_compile_fail(missing_header_pointer "lv::pointer is in <lv/pointer.hpp>: 
 lvgl26_compile_fail(shown_not_enum "lv::shown follows an lv::state or an lv::computed of an enum or a bool")
 lvgl26_compile_fail(shown_missing_value "lv::shown does not cover: ink. Add an arm for each. lv::is<value>\\(\\) shows nothing for it.")
 lvgl26_compile_fail(shown_duplicate_value "lv::shown has two arms for home. Each value needs one. one arm may name several")
+lvgl26_compile_fail(shown_duplicate_later_value "lv::shown has two arms for ink. Each value needs one. one arm may name several")
 lvgl26_compile_fail(shown_tree_twice "lv::shown shows the tree .*a in two arms. Name both values in one arm: lv::is<a, b>")
 lvgl26_compile_fail(shown_other_enum "lv::shown follows a state of page, and an arm names a value of look")
-lvgl26_compile_fail(shown_not_an_arm "lv::shown takes arms: lv::is<value>\\(tree\\)")
+lvgl26_compile_fail_message(shown_not_an_arm static_assert "lv::shown takes arms: lv::is<value>(tree), lv::is<value>() for nothing, and a last lv::otherwise(tree). A tree is a constexpr variable: constexpr auto home = lv::column(...);")
+lvgl26_compile_fail_message(shown_not_an_arm_among_arms static_assert "lv::shown takes arms: lv::is<value>(tree), lv::is<value>() for nothing, and a last lv::otherwise(tree). A tree is a constexpr variable: constexpr auto home = lv::column(...);")
 lvgl26_compile_fail(shown_otherwise_not_last "lv::shown: lv::otherwise must be the last arm")
 lvgl26_compile_fail(shown_two_otherwise "lv::shown has more than one lv::otherwise arm")
 lvgl26_compile_fail(shown_needless_otherwise "lv::shown already covers every value, so its lv::otherwise arm can never be shown")
