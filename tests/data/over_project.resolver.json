@@ -1,0 +1,39 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "version": "2025.10",
+  "description": "The files tests/tokens_over.cpp reads together: the project over the day or the dark file.",
+  "modifiers": {
+    "mode": {
+      "contexts": {
+        "day": [
+          {
+            "$ref": "over_day.json"
+          }
+        ],
+        "dark": [
+          {
+            "$ref": "over_dark.json"
+          }
+        ]
+      },
+      "default": "day"
+    }
+  },
+  "sets": {
+    "project": {
+      "sources": [
+        {
+          "$ref": "over_project.json"
+        }
+      ]
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/modifiers/mode"
+    },
+    {
+      "$ref": "#/sets/project"
+    }
+  ]
+}

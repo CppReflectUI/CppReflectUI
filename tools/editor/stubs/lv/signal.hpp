@@ -8,6 +8,12 @@
 
 namespace lv::signal {
 
+/// Signal's token files, for a project file whose aliases name Signal's tokens:
+/// lv::tokens_over<tokens_json, lv::signal::day_document>.
+constexpr char dark_document[] = {0};
+/// Signal's token file of the day theme.
+constexpr char day_document[] = {0};
+
 /// The two looks of Signal as a state a display can follow: display.follow(mode, {day, dark}).
 enum class mode { day, dark };
 

@@ -3,7 +3,9 @@
 foreach(step 1-screen 2-values 3-pages 4-time 5-design)
   string(REGEX MATCH "^[0-9]+" number ${step})
   set(target coffee_${number})
-  add_executable(${target} ${step}/main.cpp)
+  # Each font is drawn in a file of its own, font_text_<name>.cpp, beside main.cpp.
+  file(GLOB fonts CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${step}/font_*.cpp)
+  add_executable(${target} ${step}/main.cpp ${fonts})
   target_link_libraries(${target} PRIVATE lvgl26::lvgl26 lvgl26_warnings mp-units::mp-units)
   target_compile_options(${target} PRIVATE --embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${step})
   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${target}_out)
@@ -67,9 +69,6 @@ endfunction()
 # Step 4 shows the finished cup at 3 x target: its settings let the compiler decode that picture.
 lvgl26_settings(coffee_4 4-time/lvgl26.json)
 coffee_picture(4 coffee_4_enjoy coffee-4-enjoy.png)
-# Under the sanitizers, decoding that picture takes 34 to 40 million operations, over GCC's default
-# of 33,554,432: the step gets about twice its need. A source file's options come last.
-set_source_files_properties(4-time/main.cpp PROPERTIES COMPILE_OPTIONS "-fconstexpr-ops-limit=67108864")
 
 # Step 5 is step 4 with icons: the same settings, and two more pictures.
 lvgl26_settings(coffee_5 5-design/lvgl26.json)

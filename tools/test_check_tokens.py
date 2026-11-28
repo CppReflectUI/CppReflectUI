@@ -2,8 +2,10 @@
 """Unit tests of tools/check_tokens.py: python3 tools/test_check_tokens.py"""
 
 import copy
+import json
 import pathlib
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -95,6 +97,52 @@ class Exceptions(Gate):
     def test_counts_group_by_file_and_kind(self):
         found = {"a.json": self.found(LEGACY) * 2}
         self.assertEqual(gate.counts(found), {"a.json": {"color $value: type": 2}})
+
+
+class Resolver(unittest.TestCase):
+    """A resolver document names the files a project reads together (lv::tokens_over)."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.base = pathlib.Path(self.dir.name).resolve()
+        color = {"$type": "color", "$value": {"hex": "#000000", "colorSpace": "srgb", "components": [0, 0, 0]}}
+        self.write("day.json", {"color": {"muted": color, "ground": color}})
+        self.write("dark.json", {"color": {"muted": color, "ground": color}})
+        self.write("tokens.json", {"tile": {"bg_color": {"$type": "color", "$value": "{color.ground}"}},
+                                   "color": {"muted": color}})
+        self.resolver = {
+            "version": "2025.10",
+            "modifiers": {"mode": {"contexts": {"day": [{"$ref": "day.json"}], "dark": [{"$ref": "dark.json"}]},
+                                   "default": "day"}},
+            "sets": {"project": {"sources": [{"$ref": "tokens.json"}]}},
+            "resolutionOrder": [{"$ref": "#/modifiers/mode"}, {"$ref": "#/sets/project"}]}
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def write(self, name, document):
+        (self.base / name).write_text(json.dumps(document))
+
+    def test_each_context_is_one_ordered_list(self):
+        files = gate.resolver_files.permutations(self.resolver, self.base / "tokens.resolver.json")
+        self.assertEqual([[f.name for f in order] for order in files],
+                         [["day.json", "tokens.json"], ["dark.json", "tokens.json"]])
+
+    def test_the_last_file_is_looked_up_first(self):
+        scopes = gate.resolver_files.scopes({self.base / "r.json": self.resolver})
+        self.assertEqual([[f.name for f in order] for order in scopes[self.base / "day.json"]],
+                         [["tokens.json", "day.json"]])
+
+    def test_a_file_that_is_not_there_is_a_violation(self):
+        self.resolver["sets"]["project"]["sources"].append({"$ref": "gone.json"})
+        found = gate.resolver_violations(gate.validators()["resolver"], self.resolver, self.base / "r.json")
+        self.assertEqual([v.kind for v in found], ["resolver: missing file"])
+
+    def test_a_path_in_two_files_is_a_warning_that_names_both(self):
+        lines = gate.shadowed({self.base / "r.json": self.resolver})
+        self.assertEqual(len(lines), 2)  # color.muted, once in each mode
+        self.assertIn("color.muted", lines[0])
+        self.assertIn("the later wins", lines[0])
 
 
 class Repository(unittest.TestCase):

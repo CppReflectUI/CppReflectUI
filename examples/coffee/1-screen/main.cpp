@@ -4,7 +4,8 @@
 //
 //   coffee_1    checks the layout against the token file, then writes coffee_1.png
 
-#include <lv/font.hpp>
+#include "design.hpp"
+
 #include <lv/image.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
@@ -15,51 +16,16 @@
 
 namespace coffee {
 
-constexpr char tokens_json[] = {
-#embed "tokens.json"
-  , 0
-};
-constexpr auto tok = lv::tokens<tokens_json>;
-
-}  // namespace coffee
-
-// The design of the program: the looks read this token file.
-template <>
-inline constexpr lv::design_of<decltype(coffee::tok)> lv::design<lv::override>{
-  .tokens = coffee::tok
-};
-
-namespace coffee {
-
 using namespace lv::units;
 
 //! [fonts]
-// The machine's own typeface, drawn from its files by the compiler, and the fonts of the
-// typography tokens as styles to merge.
-constexpr unsigned char barlow_ttf[] = {
-#embed "fonts/Barlow-Medium.ttf"
-};
-constexpr unsigned char semibold_ttf[] = {
-#embed "fonts/Barlow-SemiBold.ttf"
-};
-constexpr unsigned char bold_ttf[] = {
-#embed "fonts/Barlow-Bold.ttf"
-};
-constexpr unsigned char condensed_bold_ttf[] = {
-#embed "fonts/BarlowCondensed-Bold.ttf"
-};
-constexpr auto type = lv::typeface({
-  {"Barlow", 500, barlow_ttf},
-  {"Barlow", 600, semibold_ttf, lv::ascii_plus<"€">},
-  {"Barlow", 700, bold_ttf},
-  {"Barlow Condensed", 700, condensed_bold_ttf},
-});
-
-constexpr auto title_text    = lv::style({.text_font = type(tok.text.title)}) | tok.text.title;
-constexpr auto label_text    = lv::style({.text_font = type(tok.text.label)}) | tok.text.label;
-constexpr auto price_text    = lv::style({.text_font = type(tok.text.price)});
-constexpr auto caption_text  = lv::style({.text_font = type(tok.text.caption)});
-constexpr auto currency_text = lv::style({.text_font = type(tok.text.currency)});
+// The fonts of the typography tokens, as styles to merge. The compiler draws each font from the
+// machine's typeface in a file of its own (font_text_*.cpp), and this file names it.
+constexpr auto title_text    = lv::style({.text_font = lv::font_of<"text.title">}) | tok.text.title;
+constexpr auto label_text    = lv::style({.text_font = lv::font_of<"text.label">}) | tok.text.label;
+constexpr auto price_text    = lv::style({.text_font = lv::font_of<"text.price">});
+constexpr auto caption_text  = lv::style({.text_font = lv::font_of<"text.caption">});
+constexpr auto currency_text = lv::style({.text_font = lv::font_of<"text.currency">});
 //! [fonts]
 
 //! [state]

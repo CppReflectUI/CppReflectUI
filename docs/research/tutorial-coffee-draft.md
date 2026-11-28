@@ -365,36 +365,39 @@ A node names its look, and the token file says how it looks. The project names i
 }
 ```
 
-The text is set in the machine's own typeface, from the typography tokens: words in Barlow, figures in Barlow Condensed, as in the mock-up. The compiler draws each font from its file; a font is a style to merge with a look.
+The text is set in the machine's own typeface, from the typography tokens: words in Barlow, figures in Barlow Condensed, as in the mock-up. A font is a style to merge with a look; `main.cpp` names each one with `lv::font_of`:
 
 <!-- snippet: examples/coffee/1-screen/main.cpp fonts -->
 ```cpp
-// The machine's own typeface, drawn from its files by the compiler, and the fonts of the
-// typography tokens as styles to merge.
-constexpr unsigned char barlow_ttf[] = {
-#embed "fonts/Barlow-Medium.ttf"
-};
-constexpr unsigned char semibold_ttf[] = {
+// The fonts of the typography tokens, as styles to merge. The compiler draws each font from the
+// machine's typeface in a file of its own (font_text_*.cpp), and this file names it.
+constexpr auto title_text    = lv::style({.text_font = lv::font_of<"text.title">}) | tok.text.title;
+constexpr auto label_text    = lv::style({.text_font = lv::font_of<"text.label">}) | tok.text.label;
+constexpr auto price_text    = lv::style({.text_font = lv::font_of<"text.price">});
+constexpr auto caption_text  = lv::style({.text_font = lv::font_of<"text.caption">});
+constexpr auto currency_text = lv::style({.text_font = lv::font_of<"text.currency">});
+```
+
+Fonts live in files of their own. The compiler draws each font from its TrueType file, once, in `font_text_<name>.cpp`: drawn in place, every font would hold its memory in the compiler until the end of `main.cpp`. The build stops before the link when a file names a font that no file draws.
+
+<!-- snippet: examples/coffee/1-screen/font_text_title.cpp font -->
+```cpp
+#include "design.hpp"
+
+#include <lv/font.hpp>
+#include <lv/look.hpp>
+
+namespace {
+
+constexpr unsigned char face_ttf[] = {
 #embed "fonts/Barlow-SemiBold.ttf"
 };
-constexpr unsigned char bold_ttf[] = {
-#embed "fonts/Barlow-Bold.ttf"
-};
-constexpr unsigned char condensed_bold_ttf[] = {
-#embed "fonts/BarlowCondensed-Bold.ttf"
-};
-constexpr auto type = lv::typeface({
-  {"Barlow", 500, barlow_ttf},
-  {"Barlow", 600, semibold_ttf, lv::ascii_plus<"€">},
-  {"Barlow", 700, bold_ttf},
-  {"Barlow Condensed", 700, condensed_bold_ttf},
-});
+constexpr auto type = lv::typeface({{"Barlow", 600, face_ttf, lv::ascii_plus<"€">}});
 
-constexpr auto title_text    = lv::style({.text_font = type(tok.text.title)}) | tok.text.title;
-constexpr auto label_text    = lv::style({.text_font = type(tok.text.label)}) | tok.text.label;
-constexpr auto price_text    = lv::style({.text_font = type(tok.text.price)});
-constexpr auto caption_text  = lv::style({.text_font = type(tok.text.caption)});
-constexpr auto currency_text = lv::style({.text_font = type(tok.text.currency)});
+}  // namespace
+
+template <>
+const lv::drawn_font lv::font_object<"text.title"> = lv::draw<"text.title">(type);
 ```
 
 The program checks the screen it drew against the token file. The header is `target` high, the footer `target + space-4`, and the content between them the rest of the screen. A size that does not follow the design ends the program with a code of its own.

@@ -6,10 +6,10 @@
 //   coffee_5    checks the screens as step 4 does, then writes coffee_5.png (the drinks),
 //               coffee_5_cup.png (the cup) and coffee_5_enjoy.png (the finished cup)
 
-#include <lv/font.hpp>
+#include "design.hpp"
+
 #include <lv/gesture.hpp>
 #include <lv/icons.hpp>
-#include <lv/icons_font.hpp>
 #include <lv/image.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
@@ -28,63 +28,25 @@
 
 namespace coffee {
 
-constexpr char tokens_json[] = {
-#embed "tokens.json"
-  , 0
-};
-constexpr auto tok = lv::tokens<tokens_json>;
-
-}  // namespace coffee
-
-// The design of the program: the looks read this token file.
-template <>
-inline constexpr lv::design_of<decltype(coffee::tok)> lv::design<lv::override>{
-  .tokens = coffee::tok
-};
-
-namespace coffee {
-
 using namespace lv::units;
 using namespace mp_units::si::unit_symbols;
 
 //! [fonts]
-// The machine's own typeface, drawn from its files by the compiler. Each font is drawn once, and
-// the styles that need it name it: a note is set in the overline's face, without its tracking. The
-// condensed face sets figures and names in capitals only, so it holds those characters.
-constexpr unsigned char barlow_ttf[] = {
-#embed "fonts/Barlow-Medium.ttf"
-};
-constexpr unsigned char semibold_ttf[] = {
-#embed "fonts/Barlow-SemiBold.ttf"
-};
-constexpr unsigned char bold_ttf[] = {
-#embed "fonts/Barlow-Bold.ttf"
-};
-constexpr unsigned char condensed_bold_ttf[] = {
-#embed "fonts/BarlowCondensed-Bold.ttf"
-};
-constexpr auto type = lv::typeface({
-  {"Barlow", 500, barlow_ttf, lv::ascii_plus<"€·\u00A0">},
-  {"Barlow", 600, semibold_ttf, lv::ascii_plus<"€">},
-  {"Barlow", 700, bold_ttf, lv::ascii_plus<"·">},
-  {"Barlow Condensed", 700, condensed_bold_ttf, "0123456789. ABCDEFGHIJKLMNOPQRSTUVWXYZ"},
-  {"Phosphor",
-   700,
-   lv::icons::phosphor_bold_ttf,
-   lv::glyphs<"caret-left", "check", "minus", "plus">},
-});
-
-constexpr auto caption_font  = type(tok.text.caption);
-constexpr auto body_font     = type(tok.text.body);
-constexpr auto title_font    = type(tok.text.title);
-constexpr auto currency_font = type(tok.text.currency);
-constexpr auto label_font    = type(tok.text.label);
-constexpr auto overline_font = type(tok.text.overline);
-constexpr auto price_font    = type(tok.text.price);
-constexpr auto numeral_font  = type(tok.text.numeral);
-constexpr auto seconds_font  = type(tok.text.numeral_large);
-constexpr auto mark_font     = type(tok.icon.mark);
-constexpr auto small_icon    = type(tok.icon.small);
+// The fonts of the typography tokens. The compiler draws each font from the machine's typeface in
+// a file of its own (font_*.cpp), and the styles that need it name it: a note is set in the
+// overline's face, without its tracking. The condensed face sets figures and names in capitals
+// only, so it holds those characters.
+constexpr auto caption_font  = lv::font_of<"text.caption">;
+constexpr auto body_font     = lv::font_of<"text.body">;
+constexpr auto title_font    = lv::font_of<"text.title">;
+constexpr auto currency_font = lv::font_of<"text.currency">;
+constexpr auto label_font    = lv::font_of<"text.label">;
+constexpr auto overline_font = lv::font_of<"text.overline">;
+constexpr auto price_font    = lv::font_of<"text.price">;
+constexpr auto numeral_font  = lv::font_of<"text.numeral">;
+constexpr auto seconds_font  = lv::font_of<"text.numeral-large">;
+constexpr auto mark_font     = lv::font_of<"icon.mark">;
+constexpr auto small_icon    = lv::font_of<"icon.small">;
 
 constexpr auto title_text    = lv::style({.text_font = title_font}) | tok.text.title;
 constexpr auto label_text    = lv::style({.text_font = label_font}) | tok.text.label;

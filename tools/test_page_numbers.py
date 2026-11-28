@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Tests of tools/page_numbers.py. Run: python3 tools/test_page_numbers.py"""
+
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import page_numbers as nb  # noqa: E402
+
+NUMBERS = {"arm_m4": {"lvgl26": {"date": "2026-11-27", "text": 279364, "heap_task": 128}, "c_baseline": None}}
+
+# What tools/arm-run.sh printed, as the log of the job shows it: each line after a prefix.
+LOG = """arm\tBuild\t2026-11-27T23:09:14.95Z lvgl26 on Cortex-M4
+arm\tBuild\t2026-11-27T23:09:14.95Z screen: 988 bytes of LVGL's heap
+arm\tBuild\t2026-11-27T23:09:14.95Z task:   128 bytes of LVGL's heap
+arm\tBuild\t2026-11-27T23:09:14.95Z    text\t   data\t    bss\t    dec\t    hex\tfilename
+arm\tBuild\t2026-11-27T23:09:14.95Z  279364\t   4224\t  73016\t 356604\t  570fc\tbuild/arm-m4/examples/mcu/slice.elf
+arm\tBuild\t2026-11-27T23:09:14.95Z ok
+"""
+
+
+class Count(unittest.TestCase):
+    def test_more_than_stays_below_the_count(self):
+        self.assertEqual(nb.more_than(383), 350)
+        self.assertEqual(nb.more_than(351), 350)
+
+    def test_a_count_on_the_step_is_not_more_than_itself(self):
+        self.assertEqual(nb.more_than(350), 300)
+
+    def test_the_parser_finds_every_registered_test(self):
+        self.assertGreater(nb.compile_fail_count(), 0)
+
+
+class Values(unittest.TestCase):
+    def test_bytes_have_a_comma_for_thousands(self):
+        self.assertEqual(nb.value_of("arm_m4.lvgl26.text", NUMBERS, 383), "279,364")
+        self.assertEqual(nb.value_of("arm_m4.lvgl26.heap_task", NUMBERS, 383), "128")
+
+    def test_a_date_is_written_as_it_is(self):
+        self.assertEqual(nb.value_of("arm_m4.lvgl26.date", NUMBERS, 383), "2026-11-27")
+
+    def test_the_count_is_rounded(self):
+        self.assertEqual(nb.value_of("compile_fail.more_than", NUMBERS, 383), "350")
+
+    def test_a_program_not_measured_yet_has_no_value(self):
+        with self.assertRaisesRegex(KeyError, "not measured yet"):
+            nb.value_of("arm_m4.c_baseline.text", NUMBERS, 383)
+
+    def test_an_unknown_key_has_no_value(self):
+        with self.assertRaisesRegex(KeyError, "no such number"):
+            nb.value_of("arm_m4.lvgl26.rodata", NUMBERS, 383)
+
+    def test_a_group_is_no_number(self):
+        with self.assertRaisesRegex(KeyError, "a group"):
+            nb.value_of("arm_m4.lvgl26", NUMBERS, 383)
+
+
+class Render(unittest.TestCase):
+    def test_a_stale_number_is_written_again(self):
+        text = "Code: <!-- number: arm_m4.lvgl26.text -->269 KB<!-- /number -->."
+        self.assertEqual(nb.render(text, NUMBERS, 383),
+                         ("Code: <!-- number: arm_m4.lvgl26.text -->279,364<!-- /number -->.", []))
+
+    def test_text_outside_the_markers_stays(self):
+        text = "More than <!-- number: compile_fail.more_than -->340<!-- /number --> tests, 298 of them old."
+        self.assertEqual(nb.render(text, NUMBERS, 383)[0],
+                         "More than <!-- number: compile_fail.more_than -->350<!-- /number --> tests, 298 of them old.")
+
+    def test_a_key_without_a_value_is_reported_and_kept(self):
+        text = "<!-- number: arm_m4.c_baseline.text -->?<!-- /number -->"
+        self.assertEqual(nb.render(text, NUMBERS, 383), (text, ["arm_m4.c_baseline.text: not measured yet"]))
+
+
+class Pages(unittest.TestCase):
+    def test_check_reports_a_page_and_write_fixes_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = pathlib.Path(folder) / "page.md"
+            page.write_text("<!-- number: compile_fail.more_than -->1<!-- /number -->\n")
+            old_root, nb.ROOT = nb.ROOT, pathlib.Path(folder)
+            try:
+                self.assertEqual(len(nb.page_problems([page], NUMBERS, 383, fix=False)), 1)
+                self.assertEqual(nb.page_problems([page], NUMBERS, 383, fix=True), [])
+                self.assertEqual(nb.page_problems([page], NUMBERS, 383, fix=False), [])
+            finally:
+                nb.ROOT = old_root
+            self.assertIn("-->350<!--", page.read_text())
+
+    def test_the_pages_leave_out_research_and_the_rendered_docs(self):
+        names = [p.relative_to(nb.ROOT).as_posix() for p in nb.pages()]
+        self.assertIn("README.md", names)
+        self.assertIn("docs/targets.md", names)
+        self.assertIn("site/status.html", names)
+        self.assertFalse([n for n in names if n.startswith(("docs/research/", "site/docs/"))])
+
+
+class ArmLog(unittest.TestCase):
+    def test_the_sizes_and_the_heap_are_read_from_the_log(self):
+        self.assertEqual(nb.parse_arm(LOG), {"text": 279364, "data": 4224, "bss": 73016,
+                                             "heap_screen": 988, "heap_task": 128})
+
+    def test_another_elf_is_named(self):
+        with self.assertRaisesRegex(ValueError, "baseline.elf"):
+            nb.parse_arm(LOG, "baseline.elf")
+
+    def test_a_log_without_the_heap_fails(self):
+        with self.assertRaises(ValueError):
+            nb.parse_arm(LOG.replace("task:", "tasks:"))
+
+
+if __name__ == "__main__":
+    unittest.main()
