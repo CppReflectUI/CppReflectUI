@@ -1144,6 +1144,8 @@ if(Python3_FOUND)
   # The README follows the code: no old form, no C name, its links, and the facts it repeats.
   add_test(NAME readme_check COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_readme.py)
   add_test(NAME readme_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_readme.py)
+  # The numbers the pages show come from tools/metrics/numbers.json and from a count (tools/page_numbers.py).
+  add_test(NAME page_numbers_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_page_numbers.py)
   # The hook that reminds an agent of the README before a commit of syntax or features.
   add_test(NAME readme_reminder_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_readme_reminder.py)
   # The rules of good code are data; the page "Writing good lvgl26 code" is written from it.
