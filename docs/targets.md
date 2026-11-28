@@ -51,6 +51,8 @@ What differs, from the object file of the slice and the two link maps:
 
 A program for a device should define `handle_contract_violation` itself, as the example does. The standard library's handler brings the run time of exceptions with it: 12 KB, measured on 2026-11-15.
 
+A program may link with `-flto`. GCC 16 cannot write a structured binding pack into an LTO stream (GCC bug 123970), so lvgl26's run-time code uses none; `tests/lto.cpp` compiles with `-flto` on every pull request. On the slice, full LTO of every file measured 238,192 bytes of code against 279,500 without (2026-11-28, `docs/research/gcc-lto-pack-ice.md`).
+
 ## A browser
 
 `examples/wasm` is an interactive application built for WebAssembly every night, by GCC trunk with a third-party back end. It is an experiment, not a supported target.
