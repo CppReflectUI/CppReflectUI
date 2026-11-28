@@ -6,7 +6,6 @@
 //   coffee_3    writes coffee_3.png: the page of the cup half way in, then swipes back and on
 
 #include <lv/font.hpp>
-#include <lv/gesture.hpp>
 #include <lv/image.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
