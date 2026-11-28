@@ -3,7 +3,9 @@
 foreach(step 1-screen 2-values 3-pages 4-time 5-design)
   string(REGEX MATCH "^[0-9]+" number ${step})
   set(target coffee_${number})
-  add_executable(${target} ${step}/main.cpp)
+  # Each font is drawn in a file of its own, font_text_<name>.cpp, beside main.cpp.
+  file(GLOB fonts CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${step}/font_*.cpp)
+  add_executable(${target} ${step}/main.cpp ${fonts})
   target_link_libraries(${target} PRIVATE lvgl26::lvgl26 lvgl26_warnings mp-units::mp-units)
   target_compile_options(${target} PRIVATE --embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${step})
   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${target}_out)
