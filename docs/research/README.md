@@ -51,6 +51,7 @@ These files hold what has already been looked up for lvgl26, with sources. Read 
 | [design-sync.md](design-sync.md) | Whether a tool can read Signal's design system from Claude Design without a login, which routes exist, and four options to check or sync it: a recorded hash, a manual target, a scheduled job, a build step. |
 | [task-handles.md](task-handles.md) | A handle that controls the lifetime of a spawned task: what jthread, std::execution, Trio, Kotlin, Swift, tokio, Qt and Slint do, the options for lvgl26 with a measured probe, and a recommendation. |
 | [visibility.md](visibility.md) | Work that nobody sees: what LVGL does for hidden, scrolled, covered and off-screen widgets (measured on v9.6.0 and the v10 pin), what other toolkits pause, and a model for what lvgl26 pauses and what must go on. |
+| [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | Why GCC 16 crashes on lvgl26 with `-flto`: a structured binding pack (GCC bug 123970), not reflection. The three-line repro, trunk status, two workarounds, the slice with full LTO against C, and a comment to add to the bug. |
 
 ## How each claim is marked
 
