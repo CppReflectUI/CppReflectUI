@@ -46,7 +46,7 @@
       "parts": 3
     },
     "include/lv/runtime.hpp": {
-      "tests": "^runtime_ui$|^json$",
+      "tests": "^runtime_ui$|^json$|^fail_restrict_runtime$",
       "targets": "runtime_ui json"
     },
     "include/lv/tokens.hpp": {
@@ -121,7 +121,7 @@
       "targets": "all_header smoke l1_views"
     },
     "include/lv/animate.hpp": {
-      "tests": "^animate$|^animate_style$|^fail_animate_mixed_units$|^fail_animate_mixed_units_folded$|^fail_animate_needs_unit$|^fail_animate_not_a_number$|^fail_animate_one_end$|^fail_animate_size_content$|^fail_animate_style_plain_number$|^fail_in_",
+      "tests": "^animate$|^animate_style$|^animate_style_violation_|^fail_animate_mixed_units$|^fail_animate_mixed_units_folded$|^fail_animate_needs_unit$|^fail_animate_not_a_number$|^fail_animate_one_end$|^fail_animate_size_content$|^fail_animate_style_plain_number$|^fail_in_",
       "targets": "animate animate_style"
     },
     "include/lv/application.hpp": {
@@ -321,8 +321,8 @@
       "targets": "icons icons_font icons_search"
     },
     "include/lv/gesture.hpp": {
-      "tests": "^gesture$|fail_hold_|fail_swiped",
-      "targets": "gesture"
+      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped",
+      "targets": "gesture gesture_internals"
     },
     "include/lv/signal_gesture.hpp": {
       "tests": "^signal_gesture$",
