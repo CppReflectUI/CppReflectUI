@@ -71,11 +71,10 @@ coffee_picture(4 coffee_4_enjoy coffee-4-enjoy.png)
 # of 33,554,432: the step gets about twice its need. A source file's options come last.
 set_source_files_properties(4-time/main.cpp PROPERTIES COMPILE_OPTIONS "-fconstexpr-ops-limit=67108864")
 
-# Step 5 is step 4 with icons: the same settings and the same budget, and two more pictures.
+# Step 5 is step 4 with icons: the same settings, and two more pictures.
 lvgl26_settings(coffee_5 5-design/lvgl26.json)
 coffee_picture(5 coffee_5_cup coffee-5-cup.png)
 coffee_picture(5 coffee_5_enjoy coffee-5-enjoy.png)
-set_source_files_properties(5-design/main.cpp PROPERTIES COMPILE_OPTIONS "-fconstexpr-ops-limit=67108864")
 
 # Step 6 is the program of the earlier step 5 split into files by screen, with that step's picture,
 # until it follows the redesigned step 5.
