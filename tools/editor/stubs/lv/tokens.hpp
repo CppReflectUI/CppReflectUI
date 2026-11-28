@@ -12,6 +12,7 @@
 // the stubs): it holds the key. Without the marker the key is worked out from the bytes.
 
 #include <lv/config.hpp>
+#include <lv/detail/fixed_string.hpp>
 #include <lv/token_files.hpp>
 #include <lv/token_types.hpp>
 #include <lv/values.hpp>
@@ -83,5 +84,25 @@ inline constexpr typename stub::token_file<stub::token_key(Doc)>::type tokens{};
 template <const auto& Doc, const auto&... Refs>
   requires detail::embedded_text<decltype(Doc)> && (detail::embedded_text<decltype(Refs)> && ...)
 inline constexpr typename stub::token_file<stub::token_key(Doc)>::type tokens_over{};
+
+/// One token file of a program: the path a resolver document names it by, and its embedded array.
+struct token_file_entry {
+  const char* path;
+  const void* document;
+};
+
+/// The embedded file `Doc`, named `Path` in a resolver document: lv::token_file<"tokens.json", tokens_json>.
+template <detail::fixed Path, const auto& Doc>
+  requires detail::embedded_text<decltype(Doc)>
+inline constexpr token_file_entry token_file{Path.s, &Doc};
+
+/// The most files lv::token_files holds.
+inline constexpr std::size_t most_token_files = 16;
+
+/// The token files a resolver document may name: lv::token_files{lv::token_file<...>, lv::signal::day_file}.
+struct token_files {
+  template <std::same_as<token_file_entry>... E>
+  constexpr token_files(E...) {}  // NOLINT: implicit on purpose
+};
 
 }  // namespace lv

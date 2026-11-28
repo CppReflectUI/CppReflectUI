@@ -25,6 +25,7 @@
 
 #include <lvgl/lvgl.h>
 
+#include <concepts>
 #include <cstddef>
 #include <string_view>
 #include <type_traits>
@@ -72,7 +73,26 @@ inline constexpr fallback fallbacks[] = {
     {"runtime"sv, "lv/runtime.hpp"sv},     {"one_of"sv, "lv/one_of.hpp"sv},
     {"pointer"sv, "lv/pointer.hpp"sv},     {"most_pointer_samples"sv, "lv/pointer.hpp"sv},
     {"shown"sv, "lv/shown.hpp"sv},         {"when"sv, "lv/shown.hpp"sv},
+    {"resolved_tokens"sv, "lv/resolver.hpp"sv},
 };
+
+// What lv::resolved_tokens takes: an embedded resolver document and an lv::token_files. Shared by the fallback and
+// the real template.
+template <class Resolver, class Files>
+concept resolver_arguments =
+    std::is_bounded_array_v<std::remove_cvref_t<Resolver>> &&
+    std::same_as<std::remove_cv_t<std::remove_extent_t<std::remove_cvref_t<Resolver>>>, char> &&
+    std::is_class_v<std::remove_cvref_t<Files>>;
+
+// The inputs of a resolver document: a context for each modifier, made by lv/resolver.hpp. Without the header it
+// is an empty struct, so that a call without inputs reaches the fallback and its message.
+template <const auto& Resolver, bool = (sizeof(Resolver) > 0 && !not_read<"lv/resolver.hpp", decltype(Resolver)>)>
+struct resolver_inputs_of {
+  struct type {};
+};
+
+template <const auto& Resolver>
+using resolver_inputs = resolver_inputs_of<Resolver>::type;
 
 // What lv::theme's fallback takes: a type that no braced list of a theme converts to.
 struct needs_theme_header {};
@@ -111,6 +131,15 @@ theme_styles theme(detail::needs_theme_header) = delete("lv::theme is in <lv/the
 template <detail::fixed Paths, class D = override>
 inline constexpr auto look = [] {
   static_assert(detail::header_missing<D>, "lv::look is in <lv/look.hpp>: add #include <lv/look.hpp>");
+  return 0;
+}();
+
+// lv/resolver.hpp
+template <const auto& Resolver, const auto& Files, detail::resolver_inputs<Resolver> In = {}>
+  requires detail::resolver_arguments<decltype(Resolver), decltype(Files)>
+inline constexpr auto resolved_tokens = [] {
+  static_assert(detail::header_missing<decltype(Files)>,
+                "lv::resolved_tokens is in <lv/resolver.hpp>: add #include <lv/resolver.hpp>");
   return 0;
 }();
 

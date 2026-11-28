@@ -49,9 +49,13 @@
       "tests": "^runtime_ui$|^json$|^fail_restrict_runtime$",
       "targets": "runtime_ui json"
     },
+    "include/lv/resolver.hpp": {
+      "tests": "^resolved_tokens|fail_resolver|fail_missing_header_resolved_tokens$",
+      "targets": "resolved_tokens resolved_tokens_values"
+    },
     "include/lv/tokens.hpp": {
-      "tests": "^tokens$|^tokens_over|fail_token|^look$",
-      "targets": "tokens tokens_over tokens_over_values look",
+      "tests": "^tokens$|^tokens_over|fail_token|^look$|^resolved_tokens",
+      "targets": "tokens tokens_over tokens_over_values look resolved_tokens",
       "parts": 4
     },
     "include/lv/look.hpp": {

@@ -263,7 +263,20 @@ def file_struct(data: bytes, said: str, others: tuple = ()) -> str:
     return "\n".join(lines)
 
 
-def header(files: list[tuple[str, bytes]], others: dict[int, tuple] | None = None) -> str:
+def resolver_struct(data: bytes, document: dict, last_file: bytes | None) -> str:
+    """The stub of one resolver document: a context for each of its modifiers, and the struct of its last
+    file, which lv::resolved_tokens reads over the files before it."""
+    names = list(document.get("modifiers", {}))
+    names += [entry["name"] for entry in document.get("resolutionOrder", [])
+              if isinstance(entry, dict) and "contexts" in entry and isinstance(entry.get("name"), str)]
+    members = "".join(f" context_name {member_name(name)}{{}};" for name in names)
+    result = struct_name(key_of(last_file)) if last_file is not None else "unknown_token_file"
+    return (f"template <>\nstruct resolver_file<{key_of(data)}ULL> {{\n  struct inputs {{{members} }};\n"
+            f"  using type = {result};\n}};")
+
+
+def header(files: list[tuple[str, bytes]], others: dict[int, tuple] | None = None,
+           resolvers: list[str] | None = None) -> str:
     """The text of lv/token_files.hpp for token files given as (what to call it, bytes). `others`
     gives, by the key of a file, the documents its aliases may name besides its own."""
     seen: set[int] = set()
@@ -279,6 +292,7 @@ def header(files: list[tuple[str, bytes]], others: dict[int, tuple] | None = Non
         "#include <lv/stub.hpp>\n#include <lv/values.hpp>",
         "namespace lv::stub {",
         *structs,
+        *(resolvers or []),
         "}  // namespace lv::stub",
     ]
     return "\n\n".join(parts) + "\n"

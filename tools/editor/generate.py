@@ -123,6 +123,18 @@ def referred(token_files: dict[pathlib.Path, bytes], resolvers: dict[pathlib.Pat
     return out
 
 
+def resolver_stubs(token_files: dict[pathlib.Path, bytes], resolvers: dict[pathlib.Path, dict]) -> list[str]:
+    """The stub of each resolver document, with the struct of the last file of its first reading."""
+    known = {path.resolve(): data for path, data in token_files.items()}
+    known.update({path.resolve(): path.read_bytes() for path in sorted(SIGNAL.glob("*.json"))})
+    out = []
+    for path, document in sorted(resolvers.items()):
+        readings = resolver_files.permutations(document, path)
+        last = readings[0][-1].resolve() if readings and readings[0] else None
+        out.append(token_stubs.resolver_struct(path.read_bytes(), document, known.get(last)))
+    return out
+
+
 def spellings(path: pathlib.Path) -> list[str]:
     """`path` as CMake wrote it, and with its links resolved: an editor may use either."""
     return list(dict.fromkeys([str(path), str(path.resolve())]))
@@ -182,7 +194,8 @@ def generate(reference: pathlib.Path, out: pathlib.Path, token_files: dict[pathl
     copy_stubs(out)
     write_if_changed(out / "lv" / "generated.hpp",
                      reference_stubs.header(json.loads(reference.read_text()), reference.name))
-    write_if_changed(out / "lv" / "token_files.hpp", token_stubs.header(said, referred(token_files, resolvers or {})))
+    write_if_changed(out / "lv" / "token_files.hpp",
+                     token_stubs.header(said, referred(token_files, resolvers or {}), resolver_stubs(token_files, resolvers or {})))
     write_if_changed(out / "lv" / "signal_tokens.hpp", signal_header(signal))
     write_markers(out, token_files)
     write_if_changed(out / "overlay.yaml", overlay(out, real_include, token_files))
