@@ -18,10 +18,10 @@ foreach(step 1-screen 2-values 3-pages 4-time 5-design)
   endif()
 endforeach()
 
-# Steps 1 to 4 draw up to ten fonts each in the compiler. Two of them side by side, with the rest
+# Steps 1 to 5 draw up to ten fonts each in the compiler. Two of them side by side, with the rest
 # of a build, need more memory than a CI runner has: they compile one at a time.
 set_property(GLOBAL APPEND PROPERTY JOB_POOLS coffee_fonts=1)
-set_target_properties(coffee_1 coffee_2 coffee_3 coffee_4 PROPERTIES JOB_POOL_COMPILE coffee_fonts)
+set_target_properties(coffee_1 coffee_2 coffee_3 coffee_4 coffee_5 PROPERTIES JOB_POOL_COMPILE coffee_fonts)
 
 # The machine's typeface is a copy of the site's Barlow, beside each design that embeds it:
 # every file of such a folder must equal the site's file of the same name.
@@ -70,6 +70,12 @@ coffee_picture(4 coffee_4_enjoy coffee-4-enjoy.png)
 # Under the sanitizers, decoding that picture takes 34 to 40 million operations, over GCC's default
 # of 33,554,432: the step gets about twice its need. A source file's options come last.
 set_source_files_properties(4-time/main.cpp PROPERTIES COMPILE_OPTIONS "-fconstexpr-ops-limit=67108864")
+
+# Step 5 is step 4 with icons: the same settings and the same budget, and two more pictures.
+lvgl26_settings(coffee_5 5-design/lvgl26.json)
+coffee_picture(5 coffee_5_cup coffee-5-cup.png)
+coffee_picture(5 coffee_5_enjoy coffee-5-enjoy.png)
+set_source_files_properties(5-design/main.cpp PROPERTIES COMPILE_OPTIONS "-fconstexpr-ops-limit=67108864")
 
 # Step 6 is the program of the earlier step 5 split into files by screen, with that step's picture,
 # until it follows the redesigned step 5.
