@@ -116,3 +116,13 @@ template <> inline constexpr lv::design_of<decltype(day_tok)> lv::design<day>{.t
 5. **Design tools**: should every project that uses references also carry a resolver document beside its token file, so that Terrazzo and other resolver readers open the pair, even while the compiler reads the list from C++ (A)? Or is a token file that a tool opens alone, with unresolved references, acceptable for now?
 6. **Signal's files as public names**: may `lv::signal::day_document` and `dark_document` (the embedded arrays) become public, so a project can name them, or should Signal offer them only through a ready list (`lv::signal::documents<mode>`)?
 7. **The coffee screens**: is "every look of the coffee machine names Signal's colours by reference, one project file for both modes" the target of step 5, so that the tutorial's text shows `{color.surface}` and the two-line design of each mode?
+
+## Decisions (owner, 2026-11-28)
+
+1. A now: `lv::tokens_over<tokens_json, lv::signal::day_document>`, a reference that no document holds is a compile error with a message. B (a resolver document read with a file map) comes later, on top of A.
+2. The project's struct holds only its own groups; Signal's tokens stay `lv::signal::day_tokens` and `dark_tokens`.
+3. Lookup as proposed: the project's file wins, as the project's set is last in the resolver's order ("later wins").
+4. A clash (one path in the project's file and in a referenced file): the project's token wins silently and `tools/check_tokens.py` warns; an opt-in restriction in the settings file makes it a compile error that names both paths, with its compile-fail test.
+5. From the start, a project that uses references carries a standard resolver document beside its token file, in the 2025.10 resolver form, checked against `tools/dtcg/2025.10/resolver.json` by `tools/check_tokens.py`, so that design tools that read resolvers open the pair.
+6. `lv::signal::day_document` and `lv::signal::dark_document` become public names (`docs/reference/headers.json`, the editor stubs, the docs).
+7. Step 5 of the coffee tutorial: every look of the machine names Signal's colours by reference, one project `tokens.json` for both modes, read once over `day.json` and once over `dark.json` into the two designs of `lv::mode_look`.
