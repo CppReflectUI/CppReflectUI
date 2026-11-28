@@ -37,6 +37,7 @@ import shutil
 import sys
 
 import reference_stubs
+import resolver_files
 import token_stubs
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -96,6 +97,32 @@ def find_token_files(scan: list[pathlib.Path], named: list[pathlib.Path],
     return found
 
 
+def find_resolvers(scan: list[pathlib.Path], skip: list[pathlib.Path] | None = None,
+                   named: list[pathlib.Path] | None = None) -> dict[pathlib.Path, dict]:
+    """The resolver documents of a project, by path: they say which files a token file refers to. They are
+    found by scanning, and beside each token file named on the command line."""
+    beside = [path for token in named or [] for path in sorted(token.parent.glob("*.json"))]
+    found = {}
+    for path in beside + candidates(scan, [], skip or []):
+        document = resolver_files.load(path) if path.stat().st_size <= LARGEST_TOKEN_FILE else None
+        if resolver_files.is_resolver(document):
+            found[path.resolve()] = document
+    return found
+
+
+def referred(token_files: dict[pathlib.Path, bytes], resolvers: dict[pathlib.Path, dict]) -> dict[int, tuple]:
+    """By the key of each token file, the documents its aliases may name besides its own: the files of
+    the first list of a resolver that holds it, in the order they are looked in."""
+    scopes = resolver_files.scopes(resolvers)
+    out = {}
+    for path, data in token_files.items():
+        orders = scopes.get(path.resolve())
+        if orders:
+            documents = tuple(resolver_files.load(other) for other in orders[0] if other != path.resolve())
+            out[token_stubs.key_of(data)] = tuple(d for d in documents if isinstance(d, dict))
+    return out
+
+
 def spellings(path: pathlib.Path) -> list[str]:
     """`path` as CMake wrote it, and with its links resolved: an editor may use either."""
     return list(dict.fromkeys([str(path), str(path.resolve())]))
@@ -147,7 +174,7 @@ def write_markers(out: pathlib.Path, token_files: dict[pathlib.Path, bytes]) -> 
 
 
 def generate(reference: pathlib.Path, out: pathlib.Path, token_files: dict[pathlib.Path, bytes],
-             real_include: pathlib.Path | None) -> None:
+             real_include: pathlib.Path | None, resolvers: dict[pathlib.Path, dict] | None = None) -> None:
     """Writes everything the docstring of this file lists into `out`."""
     signal = {path.stem: path.read_bytes() for path in sorted(SIGNAL.glob("*.json"))}
     said = [(str(path), data) for path, data in token_files.items()]
@@ -155,7 +182,7 @@ def generate(reference: pathlib.Path, out: pathlib.Path, token_files: dict[pathl
     copy_stubs(out)
     write_if_changed(out / "lv" / "generated.hpp",
                      reference_stubs.header(json.loads(reference.read_text()), reference.name))
-    write_if_changed(out / "lv" / "token_files.hpp", token_stubs.header(said))
+    write_if_changed(out / "lv" / "token_files.hpp", token_stubs.header(said, referred(token_files, resolvers or {})))
     write_if_changed(out / "lv" / "signal_tokens.hpp", signal_header(signal))
     write_markers(out, token_files)
     write_if_changed(out / "overlay.yaml", overlay(out, real_include, token_files))
@@ -175,7 +202,7 @@ def main(arguments: list[str]) -> int:
     options = parser.parse_args(arguments)
     out = options.out.absolute()
     token_files = find_token_files(options.scan, options.tokens, options.skip)
-    generate(options.reference, out, token_files, options.real_include)
+    generate(options.reference, out, token_files, options.real_include, find_resolvers(options.scan, options.skip, options.tokens))
     print(f"editor stubs: {len(token_files)} token files, written to {out}")
     return 0
 

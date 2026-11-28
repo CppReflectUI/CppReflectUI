@@ -171,6 +171,18 @@ class Tokens(unittest.TestCase):
         self.assertIn("token<length> header{::lv::length::px(48), ::lv::detail::from_design_tokens{}};", text)
         self.assertIn("token<length> far{::lv::length::px(48), ::lv::detail::from_design_tokens{}};", text)
 
+    def test_an_alias_into_a_file_it_refers_to_takes_its_type_and_value(self):
+        signal = {"size": {"$type": "dimension", "target": {"$value": {"value": 48, "unit": "px"}}}}
+        root = {"tile": {"height": {"$value": "{size.target}"}}, "size": {"target": {"$type": "dimension",
+                                                                                     "$value": {"value": 8, "unit": "px"}}}}
+        alone = {"tile": {"height": {"$value": "{size.target}"}}}
+        self.assertIn("token<length> height{::lv::length::px(48)",
+                      token_stubs.file_struct(json.dumps(alone).encode(), "a test", (signal,)))
+        # The file's own token wins over the one of a file it refers to.
+        self.assertIn("token<length> height{::lv::length::px(8)",
+                      token_stubs.file_struct(json.dumps(root).encode(), "a test", (signal,)))
+        self.assertNotIn("height", token_stubs.file_struct(json.dumps(alone).encode(), "a test"))
+
     def test_the_groups_a_look_can_name(self):
         root = {"tile": {"radius": {"$type": "dimension", "$value": "1px"},
                          "ink-level": {"bg_color": {"$type": "color", "$value": "#000"}, "deep": {"x": {"$value": 1}}}},
@@ -238,6 +250,22 @@ class Generator(unittest.TestCase):
                              ["ui/tokens.json"])
             with self.assertRaises(SystemExit):
                 generate.find_token_files([], [root / "other.json"])
+
+    def test_a_resolver_gives_a_token_file_the_files_it_refers_to(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory).resolve()
+            (root / "day.json").write_text('{"size": {"t": {"$type": "dimension", "$value": {"value": 4, "unit": "px"}}}}')
+            (root / "tokens.json").write_text('{"tile": {"h": {"$value": "{size.t}"}}}')
+            (root / "tokens.resolver.json").write_text(json.dumps({
+                "version": "2025.10", "sets": {"signal": {"sources": [{"$ref": "day.json"}]},
+                                               "project": {"sources": [{"$ref": "tokens.json"}]}},
+                "resolutionOrder": [{"$ref": "#/sets/signal"}, {"$ref": "#/sets/project"}]}))
+            files = generate.find_token_files([root], [])
+            resolvers = generate.find_resolvers([root])
+            self.assertEqual(list(resolvers), [root / "tokens.resolver.json"])
+            others = generate.referred(files, resolvers)
+            key = token_stubs.key_of((root / "tokens.json").read_bytes())
+            self.assertEqual(others[key][0]["size"]["t"]["$value"]["value"], 4)
 
     def test_two_token_files_that_differ_in_one_late_byte_are_two_markers(self):
         with tempfile.TemporaryDirectory() as directory:

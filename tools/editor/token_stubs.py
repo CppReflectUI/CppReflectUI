@@ -84,9 +84,9 @@ def is_alias(value: object) -> bool:
     return isinstance(value, str) and value.startswith("{") and value.endswith("}")
 
 
-def alias_target(root: dict, alias: str) -> tuple[dict, str | None] | None:
-    """The token an alias names, and the type it inherits on the way there."""
-    at, inherited = root, None
+def target_in(document: dict, alias: str) -> tuple[dict, str | None] | None:
+    """The token an alias names in one document, and the type it inherits on the way there."""
+    at, inherited = document, None
     for part in alias[1:-1].split("."):
         at = at.get(part) if isinstance(at, dict) else None
         if not isinstance(at, dict):
@@ -95,22 +95,32 @@ def alias_target(root: dict, alias: str) -> tuple[dict, str | None] | None:
     return (at, inherited) if "$value" in at else None
 
 
-def token_type(root: dict, token: dict, inherited: str | None, depth: int = 0) -> str | None:
+def alias_target(root: dict, alias: str, others: tuple = ()) -> tuple[dict, str | None] | None:
+    """The token an alias names: in the file itself, then in the files it refers to, in order
+    (lv::tokens_over; the order comes from a resolver document, tools/editor/resolver_files.py)."""
+    for document in (root, *others):
+        found = target_in(document, alias)
+        if found:
+            return found
+    return None
+
+
+def token_type(root: dict, token: dict, inherited: str | None, depth: int = 0, others: tuple = ()) -> str | None:
     """The "$type" of a token: its own, its group's, or the one of the token it names."""
     kind = token.get("$type", inherited)
     if kind is not None or not is_alias(token.get("$value")) or depth > LONGEST_ALIAS_CHAIN:
         return kind
-    target = alias_target(root, token["$value"])
-    return token_type(root, target[0], target[1], depth + 1) if target else None
+    target = alias_target(root, token["$value"], others)
+    return token_type(root, target[0], target[1], depth + 1, others) if target else None
 
 
-def resolved_value(root: dict, token: dict, depth: int = 0) -> object:
+def resolved_value(root: dict, token: dict, depth: int = 0, others: tuple = ()) -> object:
     """The value of a token, through its aliases; None when an alias leads nowhere."""
     value = token.get("$value")
     if not is_alias(value):
         return value
-    target = alias_target(root, value) if depth <= LONGEST_ALIAS_CHAIN else None
-    return resolved_value(root, target[0], depth + 1) if target else None
+    target = alias_target(root, value, others) if depth <= LONGEST_ALIAS_CHAIN else None
+    return resolved_value(root, target[0], depth + 1, others) if target else None
 
 
 def number_text(value: float) -> str:
@@ -179,7 +189,8 @@ def children_of(group: dict) -> list[tuple[str, dict]]:
     return [(key, child) for key, child in group.items() if not key.startswith("$") and isinstance(child, dict)]
 
 
-def group_struct(root: dict, group: dict, name: str, inherited: str | None, indent: str) -> list[str]:
+def group_struct(root: dict, group: dict, name: str, inherited: str | None, indent: str,
+                 others: tuple = ()) -> list[str]:
     """The lines of the struct `name` for one group of tokens, its sub-groups first."""
     inherited = group.get("$type", inherited)
     children = children_of(group)
@@ -190,13 +201,13 @@ def group_struct(root: dict, group: dict, name: str, inherited: str | None, inde
         member = member_name(key)
         if "$value" not in child:
             child_type = group_type_name(member, taken)
-            lines += group_struct(root, child, child_type, inherited, inner)
+            lines += group_struct(root, child, child_type, inherited, inner, others)
             lines.append(f"{inner}{child_type} {member}{{}};")
             continue
-        value_type = VALUE_TYPES.get(token_type(root, child, inherited) or "")
+        value_type = VALUE_TYPES.get(token_type(root, child, inherited, 0, others) or "")
         if value_type is not None:
             lines.append(f"{inner}/// {comment_of(child)}")
-            value = initial_value(value_type, resolved_value(root, child))
+            value = initial_value(value_type, resolved_value(root, child, 0, others))
             initializer = f"{value}, ::lv::detail::from_design_tokens{{}}" if value is not None else ""
             lines.append(f"{inner}token<{value_type}> {member}{{{initializer}}};")
     lines.append(f"{indent}}};")
@@ -239,11 +250,12 @@ def struct_name(key: int) -> str:
     return f"tokens_{key:016x}"
 
 
-def file_struct(data: bytes, said: str) -> str:
-    """The struct of one token file and the line that gives it to lv::tokens."""
+def file_struct(data: bytes, said: str, others: tuple = ()) -> str:
+    """The struct of one token file and the line that gives it to lv::tokens and lv::tokens_over.
+    `others` are the documents its aliases may name besides its own, in the order they are looked in."""
     key = key_of(data)
     root = json.loads(data.rstrip(b"\0"))
-    lines = [f"/// The design tokens of {said}."] + group_struct(root, root, struct_name(key), None, "")
+    lines = [f"/// The design tokens of {said}."] + group_struct(root, root, struct_name(key), None, "", others)
     lines.append(f"template <>\nstruct token_file<{key}ULL> {{\n  using type = {struct_name(key)};\n}};")
     groups = " ".join(group_paths(root))
     lines.append(f'/// The groups of this file that lv::look can name.\n'
@@ -251,14 +263,15 @@ def file_struct(data: bytes, said: str) -> str:
     return "\n".join(lines)
 
 
-def header(files: list[tuple[str, bytes]]) -> str:
-    """The text of lv/token_files.hpp for token files given as (what to call it, bytes)."""
+def header(files: list[tuple[str, bytes]], others: dict[int, tuple] | None = None) -> str:
+    """The text of lv/token_files.hpp for token files given as (what to call it, bytes). `others`
+    gives, by the key of a file, the documents its aliases may name besides its own."""
     seen: set[int] = set()
     structs = []
     for said, data in files:
         if key_of(data) not in seen:
             seen.add(key_of(data))
-            structs.append(file_struct(data, said))
+            structs.append(file_struct(data, said, (others or {}).get(key_of(data), ())))
     parts = [
         "#pragma once",
         "// Written by tools/editor/generate.py from the design token files of the project.\n"

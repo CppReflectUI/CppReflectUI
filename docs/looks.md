@@ -369,7 +369,7 @@ constexpr auto chip = lv::box({.style = lv::look<"chip", Design>});
 
 A look is one constant style, so it keeps its colors when a display that follows a state turns from day to dark ([Themes](themes.md)). A mode look is the same group in the token file of each mode, and its styles follow the state. It is in its own header, `#include <lv/mode_look.hpp>`.
 
-The project keeps one token file for each mode, of one shape, and names them in the order of the enumerators of the state:
+The project keeps one token file for each mode, of one shape, and names them in the order of the enumerators of the state. One project file that names Signal's colours, read over Signal's day file and over its dark file, gives two such designs ([Design tokens](tokens.md#name-the-tokens-of-another-file)):
 
 <!-- snippet: tests/mode_look.cpp designs -->
 ```cpp
