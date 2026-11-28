@@ -39,7 +39,7 @@ lv::task<> run(lv::view<"arc"> dial) {
   for (int i = 0; i < 3; ++i) {
     co_await lv::sleep(100 * ms);
     ++ticks;
-    dial.set({.value = 60 * (i + 1)});
+    dial.set<"value">(60 * (i + 1));  // links one setter; set({...}) would link every setter of the arc
   }
 }
 
