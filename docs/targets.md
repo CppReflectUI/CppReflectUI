@@ -48,6 +48,7 @@ What differs, from the object file of the slice and the two link maps:
 - LVGL's library adds 4.5 KB more code to the slice than to the C program: functions the slice links and the C program does not.
 - The slice follows its state with lvgl26's own watcher list; the C program uses LVGL's subject. The slice's display puts a theme of lvgl26 over LVGL's default theme; the C program has the default theme only.
 - The slice's task is a coroutine frame in LVGL's heap that waits on LVGL timers; the C task is one timer.
+- Each further widget costs about as much as in C. A pair of a label and an arc with constant properties adds 88 bytes of flash to the slice, and 57 bytes to the C program. A constant property is a call of its setter with the value as an operand, as in C; a text, a style, a handler and a bound value go through one function per property. Measured on 2026-11-28 with 0 and 16 extra pairs.
 
 A program for a device should define `handle_contract_violation` itself, as the example does. The standard library's handler brings the run time of exceptions with it: 12 KB, measured on 2026-11-15.
 
