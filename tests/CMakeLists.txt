@@ -1476,6 +1476,7 @@ lvgl26_compile_fail_message(mode_look_unknown_group constexpr "lv: the look 'pag
 lvgl26_compile_fail_message(mode_look_no_designs static_assert "lv: no designs are named for lv::mode_look. Name the token file of each mode once, in a header that every file includes: template <> inline constexpr lv::mode_designs_of<day, dark> lv::mode_designs<lv::override>{}; with lv::design<day> and lv::design<dark> specialized as lv::design<lv::override> is for lv::look.")
 lvgl26_compile_fail(missing_header_image_file "lv::image_file is in <lv/image.hpp>: add #include <lv/image.hpp>")
 lvgl26_compile_fail(missing_header_mask_file "lv::mask_file is in <lv/image.hpp>: add #include <lv/image.hpp>")
+lvgl26_compile_fail(missing_header_image_of "lv::image_of is in <lv/image.hpp>: add #include <lv/image.hpp>")
 lvgl26_compile_fail(missing_header_encoded_image "lv::encoded_image is in <lv/encoded_image.hpp>: add #include <lv/encoded_image.hpp>")
 lvgl26_compile_fail(missing_header_runtime "lv::runtime is in <lv/runtime.hpp>: add #include <lv/runtime.hpp>")
 lvgl26_compile_fail(missing_header_one_of "lv::one_of is in <lv/one_of.hpp>: add #include <lv/one_of.hpp>")
