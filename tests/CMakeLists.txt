@@ -1028,6 +1028,13 @@ if(LVGL26_LVGL_REF STREQUAL "v9.6.0")
                    ${PROJECT_SOURCE_DIR}/docs/media/images.png)
   set_tests_properties(example_images_split_picture PROPERTIES FIXTURES_REQUIRED example_images_split_picture)
 endif()
+# The build checks that every picture a program names has a file that defines it (tools/check_fonts.py).
+add_test(NAME check_images_missing
+         COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_fonts.py ${images_split_dir}/main.cpp
+                 ${images_split_dir}/image_sky.cpp)
+set_tests_properties(check_images_missing PROPERTIES PASS_REGULAR_EXPRESSION
+                     "main.cpp:[0-9]+: the picture 'sun' has no file that defines it. Add image_sun.cpp")
+
 # The example of docs/icons.md. Its picture is the one on the page.
 add_executable(example_icons ${PROJECT_SOURCE_DIR}/examples/icons/main.cpp)
 target_compile_options(example_icons PRIVATE --embed-dir=${PROJECT_SOURCE_DIR}/examples/icons
