@@ -1,6 +1,7 @@
 #pragma once
 
-// The design of the coffee machine: its token file, named once. Every screen includes it.
+// The design of the coffee machine: its token file, named once. Every file of the program includes
+// it. It holds no font file: each font_*.cpp embeds the face it draws.
 
 #include <lv/look.hpp>
 #include <lv/lv.hpp>

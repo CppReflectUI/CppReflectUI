@@ -6,16 +6,14 @@
 #include <lv/font.hpp>
 #include <lv/look.hpp>
 
-//! [font]
 namespace {
 
-constexpr unsigned char barlow_ttf[] = {
-#embed "fonts/Barlow-Medium.ttf"
+constexpr unsigned char face_ttf[] = {
+#embed "fonts/Barlow-SemiBold.ttf"
 };
-constexpr auto type = lv::typeface({{"Barlow", 500, barlow_ttf}});
+constexpr auto type = lv::typeface({{"Barlow", 600, face_ttf, lv::ascii_plus<"€">}});
 
 }  // namespace
 
 template <>
 const lv::drawn_font lv::font_object<"text.title"> = lv::draw<"text.title">(type);
-//! [font]

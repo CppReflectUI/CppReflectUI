@@ -2,7 +2,6 @@
 // needs SDL2 (cmake -DLVGL26_BUILD_WINDOW_EXAMPLES=ON).
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 
-#include "../design/theme.hpp"
 #include "../shell.hpp"
 
 #include <lv/host.hpp>
@@ -20,7 +19,7 @@ int main() {
   lv::application app{lv::host};
   platform::sdl_window window{app, "coffee", frame};
   if (!window) return 1;
-  lv::display display{app, frame, window, coffee::theme};
+  lv::display display{app, frame, window};
   lv::pointer mouse{display, window};
   if (!coffee::start(display.screen())) return 2;
   return app.run();  // until the window is closed

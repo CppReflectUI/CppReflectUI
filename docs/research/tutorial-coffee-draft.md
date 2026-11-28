@@ -871,7 +871,7 @@ constexpr auto go_to(const char* text) {
 
 The drop-down list keeps LVGL's font. A drawn font has no glyph for LVGL's symbols, so the arrow of the list would show as a box.
 
-![Step 5: the page of your cup in Signal's day theme: a white ground, the title and the text in Barlow, the brown sliders and a black button Brew](../media/coffee-6.png)
+![Step 5: the page of your cup in Signal's day theme: a white ground, the title and the text in Barlow, the brown sliders and a black button Brew](../media/coffee-5.png)
 
 See [Themes](../themes.md) and [Fonts](../fonts.md).
 
