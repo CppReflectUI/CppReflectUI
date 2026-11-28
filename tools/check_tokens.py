@@ -15,6 +15,11 @@ type that comes from a group is pushed down to its tokens first (issue 439 of th
 Design Tokens Community Group). Each token is then validated alone, so a message names
 the token and the member at fault. The groups are validated with their tokens left out.
 
+A resolver document names the token files a project reads together, as lv::tokens_over does
+(tools/editor/resolver_files.py): a file it names that does not exist is a violation, and a
+token path that two of those files hold is printed as a warning, since the later file wins
+silently (the setting allow.shadowed_tokens = false makes it a compile error).
+
 "known" lists, for each file, how many violations of each kind it has today. A violation
 that is not listed fails, and so does a listed one that no longer occurs: the list shrinks
 as the files convert. A kind is the token's type, the member at fault and the schema keyword.
@@ -32,6 +37,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools" / "editor"))
+import resolver_files  # noqa: E402
 EXCEPTIONS = ROOT / "tools" / "token_exceptions.json"
 SCHEMAS = ROOT / "tools" / "dtcg" / "2025.10"
 RESOLVER_KEY = "resolutionOrder"
@@ -146,9 +153,39 @@ def violations(validator, document):
     return out
 
 
-def resolver_violations(validator, document):
-    return [Violation(dotted(error.absolute_path) or "(root)", f"resolver: {error.validator}", error.message)
-            for error in validator.iter_errors(document)]
+def resolver_violations(validator, document, path=None):
+    out = [Violation(dotted(error.absolute_path) or "(root)", f"resolver: {error.validator}", error.message)
+           for error in validator.iter_errors(document)]
+    if path is not None:
+        out += [Violation("(root)", "resolver: missing file", f"{file} is named but does not exist")
+                for file in resolver_files.missing_files(document, path)]
+    return out
+
+
+def token_paths(path):
+    document = resolver_files.load(path)
+    return {dotted(found) for found, _ in tokens(document)} if isinstance(document, dict) else set()
+
+
+def shown(path):
+    """A path as a message names it: from the repository's root when it lies there."""
+    return path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+
+
+def shadowed(resolvers):
+    """Warnings for each token path that two files of one list of a resolver hold: the later wins."""
+    out = []
+    for path, document in sorted(resolvers.items()):
+        for files in resolver_files.permutations(document, path):
+            held = {file: token_paths(file) for file in files}
+            for at, later in enumerate(files):
+                for earlier in files[:at]:
+                    for name in sorted(held[later] & held[earlier]):
+                        line = (f"warning: {name} is in {shown(earlier)} and in {shown(later)}; "
+                                f"the later wins ({shown(path)})")
+                        if line not in out:
+                            out.append(line)
+    return out
 
 
 def validators():
@@ -163,9 +200,9 @@ def validators():
             for name in ("format", "resolver")}
 
 
-def file_violations(checkers, document):
+def file_violations(checkers, document, path=None):
     if isinstance(document, dict) and RESOLVER_KEY in document:
-        return resolver_violations(checkers["resolver"], document)
+        return resolver_violations(checkers["resolver"], document, path)
     return violations(checkers["format"], document)
 
 
@@ -235,8 +272,11 @@ def main(argv=None):
     config = json.loads(EXCEPTIONS.read_text())
     checkers = validators()
     files = token_files(ROOT, config["excluded"])
-    found = {name: file_violations(checkers, document) for name, document in files.items()}
+    found = {name: file_violations(checkers, document, ROOT / name) for name, document in files.items()}
     found = {name: items for name, items in found.items() if items}
+    resolvers = {ROOT / name: document for name, document in files.items() if resolver_files.is_resolver(document)}
+    for line in shadowed(resolvers):
+        print(line)
     if args.update:
         config["known"] = counts(found)
         EXCEPTIONS.write_text(json.dumps(config, indent=2) + "\n")

@@ -118,6 +118,10 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
     , 0};
 constexpr auto tok = lv::tokens<tokens_json>;
+// The same file read over Signal's day file: an alias may name a token of either.
+constexpr auto tok_over = lv::tokens_over<tokens_json, lv::signal::day_document>;
+static_assert(std::same_as<decltype(tok_over.space.gap), lv::token<lv::length>>);
+static_assert(sizeof lv::signal::dark_document > 0);
 
 static_assert(std::same_as<decltype(tok.color.ink), lv::token<lv_color_t>>);  // C API
 static_assert(std::same_as<decltype(tok.color.accent), lv::token<lv_color_t>>);  // C API
