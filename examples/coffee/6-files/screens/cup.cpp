@@ -13,6 +13,7 @@
 #include <lv/icons.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
 #include <lv/shown.hpp>
 
 #include <mp-units/systems/si.h>
@@ -72,12 +73,12 @@ constexpr auto stepper(
   return lv::group(
     {.style = lv::look<"stepper">},
     lv::button(
-      {.disabled = lv::bind(at_least), .style = lv::look<"square">, .on_clicked = less},
+      {.disabled = lv::bind(at_least), .look = lv::mode_look<"square">, .on_clicked = less},
       lv::icon<"minus">({.style = small_icons})
     ),
     shown,
     lv::button(
-      {.disabled = lv::bind(at_most), .style = lv::look<"square">, .on_clicked = more},
+      {.disabled = lv::bind(at_most), .look = lv::mode_look<"square">, .on_clicked = more},
       lv::icon<"plus">({.style = small_icons})
     )
   );
@@ -91,7 +92,7 @@ constexpr auto field(
     {.size = {100 * pct, lv::size_content}, .style = lv::look<"field">},
     lv::group(
       {.size = {100 * pct, lv::size_content}, .style = lv::look<"field-top">},
-      lv::label({.text = text, .style = lv::look<"overline"> | overline_text}),
+      lv::label({.text = text, .look = lv::mode_look<"overline">, .style = overline_text}),
       lv::label({.text = lv::bind(note), .style = note_text})
     ),
     control
@@ -104,7 +105,7 @@ constinit lv::computed segment_on{[](strength s) { return s.value >= I; }, bold}
 
 template <int I>
 constexpr auto segment() {
-  return lv::group({.checked = lv::bind(segment_on<I>), .style = lv::look<"segment">});
+  return lv::group({.checked = lv::bind(segment_on<I>), .look = lv::mode_look<"segment">});
 }
 
 constexpr auto segments = lv::group(
@@ -114,7 +115,7 @@ constexpr auto segments = lv::group(
 
 constexpr auto size_value = lv::group(
   {.style = lv::look<"value">}, lv::label({.text = lv::bind(cup, "{}"), .style = numeral_text}),
-  lv::label({.text = "mL", .style = lv::look<"unit"> | body_text})
+  lv::label({.text = "mL", .look = lv::mode_look<"unit">, .style = body_text})
 );
 
 constexpr auto fields = lv::group(
@@ -125,18 +126,22 @@ constexpr auto fields = lv::group(
 
 // The summary of the cup: the chosen drink's photo, name, beans and price.
 constexpr auto summary = lv::group(
-  {.id = "summary", .style = lv::look<"summary">},
+  {.id = "summary", .look = lv::mode_look<"summary">},
   lv::group(
     {.size = {100 * pct, lv::size_content}, .style = lv::look<"photo-box">},
     lv::image({.id = "summary-photo", .src = lv::bind(photo)})
   ),
   lv::label({.text = lv::bind(name), .style = lv::look<"summary-name"> | label_text}),
-  lv::label({.text = lv::bind(beans, "{} g of beans"), .style = lv::look<"beans"> | caption_text}),
+  lv::label(
+    {.text  = lv::bind(beans, "{} g of beans"),
+     .look  = lv::mode_look<"beans">,
+     .style = caption_text}
+  ),
   lv::group({.style = lv::look<"spacer">}),
   lv::group(
     {.size = {lv::size_content, lv::size_content}, .style = lv::look<"price-row">},
     lv::label({.text = lv::bind(price), .style = numeral_text}),
-    lv::label({.text = "€", .style = lv::look<"unit"> | body_text})
+    lv::label({.text = "€", .look = lv::mode_look<"unit">, .style = body_text})
   )
 );
 
@@ -147,7 +152,7 @@ void cup_swiped(lv::swipe way) {
 }
 
 constexpr auto your_cup = lv::group(
-  {.scroll_dir = "none", .style = lv::look<"page">, .on_swiped = &cup_swiped},
+  {.scroll_dir = "none", .look = lv::mode_look<"page">, .on_swiped = &cup_swiped},
   header("YOUR CUP", 2, "2 / 4"), lv::group({.style = lv::look<"cup">}, fields, summary),
   footer(back("BACK", &go<screen::drinks>), primary("BREW", &go<screen::brewing>))
 );

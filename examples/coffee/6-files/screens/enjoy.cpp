@@ -13,6 +13,7 @@
 #include <lv/image.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
 #include <lv/shown.hpp>
 
 #include <array>
@@ -171,21 +172,21 @@ constexpr auto finished_cup = lv::group(
     .hidden = lv::bind(no_steam),
     .pivot  = {50 * pct, 100 * pct},
     .src    = steam,
-    .style  = lv::look<"steam steam-1">,
+    .look   = lv::mode_look<"steam steam-1">,
   }),
   lv::image({
     .id     = "steam-2",
     .hidden = lv::bind(no_steam),
     .pivot  = {50 * pct, 100 * pct},
     .src    = steam,
-    .style  = lv::look<"steam steam-2">,
+    .look   = lv::mode_look<"steam steam-2">,
   }),
   lv::image({
     .id     = "steam-3",
     .hidden = lv::bind(no_steam),
     .pivot  = {50 * pct, 100 * pct},
     .src    = steam,
-    .style  = lv::look<"steam steam-3">,
+    .look   = lv::mode_look<"steam steam-3">,
   })
 );
 
@@ -193,14 +194,14 @@ constexpr auto ready = lv::group(
   {.size = {lv::size_content, lv::size_content}, .style = lv::look<"done-text">},
   lv::group(
     {.size = {lv::size_content, lv::size_content}, .style = lv::look<"ready-row">},
-    lv::group({.style = lv::look<"ok">}, lv::icon<"check">({.style = mark_text})),
-    lv::label({.text = "READY", .style = lv::look<"ready"> | overline_text})
+    lv::group({.look = lv::mode_look<"ok">}, lv::icon<"check">({.style = mark_text})),
+    lv::label({.text = "READY", .look = lv::mode_look<"ready">, .style = overline_text})
   ),
   lv::label(
     {.id = "headline", .text = lv::bind(name), .style = lv::look<"headline"> | headline_text}
   ),
   lv::group(
-    {.size = {lv::size_content, lv::size_content}, .style = lv::look<"line">},
+    {.size = {lv::size_content, lv::size_content}, .look = lv::mode_look<"line">},
     lv::label({.text = lv::bind(cup), .style = caption_text}),
     lv::label({.text = " ·\u00A0", .style = caption_text}),
     lv::label({.text = lv::bind(strength_name), .style = caption_text}),
@@ -208,11 +209,13 @@ constexpr auto ready = lv::group(
     lv::label({.text = lv::bind(price), .style = caption_text}),
     lv::label({.text = " €", .style = caption_text})
   ),
-  lv::label({.text = "Back to the drinks in 10 s", .style = lv::look<"line"> | caption_text})
+  lv::label(
+    {.text = "Back to the drinks in 10 s", .look = lv::mode_look<"line">, .style = caption_text}
+  )
 );
 
 constexpr auto enjoy = lv::group(
-  {.style = lv::look<"page">}, header("ENJOY", 4, "4 / 4"),
+  {.look = lv::mode_look<"page">}, header("ENJOY", 4, "4 / 4"),
   lv::group({.style = lv::look<"done">}, finished_cup, ready),
   footer(nothing, primary("NEW DRINK", &go<screen::drinks>))
 );

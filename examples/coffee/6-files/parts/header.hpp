@@ -7,12 +7,13 @@
 
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
 
 namespace coffee {
 
 //! [header]
 constexpr auto dot(bool on) {
-  return lv::group({.style = on ? lv::look<"dot dot-on"> : lv::look<"dot">});
+  return lv::group({.look = on ? lv::mode_look<"dot dot-on"> : lv::mode_look<"dot">});
 }
 
 constexpr auto header(const char* title, int step, const char* count) {
@@ -25,7 +26,7 @@ constexpr auto header(const char* title, int step, const char* count) {
       dot(step >= 2),
       dot(step >= 3),
       dot(step >= 4),
-      lv::label({.text = count, .style = lv::look<"step"> | caption_text})
+      lv::label({.text = count, .look = lv::mode_look<"step">, .style = caption_text})
     )
   );
 }

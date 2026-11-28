@@ -12,6 +12,7 @@
 #include <lv/gesture.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
 #include <lv/shown.hpp>
 
 #include <mp-units/systems/si.h>
@@ -85,22 +86,24 @@ constexpr auto ring = lv::group(
     .range     = {0, ring_full},
     .rotation  = 270 * lv::deg,
     .value     = 0,
-    .style     = lv::look<"ring"> | lv::style({.arc_rounded = false}) |
-             lv::on("indicator", {.arc_rounded = false}),
+    .look      = lv::mode_look<"ring">,
+    .style     = lv::style({.arc_rounded = false}) | lv::on("indicator", {.arc_rounded = false}),
   }),
   // The middle passes a press on to the ring's box, which the hold waits on.
   lv::group(
     {.clickable = false, .style = lv::look<"ring-centre">},
     lv::label({.text = lv::bind(left, "{}"), .style = seconds_text}),
-    lv::label({.text = "SECONDS LEFT", .style = lv::look<"seconds-label"> | overline_text})
+    lv::label(
+      {.text = "SECONDS LEFT", .look = lv::mode_look<"seconds-label">, .style = overline_text}
+    )
   )
 );
 
 // A fact of the cup: its name, and its value.
 constexpr auto fact(const char* what, const lv::dependency auto& value) {
   return lv::group(
-    {.size = {100 * pct, lv::size_content}, .style = lv::look<"fact">},
-    lv::label({.text = what, .style = lv::look<"fact-name"> | body_text}),
+    {.size = {100 * pct, lv::size_content}, .look = lv::mode_look<"fact">},
+    lv::label({.text = what, .look = lv::mode_look<"fact-name">, .style = body_text}),
     lv::label({.text = lv::bind(value), .style = fact_text})
   );
 }
@@ -109,7 +112,7 @@ constexpr auto side = lv::group(
   {.size = {100 * pct, lv::size_content}, .style = lv::look<"side">},
   lv::group(
     {.size = {100 * pct, lv::size_content}, .style = lv::look<"stage">},
-    lv::label({.text = "NOW", .style = lv::look<"overline"> | overline_text}),
+    lv::label({.text = "NOW", .look = lv::mode_look<"overline">, .style = overline_text}),
     lv::label({.id = "stage", .text = lv::bind(stage), .style = label_text})
   ),
   lv::group(
@@ -121,7 +124,7 @@ constexpr auto side = lv::group(
 // The brewing takes no swipe: the page keeps the swipes of what lies in it and does nothing with
 // them. Only the hold of the ring, or CANCEL, stops it.
 constexpr auto brewing = lv::group(
-  {.gesture_bubble = false, .style = lv::look<"page">}, header("BREWING", 3, "3 / 4"),
+  {.gesture_bubble = false, .look = lv::mode_look<"page">}, header("BREWING", 3, "3 / 4"),
   lv::group({.style = lv::look<"brew">}, ring, side),
   footer(outline("CANCEL", &go<screen::your_cup>), nothing)
 );

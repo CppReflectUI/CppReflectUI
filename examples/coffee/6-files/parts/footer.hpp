@@ -8,13 +8,14 @@
 #include <lv/icons.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
 
 namespace coffee {
 
 //! [footer]
 constexpr auto back(const char* text, lv::tree_handler auto go_to) {
   return lv::button(
-    {.style = lv::look<"ghost">, .on_clicked = go_to},
+    {.look = lv::mode_look<"ghost">, .on_clicked = go_to},
     lv::icon<"caret-left">({.style = small_icons}),
     lv::label({.text = text, .style = label_text})
   );
@@ -22,7 +23,7 @@ constexpr auto back(const char* text, lv::tree_handler auto go_to) {
 
 constexpr auto primary(const char* text, lv::tree_handler auto go_to) {
   return lv::button(
-    {.style = lv::look<"primary">, .on_clicked = go_to},
+    {.look = lv::mode_look<"primary">, .on_clicked = go_to},
     lv::label({.text = text, .style = label_text})
   );
 }
@@ -30,7 +31,7 @@ constexpr auto primary(const char* text, lv::tree_handler auto go_to) {
 // A button with an outline: what stops something, where going back would be.
 constexpr auto outline(const char* text, lv::tree_handler auto go_to) {
   return lv::button(
-    {.style = lv::look<"outline">, .on_clicked = go_to},
+    {.look = lv::mode_look<"outline">, .on_clicked = go_to},
     lv::label({.text = text, .style = label_text})
   );
 }

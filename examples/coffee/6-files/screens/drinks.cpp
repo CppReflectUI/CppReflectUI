@@ -13,6 +13,7 @@
 #include <lv/icons.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
 #include <lv/shown.hpp>
 
 #include <utility>
@@ -36,7 +37,7 @@ constexpr auto tile() {
   return lv::button(
     {
       .checked    = lv::bind(picked<D>),
-      .style      = lv::look<"tile">,
+      .look       = lv::mode_look<"tile">,
       .on_clicked = [] { chosen = D, cup = sizes_of(D).usual; },
     },
     lv::image({.src = photos[std::to_underlying(D)]}),
@@ -50,7 +51,7 @@ constexpr auto tile() {
       )
     ),
     lv::group(
-      {.floating = true, .hidden = lv::bind(not_picked<D>), .style = lv::look<"tick">},
+      {.floating = true, .hidden = lv::bind(not_picked<D>), .look = lv::mode_look<"tick">},
       lv::icon<"check">({.style = mark_text})
     )
   );
@@ -68,7 +69,7 @@ void drinks_swiped(lv::swipe way) {
 }
 
 constexpr auto drinks = lv::group(
-  {.scroll_dir = "none", .style = lv::look<"page">, .on_swiped = &drinks_swiped},
+  {.scroll_dir = "none", .look = lv::mode_look<"page">, .on_swiped = &drinks_swiped},
   header("CHOOSE A DRINK", 1, "1 / 4"), tiles,
   footer(nothing, primary("NEXT", &go<screen::your_cup>))
 );
