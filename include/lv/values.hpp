@@ -538,6 +538,27 @@ struct values_of {
 template <class... Ts>
 using values = typename values_of<lowered<Ts>...>::type;
 
+// The members of a values struct, in order.
+template <class V>
+inline constexpr auto value_members =
+    std::define_static_array(std::meta::nonstatic_data_members_of(^^V, std::meta::access_context::unchecked()));
+
+// Member K of the values struct v.
+template <std::size_t K, class V>
+[[gnu::always_inline]] constexpr const auto& value_at(const V& v) {
+  constexpr auto m = value_members<V>[K];
+  return v.[:m:];
+}
+
+// Calls f with every member of the values struct v: what `const auto& [... x] = v` does, without
+// a structured binding pack, which GCC 16 cannot stream with -flto (GCC PR 123970).
+template <class V, class F>
+[[gnu::always_inline]] constexpr decltype(auto) with_values(const V& v, F&& f) {
+  return [&]<std::size_t... K> [[gnu::always_inline]] (std::index_sequence<K...>) -> decltype(auto) {
+    return std::forward<F>(f)(value_at<K>(v)...);
+  }(std::make_index_sequence<value_members<V>.size()>{});
+}
+
 }  // namespace detail
 
 namespace detail {
