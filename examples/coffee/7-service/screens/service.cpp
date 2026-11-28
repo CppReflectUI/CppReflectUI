@@ -36,9 +36,7 @@ void brighter() { bright = lv::counter{std::min(brightest.value, bright.get().va
 // A row: the name of the setting, and its control at the end.
 constexpr auto row(const char* name, lv::tree_node auto control) {
   return lv::group(
-    {.size = {100 * pct, lv::size_content}, .look = lv::mode_look<"row">},
-    lv::label({.text = name, .style = body_text}),
-    control
+    {.look = lv::mode_look<"row">}, lv::label({.text = name, .style = body_text}), control
   );
 }
 
