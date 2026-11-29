@@ -77,12 +77,12 @@
       "parts": 3
     },
     "include/lv/mode_look.hpp": {
-      "tests": "^mode_look$|fail_mode_look|fail_missing_header_mode_look",
-      "targets": "mode_look"
+      "tests": "^mode_look$|^mode_look_checked$|fail_mode_look|fail_missing_header_mode_look",
+      "targets": "mode_look mode_look_checked"
     },
     "include/lv/detail/mode_look.hpp": {
-      "tests": "^mode_look$",
-      "targets": "mode_look"
+      "tests": "^mode_look$|^mode_look_checked$",
+      "targets": "mode_look mode_look_checked"
     },
     "include/lv/detail/enumerators.hpp": {
       "tests": "^theme_follow$|^shown_direction$",
