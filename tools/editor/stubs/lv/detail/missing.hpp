@@ -47,14 +47,15 @@ template <fixed... Widgets>
 concept known_widgets = (known_widget<Widgets> && ...);
 
 /// What lv::resolved_tokens takes: an embedded resolver document and an lv::token_files.
+template <class Resolver>
+concept resolver_document = std::is_bounded_array_v<std::remove_cvref_t<Resolver>> &&
+                            std::same_as<std::remove_cv_t<std::remove_extent_t<std::remove_cvref_t<Resolver>>>, char>;
+
 template <class Resolver, class Files>
-concept resolver_arguments =
-    std::is_bounded_array_v<std::remove_cvref_t<Resolver>> &&
-    std::same_as<std::remove_cv_t<std::remove_extent_t<std::remove_cvref_t<Resolver>>>, char> &&
-    std::is_class_v<std::remove_cvref_t<Files>>;
+concept resolver_arguments = resolver_document<Resolver> && std::is_class_v<std::remove_cvref_t<Files>>;
 
 /// The inputs of a resolver document; lv/resolver.hpp gives the generated ones.
-template <const auto& Resolver, bool = (sizeof(Resolver) > 0 && !not_read<"lv/resolver.hpp", decltype(Resolver)>)>
+template <const auto& Resolver, bool = (resolver_document<decltype(Resolver)> && !not_read<"lv/resolver.hpp", decltype(Resolver)>)>
 struct resolver_inputs_of {
   struct type {};
 };

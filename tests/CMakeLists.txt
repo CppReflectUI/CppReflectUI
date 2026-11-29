@@ -763,6 +763,9 @@ lvgl26_compile_fail_message(token_ref_missing constexpr "lv: design tokens: 'til
 lvgl26_compile_fail_message(token_ref_group constexpr "lv: design tokens: 'tile.bg_color': the alias {color} points at a group, not a token.")
 lvgl26_compile_fail_message(token_ref_shadowed constexpr "lv: design tokens: the token 'color.surface' is in this file and in signal_like, the file it refers to, and the settings forbid that (allow.shadowed_tokens is false). Rename the token, or allow it: this file's token then wins for every alias")
 lvgl26_compile_fail(token_ref_too_many "lv::tokens_over: a token file refers to at most four files. Name fewer, or merge two of them.")
+# GCC's own message: the constraint of lv::resolved_tokens refuses what is no embedded document.
+lvgl26_compile_fail(resolver_not_array "resolver_arguments")
+lvgl26_compile_fail(resolver_not_text "resolver_arguments")
 lvgl26_compile_fail_message(resolver_missing_file constexpr "lv::resolved_tokens: the resolver names the file 'day.json', and lv::token_files holds no file of that name. It holds 'tokens.json', 'days.json'. Add lv::token_file<\"day.json\", <its array>>")
 lvgl26_compile_fail_message(resolver_unknown_context constexpr "lv::resolved_tokens: the modifier 'mode' has no context 'night'. Its contexts are 'day'")
 # GCC's own message: an input names a modifier that the resolver does not have. It comes before our code runs.
