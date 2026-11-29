@@ -32,6 +32,7 @@ Needs: build/_tools/venv with universalmutator (python3 -m venv build/_tools/ven
 build/_tools/venv/bin/pip install universalmutator).
 """
 import argparse
+import difflib
 import json
 import os
 import pathlib
@@ -139,13 +140,41 @@ def is_unjudgeable(before, after):
     return before.strip().startswith(("//", "#pragma once"))
 
 
+# A line after which control never reaches the next one: a jump, or the head of a switch, whose first
+# statement before a case label runs for no value.
+JUMP = re.compile(r"^\s*(break|continue|return\b[^;]*|goto\s+\w+)\s*;\s*(//.*)?$|^\s*switch\s*\(.*\)\s*\{\s*$")
+
+
+def inserted_line(original_lines, mutant_text):
+    """(the line before, the inserted line, the line after) of a mutant that inserts one line, or None."""
+    mutant_lines = mutant_text.splitlines()
+    if len(mutant_lines) != len(original_lines) + 1:
+        return None
+    at = next((i for i, (x, y) in enumerate(zip(original_lines, mutant_lines)) if x != y), len(original_lines))
+    if mutant_lines[at + 1:] != original_lines[at:]:
+        return None
+    return (original_lines[at - 1] if at > 0 else ""), mutant_lines[at], (original_lines[at] if at < len(original_lines) else "")
+
+
+def is_unreachable_insertion(previous, inserted, following):
+    """A `break;` or `continue;` inserted where control never arrives (after a jump, or as the first
+    statement of a switch), or right before the same jump. No test can tell it from the original."""
+    jump = inserted.strip()
+    return jump in ("break;", "continue;") and (JUMP.match(previous) is not None or following.strip() == jump)
+
+
 def without_unjudgeable_mutants(mutants, original):
     """The mutants that a test can judge."""
     original_lines = original.splitlines()
-    kept = []
+    kept, seen = [], set()
     for m in mutants:
-        pair = changed_line(original_lines, m.read_text())
-        if not (pair and is_unjudgeable(*pair)):
+        text = m.read_text()
+        if text in seen:  # universalmutator writes some mutants twice
+            continue
+        seen.add(text)
+        pair = changed_line(original_lines, text)
+        insertion = inserted_line(original_lines, text)
+        if not ((pair and is_unjudgeable(*pair)) or (insertion and is_unreachable_insertion(*insertion))):
             kept.append(m)
     return kept
 
@@ -229,12 +258,22 @@ def baseline_failure(verdict, output):
 
 
 def describe(header_text, mutant):
-    """The line a mutant changed, as 'line N: before -> after'."""
+    """What a mutant changed, as 'line N: before  ->  after', so that the line N of the header
+    replaced by `after` is the same mutant. A mutant that inserts a statement (universalmutator
+    adds `break;` and `continue;` after a line) shows it in front of the line that follows."""
     before, after = header_text.splitlines(), mutant.read_text().splitlines()
-    for number, (a, b) in enumerate(zip(before, after), start=1):
-        if a != b:
-            return f"line {number}: {a.strip()}  ->  {b.strip()}"
-    return "(a line was removed or added)"
+    matcher = difflib.SequenceMatcher(a=before, b=after, autojunk=False)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+        added = " ".join(line.strip() for line in after[j1:j2])
+        if tag == "insert":
+            if i1 == len(before):
+                return f"line {i1}: {before[-1].strip()}  ->  {before[-1].strip()} {added}"
+            return f"line {i1 + 1}: {before[i1].strip()}  ->  {added} {before[i1].strip()}"
+        removed = " ".join(line.strip() for line in before[i1:i2])
+        return f"line {i1 + 1}: {removed}  ->  {added}"
+    return "(no line changed)"
 
 
 def parse_args(argv=None):
