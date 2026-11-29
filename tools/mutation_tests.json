@@ -257,8 +257,8 @@
       "targets": "options options_docs"
     },
     "include/lv/png.hpp": {
-      "tests": "^encoded_image$|^image$|^fail_encoded_image_needs_png$|^fail_image_not_a_png$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
-      "targets": "encoded_image image"
+      "tests": "^encoded_image$|^image$|^fail_encoded_image_needs_png$|^fail_image_not_a_png$|^fail_restrict_encode_png$|^fail_restrict_write_png$|^agent_kit$",
+      "targets": "encoded_image image agent_kit"
     },
     "include/lv/repeat.hpp": {
       "tests": "^concepts$|^for_each$|^look$|^lists$|^fail_part_repeat_capturing_lambda$",
