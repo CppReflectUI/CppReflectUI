@@ -1,4 +1,4 @@
-// Step 6 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): the program of
+// Step 6 of the coffee machine tutorial (docs/tutorial.md): the program of
 // step 5, split into files: the state, the parts, a file for each screen, the design, and the shell
 // that shows the pages. Nothing else changes, and the pictures are the ones of step 5.
 //

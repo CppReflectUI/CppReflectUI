@@ -76,6 +76,8 @@ constexpr auto drinks = lv::group(
 
 }  // namespace
 
+//! [page]
 constinit const lv::page drinks_page = lv::page_of<drinks>;
+//! [page]
 
 }  // namespace coffee
