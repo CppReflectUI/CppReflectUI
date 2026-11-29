@@ -89,7 +89,7 @@ class Plan(unittest.TestCase):
                                  "include/lv/tree.hpp", "include/lv/values.hpp"])
         self.assertEqual({h: c["parts"] for h, c in headers.items() if "parts" in c},
                          {"include/lv/look.hpp": 3, "include/lv/props.hpp": 3, "include/lv/tokens.hpp": 4,
-                          "include/lv/shown.hpp": 3, "include/lv/detail/missing.hpp": 2})
+                          "include/lv/shown.hpp": 3, "include/lv/detail/missing.hpp": 3})
         self.assertEqual({h: c["jobs"] for h, c in headers.items() if "jobs" in c}, {"include/lv/look.hpp": 1})
 
     def test_github_output_lines(self):
