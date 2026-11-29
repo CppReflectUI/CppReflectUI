@@ -70,11 +70,22 @@ lvgl26_settings(coffee_5 5-design/lvgl26.json)
 coffee_picture(5 coffee_5_cup coffee-5-cup.png)
 coffee_picture(5 coffee_5_enjoy coffee-5-enjoy.png)
 
-# Step 6 is the program of the earlier step 5 split into files by screen, with that step's picture,
-# until it follows the redesigned step 5.
+# Step 6 is the program of step 5 split into files: the pictures are step 5's. Its settings are
+# step 5's too, for the file that decodes the finished cup.
 coffee_files(6 6-files shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
-             design/font_text_title.cpp design/font_text_body.cpp)
-coffee_picture(6 coffee_6 coffee-6.png)
+             design/font_text_caption.cpp design/font_text_body.cpp design/font_text_title.cpp
+             design/font_text_currency.cpp design/font_text_label.cpp design/font_text_overline.cpp
+             design/font_text_price.cpp design/font_text_numeral.cpp design/font_text_numeral_large.cpp
+             design/font_icon_mark.cpp design/font_icon_small.cpp
+             images/image_espresso_72.cpp images/image_lungo_72.cpp images/image_cappuccino_72.cpp
+             images/image_latte_72.cpp)
+lvgl26_settings(coffee_6 6-files/lvgl26.json)
+if(TARGET coffee_6_window)
+  lvgl26_settings(coffee_6_window 6-files/lvgl26.json)
+endif()
+coffee_picture(6 coffee_6 coffee-5.png)
+coffee_picture(6 coffee_6_cup coffee-5-cup.png)
+coffee_picture(6 coffee_6_enjoy coffee-5-enjoy.png)
 
 # Step 7 adds a page and the program's settings, which apply to the pages too.
 coffee_files(7 7-service shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
