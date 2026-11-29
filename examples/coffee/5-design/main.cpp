@@ -18,6 +18,7 @@
 #include <lv/png.hpp>
 #include <lv/pointer.hpp>
 #include <lv/shown.hpp>
+#include <lv/signal.hpp>
 
 #include <mp-units/systems/si.h>
 
@@ -569,7 +570,7 @@ lv::task<> settle(lv::view<"image"> cup_photo) {
   );
   co_await lv::animate(
     cup_photo,
-    {.translate_y = {tok.space._4->raw() * px, 0 * px}},
+    {.translate_y = {lv::signal::day_tokens.space._4->raw() * px, 0 * px}},
     *tok.duration.settle,
     *tok.ease.back
   );
@@ -596,7 +597,8 @@ lv::task<> drift(lv::view<"image"> wisp) {
   );
   co_await lv::animate(
     wisp,
-    {.translate_y = {tok.space._3->raw() * px, -tok.space._4->raw() * px}},
+    {.translate_y =
+       {lv::signal::day_tokens.space._3->raw() * px, -lv::signal::day_tokens.space._4->raw() * px}},
     loop,
     *tok.ease.in_out
   );
@@ -620,7 +622,10 @@ lv::task<> rise(lv::view<"image"> wisp, std::size_t nth) {
 lv::task<> slide_up(lv::view<"label"> label) {
   co_await lv::sleep(*tok.duration.settle);
   co_await lv::animate(
-    label, {.translate_y = {tok.space._3->raw() * px, 0 * px}}, *tok.duration.enter, *tok.ease.out
+    label,
+    {.translate_y = {lv::signal::day_tokens.space._3->raw() * px, 0 * px}},
+    *tok.duration.enter,
+    *tok.ease.out
   );
 }
 
@@ -782,7 +787,7 @@ int hold_the_ring(lv::application& app, lv::pointer<>& finger) {
 // A swipe: the finger goes down at `from`, moves sideways a quarter of a target in each of six
 // reads of LVGL (one and a half targets, past LVGL's 50 px), left when `way` is negative, and lifts.
 constexpr int swipe_reads = 6;
-constexpr int swipe_step  = tok.size.target->raw() / 4;
+constexpr int swipe_step  = lv::signal::day_tokens.size.target->raw() / 4;
 
 void swipe(lv::application& app, lv::pointer<>& finger, lv::point from, int way) {
   finger.press(from);
