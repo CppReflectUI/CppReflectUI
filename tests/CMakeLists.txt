@@ -117,6 +117,11 @@ lvgl26_test(match)
 lvgl26_test(for_each)
 lvgl26_test(mounted_storage)
 lvgl26_test(pointer)
+lvgl26_test(pointer_parts)
+# Calling a feed that leads to no pointer ends the program.
+add_test(NAME pointer_parts_violation_feed_of_nothing
+         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:pointer_parts> -DCASE=feed_of_nothing
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 lvgl26_test(gesture)
 lvgl26_test(gesture_internals)
 # A wait on a widget that is none, and a wait armed by no task, end the program.
@@ -606,8 +611,14 @@ lvgl26_compile_fail(one_of_tree_twice "the tree home is listed twice in this lv:
 lvgl26_compile_fail(loop_not_a_source "a source of the application's loop has a member function poll\\(\\)")
 lvgl26_compile_fail(loop_temporary_application "a source joins an application that outlives it: declare the application first, then the source")
 lvgl26_compile_fail(pointer_polled_press "this pointer is polled: LVGL asks its function. Use lv::pointer mouse\\{display\\} to feed one")
+lvgl26_compile_fail(pointer_polled_move "this pointer is polled: LVGL asks its function. Use lv::pointer mouse\\{display\\} to feed one")
+lvgl26_compile_fail(pointer_polled_release "this pointer is polled: LVGL asks its function. Use lv::pointer mouse\\{display\\} to feed one")
+lvgl26_compile_fail(pointer_feeder_without_detach "a polled pointer takes a function lv::pointer_sample\\(\\): LVGL calls it at each read")
+lvgl26_compile_fail(pointer_feeder_without_attach "a polled pointer takes a function lv::pointer_sample\\(\\): LVGL calls it at each read")
+lvgl26_compile_fail(pointer_polled_feed "this pointer is polled: LVGL asks its function. Use lv::pointer mouse\\{display\\} to feed one")
+lvgl26_compile_fail(pointer_polled_temporary_display "the pointer keeps a pointer to its display: declare the display first, then the pointer")
 lvgl26_compile_fail(pointer_temporary_display "the pointer keeps a pointer to its display: declare the display first, then the pointer")
-lvgl26_compile_fail(pointer_capturing_lambda "a polled pointer takes a function lv::pointer_sample\\(\\): LVGL calls it at each read")
+lvgl26_compile_fail(pointer_capturing_lambda "a polled pointer takes a function lv::pointer_sample\\(\\): LVGL calls it at each read. A lambda that captures is not one; keep its state in a global or a static")
 lvgl26_compile_fail(pointer_queue_too_large "Capacity <= .*most_pointer_samples")
 lvgl26_compile_fail(storage_kind_shape "a node kind with a member `storage` declares it as")
 lvgl26_compile_fail_message(each_without_row static_assert "lv: lv::each needs a row template: lv::each(tracks, &track::id)[lv::label(...)].")

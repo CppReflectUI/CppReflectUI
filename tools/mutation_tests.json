@@ -105,8 +105,8 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/lv/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer",
-      "targets": "pointer window_app"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^pointer_parts|^gesture$",
+      "targets": "pointer window_app pointer_parts gesture"
     },
     "include/lv/detail/input_queue.hpp": {
       "tests": "^input_queue$|input_queue_violation|^pointer$|^window_app$",
