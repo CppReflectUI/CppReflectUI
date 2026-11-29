@@ -86,7 +86,7 @@ int hold_the_ring(lv::application& app, lv::pointer<>& finger) {
 // A swipe: the finger goes down at `from`, moves sideways a quarter of a target in each of six
 // reads of LVGL (one and a half targets, past LVGL's 50 px), left when `way` is negative, and lifts.
 constexpr int swipe_reads = 6;
-constexpr int swipe_step  = tok.size.target->raw() / 4;
+constexpr int swipe_step  = sig.size.target->raw() / 4;
 
 void swipe(lv::application& app, lv::pointer<>& finger, lv::point from, int way) {
   finger.press(from);
