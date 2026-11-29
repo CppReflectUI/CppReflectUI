@@ -73,6 +73,30 @@ So the garbage of a constant evaluation in the initializer of a namespace-scope 
 - A test of peak memory must compile with `-c`, not `-fsyntax-only`: `-fsyntax-only` removes most of GCC's collection points and measures a larger peak than a build has.
 - Less garbage for each step of the rasteriser (fewer float stores, integer coverage) would lower the 0.7 GB itself. That is lvgl26's lever and was not tried here.
 
+## Can lvgl26 give GCC a collection point?
+
+Looked for on 2026-11-28, one more hour: a collection point that lvgl26 makes for each font drawn in place, with nothing written by the user. All `measured` with `-c` and GC at every chance, on the reduced repro of 40 evaluations (346 MB without a collection point, 35 MB with a function definition after each).
+
+| What the library could do | Peak | Why it does not collect |
+|---|---:|---|
+| The evaluation inside a `constexpr` function template, instantiated where it is called | 345 MB | A function needed in a constant evaluation is instantiated inside that evaluation, where GCC does not collect. |
+| A lambda in a default argument of the draw (called, or passed as a pointer) | 346 to 347 MB | The lambda's body is a function nested in an expression: `finalize_function` gets `no_collect`. |
+| A lambda in the evaluation's own body | 346 MB | The same. |
+| A lambda, or a `static_assert` of one, in the user's declaration | 346 MB | The same: only a definition at namespace scope collects. |
+| The object as a `const` (not `constexpr`) variable template, its address taken, and a function template named beside it, so that their instantiations alternate at the end of the file | 346 to 347 MB | GCC instantiates the variable where it is named and evaluates its initializer then: a consteval call must be constant. The function template is instantiated at the end of the file, after all the garbage. |
+| A function template named in the draw, odr-used | 347 MB | The same: function templates are instantiated at the end of the file. |
+
+So with GCC 16.2 only a definition that the user writes at namespace scope collects: a non-template function under `-c`, a function template also under `-fsyntax-only`. Nothing a header does at the place of the font makes one. `reasoned` from the table and the collection points above.
+
+The user's side does work. Fonts drawn in place with `lv::font<barlow_ttf>(n * px)`, 12 px upward, ASCII, in one file, `-c`, GCC's default GC parameters:
+
+| Fonts drawn in place | Peak | With `[[maybe_unused]] int point_k() { return k; }` after each |
+|---|---:|---:|
+| 3 | 2.21 GB | 0.98 GB |
+| 10 | 4.45 GB | 0.98 GB |
+
+`measured` 2026-11-28. A program that must draw many fonts in one file can bound its peak this way; one font per file (`lv::font_of`) does the same without the extra lines. Whether the documentation shows the trick is the owner's decision; it is not shown yet.
+
 ## What GCC knows
 
 GCC Bugzilla refused automated reading on 2026-11-28 (an Anubis challenge). [PR 96197](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=96197), "excess memory use in constant evaluation", is listed in [compile-time.md](compile-time.md) as `summary`. It was not reread, so whether it covers the missing collection point is `unknown`. The owner should search Bugzilla for "ggc_collect constexpr namespace scope" before filing.
