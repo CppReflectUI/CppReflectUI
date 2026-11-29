@@ -40,6 +40,7 @@ lv::display display{app, frame, lv::signal::dark};
 - `lv::signal::dark` is for indoor devices and OLED screens. `lv::signal::day` is for screens read in sunlight.
 - The theme covers the screen, boxes, buttons, arcs and bars. The other widgets keep LVGL's look.
 - Signal's tokens are there for your own styles: `lv::signal::dark_tokens.color.muted`.
+- A button moves its background and its text to a new state together, pressed or checked, in Signal's press time (`motion.duration.press`, 120 ms) along `motion.ease.out`. LVGL's own theme, which lies under Signal's, would move only the background, and 70 ms late: a segment just checked then showed the new text on the old background.
 
 ## Use Signal's typefaces
 
@@ -173,7 +174,7 @@ co_await lv::animate(view, {.value = {0, 100}}, lv::signal::motion.duration.sett
 
 - `ease.back` leaves [0, 1] in y, as an overshoot does. LVGL's curves take y from -32 up to 32.
 - The tokens are in `include/lv/signal/motion.json`, written from the motion section of the design file by `tools/signal_tokens.py`: a token named `duration-...` or `ease-...` goes there, and not into the files of the themes.
-- `lv/signal.hpp` and `lv/signal_type.hpp` do not include the header, so a program that animates nothing pays nothing for it.
+- `lv/signal.hpp` reads the tokens, because its buttons take the press from them; this header names them.
 
 ### Gestures
 
