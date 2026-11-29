@@ -530,6 +530,7 @@ int use_application() {
 
   lv::view<"arc"> dial = root->get<"speedo">();
   dial.set({.value = 60}).set<"value">(61);
+  dial.set<"value", "range">(62, {0, 100});
   const lv::obj any = dial;
   static_cast<void>(any == root->root());
   static_cast<void>(dial.raw());

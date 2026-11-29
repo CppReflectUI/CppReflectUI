@@ -145,6 +145,17 @@ class view {
       "lv: pass the properties in place: view.set({...}). A prepared set of properties is a "
       "function that calls set().");
 
+  // set<"value", "range">(60, {0, 240}): the named properties, each written as in set({...}) and applied in the order
+  // set({...}) applies them. It links the setters it names; set({...}) links every setter of the widget.
+  template <detail::fixed... P, class Self, class D = void>
+    requires(sizeof...(P) >= 2)
+  Self set(this Self self, const detail::set_member_t<W, D, P>&... values)
+    pre(self.raw() != nullptr)
+  {
+    detail::apply_named<W, D, P...>(self.raw(), values...);
+    return self;
+  }
+
   // The untyped escape hatch, for anything props does not cover:
   // set<"text">("Speed") calls lv_label_set_text, or lv_obj_set_* as a fallback.
   template <detail::fixed P, class Self, class... A>
