@@ -1,0 +1,42 @@
+#pragma once
+
+// The design of the program: its token file, named once, read over Signal's day file and over its
+// dark file. The colours of the looks name Signal's ("{color.surface}"), so the token file holds
+// none, and each look that has a colour follows the mode (lv::mode_look). main.cpp and each
+// font_*.cpp include it; it holds no font file, so a file that includes it draws nothing.
+
+#include <lv/look.hpp>
+#include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
+#include <lv/signal.hpp>
+
+namespace coffee {
+
+constexpr char tokens_json[] = {
+#embed "tokens.json"
+  , 0
+};
+constexpr auto tok      = lv::tokens_over<tokens_json, lv::signal::day_document>;
+constexpr auto tok_dark = lv::tokens_over<tokens_json, lv::signal::dark_document>;
+
+struct day_design {};
+struct dark_design {};
+
+}  // namespace coffee
+
+// The looks read the day reading; a mode look reads both, in the order of the modes.
+template <>
+inline constexpr lv::design_of<decltype(coffee::tok)> lv::design<lv::override>{
+  .tokens = coffee::tok
+};
+template <>
+inline constexpr lv::design_of<decltype(coffee::tok)> lv::design<coffee::day_design>{
+  .tokens = coffee::tok
+};
+template <>
+inline constexpr lv::design_of<decltype(coffee::tok_dark)> lv::design<coffee::dark_design>{
+  .tokens = coffee::tok_dark
+};
+template <>
+inline constexpr lv::mode_designs_of<coffee::day_design, coffee::dark_design>
+  lv::mode_designs<lv::override>{};

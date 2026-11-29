@@ -20,7 +20,6 @@ foreach(step 1-screen 2-values 3-pages 4-time 5-design)
   endif()
 endforeach()
 
-
 # The machine's typeface is a copy of the site's Barlow, beside each design that embeds it:
 # every file of such a folder must equal the site's file of the same name.
 foreach(copy 1-screen/fonts 2-values/fonts 3-pages/fonts 4-time/fonts 5-design/fonts 6-files/design/fonts 7-service/design/fonts)
@@ -66,10 +65,16 @@ endfunction()
 lvgl26_settings(coffee_4 4-time/lvgl26.json)
 coffee_picture(4 coffee_4_enjoy coffee-4-enjoy.png)
 
-# Step 6 is the program of step 5 split into files by screen: its picture is step 5's.
+# Step 5 is step 4 with icons: the same settings, and two more pictures.
+lvgl26_settings(coffee_5 5-design/lvgl26.json)
+coffee_picture(5 coffee_5_cup coffee-5-cup.png)
+coffee_picture(5 coffee_5_enjoy coffee-5-enjoy.png)
+
+# Step 6 is the program of the earlier step 5 split into files by screen, with that step's picture,
+# until it follows the redesigned step 5.
 coffee_files(6 6-files shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
              design/font_text_title.cpp design/font_text_body.cpp)
-coffee_picture(6 coffee_6 coffee-5.png)
+coffee_picture(6 coffee_6 coffee-6.png)
 
 # Step 7 adds a page and the program's settings, which apply to the pages too.
 coffee_files(7 7-service shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
