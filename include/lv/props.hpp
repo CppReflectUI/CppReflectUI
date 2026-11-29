@@ -1039,14 +1039,38 @@ constexpr bool is_set(const style_ref<S>& s) {
   return s.has();
 }
 
+// A handler slot of the properties that set() takes: the handler alone. An lv::arg<handler> also
+// carries what a property that follows a state needs, which a handler never does, and a widget has
+// about 80 handlers: the stack of one set pays for each.
+struct handler_in_set {
+  handler h;  // no default member initializer: an unset slot is all null pointers, as lv::arg is zeros
+
+  handler_in_set() = default;
+  template <class F>
+    requires std::constructible_from<handler, F>
+  constexpr handler_in_set(F f) : h(f) {}
+  template <class F>
+    requires(!std::constructible_from<handler, F>)
+  handler_in_set(F&&) = delete(
+      "lv: a handler in view.set is a function or a lambda that captures nothing: `&function`, `[] { ... }` or "
+      "`[](lv::event e) { ... }`, or for on_swiped `[](lv::swipe d) { ... }`. For a handler with state, add it "
+      "to the view with on<LV_EVENT_...>().");
+};
+
+constexpr bool is_set(const handler_in_set& s) {
+  return s.h.plain != nullptr || s.h.with_event != nullptr || s.h.with_swipe != nullptr;
+}
+
 // The members of set_props<W>: those of props<W>, with each style slot a style_in_set.
 template <fixed W, class D>
 consteval std::vector<std::meta::info> set_props_specs() {
   std::vector<std::meta::info> specs;
   for (auto m : members_of_props<W>) {
-    const auto type = std::meta::type_of(m);
-    const bool style = std::meta::dealias(type) == std::meta::dealias(^^style_t<D>);
-    specs.push_back(std::meta::data_member_spec(style ? ^^style_in_set<D> : type, {.name = std::meta::identifier_of(m)}));
+    const auto type = std::meta::dealias(std::meta::type_of(m));
+    const auto in_set = type == std::meta::dealias(^^style_t<D>) ? ^^style_in_set<D>
+                        : type == ^^arg<handler>                 ? ^^handler_in_set
+                                                                 : std::meta::type_of(m);
+    specs.push_back(std::meta::data_member_spec(in_set, {.name = std::meta::identifier_of(m)}));
   }
   return specs;
 }
@@ -1069,6 +1093,10 @@ inline constexpr auto members_of_set_props = std::define_static_array(
 template <fixed W, std::size_t I, class S>
 void apply_set_member(lv_obj_t* o, const style_ref<S>& s) {
   apply_member<W, I>(o, s.get());
+}
+template <fixed W, std::size_t I>
+void apply_set_member(lv_obj_t* o, const handler_in_set& s) {
+  add_handler(o, [:targets<W>[I]:], s.h);
 }
 template <fixed W, std::size_t I, class A>
 void apply_set_member(lv_obj_t* o, const A& a) {
