@@ -61,4 +61,22 @@ struct token_file {
   using type = unknown_token_file;
 };
 
+/// The name of a context of a modifier, as lv::resolved_tokens takes it: {.mode = "day"}.
+struct context_name {
+  char text[32]{};
+  constexpr context_name() = default;
+  template <std::size_t N>
+  constexpr context_name(const char (&name)[N]) {  // NOLINT: implicit on purpose
+    for (std::size_t i = 0; i < N && i < 32; ++i) text[i] = name[i];
+  }
+};
+
+/// resolver_file<key> is a resolver document of the project: `inputs` holds a context for each of its
+/// modifiers, `type` is the struct of its last file. tools/editor/generate.py writes one for each resolver.
+template <std::uint64_t Key>
+struct resolver_file {
+  struct inputs {};
+  using type = unknown_token_file;
+};
+
 }  // namespace lv::stub

@@ -43,6 +43,11 @@ auto picture = lv::image_file<png>;
 // expected-error@*:* {{lv::mask_file is in <lv/image.hpp>: add #include <lv/image.hpp>}}
 auto mask = lv::mask_file<png>;
 
+constexpr char resolver[] = "{}";
+constexpr lv::token_files files{};
+// expected-error@*:* {{lv::resolved_tokens is in <lv/resolver.hpp>: add #include <lv/resolver.hpp>}}
+auto resolved = lv::resolved_tokens<resolver, files>;
+
 // expected-error@*:* {{lv::encoded_image is in <lv/encoded_image.hpp>: add #include <lv/encoded_image.hpp>}}
 auto encoded = lv::encoded_image<png>;
 

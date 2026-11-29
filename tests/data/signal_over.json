@@ -1,0 +1,15 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "A project file whose aliases name Signal's tokens, read through signal_over.resolver.json: tests/resolved_tokens.cpp.",
+  "tile": {
+    "bg_color": {
+      "$value": "{color.surface}"
+    },
+    "text_color": {
+      "$value": "{color.reading}"
+    },
+    "pad_all": {
+      "$value": "{space.4}"
+    }
+  }
+}
