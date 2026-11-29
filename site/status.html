@@ -49,7 +49,7 @@
       <div>
         <p class="eyebrow">Status</p>
         <h1>What works today, and what does not yet.</h1>
-        <p class="lede">lvgl26 is early: version 0.0.1. This page lists what is on the <code>main</code> branch, with the header and the test behind each row, then what is planned, then the limits you should know before you start.</p>
+        <p class="lede">lvgl26 is early: version 0.1.0, a public preview. This page lists what is on the <code>main</code> branch, with the header and the test behind each row, then what is planned, then the limits you should know before you start.</p>
         <div class="actions">
           <a class="btn primary" href="#today">Works today</a>
           <a class="btn" href="#targets">Where it runs</a>
@@ -59,7 +59,7 @@
       </div>
     </div>
     <dl class="titleblock">
-      <div><dt>Version</dt><dd>0.0.1</dd></div>
+      <div><dt>Version</dt><dd>0.1.0</dd></div>
       <div><dt>Compiler</dt><dd>GCC 16.2 or newer</dd></div>
       <div><dt>LVGL</dt><dd>v9.6.0 and v10 pin</dd></div>
       <div><dt>Tested on</dt><dd>Linux host, in CI</dd></div>
@@ -411,7 +411,7 @@
           <li><strong>A program without allocation runs no task.</strong> A task's frame is taken while the program runs, so <code>"allocation": false</code> makes <code>lv::spawn</code> a compile error until tasks get a fixed region of memory. The Cortex-M4 slice runs a task, so it does not forbid allocation yet. A restriction covers lvgl26's own functions, not the program's own code, and <code>allow.files</code> does not cover LVGL's own file drivers yet.</li>
           <li><strong>ThreadSanitizer runs on Linux only.</strong></li>
           <li><strong>The v10 line is a pinned commit.</strong> LVGL v10 has no release yet and keeps moving.</li>
-          <li><strong>Early.</strong> Version 0.0.1. Names and signatures can still change.</li>
+          <li><strong>Early.</strong> Version 0.1.0, a public preview. Names and signatures can still change.</li>
         </ul>
       </div>
       <div class="prose">

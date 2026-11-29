@@ -253,6 +253,10 @@ clangd cannot parse reflection, so lvgl26 gives it stub headers of the public AP
 
 The site, <https://filipsajdak.github.io/lvgl26/>, is the plain HTML and CSS in `site/`, published on every push to `main`. `cd site && python3 -m http.server` previews it, and `python3 tools/check_site.py` checks every link. Update `site/status.html` with every feature.
 
+## Feedback
+
+lvgl26 0.1.0 is a public preview. Tell us what you built, what worked, and what got in your way: [open a feedback issue](https://github.com/filipsajdak/lvgl26/issues/new?template=feedback.yml), or [report a bug](https://github.com/filipsajdak/lvgl26/issues/new?template=bug.yml) with the smallest code that shows it. Your feedback decides what comes next.
+
 ## Licence
 
 MIT, as is LVGL: no royalty per device, and no licence per developer seat. [NOTICE.md](NOTICE.md) lists the borrowed parts and their licences.
