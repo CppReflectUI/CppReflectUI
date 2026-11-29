@@ -40,6 +40,12 @@ The dial and its label follow `speed`, and the button's handler `reset` sets it.
 
 Compile time is measured per feature, every night: [the compile cost](docs/research/compile-time.md).
 
+## Build a coffee machine in seven steps
+
+![The finished coffee machine: the title CHOOSE A DRINK, the step dots and a gear, four tiles with a photo, a name and a price, the espresso tile filled black with a tick, and the button NEXT](docs/media/coffee-7.png)
+
+[Build a coffee machine in seven steps](docs/tutorial.md). The tutorial grows the touch panel of a coffee machine from one screen into a whole program: typed values, pages and swipes, a brewing ring with a hold that cancels, Signal's colours by reference with a day and a dark mode, icons, files by screen, and a service page. Each step is a program in [examples/coffee](examples/coffee) that a test builds, drives with a finger and compares with the picture on the page, byte for byte, as it does for the picture above.
+
 ## State and bindings
 
 A state holds a typed value of the application. Widgets follow it, and so do values computed from it.

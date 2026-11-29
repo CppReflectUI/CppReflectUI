@@ -46,14 +46,14 @@ inline std::size_t mode_now = 0;
 
 inline void mode_marker(lv_event_t*) {}
 
-// Gives `o` the styles of the look in the mode of the moment, and the marker that a switch finds. False
-// when LVGL's heap had no room for one of them.
-inline bool join_mode_look(lv_obj_t* o, mode_look_ref look) {
-  if (look.object == nullptr) return true;  // an unset .look is not called; the analyzer cannot know that
+// Gives `o` the styles of the look in the mode of the moment, and the marker that a switch finds. It is called
+// as a setter, whose result nobody reads: a style or a marker that LVGL's heap had no room for is left out, as a
+// handler that LVGL had no room for is.
+inline void join_mode_look(lv_obj_t* o, mode_look_ref look) {
+  if (look.object == nullptr) return;  // an unset .look is not called; the analyzer cannot know that
   const mode_object& m = *look.object;
-  bool all = true;
-  for (std::size_t k = 0; k < m.per; ++k) all = add_style(o, m.at(mode_now, k).style, m.at(mode_now, k).selector) && all;
-  return lv_obj_add_event_cb(o, &mode_marker, LV_EVENT_DELETE, const_cast<mode_object*>(&m)) != nullptr && all;
+  for (std::size_t k = 0; k < m.per; ++k) static_cast<void>(add_style(o, m.at(mode_now, k).style, m.at(mode_now, k).selector));
+  static_cast<void>(lv_obj_add_event_cb(o, &mode_marker, LV_EVENT_DELETE, const_cast<mode_object*>(&m)));
 }
 
 // Puts the styles of mode `to` where those of mode `from` stand, in `o` and below it. A style takes the

@@ -1,4 +1,4 @@
-// Step 5 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): a design system.
+// Step 5 of the coffee machine tutorial (docs/tutorial.md): a design system.
 // The program of step 4 in Signal's colours, with icons. The token file names Signal's colours
 // instead of copying them, and each look with a colour follows the mode (design.hpp). The icons
 // are a tick on the chosen tile and before READY, a chevron on BACK, and minus and plus on the
@@ -319,6 +319,7 @@ constexpr auto drinks = lv::group(
 //! [drinks]
 
 //! [cup]
+//! [icons]
 // A stepper: -, what is set, +. A button that can go no further is disabled.
 constexpr auto stepper(
   const lv::dependency auto& at_least, const lv::dependency auto& at_most,
@@ -337,6 +338,7 @@ constexpr auto stepper(
     )
   );
 }
+//! [icons]
 
 // A field: its name and what it says of its value, over its control.
 constexpr auto field(

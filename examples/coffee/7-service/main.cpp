@@ -1,4 +1,4 @@
-// Step 7 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): a service page in
+// Step 7 of the coffee machine tutorial (docs/tutorial.md): a service page in
 // a file of its own, which comes down from the top, the program's settings in lvgl26.json, and a
 // display that follows the mode: Signal's day or dark theme, and every look with a colour.
 //
@@ -60,30 +60,30 @@ void tap(lv::application& app, lv::pointer<>& finger, lv::point at) {
 // Where the tokens put the middle of the gear, whose target reaches a gap into the right margin,
 // and the middle of BACK, at the start of the footer.
 constexpr lv::point gear_middle{
-  width - tok.layout.margin->raw() + tok.layout.gap->raw() - tok.size.target->raw() / 2,
+  width - tok.layout.margin->raw() + tok.layout.gap->raw() - sig.size.target->raw() / 2,
   tok.layout.header_height->raw() / 2
 };
 constexpr lv::point back_middle{
-  tok.layout.margin->raw() + tok.size.target->raw() / 2,
-  height - tok.layout.footer_height->raw() + tok.size.target->raw() / 2
+  tok.layout.margin->raw() + sig.size.target->raw() / 2,
+  height - tok.layout.footer_height->raw() + sig.size.target->raw() / 2
 };
 
 // The rows of the service page: each a target high with space-1 between them, below the header.
 // The last of the five, Display, lies under the first screen until the rows scroll; then it is the
 // last row above the footer, its segments at the end of the row, DARK last.
-constexpr int row_pitch = tok.size.target->raw() + tok.space._1->raw();
+constexpr int row_pitch = sig.size.target->raw() + sig.space._1->raw();
 constexpr int rows_shown =
   height - tok.layout.header_height->raw() - tok.layout.footer_height->raw();
 constexpr lv::point brightness_label{
   tok.layout.margin->raw() + tok.layout.pad->raw(),
-  tok.layout.header_height->raw() + 2 * row_pitch + tok.size.target->raw() / 2
+  tok.layout.header_height->raw() + 2 * row_pitch + sig.size.target->raw() / 2
 };
 constexpr int display_row_middle =
-  tok.layout.header_height->raw() + rows_shown - tok.size.target->raw() / 2;
+  tok.layout.header_height->raw() + rows_shown - sig.size.target->raw() / 2;
 constexpr lv::point dark_segment{
-  width - tok.layout.margin->raw() - tok.size.target->raw() / 2, display_row_middle
+  width - tok.layout.margin->raw() - sig.size.target->raw() / 2, display_row_middle
 };
-constexpr lv::point day_segment{dark_segment.x - tok.size.target->raw(), display_row_middle};
+constexpr lv::point day_segment{dark_segment.x - sig.size.target->raw(), display_row_middle};
 
 // A drag up: the finger goes down at `from`, moves up a quarter of a target in each of six reads,
 // and lifts. The list scrolls, as far as it goes.
@@ -91,7 +91,7 @@ void drag_up(lv::application& app, lv::pointer<>& finger, lv::point from) {
   finger.press(from);
   steps(app, 1);
   for (int i = 1; i <= 6; ++i) {
-    finger.move({from.x, from.y - tok.size.target->raw() / 4 * i});
+    finger.move({from.x, from.y - sig.size.target->raw() / 4 * i});
     steps(app, 1);
   }
   finger.release();
@@ -147,7 +147,7 @@ int hold_the_ring(lv::application& app, lv::pointer<>& finger) {
 // A swipe: the finger goes down at `from`, moves sideways a quarter of a target in each of six
 // reads of LVGL (one and a half targets, past LVGL's 50 px), left when `way` is negative, and lifts.
 constexpr int swipe_reads = 6;
-constexpr int swipe_step  = tok.size.target->raw() / 4;
+constexpr int swipe_step  = sig.size.target->raw() / 4;
 
 void swipe(lv::application& app, lv::pointer<>& finger, lv::point from, int way, int down = 0) {
   finger.press(from);
@@ -203,8 +203,10 @@ int brew_to_the_end(lv::application& app) {
 
 int main() {
   lv::application app;
+  //! [follow]
   lv::display display{app, frame, lv::signal::day};
   display.follow(coffee::mode, {lv::signal::day, lv::signal::dark});
+  //! [follow]
   if (!coffee::start(display.screen())) return 1;
   lv::pointer finger{display};
   coffee::steps(app, 5);  // past the first refresh

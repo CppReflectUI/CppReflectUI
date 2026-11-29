@@ -102,7 +102,7 @@ lv::task<> settle(lv::view<"image"> cup_photo) {
   );
   co_await lv::animate(
     cup_photo,
-    {.translate_y = {tok.space._4->raw() * px, 0 * px}},
+    {.translate_y = {sig.space._4->raw() * px, 0 * px}},
     *tok.duration.settle,
     *tok.ease.back
   );
@@ -129,7 +129,7 @@ lv::task<> drift(lv::view<"image"> wisp) {
   );
   co_await lv::animate(
     wisp,
-    {.translate_y = {tok.space._3->raw() * px, -tok.space._4->raw() * px}},
+    {.translate_y = {sig.space._3->raw() * px, -sig.space._4->raw() * px}},
     loop,
     *tok.ease.in_out
   );
@@ -153,7 +153,7 @@ lv::task<> rise(lv::view<"image"> wisp, std::size_t nth) {
 lv::task<> slide_up(lv::view<"label"> label) {
   co_await lv::sleep(*tok.duration.settle);
   co_await lv::animate(
-    label, {.translate_y = {tok.space._3->raw() * px, 0 * px}}, *tok.duration.enter, *tok.ease.out
+    label, {.translate_y = {sig.space._3->raw() * px, 0 * px}}, *tok.duration.enter, *tok.ease.out
   );
 }
 
