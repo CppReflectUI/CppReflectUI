@@ -14,6 +14,7 @@
 #include <lv/lv.hpp>
 #include <lv/mode_look.hpp>
 #include <lv/shown.hpp>
+#include <lv/signal.hpp>
 
 #include <algorithm>
 
@@ -65,10 +66,34 @@ constexpr auto brightness_control = lv::group(
   )
 );
 
+// The mode as two segments, DAY and DARK: the one of the display's mode is checked, as the chosen
+// tile is.
+template <lv::signal::mode M>
+constinit lv::computed in_mode{[](lv::signal::mode m) { return m == M; }, mode};
+
+template <lv::signal::mode M>
+constexpr auto segment(const char* text) {
+  return lv::button(
+    {.checked    = lv::bind(in_mode<M>),
+     .look       = lv::mode_look<"choice">,
+     .on_clicked = [] { mode = M; }},
+    lv::label({.text = text, .style = label_text})
+  );
+}
+
+constexpr auto mode_control = lv::group(
+  {.size = {lv::size_content, lv::size_content}, .style = lv::look<"choices">},
+  segment<lv::signal::mode::day>("DAY"), segment<lv::signal::mode::dark>("DARK")
+);
+
+// Five rows are more than the page holds: they scroll up and down, and a sideways drag is still a
+// swipe.
 constexpr auto rows = lv::group(
-  {.style = lv::look<"rows">}, row("Descale", value_then_page("12 days", "left")),
+  {.scroll_dir = "ver", .scrollbar_mode = "off", .style = lv::look<"rows">},
+  row("Descale", value_then_page("12 days", "left")),
   row("Water hardness", value_then_page("3", "of 5")), row("Brightness", brightness_control),
-  row("Eco mode", lv::toggle({.checked = lv::bind(eco), .look = lv::mode_look<"switch">}))
+  row("Eco mode", lv::toggle({.checked = lv::bind(eco), .look = lv::mode_look<"switch">})),
+  row("Display", mode_control)
 );
 
 // A swipe right does what BACK does.

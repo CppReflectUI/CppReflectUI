@@ -3,8 +3,9 @@
 // display that follows the mode: Signal's day or dark theme, and every look with a colour.
 //
 //   coffee_7    checks the screens as step 6 does, and the service page, then writes coffee_7.png
-//               (the drinks), coffee_7_service.png and coffee_7_service_dark.png (the service page
-//               by day and in the dark mode)
+//               (the drinks), coffee_7_service.png (the service page as it opens),
+//               coffee_7_service_display.png (scrolled to Display) and coffee_7_service_dark.png
+//               (DARK chosen)
 //
 // main.cpp starts the application and draws the machine without a window, as the steps before it
 // do. platform/window.cpp is the same machine in a window.
@@ -67,19 +68,53 @@ constexpr lv::point back_middle{
   height - tok.layout.footer_height->raw() + tok.size.target->raw() / 2
 };
 
-// The gear opens the service page from the top: its picture by day, and in the dark mode. BACK
-// closes it.
+// The rows of the service page: each a target high with space-1 between them, below the header.
+// The last of the five, Display, lies under the first screen until the rows scroll; then it is the
+// last row above the footer, its segments at the end of the row, DARK last.
+constexpr int row_pitch = tok.size.target->raw() + tok.space._1->raw();
+constexpr int rows_shown =
+  height - tok.layout.header_height->raw() - tok.layout.footer_height->raw();
+constexpr lv::point brightness_label{
+  tok.layout.margin->raw() + tok.layout.pad->raw(),
+  tok.layout.header_height->raw() + 2 * row_pitch + tok.size.target->raw() / 2
+};
+constexpr int display_row_middle =
+  tok.layout.header_height->raw() + rows_shown - tok.size.target->raw() / 2;
+constexpr lv::point dark_segment{
+  width - tok.layout.margin->raw() - tok.size.target->raw() / 2, display_row_middle
+};
+constexpr lv::point day_segment{dark_segment.x - tok.size.target->raw(), display_row_middle};
+
+// A drag up: the finger goes down at `from`, moves up a quarter of a target in each of six reads,
+// and lifts. The list scrolls, as far as it goes.
+void drag_up(lv::application& app, lv::pointer<>& finger, lv::point from) {
+  finger.press(from);
+  steps(app, 1);
+  for (int i = 1; i <= 6; ++i) {
+    finger.move({from.x, from.y - tok.size.target->raw() / 4 * i});
+    steps(app, 1);
+  }
+  finger.release();
+  steps(app, 60);  // the list settles at its end
+}
+
+// The gear opens the service page from the top. Its rows scroll up to Display, where DARK turns the
+// display dark and DAY back. BACK closes the page.
 int open_the_service_page(lv::application& app, lv::pointer<>& finger, lv::obj screen) {
   if (!lv::write_png(screen, "coffee_7.png")) return 3;
   tap(app, finger, gear_middle);
   steps(app, 30);
   if (current.get() != screen::service) return 15;
   if (!lv::write_png(screen, "coffee_7_service.png")) return 3;
-  mode = lv::signal::mode::dark;
+  drag_up(app, finger, brightness_label);
+  if (!lv::write_png(screen, "coffee_7_service_display.png")) return 3;
+  tap(app, finger, dark_segment);
   steps(app, 5);
+  if (mode.get() != lv::signal::mode::dark) return 18;
   if (!lv::write_png(screen, "coffee_7_service_dark.png")) return 3;
-  mode = lv::signal::mode::day;
+  tap(app, finger, day_segment);
   steps(app, 5);
+  if (mode.get() != lv::signal::mode::day) return 18;
   tap(app, finger, back_middle);
   steps(app, 30);
   return current.get() == screen::drinks ? 0 : 16;

@@ -88,7 +88,8 @@ coffee_picture(6 coffee_6_cup coffee-5-cup.png)
 coffee_picture(6 coffee_6_enjoy coffee-5-enjoy.png)
 
 # Step 7 adds the service page and the mode, and the program's settings, which apply to the pages
-# too. Its pictures are its own: the drinks with the gear, and the service page by day and dark.
+# too. Its pictures are its own: the drinks with the gear, and the service page as it opens,
+# scrolled to Display, and in the dark mode.
 coffee_files(7 7-service shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
              screens/service.cpp
              design/font_text_caption.cpp design/font_text_body.cpp design/font_text_title.cpp
@@ -103,4 +104,5 @@ if(TARGET coffee_7_window)
 endif()
 coffee_picture(7 coffee_7 coffee-7.png)
 coffee_picture(7 coffee_7_service coffee-7-service.png)
+coffee_picture(7 coffee_7_service_display coffee-7-service-display.png)
 coffee_picture(7 coffee_7_service_dark coffee-7-service-dark.png)
