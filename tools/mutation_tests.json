@@ -268,9 +268,13 @@
       "tests": "^scaled_font$|^fail_scaled_font_bound_to_number$|^fail_scaled_font_needs_ttf$|^fail_scaled_font_plain_size$|^fail_scaled_font_raw_needs_ttf$",
       "targets": "scaled_font"
     },
+    "include/lv/signal_motion_file.hpp": {
+      "tests": "^signal$|^signal_motion$",
+      "targets": "signal signal_motion"
+    },
     "include/lv/signal.hpp": {
-      "tests": "^signal$|^signal_lamps$|^signal_type$|^fail_signal_numerals_not_a_numeral$",
-      "targets": "signal signal_lamps signal_type"
+      "tests": "^signal$|^signal_lamps$|^signal_type$|^fail_signal_numerals_not_a_numeral$|^mode_look_checked$",
+      "targets": "signal signal_lamps signal_type mode_look_checked"
     },
     "include/lv/signal_fonts.hpp": {
       "tests": "^signal_linked$|^fail_signal_fonts_and_type$|^fail_signal_type_and_fonts$",

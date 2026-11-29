@@ -17,7 +17,10 @@
 // flash, so they are in a header of their own: lv/signal_type.hpp.
 
 #include <lv/theme.hpp>
+#include <lv/signal_motion_file.hpp>
 #include <lv/tokens.hpp>
+
+#include <cstdint>
 
 namespace lv::signal {
 
@@ -43,6 +46,40 @@ namespace detail {
 
 // The settings of Signal's own token files, which are in the standard's forms whatever the project sets.
 struct signal_settings {};
+
+// Signal's motion (lv/signal_motion.hpp names it `lv::signal::motion`): the theme takes how long a press takes and
+// its curve from it.
+// One token of the motion file, read alone: the theme needs two of its six, and the whole file as a struct cost
+// every file that includes this header 1.2 percent (lv/signal_motion.hpp makes the struct).
+template <class T>
+consteval T motion_token(std::string_view path) {
+  const json::value root = lv::detail::token_root<motion_json>();
+  return lv::detail::read_token(lv::detail::read_as<T>{}, lv::detail::token_scope{root}, lv::detail::walk_path(root, path).at["$value"]);
+}
+
+// A control point of the press's curve as LVGL counts it, 0 to 1 being 0 to LV_BEZIER_VAL_MAX.
+constexpr std::int32_t bezier_point(double v) { return static_cast<std::int32_t>(v * LV_BEZIER_VAL_MAX + (v < 0 ? -0.5 : 0.5)); }
+
+// The path of a press: Signal's ease-out. A transition of LVGL's takes a path and no parameters, so the curve's
+// points are constants here.
+inline std::int32_t press_path(const lv_anim_t* a) {
+  constexpr lv::bezier c = motion_token<lv::bezier>("ease.out");
+  const std::int32_t t = lv_map(a->act_time, 0, static_cast<std::int32_t>(a->duration), 0, LV_BEZIER_VAL_MAX);
+  const std::int32_t step = lv_cubic_bezier(t, bezier_point(c.x1), bezier_point(c.y1), bezier_point(c.x2), bezier_point(c.y2));
+  return a->start_value + ((step * (a->end_value - a->start_value)) >> LV_BEZIER_VAL_SHIFT);
+}
+
+// What a press or a check moves together: the background and the text, so a control never shows one state's
+// background under the other's text.
+inline constexpr lv_style_prop_t press_props[] = {LV_STYLE_BG_COLOR, LV_STYLE_BG_OPA, LV_STYLE_TEXT_COLOR, LV_STYLE_PROP_INV};
+
+inline constexpr lv_style_transition_dsc_t press_transition{
+    .props = press_props,
+    .user_data = nullptr,
+    .path_xcb = &press_path,
+    .time = motion_token<lv::duration>("duration.press").raw(),
+    .delay = 0,
+};
 
 
 // Shown or not shown: a switch, not a design value.
@@ -76,12 +113,14 @@ consteval lv::theme_styles themed(font body = {}, font label = {}, spacing label
                            .shadow_width = Tok.radius._0,
                            .text_color = Tok.color.on_active,
                            .text_font = label,
-                           .text_letter_space = label_spacing},
+                           .text_letter_space = label_spacing,
+                           .transition = &press_transition},
                  .style_pressed = {.bg_color = Tok.color.surface_raised,
                                    .color_filter_opa = hidden,
                                    .text_color = Tok.color.reading,
                                    .transform_height = Tok.radius._0,
-                                   .transform_width = Tok.radius._0}},
+                                   .transform_width = Tok.radius._0,
+                                   .transition = &press_transition}},
       // A box lays its children out and draws nothing itself.
       .obj = {.style = {.bg_opa = hidden,
                         .border_width = Tok.radius._0,
