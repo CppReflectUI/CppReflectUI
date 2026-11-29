@@ -277,6 +277,10 @@ lvgl26_test(theme_restyle)
 # A display that follows a state: Signal's day and dark, with the pictures of both, and two themes of different shapes.
 add_executable(theme_follow theme_follow.cpp)
 target_link_libraries(theme_follow PRIVATE lvgl26::lvgl26 lvgl26_warnings)
+# A mode look's checked layer on buttons whose checked state follows the state the display follows.
+add_executable(mode_look_checked mode_look_checked.cpp)
+target_link_libraries(mode_look_checked PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
+add_test(NAME mode_look_checked COMMAND mode_look_checked)
 add_test(NAME theme_follow COMMAND theme_follow A:${CMAKE_CURRENT_SOURCE_DIR}/ref/theme_follow_day.png
                                                 A:${CMAKE_CURRENT_SOURCE_DIR}/ref/theme_follow_dark.png)
 foreach(case shape one_theme more_themes_than_room fewer_themes_than_values more_themes_than_values following_twice
