@@ -175,6 +175,8 @@ void a_left_out_enumerator_is_not_shown(auto& root) {
   check(lv_dropdown_get_selected(reduced.raw()) == 1);  // unchanged
   chosen = quality::best;
   check(lv_dropdown_get_selected(reduced.raw()) == 0);
+  chosen = quality::medium;
+  check(lv_dropdown_get_selected(reduced.raw()) == 0);  // unchanged, not the last place
 
   lv_dropdown_set_selected(reduced.raw(), 1);
   lv_obj_send_event(reduced.raw(), LV_EVENT_VALUE_CHANGED, nullptr);
@@ -214,6 +216,14 @@ void a_text_made_later_is_copied(auto& root) {
   check(options_of_widget(plain.raw()) == "A4\nLetter\nLegal\nA5");
   plain.set({.options = {"one", "two"}});
   check(options_of_widget(plain.raw()) == "one\ntwo");
+
+  // A dropdown keeps the pointer of a constant list; a text made at run time it copies.
+  auto drop = lv::screen_active().add<"dropdown">();
+  char later[] = "x\ny";
+  drop.set({.options = later});
+  later[0] = 'Z';
+  check(options_of_widget(drop.raw()) == "x\ny");
+  lv_obj_delete(drop.raw());
 }
 
 // A document gives the options as a text, which is copied as every document text is. (The
@@ -254,6 +264,8 @@ constexpr auto long_list = lv::dropdown({.options = {"A rather long first option
                                                      "A rather long third option", "A rather long fourth option",
                                                      "A rather long fifth option"}});
 constexpr auto no_list = lv::dropdown({});
+// One text with line breaks in a constexpr tree: a constant, so LVGL keeps its pointer too.
+constexpr auto long_text = lv::dropdown({.options = "A rather long first option\nA rather long second option\nA third"});
 constexpr auto long_roller = lv::roller({.options = {{"A rather long first option", "A rather long second option",
                                                       "A rather long third option", "A rather long fourth option",
                                                       "A rather long fifth option"},
@@ -265,6 +277,16 @@ void a_static_list_adds_no_copy(lv::display& display) {
   const auto without = mount_cost<no_list>(display);
   const auto with = mount_cost<long_list>(display);
   check(with <= without);
+  check(mount_cost<long_text>(display) <= without);
+
+  // A list joined by the compiler and given to set() at run time is a constant too: no copy.
+  {
+    auto drop = display.screen().add<"dropdown">();
+    const auto before = used_bytes();
+    drop.set({.options = {"A rather long first option", "A rather long second option", "A third one"}});
+    check(used_bytes() <= before);
+    lv_obj_delete(drop.raw());
+  }
   const auto roller_without = mount_cost<no_roller_list>(display);
   const auto roller_with = mount_cost<long_roller>(display);
   check(roller_with > roller_without);

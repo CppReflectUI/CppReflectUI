@@ -13,10 +13,12 @@ constinit lv::frame<64, 48> frame;
 
 constexpr const char* const greeting = "Speed";
 constexpr const char* const long_text = "A text that is cut with dots";
+constexpr const char* const moving = "A text that scrolls";
 
 constexpr auto ui = lv::column()[
     lv::label({.id = "plain", .text = greeting}),
     lv::label({.id = "dots", .long_mode = "dots", .text = long_text}),
+    lv::label({.id = "scrolls", .long_mode = "scroll", .text = moving}),
     lv::checkbox({.id = "box", .text = "Allow"}),
     lv::textarea({.id = "area", .text = "Notes"})];
 
@@ -32,6 +34,7 @@ void keeps_the_pointer(lv::display& display) {
   check(root.has_value());
   if (!root) return;
   check(lv_label_get_text(root->get<"plain">().raw()) == greeting);
+  check(lv_label_get_text(root->get<"scrolls">().raw()) == moving);  // only dots copy
   check(lv_label_get_text(root->get<"box">().raw()) != nullptr);
 }
 
