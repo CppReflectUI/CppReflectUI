@@ -45,6 +45,12 @@ function(lvgl26_compile_fail_message name form text)
 endfunction()
 
 lvgl26_test(smoke)
+# LVGL with flex left out: lvgl26 compiles, and lv::row says what it needs (docs/research/size-vs-c.md, change 8).
+# It is compiled with these settings and run, but builds nothing: the LVGL it links has flex.
+add_executable(no_flex no_flex.cpp)
+target_link_libraries(no_flex PRIVATE lvgl26::lvgl26 lvgl26_warnings)
+add_test(NAME no_flex COMMAND no_flex)
+target_compile_definitions(no_flex PRIVATE LV_USE_FLEX=0 LV_USE_LIST=0 LV_USE_MENU=0)  # LVGL needs flex for its list and menu
 # lvgl26 compiles with link-time optimization: GCC 16 cannot stream a structured binding pack (GCC bug 123970), so
 # the run-time code has none. Compiled only: the link of an LTO program is the platform's.
 add_library(lto OBJECT lto.cpp)
@@ -739,6 +745,8 @@ lvgl26_compile_fail_message(token_alias_too_deep constexpr "lv: design tokens: '
 lvgl26_compile_fail_message(set_names_unknown constexpr "lv: set<\"vlaue\", ...>: arc has no property 'vlaue'. Did you mean 'value'? The nearest: <<names>>.")
 lvgl26_compile_fail_message(set_names_twice constexpr "lv: set<...> names the property 'value' twice. Name each property once.")
 lvgl26_compile_fail_message(set_names_wrong_type static_assert "lv: wrong value for this property. It takes a whole number (not bool, not floating point). You gave a text.")
+lvgl26_compile_fail_message(no_flex_row static_assert "lv::row and lv::column lay out their children with LVGL's flex, and this LVGL is built without it (LV_USE_FLEX 0). Turn LV_USE_FLEX on, or lay the children out yourself in an lv::group.")
+target_compile_definitions(fail_no_flex_row PRIVATE LV_USE_FLEX=0 LV_USE_LIST=0 LV_USE_MENU=0)
 lvgl26_compile_fail_message(token_alias_circle constexpr "lv: design tokens: 'g.a': the alias {g.b} goes in a circle.")
 lvgl26_compile_fail_message(token_ref_missing constexpr "lv: design tokens: 'tile.bg_color': the alias {color.surfce} points at nothing, in this file or in the 1 file it refers to.")
 lvgl26_compile_fail_message(token_ref_group constexpr "lv: design tokens: 'tile.bg_color': the alias {color} points at a group, not a token.")
@@ -1530,6 +1538,8 @@ lvgl26_compile_fail_message(mode_look_shape_layer constexpr "lv: the mode look '
 lvgl26_compile_fail_message(mode_look_unknown_group constexpr "lv: the look 'page' has no group 'page' in the token file. The groups there: <<names>>. Did you mean 'panel'?")
 lvgl26_compile_fail_message(mode_look_no_designs static_assert "lv: no designs are named for lv::mode_look. Name the token file of each mode once, in a header that every file includes: template <> inline constexpr lv::mode_designs_of<day, dark> lv::mode_designs<lv::override>{}; with lv::design<day> and lv::design<dark> specialized as lv::design<lv::override> is for lv::look.")
 lvgl26_compile_fail(missing_header_image_file "lv::image_file is in <lv/image.hpp>: add #include <lv/image.hpp>")
+lvgl26_compile_fail(missing_header_swiped "lv::swiped is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>")
+lvgl26_compile_fail(missing_header_hold "lv::hold is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>")
 lvgl26_compile_fail(missing_header_mask_file "lv::mask_file is in <lv/image.hpp>: add #include <lv/image.hpp>")
 lvgl26_compile_fail(missing_header_image_of "lv::image_of is in <lv/image.hpp>: add #include <lv/image.hpp>")
 lvgl26_compile_fail(missing_header_encoded_image "lv::encoded_image is in <lv/encoded_image.hpp>: add #include <lv/encoded_image.hpp>")
