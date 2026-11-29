@@ -109,11 +109,11 @@ int open_the_service_page(lv::application& app, lv::pointer<>& finger, lv::obj s
   drag_up(app, finger, brightness_label);
   if (!lv::write_png(screen, "coffee_7_service_display.png")) return 3;
   tap(app, finger, dark_segment);
-  steps(app, 5);
+  steps(app, 20);  // past the theme's transition of a button's background, 70 + 80 ms
   if (mode.get() != lv::signal::mode::dark) return 18;
   if (!lv::write_png(screen, "coffee_7_service_dark.png")) return 3;
   tap(app, finger, day_segment);
-  steps(app, 5);
+  steps(app, 20);
   if (mode.get() != lv::signal::mode::day) return 18;
   tap(app, finger, back_middle);
   steps(app, 30);
