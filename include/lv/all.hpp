@@ -17,6 +17,7 @@
 #include <lv/shown.hpp>
 #include <lv/pointer.hpp>
 #include <lv/repeat.hpp>
+#include <lv/resolver.hpp>
 #include <lv/runtime.hpp>
 #include <lv/scaled_font.hpp>
 #include <lv/theme.hpp>

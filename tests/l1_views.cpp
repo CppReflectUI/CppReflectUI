@@ -39,7 +39,11 @@ void properties(lv::obj screen) {
   a.set({.rotation = 90 * deg, .value = 30});
   check(a.get<"value">() == 30);
   check(a.get<"rotation">() == 90 * deg);
-  l.set({.text = "km/h", .width = 80 * px});
+  // Several properties by name, typed as in set({...}): range before value, as set({...}) applies them, whatever
+  // the order they are written in.
+  a.set<"value", "range", "rotation">(200, {0, 300}, 45 * deg);
+  check(a.get<"max_value">() == 300 && a.get<"value">() == 200 && a.get<"rotation">() == 45 * deg);
+    l.set({.text = "km/h", .width = 80 * px});
   check(std::strcmp(l.get<"text">(), "km/h") == 0);
   lv_obj_update_layout(l.raw());
   check(l.get<"width">() == 80);

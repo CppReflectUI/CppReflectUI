@@ -45,6 +45,10 @@ struct anything {
   constexpr operator T() const;
 };
 
+/// anything, once for each value of a pack: set<"value", "range">(...) takes one argument for each name.
+template <auto>
+using any_for = anything;
+
 /// The tokens of a file that the stub generator has not seen. Run CMake again, or
 /// name the file: lvgl26_editor_support(TOKENS file.json).
 struct unknown_token_file {};
@@ -58,6 +62,24 @@ inline constexpr const char* look_groups = "";
 /// token_file<key>::type is the struct of the token file with that key.
 template <std::uint64_t Key>
 struct token_file {
+  using type = unknown_token_file;
+};
+
+/// The name of a context of a modifier, as lv::resolved_tokens takes it: {.mode = "day"}.
+struct context_name {
+  char text[32]{};
+  constexpr context_name() = default;
+  template <std::size_t N>
+  constexpr context_name(const char (&name)[N]) {  // NOLINT: implicit on purpose
+    for (std::size_t i = 0; i < N && i < 32; ++i) text[i] = name[i];
+  }
+};
+
+/// resolver_file<key> is a resolver document of the project: `inputs` holds a context for each of its
+/// modifiers, `type` is the struct of its last file. tools/editor/generate.py writes one for each resolver.
+template <std::uint64_t Key>
+struct resolver_file {
+  struct inputs {};
   using type = unknown_token_file;
 };
 
