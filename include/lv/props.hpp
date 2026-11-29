@@ -133,7 +133,7 @@ struct member_item {
   std::meta::info target;  // the setter; the LV_EVENT_* enumerator; lv_obj_add_style for
                            // `style`; the LV_STATE_* or LV_PART_* enumerator for
                            // `style_pressed` and the like; or null for `id`
-  int group = 1;           // where it stands: member_group::*, set where the item is made
+  int group;               // where it stands: member_group::*, set where the item is made
 };
 
 // The groups of a props struct, in order: the id, the properties (the setters), the styles
@@ -157,7 +157,7 @@ consteval member_item setter_item(std::meta::info f, std::size_t prefix_size) {
       type = ^^option_list;
     types.push_back(type);
   }
-  return {prop, std::meta::substitute(^^arg, types), f};
+  return {prop, std::meta::substitute(^^arg, types), f, member_group::property};
 }
 
 // The style members of a widget, and of a theme's widget: `style`, then style_pressed,
