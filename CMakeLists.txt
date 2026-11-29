@@ -45,6 +45,12 @@ target_compile_options(lvgl26 INTERFACE
 # two builds of one source in two places differed. The map names them "lvgl26/include/lv/...". Only the macro
 # form: the paths of debug information and of coverage stay real, for debuggers and gcovr.
 target_compile_options(lvgl26 INTERFACE "-fmacro-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/include/=lvgl26/include/")
+
+# Signal's token files where a project's resolver document names them, lvgl26/signal/ in the build tree of the
+# project, whether lvgl26 is its own project, a subdirectory or fetched (docs/tokens.md, lv::resolved_tokens).
+foreach(mode IN ITEMS day dark)
+  configure_file(include/lv/signal/${mode}.json ${CMAKE_BINARY_DIR}/lvgl26/signal/${mode}.json COPYONLY)
+endforeach()
 # stdc++exp holds GCC's default contract violation handler.
 target_link_libraries(lvgl26 INTERFACE lvgl::lvgl stdc++exp)
 if(LVGL26_UNITS)

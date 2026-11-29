@@ -107,6 +107,12 @@ class view {
       "lv: pass the properties in place: view.set({...}). A prepared set of properties is a "
       "function that calls set().");
 
+  /// Several properties by name, each written as in set({...}): set<"value", "range">(60, {0, 240}). It links the
+  /// setters it names; set({...}) links every setter of the widget. The editor does not check the values.
+  template <detail::fixed... P>
+    requires(sizeof...(P) >= 2)
+  view set(stub::any_for<P>... values) const;
+
   /// The untyped escape hatch: set<"text">("Speed") calls lv_label_set_text, or
   /// lv_obj_set_* as a fallback. The editor does not check the arguments.
   template <detail::fixed P, class... A>

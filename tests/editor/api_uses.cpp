@@ -21,6 +21,7 @@
 #include <lv/png.hpp>
 #include <lv/pointer.hpp>
 #include <lv/repeat.hpp>
+#include <lv/resolver.hpp>
 #include <lv/runtime.hpp>
 #include <lv/scaled_font.hpp>
 #include <lv/shown.hpp>
@@ -122,6 +123,20 @@ constexpr auto tok = lv::tokens<tokens_json>;
 constexpr auto tok_over = lv::tokens_over<tokens_json, lv::signal::day_document>;
 static_assert(std::same_as<decltype(tok_over.space.gap), lv::token<lv::length>>);
 static_assert(sizeof lv::signal::dark_document > 0);
+
+// A resolver document read by the compiler, with the files it names by their paths.
+constexpr char signal_over_json[] = {
+#embed "signal_over.json"
+    , 0};
+constexpr char signal_over_resolver[] = {
+#embed "signal_over.resolver.json"
+    , 0};
+constexpr lv::token_files resolver_files{lv::token_file<"signal_over.json", signal_over_json>, lv::signal::day_file,
+                                         lv::signal::dark_file};
+constexpr auto tok_resolved = lv::resolved_tokens<signal_over_resolver, resolver_files, {.mode = "dark"}>;
+static_assert(std::same_as<decltype(tok_resolved.tile.bg_color), lv::token<lv_color_t>>);  // C API
+static_assert(std::same_as<decltype(lv::signal::day_file), const lv::token_file_entry>);
+static_assert(lv::most_token_files >= 3);
 
 static_assert(std::same_as<decltype(tok.color.ink), lv::token<lv_color_t>>);  // C API
 static_assert(std::same_as<decltype(tok.color.accent), lv::token<lv_color_t>>);  // C API
@@ -515,6 +530,7 @@ int use_application() {
 
   lv::view<"arc"> dial = root->get<"speedo">();
   dial.set({.value = 60}).set<"value">(61);
+  dial.set<"value", "range">(62, {0, 100});
   const lv::obj any = dial;
   static_cast<void>(any == root->root());
   static_cast<void>(dial.raw());

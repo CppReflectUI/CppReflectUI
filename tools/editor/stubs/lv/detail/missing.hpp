@@ -17,6 +17,9 @@
 
 #include <lvgl/lvgl.h>
 
+#include <concepts>
+#include <type_traits>
+
 #include <cstddef>
 
 namespace lv {
@@ -42,6 +45,22 @@ concept tree_nodes = (tree_node<T> && ...);
 
 template <fixed... Widgets>
 concept known_widgets = (known_widget<Widgets> && ...);
+
+/// What lv::resolved_tokens takes: an embedded resolver document and an lv::token_files.
+template <class Resolver, class Files>
+concept resolver_arguments =
+    std::is_bounded_array_v<std::remove_cvref_t<Resolver>> &&
+    std::same_as<std::remove_cv_t<std::remove_extent_t<std::remove_cvref_t<Resolver>>>, char> &&
+    std::is_class_v<std::remove_cvref_t<Files>>;
+
+/// The inputs of a resolver document; lv/resolver.hpp gives the generated ones.
+template <const auto& Resolver, bool = (sizeof(Resolver) > 0 && !not_read<"lv/resolver.hpp", decltype(Resolver)>)>
+struct resolver_inputs_of {
+  struct type {};
+};
+
+template <const auto& Resolver>
+using resolver_inputs = resolver_inputs_of<Resolver>::type;
 
 }  // namespace detail
 
@@ -73,6 +92,14 @@ theme_styles theme(const stub::theme_spec&) = delete("lv::theme is in <lv/theme.
 template <detail::fixed Paths, class D = override>
 inline constexpr auto look = [] {
   static_assert(detail::header_missing<D>, "lv::look is in <lv/look.hpp>: add #include <lv/look.hpp>");
+  return 0;
+}();
+
+template <const auto& Resolver, const auto& Files, detail::resolver_inputs<Resolver> In = {}>
+  requires detail::resolver_arguments<decltype(Resolver), decltype(Files)>
+inline constexpr auto resolved_tokens = [] {
+  static_assert(detail::header_missing<decltype(Files)>,
+                "lv::resolved_tokens is in <lv/resolver.hpp>: add #include <lv/resolver.hpp>");
   return 0;
 }();
 

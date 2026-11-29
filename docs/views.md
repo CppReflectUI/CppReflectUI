@@ -25,6 +25,8 @@ A view is one pointer to an LVGL widget, typed by the widget's kind. Copying it 
 
 `set({...})` calls the widget's setters for the properties given, in the same order as a tree does. A style in it is a named style, a look, or one made with `lv::style({...})`: `set` holds it by reference, so that its argument stays small on the stack.
 
+`set({...})` decides while the program runs which properties it was given, so it links every setter of the widget: about 15 KB on a microcontroller ([Targets](targets.md)). Where code size counts, name the properties instead. `set<"value", "range">(60, {0, 240})` takes the same typed values as `set({...})`, applies them in the same order, and links only the setters it names; a name the widget does not have is a compile error that names the nearest, and so is a name given twice. `set<"value">(60)` sets one property through LVGL's own setter, with LVGL's arguments.
+
 Only `lv::mount` and `lv::owned<T>` own widgets. `lv::weak<T>` empties itself when LVGL deletes the widget.
 
 ## What you can do

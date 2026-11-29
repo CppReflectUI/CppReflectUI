@@ -34,6 +34,11 @@ constexpr char day_document[] = {
 #embed "signal/day.json"
     , 0};
 
+// The same files for a resolver document (lv::resolved_tokens), by the path lvgl26's CMake copies them to in the
+// project's build tree: "lvgl26/signal/day.json" and "lvgl26/signal/dark.json".
+inline constexpr token_file_entry day_file = token_file<"lvgl26/signal/day.json", day_document>;
+inline constexpr token_file_entry dark_file = token_file<"lvgl26/signal/dark.json", dark_document>;
+
 namespace detail {
 
 // The settings of Signal's own token files, which are in the standard's forms whatever the project sets.
