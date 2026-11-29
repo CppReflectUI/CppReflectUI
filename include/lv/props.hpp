@@ -890,9 +890,8 @@ template <fixed W, std::meta::info Target, class... V>
 template <fixed W, std::size_t I, class V, std::size_t... K>
 [[gnu::always_inline]] inline void set_constant(lv_obj_t* o, const V& v, std::index_sequence<K...>) {
   if constexpr (static_text<targets<W>[I]> == std::meta::info{})
-    set_property<W, targets<W>[I], true>(o, lower(value_at<K>(v))...);
-  else
-    set_constant_text<W, targets<W>[I]>(o, lower(value_at<K>(v))...);
+    return set_property<W, targets<W>[I], true>(o, lower(value_at<K>(v))...);
+  set_constant_text<W, targets<W>[I]>(o, lower(value_at<K>(v))...);
 }
 
 // Applies member I of a constant tree with the values themselves, as C calls a setter: inlined, so
@@ -906,10 +905,8 @@ template <fixed W, std::size_t I, class A>
 // with its values when it is a plain call of a setter, through apply_member otherwise.
 template <fixed W, std::size_t I, bool Fixed, class A>
 [[gnu::always_inline]] inline void apply_tree_member(lv_obj_t* o, const A& a) {
-  if constexpr (Fixed && plain_setter<W, I, A>())
-    apply_constant<W, I>(o, a);
-  else
-    apply_member<W, I, A, true>(o, a);
+  if constexpr (Fixed && plain_setter<W, I, A>()) return apply_constant<W, I>(o, a);
+  apply_member<W, I, A, true>(o, a);
 }
 
 // props<W>, named so that it is generated on first use: see props_of.
