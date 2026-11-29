@@ -34,7 +34,7 @@ The dial and its label follow `speed`, and the button's handler `reset` sets it.
 
 ## Why lvgl26
 
-- **Mistakes are compile errors that say how to fix them.** A width without a unit, a misspelled LVGL value, an id that does not exist: each stops the build with a message. More than <!-- number: compile_fail.more_than -->350<!-- /number --> [compile-fail tests](tests/fail) pin those messages.
+- **Mistakes are compile errors that say how to fix them.** A width without a unit, a misspelled LVGL value, an id that does not exist: each stops the build with a message. More than <!-- number: compile_fail.more_than -->400<!-- /number --> [compile-fail tests](tests/fail) pin those messages.
 - **A screen takes no heap of lvgl26's own.** The compiler builds the tree and sizes what it keeps. Styles, looks and constant texts stay in read-only memory. Bindings and tasks take their memory from LVGL's own pool, measured every night on a Cortex-M4 ([Targets](docs/targets.md)). The setting `"allow": {"allocation": false}` stops the build at each part that would use the system heap ([Settings](docs/settings.md)).
 - **Made for AI agents as much as for people.** A [Claude Code skill](skills/write-ui/SKILL.md) tells an agent how to write a screen. A program can serve its screen to an agent over MCP: a [tree dump, screenshots and patches by id](examples/agent/mcp_host.cpp).
 
