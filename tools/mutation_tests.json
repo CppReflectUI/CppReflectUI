@@ -11,8 +11,8 @@
       "logic": true
     },
     "include/lv/view.hpp": {
-      "tests": "^concepts$|^handlers$|^l1_views$|^l2_tree$|fail_part_|fail_handler_|fail_set_",
-      "targets": "concepts handlers l1_views l2_tree"
+      "tests": "^concepts$|^handlers$|^l1_views$|^l2_tree$|fail_part_|fail_handler_|fail_set_|^set_violation",
+      "targets": "concepts handlers l1_views l2_tree set_violation"
     },
     "include/lv/computed.hpp": {
       "tests": "^concepts$|^computed$|fail_computed|fail_effect|fail_part_dependency",
@@ -41,8 +41,8 @@
       "targets": "l1_views l2_tree"
     },
     "include/lv/props.hpp": {
-      "tests": "^l1_views$|^l2_tree$|^smoke$|^values$|^options$|fail_options|^props_order$|^reference_data$|^options_docs$",
-      "targets": "l1_views l2_tree smoke values options props_order lv_reference options_docs",
+      "tests": "^l1_views$|^l2_tree$|^smoke$|^values$|^options$|fail_options|^props_order$|^reference_data$|^options_docs$|options_violation|^set_violation|fail_set_names|^static_text$|^styles$",
+      "targets": "l1_views l2_tree smoke values options props_order lv_reference options_docs set_violation static_text styles",
       "parts": 3
     },
     "include/lv/runtime.hpp": {
