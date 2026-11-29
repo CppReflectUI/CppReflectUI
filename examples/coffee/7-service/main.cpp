@@ -1,4 +1,4 @@
-// Step 7 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): a service page in
+// Step 7 of the coffee machine tutorial (docs/tutorial.md): a service page in
 // a file of its own, which comes down from the top, the program's settings in lvgl26.json, and a
 // display that follows the mode: Signal's day or dark theme, and every look with a colour.
 //
@@ -203,8 +203,10 @@ int brew_to_the_end(lv::application& app) {
 
 int main() {
   lv::application app;
+  //! [follow]
   lv::display display{app, frame, lv::signal::day};
   display.follow(coffee::mode, {lv::signal::day, lv::signal::dark});
+  //! [follow]
   if (!coffee::start(display.screen())) return 1;
   lv::pointer finger{display};
   coffee::steps(app, 5);  // past the first refresh
