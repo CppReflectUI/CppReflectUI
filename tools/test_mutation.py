@@ -141,6 +141,23 @@ class MappingMatchesTheTests(unittest.TestCase):
             for target in chosen["targets"].split():
                 self.assertIn(target, targets, header)
 
+    def test_a_test_that_includes_a_header_judges_its_mutants(self):
+        # A mutant that only a test outside the list kills is reported as a survivor. The umbrella
+        # headers name a few tests on purpose, a heavy test (ports, examples) costs too much for
+        # each mutant, and no_default_theme exists only in the preset host-v96-no-theme.
+        umbrella = {"include/lv/lv.hpp", "include/lv/all.hpp"}
+        heavy = re.compile(r"^(ports_|example|large_tree|fuzz|no_default_theme$)|_printer$")
+        _, targets = registered_tests()
+        config = json.loads(plan.CONFIG.read_text())
+        for header, chosen in config["headers"].items():
+            if header in umbrella:
+                continue
+            include = "<" + header.removeprefix("include/") + ">"
+            for target in sorted(t for t in targets if not heavy.search(t)):
+                source = plan.ROOT / "tests" / f"{target}.cpp"
+                if source.exists() and include in source.read_text(errors="replace"):
+                    self.assertRegex(target, chosen["tests"], f"{header}: {target} includes it")
+
     def test_the_reader_finds_both_kinds_of_test(self):
         names, targets = registered_tests()
         self.assertTrue({"tokens", "fail_token_bad_color", "signal_tokens_check"} <= names)
@@ -183,7 +200,7 @@ class AcceptedFile(unittest.TestCase):
 
     def test_the_triaged_mutant_of_runtime_hpp_is_matched_as_the_run_describes_it(self):
         accepted = mutation.accepted_for(str(plan.TOOLS / "mutation_accepted.json"), "include/lv/runtime.hpp")
-        self.assertIn(mutation.mutant_text("line 507: }  ->  continue;"), accepted)
+        self.assertIn(mutation.mutant_text("line 507: }  ->  continue; }"), accepted)
 
 
 class ChildLocale(unittest.TestCase):
@@ -284,6 +301,37 @@ class CommentMutants(unittest.TestCase):
             path.write_text(text)
             out.append(path)
         return out
+
+    def test_an_inserted_statement_is_described_in_front_of_the_line_it_precedes(self):
+        with tempfile.TemporaryDirectory() as d:
+            mutant = pathlib.Path(d) / "m.hpp"
+            mutant.write_text("switch (c) {\n  break;\n  case 1:\n    go();\n}\n")
+            self.assertEqual(mutation.describe("switch (c) {\n  case 1:\n    go();\n}\n", mutant),
+                             "line 2: case 1:  ->  break; case 1:")
+            mutant.write_text("a();\nc();\n")
+            self.assertEqual(mutation.describe("a();\nb();\nc();\n", mutant), "line 2: b();  ->  ")
+            mutant.write_text("a();\nB();\n")
+            self.assertEqual(mutation.describe("a();\nb();\n", mutant), "line 2: b();  ->  B();")
+
+    def test_a_jump_where_control_never_arrives_is_dropped_and_duplicates_are_judged_once(self):
+        original = "switch (c) {\n  case 1:\n    go();\n    break;\n  default:\n    break;\n}\nfor (;;) {\n  step();\n}\n"
+        lines = original.splitlines()
+        variants = {
+            "first in the switch": lines[:1] + ["break;"] + lines[1:],
+            "after a break": lines[:4] + ["break;"] + lines[4:],
+            "before the same break": lines[:5] + ["break;"] + lines[5:],
+            "in the loop": lines[:8] + ["break;"] + lines[8:],
+            "the same again": lines[:8] + ["break;"] + lines[8:],
+            "before a call": lines[:2] + ["continue;"] + lines[2:],
+        }
+        with tempfile.TemporaryDirectory() as d:
+            mutants = []
+            for i, body in enumerate(variants.values()):
+                m = pathlib.Path(d) / f"m{i}.hpp"
+                m.write_text("\n".join(body) + "\n")
+                mutants.append(m)
+            kept = mutation.without_unjudgeable_mutants(mutants, original)
+        self.assertEqual([m.name for m in kept], ["m3.hpp", "m5.hpp"])
 
     def test_a_mutant_of_a_comment_line_is_dropped_and_one_of_code_is_kept(self):
         with tempfile.TemporaryDirectory() as directory:
