@@ -34,13 +34,26 @@ def _pointer(document: dict, ref: str) -> object:
     return at
 
 
+# Where lvgl26's CMake copies Signal's token files in a project's build tree, and where they are in this checkout.
+SIGNAL_PREFIX = "lvgl26/signal/"
+SIGNAL_DIR = pathlib.Path(__file__).resolve().parents[2] / "include" / "lv" / "signal"
+
+
+def _file(base: pathlib.Path, ref: str) -> pathlib.Path:
+    """The file a $ref names: beside the resolver, or Signal's file of this checkout for lvgl26/signal/<name>."""
+    beside = (base / ref).resolve()
+    if ref.startswith(SIGNAL_PREFIX) and not beside.is_file():
+        return (SIGNAL_DIR / ref[len(SIGNAL_PREFIX):]).resolve()
+    return beside
+
+
 def _files(sources: object, base: pathlib.Path) -> list[pathlib.Path]:
     """The files of a list of sources: each {"$ref": "file.json"}; inline tokens name no file."""
     out = []
     for source in sources if isinstance(sources, list) else []:
         ref = source.get("$ref") if isinstance(source, dict) else None
         if isinstance(ref, str) and not ref.startswith("#"):
-            out.append((base / ref.split("#", 1)[0]).resolve())
+            out.append(_file(base, ref.split("#", 1)[0]))
     return out
 
 

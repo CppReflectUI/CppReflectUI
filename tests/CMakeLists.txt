@@ -277,6 +277,10 @@ lvgl26_test(theme_restyle)
 # A display that follows a state: Signal's day and dark, with the pictures of both, and two themes of different shapes.
 add_executable(theme_follow theme_follow.cpp)
 target_link_libraries(theme_follow PRIVATE lvgl26::lvgl26 lvgl26_warnings)
+# A mode look's checked layer on buttons whose checked state follows the state the display follows.
+add_executable(mode_look_checked mode_look_checked.cpp)
+target_link_libraries(mode_look_checked PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
+add_test(NAME mode_look_checked COMMAND mode_look_checked)
 add_test(NAME theme_follow COMMAND theme_follow A:${CMAKE_CURRENT_SOURCE_DIR}/ref/theme_follow_day.png
                                                 A:${CMAKE_CURRENT_SOURCE_DIR}/ref/theme_follow_dark.png)
 foreach(case shape one_theme more_themes_than_room fewer_themes_than_values more_themes_than_values following_twice
@@ -402,6 +406,13 @@ add_test(NAME tokens_over COMMAND tokens_over)
 add_executable(tokens_over_values tokens_over_values.cpp)
 target_link_libraries(tokens_over_values PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
 add_test(NAME tokens_over_values COMMAND tokens_over_values)
+# A resolver document read by the compiler, with the files it names (lv::resolved_tokens).
+add_executable(resolved_tokens resolved_tokens.cpp)
+target_link_libraries(resolved_tokens PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
+add_test(NAME resolved_tokens COMMAND resolved_tokens)
+add_executable(resolved_tokens_values resolved_tokens_values.cpp)
+target_link_libraries(resolved_tokens_values PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
+add_test(NAME resolved_tokens_values COMMAND resolved_tokens_values)
 add_executable(tokens tokens.cpp)
 target_link_libraries(tokens PRIVATE lvgl26::lvgl26 lvgl26_warnings lvgl26_test_data)
 add_test(NAME tokens COMMAND tokens A:${CMAKE_CURRENT_SOURCE_DIR}/ref/tokens_dark.png
@@ -741,6 +752,10 @@ lvgl26_compile_fail_message(token_unit_without_number constexpr "lv: design toke
 lvgl26_compile_fail_message(token_bad_weight constexpr "lv: design tokens: 'type.weight': the font weight 'thin' is not a number, normal or bold.")
 lvgl26_compile_fail_message(token_gradient_not_a_list constexpr "lv: design tokens: 'fill.sky': a gradient token must be a list of at most eight stops, and this one is not a list.")
 lvgl26_compile_fail_message(token_alias_too_deep constexpr "lv: design tokens: 'g.t8': the alias {g.t9} follows more than 8 aliases in a row, the most lvgl26 follows. Point the first alias of the chain nearer its value.")
+# set<"value", "range">(...): the names are checked at compile time.
+lvgl26_compile_fail_message(set_names_unknown constexpr "lv: set<\"vlaue\", ...>: arc has no property 'vlaue'. Did you mean 'value'? The nearest: <<names>>.")
+lvgl26_compile_fail_message(set_names_twice constexpr "lv: set<...> names the property 'value' twice. Name each property once.")
+lvgl26_compile_fail_message(set_names_wrong_type static_assert "lv: wrong value for this property. It takes a whole number (not bool, not floating point). You gave a text.")
 lvgl26_compile_fail_message(no_flex_row static_assert "lv::row and lv::column lay out their children with LVGL's flex, and this LVGL is built without it (LV_USE_FLEX 0). Turn LV_USE_FLEX on, or lay the children out yourself in an lv::group.")
 target_compile_definitions(fail_no_flex_row PRIVATE LV_USE_FLEX=0 LV_USE_LIST=0 LV_USE_MENU=0)
 lvgl26_compile_fail_message(token_alias_circle constexpr "lv: design tokens: 'g.a': the alias {g.b} goes in a circle.")
@@ -748,6 +763,13 @@ lvgl26_compile_fail_message(token_ref_missing constexpr "lv: design tokens: 'til
 lvgl26_compile_fail_message(token_ref_group constexpr "lv: design tokens: 'tile.bg_color': the alias {color} points at a group, not a token.")
 lvgl26_compile_fail_message(token_ref_shadowed constexpr "lv: design tokens: the token 'color.surface' is in this file and in signal_like, the file it refers to, and the settings forbid that (allow.shadowed_tokens is false). Rename the token, or allow it: this file's token then wins for every alias")
 lvgl26_compile_fail(token_ref_too_many "lv::tokens_over: a token file refers to at most four files. Name fewer, or merge two of them.")
+lvgl26_compile_fail_message(resolver_missing_file constexpr "lv::resolved_tokens: the resolver names the file 'day.json', and lv::token_files holds no file of that name. It holds 'tokens.json', 'days.json'. Add lv::token_file<\"day.json\", <its array>>")
+lvgl26_compile_fail_message(resolver_unknown_context constexpr "lv::resolved_tokens: the modifier 'mode' has no context 'night'. Its contexts are 'day'")
+# GCC's own message: an input names a modifier that the resolver does not have. It comes before our code runs.
+lvgl26_compile_fail(resolver_unknown_modifier "could not convert '{\"day\"}' from '<brace-enclosed initializer list>' to 'lv::detail::resolver_inputs_of<resolver, true>::type'")
+lvgl26_compile_fail_message(resolver_missing_input constexpr "lv::resolved_tokens: the modifier 'mode' has no default, and no context is given: write {.mode = \"<context>\"}")
+lvgl26_compile_fail_message(resolver_context constexpr "lv::resolved_tokens: the modifier 'mode' has \"context\". The Resolver Module 2025.10 writes \"contexts\"")
+lvgl26_compile_fail_message(resolver_too_many constexpr "lv::resolved_tokens: one reading of the resolver has 6 files; a token file refers to at most four")
 lvgl26_compile_fail(token_value_at_end "contract predicate is false")
 lvgl26_compile_fail_message(token_bezier_three_numbers constexpr "lv: design tokens: 'ease.out': a cubicBezier token must be a list of four numbers, and this one has 3.")
 lvgl26_compile_fail_message(token_bezier_not_a_list constexpr "lv: design tokens: 'ease.out': a cubicBezier token must be a list of four numbers, and this one is not a list.")
@@ -1408,7 +1430,8 @@ if(Python3_FOUND)
                      --reference ${PROJECT_SOURCE_DIR}/docs/reference/${LVGL26_REFERENCE_FILE}
                      --out ${LVGL26_EDITOR_STUBS} --real-include ${PROJECT_SOURCE_DIR}/include
                      --scan ${PROJECT_SOURCE_DIR}/examples --scan ${CMAKE_CURRENT_SOURCE_DIR}/editor
-                     --tokens ${CMAKE_CURRENT_SOURCE_DIR}/data/tokens.json ${CMAKE_CURRENT_SOURCE_DIR}/data/over_project.json)
+                     --tokens ${CMAKE_CURRENT_SOURCE_DIR}/data/tokens.json ${CMAKE_CURRENT_SOURCE_DIR}/data/over_project.json
+                             ${CMAKE_CURRENT_SOURCE_DIR}/data/signal_over.json)
     set_tests_properties(editor_stubs PROPERTIES FIXTURES_SETUP editor_stubs)
     set(LVGL26_EDITOR_CHECK Python3::Interpreter ${LVGL26_EDITOR}/check.py --clang ${LVGL26_CLANGXX}
                             --commands ${CMAKE_BINARY_DIR}/compile_commands.json --stubs ${LVGL26_EDITOR_STUBS})
@@ -1537,6 +1560,7 @@ lvgl26_compile_fail(missing_header_image_file "lv::image_file is in <lv/image.hp
 lvgl26_compile_fail(missing_header_swiped "lv::swiped is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>")
 lvgl26_compile_fail(missing_header_hold "lv::hold is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>")
 lvgl26_compile_fail(missing_header_mask_file "lv::mask_file is in <lv/image.hpp>: add #include <lv/image.hpp>")
+lvgl26_compile_fail(missing_header_resolved_tokens "lv::resolved_tokens is in <lv/resolver.hpp>: add #include <lv/resolver.hpp>")
 lvgl26_compile_fail(missing_header_image_of "lv::image_of is in <lv/image.hpp>: add #include <lv/image.hpp>")
 lvgl26_compile_fail(missing_header_encoded_image "lv::encoded_image is in <lv/encoded_image.hpp>: add #include <lv/encoded_image.hpp>")
 lvgl26_compile_fail(missing_header_runtime "lv::runtime is in <lv/runtime.hpp>: add #include <lv/runtime.hpp>")

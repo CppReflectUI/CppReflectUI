@@ -202,6 +202,14 @@ Barlow Medium with its 95 characters, measured once on one machine:
 - The characters cost more compile time than the size does. A font of sixteen characters at 16 px takes about half a second.
 - A large font costs memory in the compiler. Barlow Condensed with 95 characters at 208 px takes about 34 s and 5.4 GB.
 - Make each font in one file, so that only that file pays the compile time: see "Fonts of a project in several files".
+- Each font drawn in place keeps about 0.7 GB of the compiler's memory until the file's next function definition: GCC cleans up its constant evaluation only after a function. `lv::font_of` bounds this too, with one font in each file. A one-file program that draws many fonts in place can put a function definition after each font instead. Ten fonts in one file peaked at 4.45 GB, and at 0.98 GB with these lines (measured on 2026-11-28 with `-c`; `-fsyntax-only` frees nothing, so it shows the larger number):
+
+```cpp
+constexpr auto label = type(tok.text.label);
+[[maybe_unused]] int after_label() { return 0; }  // the compiler frees the label's work here
+constexpr auto title = type(tok.text.title);
+[[maybe_unused]] int after_title() { return 0; }
+```
 
 ## Rules and limits
 

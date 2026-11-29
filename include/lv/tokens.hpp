@@ -19,6 +19,7 @@
 
 #include <lv/config.hpp>
 #include <lv/detail/api.hpp>
+#include <lv/detail/fixed_string.hpp>
 #include <lv/detail/settings.hpp>
 #include <lv/json.hpp>
 #include <lv/token_types.hpp>
@@ -826,5 +827,32 @@ template <const auto& Doc, const auto&... Refs>
 inline constexpr auto tokens_over = detail::load_tokens<
     detail::token_sources<Doc, Refs...>, detail::project<typename detail::settings_for<Doc>::type>.rules.tokens_legacy_values,
     detail::project<typename detail::settings_for<Doc>::type>.allow.shadowed_tokens>();
+
+// ---- a resolver document --------------------------------------------------------------------------------------
+
+// One token file of a program: the path a resolver document names it by, and its embedded array.
+struct token_file_entry {
+  std::string_view path;
+  std::meta::info document;
+};
+
+// The embedded file `Doc`, named `Path` in a resolver document: lv::token_file<"tokens.json", tokens_json>.
+template <detail::fixed Path, const auto& Doc>
+  requires detail::embedded_text<decltype(Doc)>
+inline constexpr token_file_entry token_file{Path.sv(), std::meta::reflect_object(Doc)};
+
+// The token files a resolver document may name: lv::token_files{lv::token_file<...>, lv::signal::day_file}.
+inline constexpr std::size_t most_token_files = 16;
+
+struct token_files {
+  std::array<token_file_entry, most_token_files> files{};
+  std::size_t count = 0;
+
+  template <std::same_as<token_file_entry>... E>
+  consteval token_files(E... e) : files{e...}, count(sizeof...(E)) {  // NOLINT: implicit on purpose
+    static_assert(sizeof...(E) <= most_token_files, "lv::token_files: at most 16 files.");
+  }
+};
+
 
 }  // namespace lv

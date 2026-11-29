@@ -138,6 +138,19 @@ class Resolver(unittest.TestCase):
         found = gate.resolver_violations(gate.validators()["resolver"], self.resolver, self.base / "r.json")
         self.assertEqual([v.kind for v in found], ["resolver: missing file"])
 
+    def test_lvgl26_signal_names_the_files_of_this_checkout(self):
+        self.resolver["modifiers"]["mode"]["contexts"]["day"] = [{"$ref": "lvgl26/signal/day.json"}]
+        files = gate.resolver_files.permutations(self.resolver, self.base / "r.json")
+        self.assertEqual(files[0][0], gate.resolver_files.SIGNAL_DIR / "day.json")
+        self.assertTrue(files[0][0].is_file())
+
+    def test_a_copy_beside_the_resolver_wins_over_the_checkout(self):
+        (self.base / "lvgl26" / "signal").mkdir(parents=True)
+        self.write("lvgl26/signal/day.json", {})
+        self.resolver["modifiers"]["mode"]["contexts"]["day"] = [{"$ref": "lvgl26/signal/day.json"}]
+        files = gate.resolver_files.permutations(self.resolver, self.base / "r.json")
+        self.assertEqual(files[0][0], self.base / "lvgl26" / "signal" / "day.json")
+
     def test_a_path_in_two_files_is_a_warning_that_names_both(self):
         lines = gate.shadowed({self.base / "r.json": self.resolver})
         self.assertEqual(len(lines), 2)  # color.muted, once in each mode

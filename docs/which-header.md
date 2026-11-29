@@ -26,6 +26,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<lv/one_of.hpp>` | `lv::held`, `lv::not_mounted`, `lv::one_of` |
 | `<lv/pointer.hpp>` | `lv::contact`, `lv::gesture_limits`, `lv::gesture_settings`, `lv::most_pointer_samples`, `lv::pointer`, `lv::pointer_feed`, `lv::pointer_feeder`, `lv::pointer_sample`, `lv::pressed`, `lv::released` |
 | `<lv/repeat.hpp>` | `lv::caption`, `lv::field`, `lv::for_each`, `lv::for_each_field`, `lv::like`, `lv::name_of`, `lv::repeat_part` |
+| `<lv/resolver.hpp>` | `lv::resolved_tokens` |
 | `<lv/runtime.hpp>` | `lv::load_error`, `lv::load_failure`, `lv::runtime` |
 | `<lv/scaled_font.hpp>` | `lv::scaled_font` |
 | `<lv/shown.hpp>` | `lv::page`, `lv::page_of`, `lv::shown`, `lv::transition`, `lv::when` |

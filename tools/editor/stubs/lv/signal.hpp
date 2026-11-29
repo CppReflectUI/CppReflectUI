@@ -13,6 +13,11 @@ namespace lv::signal {
 constexpr char dark_document[] = {0};
 /// Signal's token file of the day theme.
 constexpr char day_document[] = {0};
+/// Signal's files for a resolver document (lv::resolved_tokens), by the path lvgl26's CMake copies them to in
+/// the project's build tree: "lvgl26/signal/day.json".
+inline constexpr token_file_entry day_file = token_file<"lvgl26/signal/day.json", day_document>;
+/// Signal's dark file for a resolver document: "lvgl26/signal/dark.json".
+inline constexpr token_file_entry dark_file = token_file<"lvgl26/signal/dark.json", dark_document>;
 
 /// The two looks of Signal as a state a display can follow: display.follow(mode, {day, dark}).
 enum class mode { day, dark };

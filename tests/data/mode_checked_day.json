@@ -1,0 +1,81 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "tests/mode_look_checked.cpp, the day mode: a choice whose checked layer sets a background and a text colour.",
+  "color": {
+    "$type": "color",
+    "reading": {
+      "$value": {
+        "hex": "#202020",
+        "colorSpace": "srgb",
+        "components": [
+          0.1255,
+          0.1255,
+          0.1255
+        ]
+      }
+    },
+    "raised": {
+      "$value": {
+        "hex": "#e0e0e0",
+        "colorSpace": "srgb",
+        "components": [
+          0.8784,
+          0.8784,
+          0.8784
+        ]
+      }
+    },
+    "active": {
+      "$value": {
+        "hex": "#d98a3d",
+        "colorSpace": "srgb",
+        "components": [
+          0.851,
+          0.5412,
+          0.2392
+        ]
+      }
+    },
+    "on_active": {
+      "$value": {
+        "hex": "#ffffff",
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "choice": {
+    "bg_opa": {
+      "$type": "number",
+      "$value": 0
+    },
+    "text_color": {
+      "$value": "{color.reading}"
+    },
+    "pressed": {
+      "bg_color": {
+        "$value": "{color.raised}"
+      },
+      "bg_opa": {
+        "$type": "number",
+        "$value": 1
+      }
+    },
+    "checked": {
+      "bg_color": {
+        "$value": "{color.active}"
+      },
+      "bg_opa": {
+        "$type": "number",
+        "$value": 1
+      },
+      "text_color": {
+        "$value": "{color.on_active}"
+      }
+    }
+  }
+}
