@@ -162,6 +162,36 @@ jobs:
         run: ctest --preset host-v96-no-theme -R '^no_default_theme$'
 
   # The image with Clang, for the job below.
+  # The stack of one run-time set on a Cortex-M4, on the change and on the base it merges into
+  # (tools/stack_pr.sh): a rise is seen before the merge, not the next night.
+  image-arm:
+    uses: ./.github/workflows/image.yml
+    with:
+      name: ci-arm
+    permissions:
+      contents: read
+      packages: write
+
+  set-stack:
+    runs-on: ubuntu-latest
+    needs: image-arm
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image-arm.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Judge the stack of one set against the base
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          tools/stack_pr.sh "origin/${GITHUB_BASE_REF:-main}"
+
   image-editor:
     uses: ./.github/workflows/image.yml
     with:

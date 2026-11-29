@@ -20,6 +20,10 @@ std::size_t free_bytes() {
 }
 
 int stateless_calls = 0;
+int pressed_events = 0;
+int set_swipes = 0;
+void count_pressed_event(lv::event e) { pressed_events += e.code() == LV_EVENT_PRESSED ? 1 : 0; }
+void count_swipe(lv::swipe) { ++set_swipes; }
 
 void properties(lv::obj screen) {
   auto l = screen.add<"label">().set<"text">("Speed");
@@ -64,6 +68,7 @@ static_assert(lv::detail::event_name("LV_EVENT_ALL").empty() && lv::detail::even
 void events(lv::obj screen) {
   auto b = screen.add<"button">();
   stateless_calls = 0;
+  pressed_events = 0;
 
   b.on<LV_EVENT_CLICKED>([] { ++stateless_calls; });
   int captured_calls = 0;
@@ -85,6 +90,20 @@ void events(lv::obj screen) {
   b.on<LV_EVENT_PRESSED>([step = std::uint8_t{2}] { small_calls += step; });
   lv_obj_send_event(b.raw(), LV_EVENT_PRESSED, nullptr);
   check(other_calls == 1 && small_calls == 2);
+
+  // A run-time set adds handlers too, of each kind; a property next to them still applies.
+  stateless_calls = 0;
+  set_swipes = 0;
+  auto s = screen.add<"button">();
+  s.set({.width = 50 * px, .on_clicked = [] { ++stateless_calls; }, .on_pressed = &count_pressed_event,
+         .on_swiped = &count_swipe});
+  lv_obj_send_event(s.raw(), LV_EVENT_CLICKED, nullptr);
+  lv_obj_send_event(s.raw(), LV_EVENT_PRESSED, nullptr);
+  lv_obj_update_layout(s.raw());  // C API
+  check(stateless_calls == 1);
+  check(pressed_events == 1);
+  check(lv_obj_get_width(s.raw()) == 50);  // C API
+  check(lv_obj_get_event_count(s.raw()) == 3 && set_swipes == 0);  // C API: one handler each
 }
 
 void weak_views(lv::obj screen) {

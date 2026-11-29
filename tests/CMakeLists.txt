@@ -876,6 +876,7 @@ lvgl26_compile_fail_message(match_bad_handler deleted "lv::match takes arms: lv:
 lvgl26_compile_fail_message(match_stored deleted "lv::match(value)(arms...) must be one expression: the matcher refers to the value and must not be stored.")
 lvgl26_compile_fail(match_not_comparable "no matching function for call to .match.blob")
 lvgl26_compile_fail(set_wrong_argument "no matching function for call to .*set<.value.>")
+lvgl26_compile_fail_message(set_capturing_handler deleted "lv: a handler in view.set is a function or a lambda that captures nothing: `&function`, `[] { ... }` or `[](lv::event e) { ... }`, or for on_swiped `[](lv::swipe d) { ... }`. For a handler with state, add it to the view with on<LV_EVENT_...>().")
 lvgl26_compile_fail(then_bad_handler "no matching function for call to .*then")
 lvgl26_compile_fail(weak_not_a_view "requires +view_value<V> class lv::weak")
 lvgl26_compile_fail(owned_not_a_view "requires +view_value<V> class lv::owned")
