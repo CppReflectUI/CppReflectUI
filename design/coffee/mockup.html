@@ -100,6 +100,8 @@ figure { margin: 0; min-width: 0; } figcaption { margin-top: 8px; font-size: 14p
 .rowi .v { display: flex; align-items: center; color: var(--muted); } .rowi .v b { color: var(--reading); font-weight: 700; margin-right: var(--space-1); }
 .rowi .go { width: var(--target); height: var(--target); display: grid; place-items: center; color: var(--muted); } .rowi .go svg { width: var(--space-4); height: var(--space-4); }
 .mini { display: flex; align-items: center; gap: var(--space-2); } .mini .sq { box-shadow: none; } .mini .trk { width: calc(var(--target) * 2); height: var(--stroke-track); background: var(--line); position: relative; } .mini .trk i { position: absolute; left: 0; top: 0; bottom: 0; width: 70%; background: var(--active); }
+.svc { overflow-y: auto; scrollbar-width: none; }
+.seg2 { display: flex; } .seg2 .sgm { width: var(--target); height: var(--target); color: var(--reading); font-weight: 700; font-size: var(--label-size); line-height: var(--label-line); letter-spacing: var(--label-track); text-transform: uppercase; } .seg2 .sgm.on { background: var(--active); color: var(--on-active); }
 .sw2 { width: calc(var(--target) + var(--space-2)); height: var(--chip); background: var(--line); position: relative; margin-right: var(--pad); } .sw2.on { background: var(--active); } .sw2::after { content: ""; position: absolute; top: var(--space-1); left: var(--space-1); width: calc(var(--chip) - var(--space-2)); height: calc(var(--chip) - var(--space-2)); background: var(--ground); } .sw2.on::after { left: calc(100% - var(--chip) + var(--space-1)); background: var(--on-active); }
 @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
 .hero { position: relative; width: var(--photo-l); height: var(--photo-l); } .hero img { position: absolute; inset: 0; }
@@ -277,11 +279,13 @@ figure { margin: 0; min-width: 0; } figcaption { margin-top: 8px; font-size: 14p
       return header("Enjoy", 4) + '<div class="ct"><div class="done">' + '<div class="hero">' + img(x.id, 144) + (x.id === "latte" ? "" : '<span class="steam s1"></span><span class="steam s2"></span><span class="steam s3"></span>') + "</div>" + '<div><div class="okrow"><span class="ok">✓</span><span class="lab">Ready</span></div><div class="big">' + x.name + '</div><div class="cap">' + s.size + " mL · " + WORD[s.strength] + " · " + x.price.toFixed(2) + ' €</div><div class="cap">Back to the drinks in 10 s</div></div></div></div>' + footer("", next("drinks", "New drink"));
     },
     service: function () {
-      return header("Service", 0) + '<div class="ct" style="height:calc(var(--content-h) + var(--gap))"><div class="rows">' +
+      var dark = document.getElementById("live").dataset.signal === "dark";
+      return header("Service", 0) + '<div class="ct svc" style="height:calc(var(--content-h) + var(--gap))"><div class="rows">' +
         '<div class="rowi">Descale<span class="v"><b>12 days</b> left<span class="go">' + CHEV_R + "</span></span></div>" +
         '<div class="rowi">Water hardness<span class="v"><b>3</b> of 5<span class="go">' + CHEV_R + "</span></span></div>" +
         '<div class="rowi">Brightness<span class="mini"><button class="sq" aria-label="Darker">−</button><span class="trk"><i></i></span><button class="sq" aria-label="Brighter">+</button></span></div>' +
-        '<div class="rowi">Eco mode<span class="sw2 on" role="switch" aria-checked="true"></span></div></div></div>' + footer(back("drinks", "Back"), "");
+        '<div class="rowi">Eco mode<span class="sw2 on" role="switch" aria-checked="true"></span></div>' +
+        '<div class="rowi">Display<span class="seg2"><button class="sgm' + (dark ? "" : " on") + '" data-mode="day" aria-pressed="' + !dark + '">Day</button><button class="sgm' + (dark ? " on" : "") + '" data-mode="dark" aria-pressed="' + dark + '">Dark</button></span></div></div></div>' + footer(back("drinks", "Back"), "");
     }
   };
   function render(el, s) { el.innerHTML = SCREENS[s.screen](s); }
@@ -314,6 +318,7 @@ figure { margin: 0; min-width: 0; } figcaption { margin-top: 8px; font-size: 14p
     if (b.dataset.str) state.strength = Math.max(1, Math.min(5, state.strength + +b.dataset.str));
     if (b.dataset.size) { var x = d(state.drink); state.size = Math.max(x.min, Math.min(x.max, state.size + +b.dataset.size)); }
     if (b.dataset.go) { state.screen = b.dataset.go; state.p = state.screen === "brewing" ? 0 : null; }
+    if (b.dataset.mode) theme(b.dataset.mode);
     draw();
     if (b.dataset.go === "brewing") brew();
   });
@@ -321,6 +326,7 @@ figure { margin: 0; min-width: 0; } figcaption { margin-top: 8px; font-size: 14p
     document.querySelectorAll(".dev").forEach(function (n) { n.dataset.signal = mode; });
     document.getElementById("t-day").setAttribute("aria-pressed", mode === "day");
     document.getElementById("t-dark").setAttribute("aria-pressed", mode === "dark");
+    if (state.screen === "service") draw();
   }
   document.getElementById("t-day").onclick = function () { theme("day"); };
   document.getElementById("t-dark").onclick = function () { theme("dark"); };

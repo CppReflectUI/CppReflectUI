@@ -1,28 +1,87 @@
 #pragma once
 
-// What several screens share: where the machine is, the drink chosen with its price, and the
-// cups made. A state that only one screen uses lives in that screen's file.
+// What several screens share: the reader's choices, where the machine is, and what the screens say
+// of the chosen drink. A value that one screen alone uses lives in that screen's file.
 
 #include <lv/lv.hpp>
+#include <lv/signal.hpp>
 
+#include <mp-units/systems/si.h>
+
+#include <array>
+#include <cstddef>
 #include <utility>
 
 namespace coffee {
 
 //! [state]
+// What the reader chooses: the drink, the strength from 1 to 5, and the size in millilitres.
 enum class drink { espresso, lungo, cappuccino, latte };
-enum class step { drinks, cup, brewing, enjoy, service };
+
+struct strength {
+  int value;
+};
+
+inline constexpr strength mildest{1};
+inline constexpr strength strongest{5};
+
+inline constexpr auto ml = mp_units::si::milli<mp_units::si::litre>;
+using millilitres        = decltype(40 * ml);
+
+struct cup_sizes {
+  millilitres least, usual, most;
+};
+inline constexpr cup_sizes sizes[] = {
+  {20 * ml, 40 * ml, 60 * ml},
+  {80 * ml, 110 * ml, 150 * ml},
+  {140 * ml, 180 * ml, 240 * ml},
+  {180 * ml, 240 * ml, 300 * ml},
+};
+
+constexpr cup_sizes sizes_of(drink d) { return sizes[std::to_underlying(d)]; }
 
 inline constinit lv::state chosen{drink::espresso};
-inline constinit lv::state<step> current{step::drinks};
-
-// The cups made since the machine was last descaled: brewing counts them, service shows them.
-inline constinit lv::state cups{lv::counter{}};
-
-// The price of each drink, in the order of the enum: the drinks page shows it, and so does enjoy.
-inline constexpr const char* prices[] = {"2.20 EUR", "2.40 EUR", "3.10 EUR", "3.30 EUR"};
-
-inline constinit lv::computed price{[](drink d) { return prices[std::to_underlying(d)]; }, chosen};
+inline constinit lv::state bold{strength{3}};
+inline constinit lv::state cup{sizes_of(drink::espresso).usual};
 //! [state]
+
+//! [screens]
+// Where the machine is: one page for each screen, and a button that goes to one. The service page
+// comes before the drinks, as it lies above them: the gear and a swipe down open it.
+enum class screen { service, drinks, your_cup, brewing, enjoy };
+
+inline constinit lv::state<screen> current{screen::drinks};
+
+template <screen To>
+void go() {
+  current = To;
+}
+//! [screens]
+
+//! [mode]
+// Day or dark: the display follows it, and so does every look with a colour.
+inline constinit lv::state mode{lv::signal::mode::day};
+//! [mode]
+
+//! [said]
+// What the screens say of the chosen drink, in the order of the enum.
+inline constexpr const char* names[]       = {"ESPRESSO", "LUNGO", "CAPPUCCINO", "LATTE"};
+inline constexpr const char* drink_names[] = {"Espresso", "Lungo", "Cappuccino", "Latte"};
+inline constexpr const char* prices[]      = {"2.20", "2.40", "3.10", "3.40"};
+inline constexpr std::array strength_names{"Mild", "Light", "Medium", "Strong", "Intense"};
+
+constexpr std::size_t step_of(strength s) {
+  return static_cast<std::size_t>(s.value - mildest.value);
+}
+
+inline constinit lv::computed name{[](drink d) { return names[std::to_underlying(d)]; }, chosen};
+inline constinit lv::computed drink_name{
+  [](drink d) { return drink_names[std::to_underlying(d)]; }, chosen
+};
+inline constinit lv::computed price{[](drink d) { return prices[std::to_underlying(d)]; }, chosen};
+inline constinit lv::computed strength_name{
+  [](strength s) { return strength_names[step_of(s)]; }, bold
+};
+//! [said]
 
 }  // namespace coffee

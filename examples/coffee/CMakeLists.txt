@@ -87,12 +87,22 @@ coffee_picture(6 coffee_6 coffee-5.png)
 coffee_picture(6 coffee_6_cup coffee-5-cup.png)
 coffee_picture(6 coffee_6_enjoy coffee-5-enjoy.png)
 
-# Step 7 adds a page and the program's settings, which apply to the pages too.
+# Step 7 adds the service page and the mode, and the program's settings, which apply to the pages
+# too. Its pictures are its own: the drinks with the gear, and the service page as it opens,
+# scrolled to Display, and in the dark mode.
 coffee_files(7 7-service shell.cpp screens/drinks.cpp screens/cup.cpp screens/brewing.cpp screens/enjoy.cpp
-             screens/service.cpp design/font_text_title.cpp design/font_text_body.cpp)
+             screens/service.cpp
+             design/font_text_caption.cpp design/font_text_body.cpp design/font_text_title.cpp
+             design/font_text_currency.cpp design/font_text_label.cpp design/font_text_overline.cpp
+             design/font_text_price.cpp design/font_text_numeral.cpp design/font_text_numeral_large.cpp
+             design/font_icon_mark.cpp design/font_icon_small.cpp design/font_icon_medium.cpp
+             images/image_espresso_72.cpp images/image_lungo_72.cpp images/image_cappuccino_72.cpp
+             images/image_latte_72.cpp)
 lvgl26_settings(coffee_7 7-service/lvgl26.json)
 if(TARGET coffee_7_window)
   lvgl26_settings(coffee_7_window 7-service/lvgl26.json)
 endif()
 coffee_picture(7 coffee_7 coffee-7.png)
 coffee_picture(7 coffee_7_service coffee-7-service.png)
+coffee_picture(7 coffee_7_service_display coffee-7-service-display.png)
+coffee_picture(7 coffee_7_service_dark coffee-7-service-dark.png)
