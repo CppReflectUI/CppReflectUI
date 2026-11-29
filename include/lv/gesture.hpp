@@ -52,6 +52,7 @@ struct swipe_source {
   void* context = nullptr;
   lv_event_dsc_t* on_code = nullptr;
   swipe seen = swipe::left;
+  bool kept_gestures = false;  // this wait made the widget keep its gestures, and gives them back when it ends
 
   swipe_source() = default;
   explicit swipe_source(lv_obj_t* w) : widget(w) {}
@@ -68,7 +69,8 @@ struct swipe_source {
       cancel(owner);
       return true;  // stay suspended, with nothing armed, until the task is ended
     }
-    lv_obj_set_gesture_bubble(widget, false);  // LVGL sends a swipe to a widget that keeps it
+    kept_gestures = lv_obj_is_gesture_bubble(widget);  // false: .on_swiped or another wait keeps them already
+    lv_obj_set_gesture_bubble(widget, false);          // LVGL sends a swipe to a widget that keeps it
     on_code = lv_obj_add_event_cb(widget, &fired_cb, LV_EVENT_GESTURE, this);
     return true;
   }
@@ -76,6 +78,8 @@ struct swipe_source {
   void disarm() noexcept {
     if (on_code != nullptr) lv_obj_remove_event_dsc(widget, on_code);
     on_code = nullptr;
+    if (kept_gestures) lv_obj_set_gesture_bubble(widget, true);
+    kept_gestures = false;
   }
 
   // What the wait gives: the direction of the swipe.

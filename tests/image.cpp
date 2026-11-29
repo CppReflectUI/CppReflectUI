@@ -7,6 +7,7 @@
 
 #include "check.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <initializer_list>
 #include <meta>
@@ -89,6 +90,13 @@ constexpr auto flag32 = lv::detail::make_image(flag_png, 32, most);
 constexpr auto palette32 = lv::detail::make_image(palette_png, 32, most);
 
 static_assert(lv::detail::png_reader::width_of(flag_png) == 24 && lv::detail::png_reader::height_of(flag_png) == 16);
+
+// A mask and the picture for a display of 8 bits do not share a depth: the picture is not stored as A8.
+static_assert(std::ranges::none_of(std::initializer_list{1, 8, 16, 24, 32}, [](int d) { return d == lv::detail::mask_depth; }));
+static_assert(lv::detail::layout_for(4, 4, false, 8, 1).format != LV_COLOR_FORMAT_A8);
+static_assert(lv::detail::layout_for(4, 4, true, 8, 1).format != LV_COLOR_FORMAT_A8);
+static_assert(lv::detail::layout_for(4, 4, false, lv::detail::mask_depth, 1).format == LV_COLOR_FORMAT_A8);
+static_assert(lv::detail::make_image(flag_png, 8, most)->header.cf != LV_COLOR_FORMAT_A8);
 
 constexpr auto ui = lv::box({.size = {320 * px, 240 * px}})[
     lv::image({.id = "ring", .pos = {20 * px, 20 * px}, .src = ring}),

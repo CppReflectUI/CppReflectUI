@@ -167,6 +167,15 @@ class pointer {
   explicit pointer(display&) {}
 };
 
+// lv/gesture.hpp
+template <swipe... Wanted, class... A>
+  requires detail::not_read<"lv/gesture.hpp", A...>
+stub::anything swiped(A&&...) = delete("lv::swiped is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>");
+
+template <class... A>
+  requires detail::not_read<"lv/gesture.hpp", A...>
+stub::anything hold(A&&...) = delete("lv::hold is in <lv/gesture.hpp>: add #include <lv/gesture.hpp>");
+
 // lv/shown.hpp
 namespace detail {
 template <class Pattern, class T>

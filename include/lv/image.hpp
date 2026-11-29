@@ -72,7 +72,9 @@ struct image_layout {
 consteval std::uint32_t aligned(std::uint32_t row, std::uint32_t align) { return (row + align - 1) / align * align; }
 
 // The depth that stands for a mask in the functions below: one byte for each pixel, whatever the display.
-inline constexpr int mask_depth = 8;
+// No display has it (LVGL's depths are 1, 8, 16, 24 and 32), so a picture for a display of 8 bits is
+// never stored as a mask.
+inline constexpr int mask_depth = -1;
 
 // How a picture is stored: sixteen bits for each pixel, or thirty-two, with an alpha plane
 // (RGB565A8) or an alpha byte (ARGB8888) when some pixel is see-through.

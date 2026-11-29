@@ -24,8 +24,8 @@
       "logic": true
     },
     "include/lv/style.hpp": {
-      "tests": "^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$",
-      "targets": "concepts styles style_selectors start_style style_add mounted_storage",
+      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$",
+      "targets": "no_flex concepts styles style_selectors start_style style_add mounted_storage",
       "logic": true
     },
     "include/lv/state.hpp": {
@@ -325,7 +325,7 @@
       "targets": "icons icons_font icons_search"
     },
     "include/lv/gesture.hpp": {
-      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped",
+      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped|fail_missing_header_swiped$|fail_missing_header_hold$",
       "targets": "gesture gesture_internals"
     },
     "include/lv/signal_gesture.hpp": {
