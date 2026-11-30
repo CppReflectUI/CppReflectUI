@@ -33,7 +33,7 @@ A new value tells each follower in turn. A value equal to the one the state has 
 
 A bound property is set when its widget is built, then after each change. Its follower is a small node on LVGL's heap, which goes with the widget.
 
-An arc, a slider, a roller and a dropdown also write the user's change back into the state.
+An arc, a slider, a roller and a dropdown also write the user's change back into the state, and so does a checkbox or a switch through `.checked`.
 
 A state is usually a `constinit` global. It then holds its first value before `main` runs, and outlives every widget that follows it.
 
@@ -265,7 +265,7 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 ## Limits
 
 - A quantity in a state has an integer number: `0 * km / h`, not `0.0 * km / h`.
-- A style property, a position and a size do not follow a state; a `set` at run time changes them.
+- A style property, a position and a size do not follow a state; a `set` at run time changes them. A display's theme follows a state with `display.follow`, and a look follows the mode with `lv::mode_look` ([Themes](themes.md#a-display-that-follows-a-state)).
 - A text binding shows one value. A text made of two values is not a binding.
 - A format shows the number of a quantity without its unit, so the format writes the unit: `"{} g in all"`.
 - Two changes are two changes: between `a = x;` and `b = y;`, a computed of both sees the new `a` and the old `b`.

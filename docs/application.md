@@ -117,7 +117,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 |---|---|---|
 | Processor time | 24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With the display hidden, nothing is marked for drawing, and they took 15 M. | [visibility.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/visibility.md), measured 2026-11-19 |
 | RAM | The frame or the band is the program's own memory, of the size its type gives. | [display.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/lv/display.hpp), from the code |
-| ROM | The application and the display objects were 1.6 KB of the code of the Cortex-M4 slice. | [Targets](targets.md), measured 2026-11-15 |
+| ROM | not measured yet | not measured yet |
 | Stack | not measured yet | not measured yet |
 | Compile time | not measured yet | not measured yet |
 

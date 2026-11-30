@@ -139,9 +139,11 @@ constexpr auto card = lv::group(
   },
   status_text, progress_bar, title_text, pause_button, delete_button, details
 );
+//! [on_row]
 void start_card(lv::obj row, const job& j) {
   lv::spawn(delete_on_tap(lv::obj{lv::row_view<card>{row}.get<"delete">().raw()}, j.id), row);
 }
+//! [on_row]
 
 constexpr auto ui = lv::group(
   {

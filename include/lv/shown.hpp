@@ -192,7 +192,7 @@ inline constexpr bool is_otherwise = std::same_as<Pattern, anything>;
 // Where the arms stand, as an error, or nothing.
 template <class... A>
 consteval std::string_view arm_order_problem() {
-  if (sizeof...(A) == 0) return "lv::shown needs an arm for each value: lv::shown(state)[lv::is<value>(tree), ...].";
+  if (sizeof...(A) == 0) return "lv::shown needs an arm for each value: lv::shown(state, lv::is<value>(tree), ...).";
   if ((int{is_otherwise<typename tree_arm_pattern<A>::type>} + ...) > 1) return "lv::shown has more than one lv::otherwise arm.";
   if ((is_otherwise<typename tree_arm_pattern<A>::type> || ...) &&
       !is_otherwise<typename tree_arm_pattern<A...[sizeof...(A) - 1]>::type>)

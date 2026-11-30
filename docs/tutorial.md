@@ -682,7 +682,7 @@ The test swipes with a finger, sample by sample, from points the tokens give, an
 
 ![Step 3: half way through the slide, the drinks page leaving to the left and the cup page coming in from the right](media/coffee-3.png)
 
-See [Mounting and slots](mounting.md) and [Swipes and holds](gestures.md).
+See [Where a tree lives](mounting.md) and [Swipes and holds](gestures.md).
 
 ## 4. Time
 
@@ -800,7 +800,7 @@ constexpr auto stepper(
 
 ![Step 5: the cup, with minus and plus as icons and BACK after a chevron](media/coffee-5-cup.png)
 
-See [Tokens](tokens.md), [Looks](looks.md) and [Icons](icons.md).
+See [Design tokens](tokens.md), [Looks](looks.md) and [Icons](icons.md).
 
 ## 6. Split into files
 
@@ -861,7 +861,7 @@ constexpr decltype(lv::image_of<"espresso-72">) photos[] = {
 
 The pictures are those of step 5, byte for byte.
 
-See [Mounting and slots](mounting.md), [Images](images.md) and [Fonts](fonts.md).
+See [Where a tree lives](mounting.md), [Images](images.md) and [Fonts](fonts.md).
 
 ## 7. A service page
 
