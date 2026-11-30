@@ -185,7 +185,14 @@ A row that is a button joins the default group, so the keys move the selection. 
 
 ### Start work for a row
 
-`.on_row = &start` in the options of `lv::each` is called with each row that is built, and its value. A task started there with `lv::spawn(work, row)` ends when the row goes. `lv::row_view<track_row>{row}.get<"title">()` finds a widget of the row by an id of its template, with no memory of its own. No example shows this yet.
+`.on_row = &start` in the options of `lv::each` is called with each row that is built, and its value. A task started there with `lv::spawn(work, row)` ends when the row goes. `lv::row_view<track_row>{row}.get<"title">()` finds a widget of the row by an id of its template, with no memory of its own. The printer's queue starts a task for each card, `lv::each(queue, &job::id, {.on_row = &start_card}, card)`, that waits for a tap on the card's delete button:
+
+<!-- snippet: examples/ports/slint/printer/print_page.cpp on_row -->
+```cpp
+void start_card(lv::obj row, const job& j) {
+  lv::spawn(delete_on_tap(lv::obj{lv::row_view<card>{row}.get<"delete">().raw()}, j.id), row);
+}
+```
 
 ## What the compiler checks
 
@@ -200,7 +207,7 @@ struct track {
   const char* title;
 };
 constinit lv::list<track, 4> tracks;
-constexpr auto ui = lv::column[lv::each(tracks, &track::id)[lv::label()]];
+constexpr auto ui = lv::column(lv::each(tracks, &track::id, lv::label()));
 ```
 
 <!-- message: each_plain_key -->
@@ -221,12 +228,12 @@ struct track {
   track_id id;
 };
 constinit lv::list<track, 4> tracks;
-constexpr auto ui = lv::column[lv::each(tracks, &track::id)[lv::label()], lv::each(tracks, &track::id)[lv::label()]];
+constexpr auto ui = lv::column(lv::each(tracks, &track::id, lv::label()), lv::each(tracks, &track::id, lv::label()));
 ```
 
 <!-- message: each_twice_in_one_widget -->
 ```text
-error: static assertion failed: lv: a widget holds at most one lv::each. Put each one in a widget of its own: lv::column[lv::each(a, &row::id)[...]], lv::column[lv::each(b, &row::id)[...]].
+error: static assertion failed: lv: a widget holds at most one lv::each. Put each one in a widget of its own: lv::column(lv::each(a, &row::id, row)), lv::column(lv::each(b, &row::id, row)).
 ```
 
 A field binding belongs in a row template:
@@ -238,13 +245,13 @@ A field binding belongs in a row template:
 struct track {
   const char* title;
 };
-constexpr auto ui = lv::column[lv::label({.text = lv::bind(&track::title)})];
+constexpr auto ui = lv::column(lv::label({.text = lv::bind(&track::title)}));
 void f(lv::obj screen) { lv::mount<ui>(screen); }
 ```
 
 <!-- message: row_field_outside_each -->
 ```text
-error: static assertion failed: lv: lv::bind(&T::field) follows a field of a row, and this node is not in a row. Use it in the row template of lv::each: lv::each(tracks, &track::id)[lv::label({.text = lv::bind(&track::title)})].
+error: static assertion failed: lv: lv::bind(&T::field) follows a field of a row, and this node is not in a row. Use it in the row template of lv::each: lv::each(tracks, &track::id, lv::label({.text = lv::bind(&track::title)})).
 ```
 
 These mistakes stop the build too, each with a test of its own in `tests/fail/`:

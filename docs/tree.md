@@ -153,7 +153,7 @@ A misspelled property is not named. GCC 16.2 says `no match for call to '(const 
 ## Rules
 
 <!-- rules: no-boilerplate-1 checked-2 expressive-6 expressive-7 -->
-- [`no-boilerplate-1`](rules.md#no-boilerplate-1): Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one.
+- [`no-boilerplate-1`](rules.md#no-boilerplate-1): Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.
 - [`checked-2`](rules.md#checked-2): Write an LVGL enumerator as its name in quotes, `.align = "center"`; a misspelled name stops the build and lists the right ones.
 - [`expressive-6`](rules.md#expressive-6): Build a screen from named pieces: small constants, each at most about three levels deep, that the screen lists.
 - [`expressive-7`](rules.md#expressive-7): Write a tree in the call form and let clang-format lay it out: the children as arguments, two spaces, and a trailing comma after a property list when it should have one property per line.

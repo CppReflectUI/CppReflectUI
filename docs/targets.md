@@ -18,33 +18,32 @@ tools/arm-toolchain.sh build/_tools/arm                      # builds newlib and
 tools/arm-run.sh                                             # builds the slice, runs it in QEMU
 ```
 
-The nightly run of <!-- number: arm_m4.cppreflectui.date -->2026-11-28<!-- /number --> measured this at commit <!-- number: arm_m4.cppreflectui.commit -->34a61ac<!-- /number -->, with LVGL's default configuration, where every widget and feature is on:
+The nightly run of <!-- number: arm_m4.cppreflectui.date -->2026-11-30<!-- /number --> measured this at commit <!-- number: arm_m4.cppreflectui.commit -->327793f<!-- /number -->, with LVGL's default configuration, where every widget and feature is on:
 
 | What | Size |
 |---|---|
-| Code of the slice (text) | <!-- number: arm_m4.cppreflectui.text -->279,364<!-- /number --> bytes |
-| Initialised data (data) | <!-- number: arm_m4.cppreflectui.data -->4,224<!-- /number --> bytes |
+| Code of the slice (text) | <!-- number: arm_m4.cppreflectui.text -->246,808<!-- /number --> bytes |
+| Initialised data (data) | <!-- number: arm_m4.cppreflectui.data -->192<!-- /number --> bytes |
 | Zeroed data (bss) | <!-- number: arm_m4.cppreflectui.bss -->73,016<!-- /number --> bytes |
 | LVGL's heap for the screen | <!-- number: arm_m4.cppreflectui.heap_screen -->988<!-- /number --> bytes |
 | LVGL's heap for the task | <!-- number: arm_m4.cppreflectui.heap_task -->128<!-- /number --> bytes |
 
 ### The same screen in plain C
 
-`tools/arm_slice_c.c` makes the screen of the slice with LVGL's C API alone: the same widgets, the label bound to an LVGL subject, and an LVGL timer that runs three times where the slice runs a task. The preset `arm-m4` builds it with the same LVGL, the same configuration and the same flags, and `tools/arm-run.sh` runs it after the slice. Both columns come from one local build of 2026-11-28 (main at a4b254d with the contracts of the device), not from the nightly run above.
+`tools/arm_slice_c.c` makes the screen of the slice with LVGL's C API alone: the same widgets, the label bound to an LVGL subject, and an LVGL timer that runs three times where the slice runs a task. The preset `arm-m4` builds it with the same LVGL, the same configuration and the same flags, and `tools/arm-run.sh` runs it after the slice. Both columns come from the nightly run of <!-- number: arm_m4.c_baseline.date -->2026-11-30<!-- /number --> at commit <!-- number: arm_m4.c_baseline.commit -->327793f<!-- /number -->.
 
-<!-- arm-c-baseline: both columns from one build; the nightly table above is a separate measurement -->
 | What | CppReflectUI (`slice.elf`) | Plain C (`slice_c.elf`) |
 |---|---|---|
-| `.text` | 261,896 bytes | 244,288 bytes |
-| `.data` | 192 bytes | 184 bytes |
-| `.bss` | 73,020 bytes | 73,020 bytes |
-| LVGL's heap for the screen | 988 bytes | 964 bytes |
-| LVGL's heap for the task (C: the timer) | 128 bytes | 36 bytes |
+| `.text` | <!-- number: arm_m4.cppreflectui.text -->246,808<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.text -->244,288<!-- /number --> bytes |
+| `.data` | <!-- number: arm_m4.cppreflectui.data -->192<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.data -->184<!-- /number --> bytes |
+| `.bss` | <!-- number: arm_m4.cppreflectui.bss -->73,016<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.bss -->73,020<!-- /number --> bytes |
+| LVGL's heap for the screen | <!-- number: arm_m4.cppreflectui.heap_screen -->988<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.heap_screen -->964<!-- /number --> bytes |
+| LVGL's heap for the task (C: the timer) | <!-- number: arm_m4.cppreflectui.heap_task -->128<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.heap_task -->36<!-- /number --> bytes |
 
-What differs, from the object file of the slice and the two link maps:
+What differs, from the object file of the slice and the two link maps of a local build of 2026-11-28 (a4b254d):
 
 - The slice checks its contracts and the C program does not. The Arm toolchain file checks them with `quick_enforce`: a violated precondition stops the program at once, with no message and no record in memory, so the checks cost a few hundred bytes of code and no data (`docs/research/size-vs-c.md`). Under the default `enforce` each check keeps a record with the name of its function in `.data`: 16 records in the slice, 113 before the checks of `bind_member` left the template.
-- One run-time `set` of the dial is 6,300 bytes of code; the C program calls one setter.
+- One run-time `set({.value = v})` of the dial was 6,300 bytes of code; the slice now writes `dial.set<"value">(v)`, which links the one setter that the C program calls.
 - LVGL's library adds 4.5 KB more code to the slice than to the C program: functions the slice links and the C program does not.
 - The slice follows its state with CppReflectUI's own watcher list; the C program uses LVGL's subject. The slice's display puts a theme of CppReflectUI over LVGL's default theme; the C program has the default theme only.
 - The slice's task is a coroutine frame in LVGL's heap that waits on LVGL timers; the C task is one timer.

@@ -33,6 +33,61 @@ class Count(unittest.TestCase):
         self.assertGreater(nb.compile_fail_count(), 0)
 
 
+def write(root: pathlib.Path, path: str, text: str) -> None:
+    (root / path).parent.mkdir(parents=True, exist_ok=True)
+    (root / path).write_text(text, encoding="utf-8")
+
+
+class Counted(unittest.TestCase):
+    """The keys counted in the repository: a small one in a temporary directory."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        root = self.root = pathlib.Path(self.dir.name)
+        write(root, "tests/a.cpp", "")
+        write(root, "tests/b.cpp", "")
+        write(root, "tests/fail/c.cpp", "")
+        write(root, "tests/ref/a.png", "")
+        write(root, "tests/ref/a_err.png", "")  # what a failed comparison leaves; not a reference
+        write(root, "tools/metrics/probes.json",
+              '{"probes": [{"id": "a", "kind": "compile"}, {"id": "b", "kind": "compile"}, {"id": "s", "kind": "stack"}]}')
+        write(root, "CMakePresets.json", '{"configurePresets": [{"name": "base", "hidden": true}, {"name": "host-v96"},'
+                                         ' {"name": "host-v96-asan"}, {"name": "arm-m4"}]}')
+        write(root, ".github/workflows/ci.yml", "preset: [host-v96-asan]\n# arm-m4 runs at night\nrun: x  # not host-v96\n")
+        write(root, ".github/workflows/nightly.yml", "cmake --preset host-v96\ncmake --preset arm-m4\n")
+        write(root, "docs/migration/coverage.json", '{"frameworks": [{"id": "qt", "rows": '
+                                                   '[{"status": "works"}, {"status": "partial"}, {"status": "works"}]}]}')
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_test_sources_are_the_files_at_the_top_of_tests(self):
+        self.assertEqual(nb.counted("count.test_sources", self.root), 2)
+
+    def test_reference_pictures_and_compile_probes(self):
+        self.assertEqual(nb.counted("count.reference_pictures", self.root), 1)
+        self.assertEqual(nb.counted("count.cost_probes", self.root), 2)
+
+    def test_a_preset_counts_whole_and_not_in_a_comment(self):
+        self.assertEqual(nb.counted("count.presets_push", self.root), 1)
+        self.assertEqual(nb.counted("count.presets_nightly", self.root), 2)
+
+    def test_migration_counts_the_concepts_that_work(self):
+        self.assertEqual(nb.counted("migration.qt.works", self.root), 2)
+        self.assertEqual(nb.counted("migration.qt.concepts", self.root), 3)
+
+    def test_an_unknown_counted_key_has_no_value(self):
+        for key in ("count.examples", "migration.qt.planned", "migration.flutter.works"):
+            with self.assertRaisesRegex(KeyError, "no such number"):
+                nb.counted(key, self.root)
+
+    def test_a_measured_key_is_not_counted(self):
+        self.assertIsNone(nb.counted("set_stack.bytes", self.root))
+
+    def test_the_repository_counts(self):
+        self.assertGreater(int(nb.value_of("count.test_sources", NUMBERS, 383)), 0)
+
+
 class Values(unittest.TestCase):
     def test_bytes_have_a_comma_for_thousands(self):
         self.assertEqual(nb.value_of("arm_m4.cppreflectui.text", NUMBERS, 383), "279,364")
@@ -99,6 +154,16 @@ class ArmLog(unittest.TestCase):
     def test_the_sizes_and_the_heap_are_read_from_the_log(self):
         self.assertEqual(nb.parse_arm(LOG), {"text": 279364, "data": 4224, "bss": 73016,
                                              "heap_screen": 988, "heap_task": 128})
+
+    def test_each_program_has_the_heap_printed_before_its_own_size(self):
+        # tools/arm-run.sh runs the slice, then the plain C program: the heap lines of the C program
+        # come last in the log, and are not the slice's.
+        both = LOG + LOG.replace("CppReflectUI on", "plain LVGL C on").replace("988", "964").replace(
+            "128 bytes", "36 bytes").replace("279364\t   4224", "244288\t    184").replace("slice.elf", "slice_c.elf")
+        self.assertEqual(nb.parse_arm(both)["heap_screen"], 988)
+        self.assertEqual(nb.parse_arm(both)["heap_task"], 128)
+        self.assertEqual(nb.parse_arm(both, "slice_c.elf"), {"text": 244288, "data": 184, "bss": 73016,
+                                                              "heap_screen": 964, "heap_task": 36})
 
     def test_another_elf_is_named(self):
         with self.assertRaisesRegex(ValueError, "baseline.elf"):
