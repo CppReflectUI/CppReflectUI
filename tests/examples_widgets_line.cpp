@@ -1,4 +1,4 @@
-// The line example of LVGL's examples/widgets, rewritten with lvgl26, must render
+// The line example of LVGL's examples/widgets, rewritten with CppReflectUI, must render
 // the same pixels as the C original.
 
 #include "../examples/lvgl/widgets/widgets.hpp"

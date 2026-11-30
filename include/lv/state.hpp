@@ -13,7 +13,7 @@
 //   speed = 120 * km / h;                         // every bound widget updates
 //   speed = 2 * km / min;                         // converted, by mp-units' rules
 //
-// Measures are mp-units quantities: lvgl26 has no unit system of its own for them.
+// Measures are mp-units quantities: CppReflectUI has no unit system of its own for them.
 // A count is an lv::counter. A state can also hold any struct with one member
 // (an index, an id), a bool, an enum, a color or a pointer.
 //
@@ -22,9 +22,9 @@
 // and no LVGL observer.
 //
 // raw() gives the state's lv_subject_t, created the first time it is asked for. From then
-// on the two stay one value: what lvgl26 sets reaches the subject's C observers, and what C
+// on the two stay one value: what CppReflectUI sets reaches the subject's C observers, and what C
 // code writes with lv_subject_set_*() reaches every watcher. C observers are told after the
-// watchers of lvgl26, whatever the order in which they were added. observe() is a C
+// watchers of CppReflectUI, whatever the order in which they were added. observe() is a C
 // observer, so it makes the subject too.
 //
 // A state tells its watchers when its value changes: setting the value it has tells nobody,

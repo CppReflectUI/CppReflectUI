@@ -17,7 +17,7 @@
 // opacity (a number from 0 to 1), a duration, a typography token (a font, drawn by the compiler
 // through the project's lv::typeface), or a composite token (a shadow, a border, a transition)
 // that is merged as `style | token` is. What the standard has no type for goes in the group's
-// "$extensions" under the key io.github.filipsajdak.lvgl26: an LVGL value by name, "flex_flow":
+// "$extensions" under the key io.github.cppreflectui: an LVGL value by name, "flex_flow":
 // "row", and a size in percent, "width": "50%".
 //
 // A group nested in a look is a layer, and nothing else: its name is an LVGL part (`knob`,
@@ -515,7 +515,7 @@ consteval lv_style_selector_t selector_of_name(std::string_view member) {
 }
 
 [[noreturn]] consteval void fail_extends(std::string_view where) {
-  fail("lv: the group of the look '" + str(where) + "' has \"$extends\", which Design Tokens Format 2025.10 has and lvgl26 does "
+  fail("lv: the group of the look '" + str(where) + "' has \"$extends\", which Design Tokens Format 2025.10 has and CppReflectUI does "
        "not read yet. Write the entries of the group out, or use the sibling groups of a variant: lv::look<\"a a-b\">.");
 }
 

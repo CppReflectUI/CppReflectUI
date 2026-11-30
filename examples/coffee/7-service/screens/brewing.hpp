@@ -1,12 +1,24 @@
 #pragma once
 
-// The page that brews the cup: a ring fills while the seconds count down.
-// Its file defines it, and the shell shows it.
+// The page that brews the cup, with a ring that fills and a hold that cancels.
+// Its file defines it, and the shell shows it. The seconds left and the stage are for main's
+// checks.
 
+#include <lv/lv.hpp>
 #include <lv/shown.hpp>
+
+#include <mp-units/systems/si.h>
 
 namespace coffee {
 
 extern const lv::page brewing_page;
+
+using seconds = decltype(1 * mp_units::si::unit_symbols::s);
+
+// The seconds the brewing has still to go.
+extern constinit lv::state<seconds> left;
+
+// Whether the machine is extracting, the stage of the mock-up's brewing picture.
+bool extracting();
 
 }  // namespace coffee

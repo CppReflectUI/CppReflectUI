@@ -145,15 +145,15 @@ A misspelled property is not named. GCC 16.2 says `no match for call to '(const 
 | Cost | What we know | Where it comes from |
 |---|---|---|
 | Processor time | not measured yet | not measured yet |
-| RAM | A tree is a constant. At run time lvgl26 keeps only what the mounted object holds, which the compiler sizes. | [mounted_storage.cpp](https://github.com/filipsajdak/lvgl26/blob/main/tests/mounted_storage.cpp), from the test |
+| RAM | A tree is a constant. At run time CppReflectUI keeps only what the mounted object holds, which the compiler sizes. | [mounted_storage.cpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/tests/mounted_storage.cpp), from the test |
 | ROM | not measured yet | not measured yet |
 | Stack | not measured yet | not measured yet |
-| Compile time | A widget kind costs a file about 5.6 G instructions the first time it appears, and each further node about 0.2 G. | [compile-diagnosis.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
+| Compile time | A widget kind costs a file about 5.6 G instructions the first time it appears, and each further node about 0.2 G. | [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
 
 ## Rules
 
 <!-- rules: no-boilerplate-1 checked-2 expressive-6 expressive-7 -->
-- [`no-boilerplate-1`](rules.md#no-boilerplate-1): Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one.
+- [`no-boilerplate-1`](rules.md#no-boilerplate-1): Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.
 - [`checked-2`](rules.md#checked-2): Write an LVGL enumerator as its name in quotes, `.align = "center"`; a misspelled name stops the build and lists the right ones.
 - [`expressive-6`](rules.md#expressive-6): Build a screen from named pieces: small constants, each at most about three levels deep, that the screen lists.
 - [`expressive-7`](rules.md#expressive-7): Write a tree in the call form and let clang-format lay it out: the children as arguments, two spaces, and a trailing comma after a property list when it should have one property per line.
@@ -165,8 +165,8 @@ A misspelled property is not named. GCC 16.2 says `no match for call to '(const 
 - A child that LVGL makes with an `add_` function, such as a tab or a chart series, has no node yet.
 - A tree has one root; `lv::place` puts several trees on one screen.
 
-What is planned for the tree is on the [status page](https://filipsajdak.github.io/lvgl26/status.html).
+What is planned for the tree is on the [status page](https://cppreflectui.github.io/status.html).
 
 ## Names
 
-`<lv/lv.hpp>` declares `lv::group`, `lv::column`, `lv::row`, `lv::widget`, `lv::props`, `lv::mount` and `lv::place`, as [headers.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/headers.json) lists them. Which properties a widget has, and what each takes, is in the reference data: [lvgl-v9.6.0.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<lv/lv.hpp>` declares `lv::group`, `lv::column`, `lv::row`, `lv::widget`, `lv::props`, `lv::mount` and `lv::place`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. Which properties a widget has, and what each takes, is in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).

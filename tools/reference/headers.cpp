@@ -1,4 +1,4 @@
-// Prints which header of lvgl26 declares each public name, read by reflection from lv/all.hpp:
+// Prints which header of CppReflectUI declares each public name, read by reflection from lv/all.hpp:
 // a JSON object from each header to the names of namespace lv it declares. A name with
 // declarations in several headers (lv::bind) is listed under each.
 //

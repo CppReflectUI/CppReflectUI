@@ -2,15 +2,17 @@
 
 // The frame of the machine: the place where its pages are shown.
 
+#include "design/design.hpp"
+
 #include <lv/lv.hpp>
 
 namespace coffee {
 
-// The machine's screen, landscape.
-inline constexpr int width  = 480;
-inline constexpr int height = 320;
+// The machine's screen, from the token file.
+inline constexpr int width  = tok.size.screen_width->raw();
+inline constexpr int height = tok.size.screen_height->raw();
 
-// Builds the frame on `screen`, with the page of the current step in it. False if LVGL has no
+// Builds the frame on `screen`, with the page of the current screen in it. False if LVGL has no
 // memory for it.
 bool start(lv::obj screen);
 

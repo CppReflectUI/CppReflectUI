@@ -59,8 +59,8 @@ Asked for the start style of `lv::group`, `lv::row` and `lv::column` (one consta
 
 - `lv_obj_add_style` puts a new style above the ones added before it, after the local and transition styles. It first removes the same style with the same selector, so a style is never in the list twice.
 - `lv_obj_remove_style_all(obj)` and `lv_obj_remove_style(obj, NULL, selector)` go through `remove_style_core` and remove every matching entry, the local style included (`is_local` entries are reset and freed). A local default of a factory is therefore removed exactly like a constant one: our earlier local defaults had the same exposure.
-- `lv_obj_remove_theme(obj, selector)` removes only the entries marked `is_theme`. `apply_theme` marks every style the object has when the theme callback has run, which is at creation, before lvgl26 adds anything. A style added after creation (the start style, a node's own style, a look) is not marked and survives it. The function exists on both versions.
-- `lv_theme_apply(obj)` calls `lv_obj_remove_style_all(obj)` and then applies the theme again. It drops everything lvgl26 added: the start style, the node's own constant style, its looks and its local properties. A theme swap in place built on it must add them back, in their order.
+- `lv_obj_remove_theme(obj, selector)` removes only the entries marked `is_theme`. `apply_theme` marks every style the object has when the theme callback has run, which is at creation, before CppReflectUI adds anything. A style added after creation (the start style, a node's own style, a look) is not marked and survives it. The function exists on both versions.
+- `lv_theme_apply(obj)` calls `lv_obj_remove_style_all(obj)` and then applies the theme again. It drops everything CppReflectUI added: the start style, the node's own constant style, its looks and its local properties. A theme swap in place built on it must add them back, in their order.
 - LVGL calls `lv_obj_remove_style_all` on a live object only from `lv_theme_apply`, from the display's own layers (`lv_display.c`, not our widgets) and from the destructor. No constructor, screen load or state change removes styles. `lv_obj_report_style_change` refreshes cached values and does not touch the list.
 - `lv_obj_get_local_style_prop` reads only the local style. LVGL's own defaults are not local either: a theme's are styles, and a widget's default size comes from `width_def` and `height_def` of its class, read by the cascade when no style sets them (`lv_obj_style.c`, the `else` branch for `LV_STYLE_WIDTH` and `LV_STYLE_HEIGHT`).
 - `lv_obj_class_create_obj` and `lv_obj_class_init_obj` are declared in no header of either version; the members of `lv_obj_class_t` are in `lv_obj_class_private.h`. Neither a "start style under the theme" made by splitting creation, nor a class of our own with `width_def`, uses the public API. A class default would also cover the size only, not a layout.
@@ -72,7 +72,7 @@ How other toolkits rank a container's default:
 - Flutter: a `Row`'s defaults are parameters of its constructor (`mainAxisAlignment = MainAxisAlignment.start`, `mainAxisSize = MainAxisSize.max`), a property of the element with no cascade. https://api.flutter.dev/flutter/widgets/Row-class.html `source` 2026-11-18 (from a short quote).
 - Qt: the style sheet reference does not mention layouts; a layout is an object set in code. https://doc.qt.io/qt-6/stylesheet-reference.html `summary` 2026-11-18. Slint: a layout is an element with properties of its own. `recalled`.
 
-What it means for lvgl26: the start style ranks like a browser's user-agent style under the node's own styles and looks (the author's), and behaves like LVGL's own theme styles under the removal calls. It adds no exposure that the local defaults did not have, and removes one surprise: a style added later can now win.
+What it means for CppReflectUI: the start style ranks like a browser's user-agent style under the node's own styles and looks (the author's), and behaves like LVGL's own theme styles under the removal calls. It adds no exposure that the local defaults did not have, and removes one surprise: a style added later can now win.
 
 ## Assets
 
@@ -124,9 +124,9 @@ Name conflict: `pedapudi/lvgl_cpp` uses the name `lvgl_cpp` and `namespace lvgl`
 
 ## `lv_obj_add_style` does not check its realloc
 
-Found 2026-11-18 while sketching storage for lvgl26 (`docs/research/node-storage.md`, sketch (vii)).
+Found 2026-11-18 while sketching storage for CppReflectUI (`docs/research/node-storage.md`, sketch (vii)).
 Marks are dated 2026-11-18.
-The report below was the draft. It is filed as issue https://github.com/lvgl/lvgl/issues/11014, with the fix in pull request https://github.com/lvgl/lvgl/pull/11015, under review on 2026-11-19. After the maintainer's review the fix makes `lv_obj_add_style` return `lv_result_t`: `LV_RESULT_INVALID` when the realloc fails, with the count restored and a warning logged. `summary` 2026-11-19: as the owner reported it, the pull request itself was not read here. Until a release has it, lvgl26 guards its own adds (`detail::add_style` in `include/lv/detail/style_add.hpp`).
+The report below was the draft. It is filed as issue https://github.com/lvgl/lvgl/issues/11014, with the fix in pull request https://github.com/lvgl/lvgl/pull/11015, under review on 2026-11-19. After the maintainer's review the fix makes `lv_obj_add_style` return `lv_result_t`: `LV_RESULT_INVALID` when the realloc fails, with the count restored and a warning logged. `summary` 2026-11-19: as the owner reported it, the pull request itself was not read here. Until a release has it, CppReflectUI guards its own adds (`detail::add_style` in `include/lv/detail/style_add.hpp`).
 
 ### Findings
 
@@ -276,7 +276,7 @@ Marks follow [README.md](README.md). Every row is `source`, read on 2026-11-18 i
 The problem.
 A bound bar, slider or roller is set with `LV_ANIM_ON` once its widget has been drawn, and with `LV_ANIM_OFF` before.
 Code outside LVGL that sets such a value cannot tell which of the two LVGL would choose: the field is in a private header, and no function in `include/lvgl` returns it.
-lvgl26 follows a state without an LVGL observer, so it can make no allocation for the binding, but for these three widgets it keeps LVGL's bind function and its subject, because its own setter would have to guess the animation.
+CppReflectUI follows a state without an LVGL observer, so it can make no allocation for the binding, but for these three widgets it keeps LVGL's bind function and its subject, because its own setter would have to guess the animation.
 
 The request.
 One function in `include/lvgl/core/lv_obj.h`, next to `lv_obj_is_visible`:
@@ -291,5 +291,5 @@ bool lv_obj_is_rendered(const lv_obj_t * obj);
 ```
 
 It returns `obj->rendered`.
-With it lvgl26 chooses `LV_ANIM_ON` or `LV_ANIM_OFF` itself, as the three observers do, and all of these properties follow a state through a watcher with no LVGL observer.
-`checked` is a separate case: `lv_obj_bind_checked` writes the widget state back to the subject, and lvgl26 finds the getter of a property by name (`lv_<widget>_get_<property>`), which `lv_obj_set_checked` has none of.
+With it CppReflectUI chooses `LV_ANIM_ON` or `LV_ANIM_OFF` itself, as the three observers do, and all of these properties follow a state through a watcher with no LVGL observer.
+`checked` is a separate case: `lv_obj_bind_checked` writes the widget state back to the subject, and CppReflectUI finds the getter of a property by name (`lv_<widget>_get_<property>`), which `lv_obj_set_checked` has none of.

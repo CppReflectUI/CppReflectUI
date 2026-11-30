@@ -1,5 +1,5 @@
 // A wrong name in quotes is marked where it is written. Read by Clang with the editor
-// stubs only (the test editor_wrong_enumerator); GCC reports it with lvgl26's own text.
+// stubs only (the test editor_wrong_enumerator); GCC reports it with CppReflectUI's own text.
 // Clang gives two errors for each: one at the name, one at the variable it spoils.
 #include <lv/lv.hpp>
 

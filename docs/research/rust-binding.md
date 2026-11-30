@@ -1,10 +1,10 @@
-# The Rust binding of LVGL: what it teaches lvgl26
+# The Rust binding of LVGL: what it teaches CppReflectUI
 
 Research of 2026-11-17 on [lvgl/lv_binding_rust](https://github.com/lvgl/lv_binding_rust).
 Marks follow [README.md](README.md).
 Every mark below is dated 2026-11-17.
 
-The question: what did the official Rust binding get right, where did it stall, and what should lvgl26 copy or avoid.
+The question: what did the official Rust binding get right, where did it stall, and what should CppReflectUI copy or avoid.
 
 In short:
 
@@ -12,9 +12,9 @@ In short:
 - It froze on LVGL 8.3.7.
   Its last commit is 2025-01-22.
 - Its hard problems are ownership, callbacks, style lifetimes and version drift.
-  lvgl26 meets most of them by construction.
+  CppReflectUI meets most of them by construction.
 - Its easy problems are build setup, silent gaps and stale examples.
-  These are the ways lvgl26 could still fail.
+  These are the ways CppReflectUI could still fail.
 
 LVGL's own C++ binding and the existing C++ wrappers are in [lvgl-upstream.md](lvgl-upstream.md).
 They are not repeated here.
@@ -33,7 +33,7 @@ They are not repeated here.
   A statement about what code does is a reading of the code, not a test.
 - People appear by role and issue number, not by name (rule 7 of the README).
 - File links use commit `d83b3740`, so they do not move.
-- Facts about lvgl26 come from this repository at `origin/main` on 2026-11-17.
+- Facts about CppReflectUI come from this repository at `origin/main` on 2026-11-17.
 
 ## Short answers
 
@@ -109,7 +109,7 @@ button.on_event(|_btn, event| {
 - Three open pull requests, [#203](https://github.com/lvgl/lv_binding_rust/pull/203), [#204](https://github.com/lvgl/lv_binding_rust/pull/204) and [#205](https://github.com/lvgl/lv_binding_rust/pull/205), remove `?` from this example and two others.
   They say the calls no longer return `Result`. `source`
 
-The same three things in lvgl26.
+The same three things in CppReflectUI.
 The tree is [`docs/quick-start.md`](../quick-start.md), shortened.
 The style is the example in the header comment of [`include/lv/style.hpp`](../../include/lv/style.hpp).
 I did not compile them together.
@@ -139,7 +139,7 @@ lv::button({.on_clicked = &reset})[lv::label({.text = "Reset"})]
 
 ### 1.5 Compared with reflection
 
-| | Rust binding | lvgl26 |
+| | Rust binding | CppReflectUI |
 |---|---|---|
 | Source of names | Function names of bindgen's output, split by regex. | Reflection over the headers: `std::meta::identifier_of`. |
 | Source of types | A table of five Rust types. Enums are written by hand, or become `i32`. | The parameter types of the setters. An unmapped type stays its C type: [`values.hpp`](../../include/lv/values.hpp) `value_type`. |
@@ -157,7 +157,7 @@ lv::button({.on_clicked = &reset})[lv::label({.text = "Reset"})]
 - `arc` and `arclabel` have 14 each, with no name in common.
   `image` and `imagebutton` share `src`, each from its own setter.
 - Rust's collision is a bug of the rule, not of Rust.
-  The lvgl26 rule has the underscore by construction, and the reference test would show a leak.
+  The CppReflectUI rule has the underscore by construction, and the reference test would show a leak.
 
 ## 2. Versions
 
@@ -219,7 +219,7 @@ lv::button({.on_clicked = &reset})[lv::label({.text = "Reset"})]
 
 ### 3.1 How each thing is modelled
 
-| Topic | In the Rust binding | In lvgl26 | Mark |
+| Topic | In the Rust binding | In CppReflectUI | Mark |
 |---|---|---|---|
 | Widget lifetime | `Obj` has no `Drop`, and no `lv_obj_del` appears in the files I read. Widgets live until LVGL ends. `Obj<'a>` holds a `PhantomData` marker. | A view never deletes. `lv::owned` deletes, `lv::weak` empties itself through `lv_obj_add_delete_cb`. | `source` |
 | Parent and child | `create(parent: &'a mut ...)` borrows the parent mutably, so two children cannot coexist. Generated `create` returns an unbounded lifetime. | The parent owns the child. `view::create` takes a view by value. | `source`: issue #166 |
@@ -285,7 +285,7 @@ lv::button({.on_clicked = &reset})[lv::label({.text = "Reset"})]
 
 - The memory story has no number.
   The only tool is `lv_mem_monitor`, printed by the demo. `source`
-- lvgl26 measures instead.
+- CppReflectUI measures instead.
   [`memory.md`](memory.md) gives bytes per call on a Cortex-M4 and the tests keep them. `source`
 
 ## 5. Users
@@ -370,7 +370,7 @@ Only what I read. `source` for each line unless it says otherwise.
   LVGL's docs still call it "in progress".
 - **Lua** ([luavgl](https://github.com/XuNeo/luavgl), active 2026-10-20).
   A widget takes a table of named properties: `root:set { w = 300, flex = {...} }`.
-  This is the nearest form to lvgl26's designated initializers.
+  This is the nearest form to CppReflectUI's designated initializers.
   I read the README only.
 - **Nim** ([lvgl.nim](https://github.com/mantielero/lvgl.nim), last push 2024-12-29).
   Generated with nimterop for LVGL 9.2.
@@ -395,12 +395,12 @@ Only what I read. `source` for each line unless it says otherwise.
   I built neither.
 - I did not read the code of `lightvgl-sys` or `lv_bevy_ecs`.
   Their pages are only a README and the registry.
-- I did not run lvgl26 against the binding test.
+- I did not run CppReflectUI against the binding test.
   I read the master version of `test_bindings.c` and only know that the files exist at three tags.
 - Who holds write access today is not shown by the API calls I made.
   I used the `author_association` of each comment.
 
-## 9. Lessons for lvgl26
+## 9. Lessons for CppReflectUI
 
 Each point says what to do and where it lands.
 Three need the owner's call (3, 4 and 11).
@@ -417,18 +417,18 @@ None overturns a recorded decision of the owner.
 2. **A list written by hand is the first thing to rot.**
    Rust lists 17 events, 10 parts, 21 aligns, about 90 style properties and one function per font size.
    Its event converter maps the rest to `CLICKED`.
-   lvgl26 reads 78 events, 139 style properties and 38 enums from the headers.
+   CppReflectUI reads 78 events, 139 style properties and 38 enums from the headers.
    Keep it so.
    Each new hand-written table of names in `include/lv` needs a reason in review, because the next LVGL release breaks it.
 
 3. **A pin needs an owner and a canary.**
    The pin of master is a commit of 2023-05-03.
    The bump to 8.3.11 has sat open for 29 months ([#172](https://github.com/lvgl/lv_binding_rust/pull/172)).
-   lvgl26 pins v9.6.0 by hash and the v10 line by commit.
+   CppReflectUI pins v9.6.0 by hash and the v10 line by commit.
    The v10 pin is 9 commits behind LVGL master on 2026-11-17, so someone does move it.
    I found no job that builds LVGL master or a newer tag: the host job of `nightly.yml` runs two presets on the pins.
    Add a scheduled job that builds against LVGL master and the newest tag, opens an issue on failure and never blocks.
-   Add a table from lvgl26 revision to LVGL version to the README, as `lightvgl-sys` does.
+   Add a table from CppReflectUI revision to LVGL version to the README, as `lightvgl-sys` does.
    **For the owner:** `CLAUDE.md` says both LVGL versions must work.
    No document says who moves the v10 pin or when.
    This extends that decision.
@@ -439,9 +439,9 @@ None overturns a recorded decision of the owner.
    We already compare each example with LVGL's C original in one process, with `same_pixels` ([`tests/same_pixels.hpp`](../../tests/same_pixels.hpp)).
    Do the same here.
    Copy the C function `create_ui` into a test file and keep LVGL's MIT notice.
-   Build the same UI with lvgl26 and compare the two pictures, once per pin.
+   Build the same UI with CppReflectUI and compare the two pictures, once per pin.
    Do not compare with `binding.png`: that picture depends on LVGL's own test configuration.
-   What lvgl26 cannot say yet, such as the canvas and the external chart arrays, would show up as the gaps.
+   What CppReflectUI cannot say yet, such as the canvas and the external chart arrays, would show up as the gaps.
    An LVGL maintainer calls the test "a good measure for readiness".
    I read the version on master; v9.6.0 has a file of the same size, which I did not compare.
    **For the owner:** the feature order puts more example ports next ([`site/status.html`](../../site/status.html)).
@@ -459,14 +459,14 @@ None overturns a recorded decision of the owner.
 6. **A constant style beats a checked borrow.**
    Rust's fix for dangling styles ([#110](https://github.com/lvgl/lv_binding_rust/issues/110)) forced `&'a mut Style` and a heap `Box` for each style.
    It blocks a UI that is built in several functions ([#149](https://github.com/lvgl/lv_binding_rust/issues/149)).
-   lvgl26's const `lv_style_t` in read-only memory has no lifetime and no heap ([`include/lv/style.hpp`](../../include/lv/style.hpp)).
+   CppReflectUI's const `lv_style_t` in read-only memory has no lifetime and no heap ([`include/lv/style.hpp`](../../include/lv/style.hpp)).
    This confirms the owner's decision that styles take design tokens only.
    Keep it.
 
 7. **Never share one `user_data` slot.**
    Rust keeps one closure for each widget, and the animation trampoline reads the same slot.
    A CI run of [#205](https://github.com/lvgl/lv_binding_rust/pull/205) failed on it on 2026-01-07.
-   lvgl26's `on<Code>` keeps state in the event's own `user_data` and accepts stateless or pointer-sized handlers.
+   CppReflectUI's `on<Code>` keeps state in the event's own `user_data` and accepts stateless or pointer-sized handlers.
    Any other capture stops with a message that says how to fix it ([`include/lv/view.hpp`](../../include/lv/view.hpp)).
    `tests/l1_views.cpp` registers handlers of four kinds on one button, and `tests/fail/big_capture.cpp` guards the message.
    Keep both.
@@ -476,7 +476,7 @@ None overturns a recorded decision of the owner.
    The result was a hard fault: [#163](https://github.com/lvgl/lv_binding_rust/issues/163) and [#186](https://github.com/lvgl/lv_binding_rust/issues/186) report it.
    We reflect with the GCC that compiles LVGL, so this bug class cannot arise between our reading and our objects.
    It does not touch the decision "no real board, stay with the emulator".
-   The Arm job builds LVGL and lvgl26 with one `arm-none-eabi` GCC ([`memory.md`](memory.md)).
+   The Arm job builds LVGL and CppReflectUI with one `arm-none-eabi` GCC ([`memory.md`](memory.md)).
    Keep the build free of a second reader of the headers.
    The editor stubs come from the reference data, not from the headers.
 

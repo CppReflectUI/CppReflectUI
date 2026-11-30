@@ -1,20 +1,22 @@
-// The page of the machine's settings, and its own states: the hardness of the water, which the
-// machine's softener follows, and the cups left until the machine needs descaling.
+// The service page: the machine's settings, each a row that ends in its control. A chevron opens a
+// page of its own, minus and plus change a value, a switch turns a setting on or off.
 
 #include "service.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
-#include "../parts/go_to.hpp"
-#include "../parts/title.hpp"
+#include "../parts/footer.hpp"
+#include "../parts/header.hpp"
 #include "../state.hpp"
 
+#include <lv/icons.hpp>
 #include <lv/look.hpp>
 #include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
 #include <lv/shown.hpp>
+#include <lv/signal.hpp>
 
 #include <algorithm>
-#include <utility>
 
 namespace coffee {
 namespace {
@@ -22,56 +24,91 @@ namespace {
 using namespace lv::units;
 
 //! [service]
-enum class hardness { soft, medium, hard };
+// The brightness of the screen, in tenths, and whether the machine saves power when idle.
+constexpr lv::counter dimmest{1};
+constexpr lv::counter brightest{10};
 
-constinit lv::state water{hardness::medium};
+constinit lv::state bright{lv::counter{7}};
+constinit lv::state eco{true};
 
-// Harder water scales the machine sooner: the cups between two descalings, in the order of the
-// enum.
-constexpr int cups_between[] = {200, 100, 50};
+void darker() { bright = lv::counter{std::max(dimmest.value, bright.get().value - 1)}; }
+void brighter() { bright = lv::counter{std::min(brightest.value, bright.get().value + 1)}; }
 
-constinit lv::computed due{
-  [](lv::counter made, hardness h) {
-    return lv::counter{std::max(0, cups_between[std::to_underlying(h)] - made.value)};
-  },
-  cups,
-  water
-};
-//! [service]
+// A row: the name of the setting, and its control at the end.
+constexpr auto row(const char* name, lv::tree_node auto control) {
+  return lv::group(
+    {.look = lv::mode_look<"row">}, lv::label({.text = name, .style = body_text}), control
+  );
+}
 
-//! [effect]
-hardness softener = hardness::medium;  // what the machine's softener is set to: outside the screen
+// What a row says of its setting, and the chevron that opens its page.
+constexpr auto value_then_page(const char* strong, const char* rest) {
+  return lv::group(
+    {.size = {lv::size_content, lv::size_content}, .look = lv::mode_look<"row-value">},
+    lv::label({.text = strong, .look = lv::mode_look<"row-strong">, .style = fact_text}),
+    lv::label({.text = rest, .style = body_text}),
+    lv::group({.look = lv::mode_look<"go">}, lv::icon<"caret-right">({.style = small_icons}))
+  );
+}
 
-// The softener follows the setting: once when the page is first shown, and after every change.
-constinit lv::effect tell_softener{[](hardness h) { softener = h; }, water};
-//! [effect]
-
-//! [page]
-// The list keeps LVGL's font: a drawn font has no symbol for its arrow.
-constexpr auto water_menu = lv::dropdown({
-  .options  = lv::options_of<hardness>,
-  .selected = lv::bind(water),
-  .width    = 240 * px,
-});
-
-constexpr auto made_text =
-  lv::label({.text = lv::bind(cups, "{} cups since descaling"), .style = body_text});
-constexpr auto due_text =
-  lv::label({.text = lv::bind(due, "Descale in {} cups"), .style = lv::look<"price"> | body_text});
-
-constexpr auto descaled =
-  lv::button({.on_clicked = [] { cups = lv::counter{}; }}, lv::label({.text = "Descaled"}));
-
-constexpr auto service = lv::group(
-  {.style = lv::look<"screen">}, title("Service"), water_menu, made_text, due_text, descaled,
-  go_to<step::drinks>("Done")
+constexpr auto brightness_control = lv::group(
+  {.size = {lv::size_content, lv::size_content}, .style = lv::look<"mini">},
+  lv::button(
+    {.look = lv::mode_look<"flat-square">, .on_clicked = &darker},
+    lv::icon<"minus">({.style = small_icons})
+  ),
+  lv::bar(
+    {.range = {0, brightest.value}, .value = lv::bind(bright), .look = lv::mode_look<"track">}
+  ),
+  lv::button(
+    {.look = lv::mode_look<"flat-square">, .on_clicked = &brighter},
+    lv::icon<"plus">({.style = small_icons})
+  )
 );
 
-void follow_water(lv::held<service>) { tell_softener.start(); }
-//! [page]
+// The mode as two segments, DAY and DARK: the one of the display's mode is checked, as the chosen
+// tile is.
+template <lv::signal::mode M>
+constinit lv::computed in_mode{[](lv::signal::mode m) { return m == M; }, mode};
+
+template <lv::signal::mode M>
+constexpr auto segment(const char* text) {
+  return lv::button(
+    {.checked    = lv::bind(in_mode<M>),
+     .look       = lv::mode_look<"choice">,
+     .on_clicked = [] { mode = M; }},
+    lv::label({.text = text, .style = label_text})
+  );
+}
+
+constexpr auto mode_control = lv::group(
+  {.size = {lv::size_content, lv::size_content}, .style = lv::look<"choices">},
+  segment<lv::signal::mode::day>("DAY"), segment<lv::signal::mode::dark>("DARK")
+);
+
+// Five rows are more than the page holds: they scroll up and down, and a sideways drag is still a
+// swipe.
+constexpr auto rows = lv::group(
+  {.scroll_dir = "ver", .scrollbar_mode = "off", .style = lv::look<"rows">},
+  row("Descale", value_then_page("12 days", "left")),
+  row("Water hardness", value_then_page("3", "of 5")), row("Brightness", brightness_control),
+  row("Eco mode", lv::toggle({.checked = lv::bind(eco), .look = lv::mode_look<"switch">})),
+  row("Display", mode_control)
+);
+
+// A swipe right does what BACK does.
+void service_swiped(lv::swipe way) {
+  if (way == lv::swipe::right) go<screen::drinks>();
+}
+
+constexpr auto service = lv::group(
+  {.scroll_dir = "none", .look = lv::mode_look<"page">, .on_swiped = &service_swiped},
+  header("SERVICE"), rows, footer(back("BACK", &go<screen::drinks>), nothing)
+);
+//! [service]
 
 }  // namespace
 
-constinit const lv::page service_page = lv::page_of<service, {.on_shown = &follow_water}>;
+constinit const lv::page service_page = lv::page_of<service>;
 
 }  // namespace coffee

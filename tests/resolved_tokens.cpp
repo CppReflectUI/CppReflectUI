@@ -17,7 +17,7 @@ constexpr char tokens_resolver_json[] = {
 #embed "signal_over.resolver.json"
     , 0};
 
-// The resolver names Signal's files as "lvgl26/signal/day.json" and "lvgl26/signal/dark.json".
+// The resolver names Signal's files as "cppreflectui/signal/day.json" and "cppreflectui/signal/dark.json".
 constexpr lv::token_files signal_files{lv::token_file<"signal_over.json", tokens_json>, lv::signal::day_file,
                                        lv::signal::dark_file};
 

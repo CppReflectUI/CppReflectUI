@@ -25,7 +25,7 @@ What it means for us:
 A microcontroller without a graphics processor draws no real 3D. The plan, not built:
 
 1. The creator places one 3D element with its animation in the screen.
-2. For a target with a graphics processor, lvgl26 uses LVGL's live glTF viewer.
+2. For a target with a graphics processor, CppReflectUI uses LVGL's live glTF viewer.
 3. For a microcontroller target, the build renders the same model and animation to a frame sequence and embeds it.
 4. The build renders with LVGL's own viewer, so both tiers show the same pixels.
 

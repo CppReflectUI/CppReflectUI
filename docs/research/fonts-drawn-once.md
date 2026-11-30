@@ -41,10 +41,10 @@ What this gives: a file that uses a font costs a declaration (about zero); the f
    - a. Hand-written declarations as above. Simple; a name and a token can drift apart.
    - b. The declaration comes from the token file by reflection: `lv::font_of<"text.title">` is declared for each typography token, and `font_title.cpp` defines it: `lv::define_font<"text.title">(type)`. No name to keep in step; the tokens list the fonts. Costs a scan per file that uses it (lazy, behind a template parameter, as `props_of`), to be measured.
    - Recommendation: b, if the scan stays under the 0.25 percent rule; else a.
-2. **A missing definition.** A font declared and not defined is a linker error with a mangled name. Options: a CMake function `lvgl26_fonts(target ...)` that fails at configure time when a token has no defining file (like `check_includes`), or accept the linker's text. Recommendation: the CMake check, off with an option.
+2. **A missing definition.** A font declared and not defined is a linker error with a mangled name. Options: a CMake function `cppreflectui_fonts(target ...)` that fails at configure time when a token has no defining file (like `check_includes`), or accept the linker's text. Recommendation: the CMake check, off with an option.
 3. **The single-file program.** Examples and the quick start are one file. Keep `type(token)` in place for them (it draws in the file), so both forms exist. Or make `lv::drawn_font` also definable inline (`inline constexpr`). Recommendation: keep both; the docs teach the in-place form first and the split form in "An application that grows".
 4. **Themes.** A theme holds styles built in constant evaluation; a font in a theme becomes the address of an extern object, a constant initialiser resolved by the linker. `reasoned`; to prove with `host-v96-asan`, whose GCC 16.2 refuses some address comparisons in constant expressions (CLAUDE.md).
-5. **Signal.** `lv/signal_type.hpp` becomes a header of declarations plus a compiled target `lvgl26::signal_type` (one .cpp per Signal font) that a project links; the 168 G leaves every consumer file. A CMake option, off by default like `LVGL26_TTF`. The header-only form stays for one-file programs. Question: does the library target belong in the install of lvgl26, and must the source files build with the user's compiler flags (they do: same GCC)?
+5. **Signal.** `lv/signal_type.hpp` becomes a header of declarations plus a compiled target `cppreflectui::signal_type` (one .cpp per Signal font) that a project links; the 168 G leaves every consumer file. A CMake option, off by default like `CPPREFLECTUI_TTF`. The header-only form stays for one-file programs. Question: does the library target belong in the install of CppReflectUI, and must the source files build with the user's compiler flags (they do: same GCC)?
 6. **`lv::scaled_font`** (TinyTTF, size at run time) is out of scope: it draws on the device.
 
 ## The spike, before any build
@@ -63,5 +63,5 @@ One file, three translation units, GCC 16.2, `-fsyntax-only` is not enough (link
 1. The spike, with its result in this file.
 2. `lv::drawn_font`, `lv::draw`, the declaration form, one example split into files, the compile-fail tests, the probe.
 3. The CMake check.
-4. Signal as `lvgl26::signal_type`.
+4. Signal as `cppreflectui::signal_type`.
 5. Docs: `fonts.md`, "An application that grows", the rule with an id, the status page.

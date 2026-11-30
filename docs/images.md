@@ -125,7 +125,7 @@ const lv::decoded_image lv::image_object<"sun"> = *lv::image_file<sun_png>;
 
 - The object is the description of the picture (`lv::decoded_image`); its pixels stay in the file that decodes it. A mask is defined the same way, from `*lv::mask_file<steam_png>`.
 - Define a picture before you name it in the same file, never after: a file that names a picture and defines it later stops with "specialization after instantiation".
-- No token names a picture, so a name is not checked where it is written. A picture that is named and has no defining file stops the build, before the link, with the name of the file to add: `main.cpp:12: the picture 'sky' has no file that defines it. Add image_sky.cpp with ...`. `LVGL26_CHECK_IMAGES=OFF` turns the check off. A library that defines pictures for its users lists their names in the property `LVGL26_IMAGES` of its target.
+- No token names a picture, so a name is not checked where it is written. A picture that is named and has no defining file stops the build, before the link, with the name of the file to add: `main.cpp:12: the picture 'sky' has no file that defines it. Add image_sky.cpp with ...`. `CPPREFLECTUI_CHECK_IMAGES=OFF` turns the check off. A library that defines pictures for its users lists their names in the property `CPPREFLECTUI_IMAGES` of its target.
 - Both forms live together. Switch to the split form when a second file shows a picture that the first decodes.
 - The picture of the example is the one of the example above, pixel for pixel.
 
@@ -148,7 +148,7 @@ lv::image({.src = lv::encoded_image<photo_jpg>})
 | Files | PNG | PNG, baseline JPEG |
 | Build | Compile time for each picture | None |
 
-- The decoders are off by default. Turn them on before lvgl26 is added: `set(LVGL26_PNG ON)`, `set(LVGL26_JPEG ON)`.
+- The decoders are off by default. Turn them on before CppReflectUI is added: `set(CPPREFLECTUI_PNG ON)`, `set(CPPREFLECTUI_JPEG ON)`.
 - LVGL decodes a PNG into four bytes for each pixel on its heap, and a JPEG in small blocks.
 - Without LVGL's image cache, a picture is decoded again each time it is drawn.
 - A progressive JPEG is refused with a message: LVGL's decoder reads baseline files only.

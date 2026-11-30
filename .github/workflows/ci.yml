@@ -134,7 +134,7 @@ jobs:
           TSAN_OPTIONS: halt_on_error=1
         run: ctest --preset host-v96-tsan -R '^(ui_scheduler|task)$' -j "$(nproc)"
 
-  # LVGL without its default theme (LVGL26_NO_DEFAULT_THEME). The other tests need that
+  # LVGL without its default theme (CPPREFLECTUI_NO_DEFAULT_THEME). The other tests need that
   # theme, so only the test written for this build runs.
   no-default-theme:
     runs-on: ubuntu-latest
@@ -162,6 +162,36 @@ jobs:
         run: ctest --preset host-v96-no-theme -R '^no_default_theme$'
 
   # The image with Clang, for the job below.
+  # The stack of one run-time set on a Cortex-M4, on the change and on the base it merges into
+  # (tools/stack_pr.sh): a rise is seen before the merge, not the next night.
+  image-arm:
+    uses: ./.github/workflows/image.yml
+    with:
+      name: ci-arm
+    permissions:
+      contents: read
+      packages: write
+
+  set-stack:
+    runs-on: ubuntu-latest
+    needs: image-arm
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image-arm.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Judge the stack of one set against the base
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          tools/stack_pr.sh "origin/${GITHUB_BASE_REF:-main}"
+
   image-editor:
     uses: ./.github/workflows/image.yml
     with:
@@ -203,8 +233,8 @@ jobs:
       - name: Configure
         run: |
           cmake --preset host-v96
-          grep -E 'LVGL26_CLANG(XX|D):' build/host-v96/CMakeCache.txt
-          grep -E 'LVGL26_CLANG_FORMAT:FILEPATH=/' build/host-v96/CMakeCache.txt
+          grep -E 'CPPREFLECTUI_CLANG(XX|D):' build/host-v96/CMakeCache.txt
+          grep -E 'CPPREFLECTUI_CLANG_FORMAT:FILEPATH=/' build/host-v96/CMakeCache.txt
       - name: Build the list of public names
         run: cmake --build --preset host-v96 --target lv_names
       - name: Test

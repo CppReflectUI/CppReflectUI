@@ -1,6 +1,6 @@
 #pragma once
 
-// LVGL's "get started" examples, rewritten with lvgl26.
+// LVGL's "get started" examples, rewritten with CppReflectUI.
 // Each function builds its example on `screen` and leaves the widgets there,
 // as the C original does. tests/examples_get_started.cpp checks that each one
 // renders the same pixels as the original.

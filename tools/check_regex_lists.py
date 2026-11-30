@@ -5,7 +5,7 @@ r"""Fails when a CTest regular expression is really a list, so that it checks le
 
 CTest splits PASS_REGULAR_EXPRESSION and FAIL_REGULAR_EXPRESSION at every unescaped `;` and passes the test
 when ANY part matches: `a; b` is "a" or " b", not the text "a; b". A message with a `;` in it, put into
-lvgl26_compile_fail, was checked by its first half only. Write `\\;` in the CMake string, which CTest reads
+cppreflectui_compile_fail, was checked by its first half only. Write `\\;` in the CMake string, which CTest reads
 as a literal `;`. The build directory is configured; nothing is run. Uses the standard library only.
 """
 

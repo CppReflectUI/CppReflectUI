@@ -1,6 +1,6 @@
 #pragma once
 
-// Editor stub of lv/detail/json_fault.hpp, which the header written by lvgl26_settings() includes.
+// Editor stub of lv/detail/json_fault.hpp, which the header written by cppreflectui_settings() includes.
 
 #include <string>
 #include <string_view>

@@ -44,18 +44,18 @@ RUN case "$TARGETARCH" in amd64) arch=x86_64; sha="$WASI_SDK_SHA256_amd64";; arm
 RUN GCC_WASI_WORK_DIR=/work/gw GCC_WASI_WABT_JOBS="$(nproc)" bash /recipe/build-wabt.sh native
 
 # GCC trunk with the back end. The patch is checked against its hash.
-COPY tools/wasm/ /work/lvgl26-tools/
-RUN PATCH_SHA256="$PATCH_SHA256" TRUNK_COMMIT="$TRUNK_COMMIT" bash /work/lvgl26-tools/fetch-gcc.sh /work /src/wasm-llvm \
- && bash /work/lvgl26-tools/build-gcc.sh
+COPY tools/wasm/ /work/cppreflectui-tools/
+RUN PATCH_SHA256="$PATCH_SHA256" TRUNK_COMMIT="$TRUNK_COMMIT" bash /work/cppreflectui-tools/fetch-gcc.sh /work /src/wasm-llvm \
+ && bash /work/cppreflectui-tools/build-gcc.sh
 
 # libstdc++ for wasm32-wasi, by that compiler, from the same tree. The recipe's own script
 # is replaced by ours, which builds against trunk. Then one line of the header that WebAssembly
 # cannot run (see docs/research/web-target.md).
-RUN cp /work/lvgl26-tools/build-libstdcxx.sh /recipe/build-libstdcxx.sh \
+RUN cp /work/cppreflectui-tools/build-libstdcxx.sh /recipe/build-libstdcxx.sh \
  && mkdir -p /work/bin && ln -s /work/gw/wabt-native /work/gw2/wabt-native \
- && cp /work/lvgl26-tools/wasm-as /work/bin/wasm-as && cp /work/lvgl26-tools/wasm-g++ /work/bin/wg2++ \
+ && cp /work/cppreflectui-tools/wasm-as /work/bin/wasm-as && cp /work/cppreflectui-tools/wasm-g++ /work/bin/wg2++ \
  && GCC_WASI_WORK_DIR=/work/gw2 WASI_SDK_PATH=/work/wasi-sdk GCC_WASI_JOBS="$(nproc)" bash /recipe/build-libstdcxx.sh \
- && sh /work/lvgl26-tools/fix-coroutine.sh /work/gw2/libstdcxx/install/include/c++/17.0.0/coroutine
+ && sh /work/cppreflectui-tools/fix-coroutine.sh /work/gw2/libstdcxx/install/include/c++/17.0.0/coroutine
 
 FROM ubuntu:24.04@sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8
 ARG TARGETARCH

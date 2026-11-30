@@ -139,19 +139,19 @@ inline constexpr token_scope scope_of = Src::scope();
 
 // The key of the vendor data in "$extensions": reverse domain name, as the Design Tokens Format
 // recommends (5.2.3). The one place it is written.
-inline constexpr std::string_view vendor_key = "io.github.filipsajdak.lvgl26";
+inline constexpr std::string_view vendor_key = "io.github.cppreflectui";
 
-// What a group holds under "$extensions" for lvgl26: an LVGL value by name, such as
+// What a group holds under "$extensions" for CppReflectUI: an LVGL value by name, such as
 // "flex_flow": "row", or a size in percent, "width": "50%". One string token for each key.
-// (A group struct has it as the member `lvgl26_vendor`, only when the file has the data.)
-inline constexpr std::string_view vendor_member = "lvgl26_vendor";
+// (A group struct has it as the member `cppreflectui_vendor`, only when the file has the data.)
+inline constexpr std::string_view vendor_member = "cppreflectui_vendor";
 
 // "$extends" is part of the standard and not read yet: a group that has it gets this member, and
 // a look of the group is an error that says so.
 struct unsupported_extends {
   std::string_view target;
 };
-inline constexpr std::string_view extends_member = "lvgl26_extends";
+inline constexpr std::string_view extends_member = "cppreflectui_extends";
 
 // The document without the trailing NUL that the #embed idiom adds.
 template <const auto& Doc>
@@ -229,7 +229,7 @@ inline constexpr int most_aliases_in_a_row = 8;
   }
   if (circle) token_fail_in(root, alias, {"the alias ", alias, " goes in a circle."});
   token_fail_in(root, alias, {"the alias ", alias, " follows more than ", decimal(most_aliases_in_a_row),
-                              " aliases in a row, the most lvgl26 follows. Point the first alias of the chain nearer its value."});
+                              " aliases in a row, the most CppReflectUI follows. Point the first alias of the chain nearer its value."});
 }
 
 [[noreturn]] consteval void fail_missing_target(const token_scope& root, std::string_view alias) {

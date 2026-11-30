@@ -1,4 +1,4 @@
-/* The screen of examples/mcu/slice.cpp, written as plain LVGL C: no lvgl26 header. It is
+/* The screen of examples/mcu/slice.cpp, written as plain LVGL C: no CppReflectUI header. It is
    the baseline that the slice is measured against (docs/targets.md), built by the preset
    arm-m4 with the same LVGL and flags and run in the same QEMU board by tools/arm-run.sh.
    It is no example: examples call no C API. It makes the same widgets, binds the label to

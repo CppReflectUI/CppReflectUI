@@ -1,6 +1,6 @@
 # The test include_check_build: configures the program beside this file in a directory of its
 # own, writes its header without and then with the include of lv::list, and builds only the
-# check of its target each time. Arguments: ROOT (lvgl26), WORK (a new directory), LVGL and
+# check of its target each time. Arguments: ROOT (CppReflectUI), WORK (a new directory), LVGL and
 # MP_UNITS (the sources that the build already fetched), GENERATOR.
 set(app ${WORK}/source)
 file(REMOVE_RECURSE ${WORK})
@@ -16,7 +16,7 @@ function(write_header with_include)
 endfunction()
 
 function(build expect_success expected_text)
-  execute_process(COMMAND ${CMAKE_COMMAND} --build ${WORK}/build --target app_lvgl26_includes
+  execute_process(COMMAND ${CMAKE_COMMAND} --build ${WORK}/build --target app_cppreflectui_includes
                   RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE output)
   if(expect_success AND NOT result EQUAL 0)
     message(FATAL_ERROR "the check failed where it must pass:\n${output}")
@@ -31,7 +31,7 @@ endfunction()
 
 write_header(OFF)
 execute_process(COMMAND ${CMAKE_COMMAND} -S ${app} -B ${WORK}/build -G ${GENERATOR}
-                        -DLVGL26_ROOT=${ROOT} -DLVGL26_BUILD_TESTS=OFF
+                        -DCPPREFLECTUI_ROOT=${ROOT} -DCPPREFLECTUI_BUILD_TESTS=OFF
                         -DFETCHCONTENT_SOURCE_DIR_LVGL=${LVGL} -DFETCHCONTENT_SOURCE_DIR_MP-UNITS=${MP_UNITS}
                         -DCMAKE_C_COMPILER=${C_COMPILER} -DCMAKE_CXX_COMPILER=${CXX_COMPILER}
                 RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE output)
@@ -48,6 +48,6 @@ build(ON "checking the includes of main.cpp")
 if(GENERATOR MATCHES "Ninja")
   build(ON "ninja: no work to do")
 else()
-  build(ON "Built target app_lvgl26_includes")
+  build(ON "Built target app_cppreflectui_includes")
 endif()
 message(STATUS "the build names the missing header, passes with it, and checks nothing twice")

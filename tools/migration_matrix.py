@@ -4,7 +4,7 @@
     python3 tools/migration_matrix.py           writes the section into site/status.html
     python3 tools/migration_matrix.py --check   fails when the file is not what the data says
 
-The data names, for each toolkit people migrate from, the concepts it has and whether lvgl26
+The data names, for each toolkit people migrate from, the concepts it has and whether CppReflectUI
 Works, is Partial, In review, Planned or Not planned, and the gaps behind the rows that do not
 work. A skill or a person reads the same file. Uses the standard library only.
 """
@@ -111,7 +111,7 @@ def framework_table(framework: dict, label: dict, gaps: dict) -> str:
         f'    <h3 id="migration-{framework["id"]}">{html.escape(framework["name"], quote=False)}</h3>',
         f'    <p class="note">{works} of {total} concepts work. <a href="{page}">The concept map</a> explains each one.</p>',
         '    <div class="table wide">', "      <table>",
-        "        <thead><tr><th>Concept</th><th>Status</th><th>In lvgl26</th><th>Gap</th></tr></thead>",
+        "        <thead><tr><th>Concept</th><th>Status</th><th>In CppReflectUI</th><th>Gap</th></tr></thead>",
         "        <tbody>", *rows, "        </tbody>", "      </table>", "    </div>"])
 
 
@@ -127,7 +127,7 @@ def section(data: dict) -> str:
         '      <div class="no">Migration</div>',
         "      <div>",
         "        <h2>Coming from another toolkit.</h2>",
-        f"        <p>What lvgl26 covers of {names}, and what a port still has to work around. "
+        f"        <p>What CppReflectUI covers of {names}, and what a port still has to work around. "
         f"Written from <code>docs/migration/coverage.json</code>, updated {data['updated']}.</p>",
         "      </div>", "    </div>", "",
         '    <h3 id="migration-gaps">What blocks a migration</h3>',

@@ -8,7 +8,7 @@
 //
 // This file is derived from font-rs, Copyright 2015 Google Inc., and is licensed
 // under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
-// The rest of lvgl26 is under the MIT licence. See NOTICE.md.
+// The rest of CppReflectUI is under the MIT licence. See NOTICE.md.
 
 #include <algorithm>
 #include <cstddef>

@@ -3,12 +3,12 @@
 
     python3 tools/check_examples.py
 
-An example shows one level of abstraction: lvgl26. A call such as lv_init(), a type
+An example shows one level of abstraction: CppReflectUI. A call such as lv_init(), a type
 such as lv_obj_t or an enumerator such as LV_ALIGN_CENTER in an example means that
 the C++ form is missing, or was not used. A line that goes through the door on
 purpose says so with the comment `// C API`.
 
-An example also includes the header of each name of lvgl26 it uses, and no opt-in header it
+An example also includes the header of each name of CppReflectUI it uses, and no opt-in header it
 does not use (tools/check_includes.py --exact): what it includes is what it teaches. The quick
 start includes <lv/all.hpp>, as the documentation does.
 

@@ -50,7 +50,7 @@ template <auto>
 using any_for = anything;
 
 /// The tokens of a file that the stub generator has not seen. Run CMake again, or
-/// name the file: lvgl26_editor_support(TOKENS file.json).
+/// name the file: cppreflectui_editor_support(TOKENS file.json).
 struct unknown_token_file {};
 
 /// The groups of a token file that lv::look can name, as one text of dotted paths with a space

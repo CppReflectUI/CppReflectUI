@@ -1,30 +1,29 @@
 {
-  "$comment": "The rules of good lvgl26 code. tools/rules.py checks this file and writes docs/rules.md from it. An id never changes and is never used again: a rule that goes leaves a gap.",
+  "$comment": "The rules of good CppReflectUI code. tools/rules.py checks this file and writes docs/rules.md from it. An id never changes and is never used again: a rule that goes leaves a gap.",
   "qualities": [
-    {"id": "no-boilerplate", "title": "No boilerplate", "aim": "Say what the screen is, and let lvgl26 write the code that builds it, keeps it current and takes it down."},
+    {"id": "no-boilerplate", "title": "No boilerplate", "aim": "Say what the screen is, and let CppReflectUI write the code that builds it, keeps it current and takes it down."},
     {"id": "fast-run", "title": "Fast at run time", "aim": "Let the compiler do the work once, so that the device does less and allocates less while the program runs."},
     {"id": "fast-build", "title": "Fast to compile", "aim": "Pay the compiler only for what a file uses. The sizes below are rough and relative; they are instructions of GCC 16.2, measured on one machine."},
     {"id": "checked", "title": "Checked at compile time", "aim": "Write the code so that a mistake stops the build, with a message that says how to fix it."},
     {"id": "expressive", "title": "Expressive", "aim": "Write what the screen means, in the words of the product, and let the compiler derive the rest."},
-    {"id": "extendable", "title": "Extendable", "aim": "Grow the application, reuse its parts and extend lvgl26 itself, without changing what already works."}
+    {"id": "extendable", "title": "Extendable", "aim": "Grow the application, reuse its parts and extend CppReflectUI itself, without changing what already works."}
   ],
   "pages_planned": {
     "run-fast.md": "Code that runs fast",
     "build-fast.md": "Keeping builds fast",
     "growing.md": "An application that grows",
-    "extending.md": "Extending lvgl26"
+    "extending.md": "Extending CppReflectUI"
   },
   "rules": [
     {
       "id": "no-boilerplate-1",
       "quality": "no-boilerplate",
-      "rule": "Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one.",
+      "rule": "Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.",
       "why": "The compiler checks the whole tree against the widgets' properties, and `lv::mount` builds every widget and deletes them all when it ends.",
       "example": "examples/state/main.cpp tree",
       "check": null,
       "guide": "tree.md",
-      "evidence": null,
-      "revisit": "the call form of a tree, lv::column({...}, child, child), with the reformat of all examples: the sentence shows [...] children and changes with it, and the snippet follows its file"
+      "evidence": null
     },
     {
       "id": "no-boilerplate-2",
@@ -109,7 +108,7 @@
     {
       "id": "fast-run-1",
       "quality": "fast-run",
-      "rule": "Keep states, lists and mounted trees in `constinit` globals or in variables: lvgl26 takes no heap for them.",
+      "rule": "Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them.",
       "why": "Their sizes are known when the program is compiled. The heap then holds only the widgets and what each needs, and a screen that does not change allocates nothing.",
       "example": "examples/lists/main.cpp model",
       "check": null,
@@ -145,7 +144,7 @@
       "rule": "Start work that belongs to a part of the screen with `lv::spawn(task, owner)`, so that it ends when the owner is deleted.",
       "why": "A task that outlives its widgets keeps its frame and its timers, and goes on working for a screen that nobody sees.",
       "example": null,
-      "example_note": "No example yet: the Tasks guide will add one.",
+      "example_note": "No snippet yet: step 4 of the tutorial (`examples/coffee/4-time/main.cpp`) and the bounce scene (`examples/bounce/scene.hpp`) spawn their tasks with an owner.",
       "check": null,
       "guide": "tasks.md",
       "evidence": {"source": "docs/research/memory-region.md", "date": "2026-11-18", "finding": "A task's frame is one block of LVGL's heap. Each sleep adds a timer of 36 bytes, each watched widget 16 bytes and a delete handler of about 24."},
@@ -155,13 +154,13 @@
       "id": "fast-run-5",
       "quality": "fast-run",
       "rule": "Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `lv::style({...})` built in the call.",
-      "why": "One `set` takes about 3.5 KB of stack on a Cortex-M4, and a style built inside the call adds about 2.6 KB more.",
+      "why": "One `set` takes about 2.6 KB of stack on a Cortex-M4 (2,600 bytes in the nightly probe of 2026-11-30), and a style built inside the call adds to it.",
       "example": null,
-      "example_note": "No example yet: the `set` of the mounting example sits next to test code. A clean one comes with the Views and ids guide.",
+      "example_note": "No snippet yet: the `set` of the mounting example sits next to test code.",
       "check": null,
       "guide": "run-fast.md",
-      "evidence": {"source": "docs/research/memory.md", "date": "2026-11-19", "finding": "One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes.", "probe": "set_stack"},
-      "wins_over": "a style written inline where it is used: on a Cortex-M4 the 2.6 KB of stack decide."
+      "evidence": {"source": "docs/research/memory.md", "date": "2026-11-19", "finding": "One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. Since 24994e3c (2026-11-29) a handler is carried alone and `set_value` takes 2,600 bytes; the inline style was not measured again.", "probe": "set_stack"},
+      "wins_over": "a style written inline where it is used: on a Cortex-M4 the stack decides."
     },
     {
       "id": "fast-run-6",
@@ -178,14 +177,14 @@
     {
       "id": "fast-run-7",
       "quality": "fast-run",
-      "rule": "Turn off what the product does not use: `LVGL26_NO_DEFAULT_THEME` when your theme covers every widget, and the options of the decoders.",
+      "rule": "Turn off what the product does not use: `CPPREFLECTUI_NO_DEFAULT_THEME` when your theme covers every widget, and the options of the decoders.",
       "why": "LVGL's default theme takes heap for the first display, under a theme that replaces it anyway.",
       "example": null,
-      "example_note": "No example yet: it is one CMake line, `set(LVGL26_NO_DEFAULT_THEME ON)`, which no example sets.",
+      "example_note": "No example yet: it is one CMake line, `set(CPPREFLECTUI_NO_DEFAULT_THEME ON)`, which no example sets.",
       "check": null,
       "guide": "themes.md",
       "evidence": {"source": "docs/research/memory.md", "date": "2026-11-16", "finding": "LVGL built its default theme for the first display: 2532 bytes of styles on its heap."},
-      "probe_needed": "LVGL's heap after the first display, with and without LVGL26_NO_DEFAULT_THEME"
+      "probe_needed": "LVGL's heap after the first display, with and without CPPREFLECTUI_NO_DEFAULT_THEME"
     },
     {
       "id": "fast-run-8",
@@ -193,7 +192,7 @@
       "rule": "When nobody sees the screen, say so with `display.hide()`: a display that is not visible draws nothing until it is shown again.",
       "why": "LVGL keeps drawing into a frame that nobody sees, and only the program knows that the window is hidden or the panel is off.",
       "example": null,
-      "example_note": "No example yet: the window platform hides its display; the guide Application and loop will show it.",
+      "example_note": "No snippet yet: the window platform hides its display (`examples/window/behaviour.cpp`).",
       "check": null,
       "guide": "application.md",
       "evidence": {"source": "docs/research/visibility.md", "date": "2026-11-19", "finding": "24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With nothing marked for redraw, as on a hidden display, they took 15 M.", "probe": "visibility_invalidation_off"}
@@ -236,7 +235,7 @@
       "rule": "Animate the smallest widget that shows the motion, and let the animation end when the motion is over.",
       "why": "Every frame of an animation redraws the area of the widget it moves, for as long as it runs.",
       "example": null,
-      "example_note": "No example yet: the Animation guide will add one.",
+      "example_note": "No snippet yet: the ball of the bounce scene (`examples/bounce/scene.hpp`) is one small widget, and each fall and rise is an animation that ends.",
       "check": null,
       "guide": "animation.md",
       "evidence": {"source": "docs/research/visibility.md", "date": "2026-11-19", "finding": "24 arcs of 70 by 70 pixels, animated without end on a 480 by 320 display, took 438 M instructions a second.", "probe": "visibility_visible"},
@@ -248,7 +247,7 @@
       "rule": "Include `<lv/lv.hpp>` and the header of each feature the file uses; include `<lv/all.hpp>` only in a first program.",
       "why": "The core costs a file about a third less than all headers together, and an opt-in header costs only the files that use its feature.",
       "example": "examples/lists/main.cpp includes",
-      "check": {"by": "build", "tool": "cmake/check_includes.cmake", "scope": "every target that links lvgl26 through its CMake, unless LVGL26_CHECK_INCLUDES is off", "test": "include_check_build", "pinned_in": "tests/include_check/run.cmake", "message": "parts.hpp:8: lv::list needs #include <lv/list.hpp>"},
+      "check": {"by": "build", "tool": "cmake/check_includes.cmake", "scope": "every target that links CppReflectUI through its CMake, unless CPPREFLECTUI_CHECK_INCLUDES is off", "test": "include_check_build", "pinned_in": "tests/include_check/run.cmake", "message": "parts.hpp:8: lv::list needs #include <lv/list.hpp>"},
       "guide": "which-header.md",
       "evidence": {"source": "docs/research/header-structure.md", "date": "2026-11-20", "finding": "A file that includes only the core: 9.01 G instructions, against 13.00 G for all headers before the split. On top of the core, look.hpp adds 3.28 G, font.hpp 1.97 G and list.hpp 0.17 G.", "probe": "include_lv"},
       "wins_over": "the ease of one header for everything, which is worth it in a first program only."
@@ -333,7 +332,7 @@
       "id": "checked-4",
       "quality": "checked",
       "rule": "Name one settings file for the program, and forbid in it what the product may not use: allocation, threads, files, floating point.",
-      "why": "A part of lvgl26 that needs a forbidden feature is then a compile error that names the key, and a restriction changes no generated code.",
+      "why": "A part of CppReflectUI that needs a forbidden feature is then a compile error that names the key, and a restriction changes no generated code.",
       "example": "examples/settings/presets/microcontroller.json",
       "check": {"by": "compiler", "test": "restrict_from_file", "message": "error: static assertion failed: lv: lv::ui_scheduler needs threads, and this project does not allow them (allow.threads in settings/restricted.json)."},
       "guide": "settings.md",
@@ -353,7 +352,7 @@
       "id": "checked-6",
       "quality": "checked",
       "rule": "Read the first error and its `note:` lines before anything else, and do what the message says.",
-      "why": "An lvgl26 message names the fix: the header, the token, the unit, the settings key or the property.",
+      "why": "A CppReflectUI message names the fix: the header, the token, the unit, the settings key or the property.",
       "example": null,
       "example_note": "No code: the rule is about the build's output. Each guide shows the messages of its feature.",
       "check": null,
@@ -363,10 +362,10 @@
     {
       "id": "checked-7",
       "quality": "checked",
-      "rule": "Keep lvgl26's headers out of a precompiled header.",
+      "rule": "Keep CppReflectUI's headers out of a precompiled header.",
       "why": "With GCC 16.2 a precompiled header drops the `pre` and `post` checks of templates without a word: GCC bug 128909.",
       "example": null,
-      "example_note": "No code: the rule is about the build. CMake's `target_precompile_headers` must not name a header of lvgl26.",
+      "example_note": "No code: the rule is about the build. CMake's `target_precompile_headers` must not name a header of CppReflectUI.",
       "check": null,
       "guide": "build-fast.md",
       "evidence": {"source": "docs/research/compile-diagnosis.md", "date": "2026-11-19", "finding": "A warm precompiled header took a file with one label from 54 G to 6 G instructions: the largest build saving measured."},
@@ -375,7 +374,7 @@
     {
       "id": "checked-8",
       "quality": "checked",
-      "rule": "Reach LVGL's C API only through `raw()`, and only for what lvgl26 has no form for; never to quiet an error.",
+      "rule": "Reach LVGL's C API only through `raw()`, and only for what CppReflectUI has no form for; never to quiet an error.",
       "why": "Code that names no C function stays checked by the compiler, and keeps working on both LVGL versions.",
       "example": null,
       "example_note": "No example: the examples name no C function, and `tools/check_examples.py` keeps them so in this repository.",
@@ -418,8 +417,7 @@
       "quality": "expressive",
       "rule": "Write a sequence in time, such as wait for a click, pause, then animate, as one `lv::task` coroutine, not as callbacks and timers.",
       "why": "The steps read in the order they happen, and the task ends with its owner.",
-      "example": null,
-      "example_note": "No example yet: the Tasks guide will add one.",
+      "example": "examples/bounce/scene.hpp bounce",
       "check": null,
       "guide": "tasks.md",
       "evidence": null
@@ -476,7 +474,7 @@
       "rule": "Put one screen in each file with the states only it uses, and give shared state, parts, design, platform and `main` places of their own.",
       "why": "`main` only starts the application, and only the platform's file names the platform. A change then rebuilds one screen, and a reader finds each thing where the layout puts it.",
       "example": null,
-      "example_note": "No example yet: a small program laid out by screen comes with the guide An application that grows.",
+      "example_note": "No snippet yet: step 6 of the tutorial (`examples/coffee/6-files`) is laid out by screen.",
       "check": null,
       "check_planned": "a layout check, switched on in CMake like the include check, for a file with two screens, a screen that includes another screen's header, a font drawn outside `design/` and a platform name outside `platform/`.",
       "guide": "growing.md",

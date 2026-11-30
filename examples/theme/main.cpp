@@ -1,4 +1,4 @@
-// One screen, drawn with two themes: Signal, which comes with lvgl26, and a theme
+// One screen, drawn with two themes: Signal, which comes with CppReflectUI, and a theme
 // made here from a token file. docs/themes.md walks through this file.
 //
 //   theme    writes theme_signal.png and theme_paper.png

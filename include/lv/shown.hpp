@@ -25,7 +25,7 @@
 //     changes in one handler build one tree, and code after `current = page::ink;` still sees
 //     the old widgets. lv::settle() shows it at once.
 //   - The trees live in the storage of the tree that holds lv::shown, inside its lv::mounted:
-//     one region of the size of the largest. lvgl26 allocates nothing for a switch.
+//     one region of the size of the largest. CppReflectUI allocates nothing for a switch.
 //   - If a widget of the old tree had the focus, the first widget of the new tree gets it.
 
 #include <lv/detail/missing.hpp>
@@ -192,7 +192,7 @@ inline constexpr bool is_otherwise = std::same_as<Pattern, anything>;
 // Where the arms stand, as an error, or nothing.
 template <class... A>
 consteval std::string_view arm_order_problem() {
-  if (sizeof...(A) == 0) return "lv::shown needs an arm for each value: lv::shown(state)[lv::is<value>(tree), ...].";
+  if (sizeof...(A) == 0) return "lv::shown needs an arm for each value: lv::shown(state, lv::is<value>(tree), ...).";
   if ((int{is_otherwise<typename tree_arm_pattern<A>::type>} + ...) > 1) return "lv::shown has more than one lv::otherwise arm.";
   if ((is_otherwise<typename tree_arm_pattern<A>::type> || ...) &&
       !is_otherwise<typename tree_arm_pattern<A...[sizeof...(A) - 1]>::type>)

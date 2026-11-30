@@ -27,7 +27,7 @@ namespace lv {
 
 namespace stub {
 
-inline constexpr std::string_view token_mark = "@lvgl26-editor-tokens:";
+inline constexpr std::string_view token_mark = "@cppreflectui-editor-tokens:";
 
 // The number after the mark.
 constexpr std::uint64_t marked_key(std::string_view text) {

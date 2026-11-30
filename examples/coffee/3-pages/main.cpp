@@ -1,4 +1,4 @@
-// Step 3 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): pages. The screen
+// Step 3 of the coffee machine tutorial (docs/tutorial.md): pages. The screen
 // of the drinks and the screen of the cup are pages of one state; NEXT and BACK change it, and so
 // does a swipe, left to go on and right to go back. The new page slides in from the side it comes
 // from.
@@ -328,10 +328,12 @@ constexpr auto summary = lv::group(
   )
 );
 
+//! [swipe]
 // A swipe right does what BACK does.
 void cup_swiped(lv::swipe way) {
   if (way == lv::swipe::right) go<screen::drinks>();
 }
+//! [swipe]
 
 constexpr auto your_cup = lv::group(
   {.scroll_dir = "none", .style = lv::look<"page">, .on_swiped = &cup_swiped},

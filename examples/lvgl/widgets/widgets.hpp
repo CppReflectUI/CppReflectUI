@@ -1,6 +1,6 @@
 #pragma once
 
-// LVGL's widget examples (examples/widgets), rewritten with lvgl26.
+// LVGL's widget examples (examples/widgets), rewritten with CppReflectUI.
 // Each function builds its example on `screen` and leaves the widgets there, as
 // the C original does. tests/examples_widgets_*.cpp check that each one renders
 // the same pixels as the original.

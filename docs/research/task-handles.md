@@ -70,12 +70,12 @@ Sources, all read through a fetch tool and so marked `source` unless the table s
 What it means for a single-threaded, allocation-averse UI library:
 
 - Nothing here needs threads. The stop token of `jthread` and `std::execution` is a thread-safe object, and a UI loop needs only a pointer.
-- Cleanup that awaits is the part nobody solves cheaply. P3552 says it has no plan, and Kotlin and Trio need an explicit opt-out. lvgl26 can promise less: destructors run, nothing awaits.
+- Cleanup that awaits is the part nobody solves cheaply. P3552 says it has no plan, and Kotlin and Trio need an explicit opt-out. CppReflectUI can promise less: destructors run, nothing awaits.
 - Systems with an owner object match a UI: Trio, Kotlin scopes, Qt parents, Slint `Timer` and `viewModelScope`.
-  A screen has a life, and its work should end with it. lvgl26 has that already in `lv::spawn(task, owner)`.
+  A screen has a life, and its work should end with it. CppReflectUI has that already in `lv::spawn(task, owner)`.
 - Embassy is the only allocation-free system read, and its answer is a fixed pool. That matches the decided task region `lv::tasks<>`. `source`
 
-## Where lvgl26 stands today
+## Where CppReflectUI stands today
 
 - A task frame is allocated with `lv_malloc`, from `operator new` of the promise. If it fails, `lv::spawn` returns false. `source`
 - A spawned task is `detached`: its frame frees itself at the end. `source`
@@ -130,7 +130,7 @@ The task's frame is freed when the task ends, and the handle may outlive it. Thr
 | Way | Frame | Handle | Allocates | Copyable | Works with the task region |
 |---|---|---|---|---|---|
 | Back-link: the promise points at the handle, and clears the handle's pointer in its destructor | +8 bytes | 8 bytes | No | No, move only; a move re-links | Yes: a region slot's destructor clears it too |
-| Slot and generation: a handle is a slot number and a generation | 0 | 4 + 4 bytes | No, but a table of generations, 4 bytes a slot | Yes | Only with the region; lvgl26 has no slot table while frames come from `lv_malloc` |
+| Slot and generation: a handle is a slot number and a generation | 0 | 4 + 4 bytes | No, but a table of generations, 4 bytes a slot | Yes | Only with the region; CppReflectUI has no slot table while frames come from `lv_malloc` |
 | Control block, as `shared_ptr` | +8 | 8 | Yes, 16 bytes on LVGL's heap | Yes | No: it allocates |
 
 **Recommendation: the back-link.** It is the only one that works today and with the later region, and it allocates nothing.
@@ -197,7 +197,7 @@ A `run` node would keep an owning `lv::job` in that storage.
 
 ```cpp
 inline constexpr auto ui = lv::column({...})[
-    lv::label({.text = "lvgl26"}),
+    lv::label({.text = "CppReflectUI"}),
     lv::run<demo::tick>,                       // starts on mount, ends on unmount
     lv::run<follow_runner, "runner">];         // a function of the widget with this id
 ```
@@ -418,7 +418,7 @@ The back-link on the target is the same 8 bytes on a 32-bit pointer: 4 in the pr
 | `lv::start(...)` as a statement, dropping the job | A warning, an error under `-Werror`, by `[[nodiscard]]` | "ignoring return value: the job ends the task when it is dropped" |
 | Copying a job | A compile error: `job(const job&) = delete("a job is the only handle of its task: move it, or call detach()")` | |
 | `lv::start` of a `task<int>` | A compile error with a deleted overload | "a started task has nowhere to put a result: write it to an lv::state, or co_await it from another task" |
-| `co_await job.done()` from a coroutine that is not an lvgl26 task | A compile error by the concept `task_promise_type`, as for every wait today | |
+| `co_await job.done()` from a coroutine that is not a CppReflectUI task | A compile error by the concept `task_promise_type`, as for every wait today | |
 | `job.cancel()` or `job.running()` on an empty or ended job | Neither: a no-op and false. Asking is allowed | |
 | `lv::start` when the frame cannot be allocated | A run-time condition: an empty job, `running()` false, as `lv::spawn` returns false | |
 | `lv::run<fn>` of a function that is not `lv::task<>()` | A compile error by a concept on the template parameter | |

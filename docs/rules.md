@@ -1,6 +1,6 @@
-# Writing good lvgl26 code
+# Writing good CppReflectUI code
 
-The rules that make lvgl26 code short, fast to run, fast to compile, checked by the compiler, clear and easy to grow.
+The rules that make CppReflectUI code short, fast to run, fast to compile, checked by the compiler, clear and easy to grow.
 
 <!-- Written by tools/rules.py from docs/reference/rules.json. Change the data, then run: python3 tools/rules.py --page docs/rules.md -->
 
@@ -12,7 +12,7 @@ Where two qualities pull apart, a rule says which one wins, and why.
 
 | Id | Rule |
 |---|---|
-| [`no-boilerplate-1`](#no-boilerplate-1) | Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one. |
+| [`no-boilerplate-1`](#no-boilerplate-1) | Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one. |
 | [`no-boilerplate-2`](#no-boilerplate-2) | Make a property follow a state with `lv::bind`, instead of a handler that copies the value into the widget. |
 | [`no-boilerplate-3`](#no-boilerplate-3) | Write a handler that only changes a state as a lambda in the tree: `.on_clicked = [] { ++cups; }`. |
 | [`no-boilerplate-4`](#no-boilerplate-4) | Show rows that change with `lv::each` over an `lv::list`, and change the list, never the widgets. |
@@ -21,13 +21,13 @@ Where two qualities pull apart, a rule says which one wins, and why.
 | [`no-boilerplate-7`](#no-boilerplate-7) | Give all widgets of a kind their look in a theme, not in a style on each node. |
 | [`no-boilerplate-8`](#no-boilerplate-8) | Start the program with `lv::application`, take the screen from an `lv::display`, and end `main` with `return app.run();`. |
 | [`no-boilerplate-9`](#no-boilerplate-9) | Switch the pages of a tree with `lv::shown(state)`, and one of several dialogs at a root with an `lv::one_of` slot; never write a pager. |
-| [`fast-run-1`](#fast-run-1) | Keep states, lists and mounted trees in `constinit` globals or in variables: lvgl26 takes no heap for them. |
+| [`fast-run-1`](#fast-run-1) | Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them. |
 | [`fast-run-2`](#fast-run-2) | Change one row with `insert`, `erase`, `move` or `update`; never clear and fill a list again to change it. |
 | [`fast-run-3`](#fast-run-3) | Show a text field of a row through `lv::bind`; do not copy it into a buffer of your own. |
 | [`fast-run-4`](#fast-run-4) | Start work that belongs to a part of the screen with `lv::spawn(task, owner)`, so that it ends when the owner is deleted. |
 | [`fast-run-5`](#fast-run-5) | Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `lv::style({...})` built in the call. |
 | [`fast-run-6`](#fast-run-6) | Let the compiler make the fonts and pictures known at build time; decode on the device only photos and sizes chosen at run time. |
-| [`fast-run-7`](#fast-run-7) | Turn off what the product does not use: `LVGL26_NO_DEFAULT_THEME` when your theme covers every widget, and the options of the decoders. |
+| [`fast-run-7`](#fast-run-7) | Turn off what the product does not use: `CPPREFLECTUI_NO_DEFAULT_THEME` when your theme covers every widget, and the options of the decoders. |
 | [`fast-run-8`](#fast-run-8) | When nobody sees the screen, say so with `display.hide()`: a display that is not visible draws nothing until it is shown again. |
 | [`fast-run-9`](#fast-run-9) | Hide a widget that nobody should see with `.hidden`; do not cover it or make it transparent. |
 | [`fast-run-10`](#fast-run-10) | Make a property follow a state through `lv::bind`; never poll a value in a timer or a loop to set the property. |
@@ -44,8 +44,8 @@ Where two qualities pull apart, a rule says which one wins, and why.
 | [`checked-4`](#checked-4) | Name one settings file for the program, and forbid in it what the product may not use: allocation, threads, files, floating point. |
 | [`checked-5`](#checked-5) | Handle the `std::expected` that `lv::mount`, `insert` and `assign` return: a full list or a heap without room is a value, not a crash. |
 | [`checked-6`](#checked-6) | Read the first error and its `note:` lines before anything else, and do what the message says. |
-| [`checked-7`](#checked-7) | Keep lvgl26's headers out of a precompiled header. |
-| [`checked-8`](#checked-8) | Reach LVGL's C API only through `raw()`, and only for what lvgl26 has no form for; never to quiet an error. |
+| [`checked-7`](#checked-7) | Keep CppReflectUI's headers out of a precompiled header. |
+| [`checked-8`](#checked-8) | Reach LVGL's C API only through `raw()`, and only for what CppReflectUI has no form for; never to quiet an error. |
 | [`checked-9`](#checked-9) | Reach a widget of a mounted tree by its id, `root->get<"title">()`; never keep a pointer to it or search for it at run time. |
 | [`expressive-1`](#expressive-1) | Write a choice as an enum, and let the compiler derive from it: `lv::options_of<E>` for its options, `lv::match` for one arm per value. |
 | [`expressive-2`](#expressive-2) | Name a value made from states as an `lv::computed`, and bind it like a state: `.hidden = lv::bind(enough)`. |
@@ -63,11 +63,11 @@ Where two qualities pull apart, a rule says which one wins, and why.
 
 ## No boilerplate
 
-Say what the screen is, and let lvgl26 write the code that builds it, keeps it current and takes it down.
+Say what the screen is, and let CppReflectUI write the code that builds it, keeps it current and takes it down.
 
 ### no-boilerplate-1
 
-**Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one.**
+**Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.**
 
 The compiler checks the whole tree against the widgets' properties, and `lv::mount` builds every widget and deletes them all when it ends.
 
@@ -300,7 +300,7 @@ The two objects start and stop LVGL, and `run()` is the loop. A program has no s
 ```cpp
 int main() {
   lv::application app{lv::host};
-  platform::sdl_window window{app, "lvgl26", frame};
+  platform::sdl_window window{app, "CppReflectUI", frame};
   if (!window) return 1;
   lv::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
   lv::pointer mouse{display, window};       // the window's mouse feeds it
@@ -358,7 +358,7 @@ Let the compiler do the work once, so that the device does less and allocates le
 
 ### fast-run-1
 
-**Keep states, lists and mounted trees in `constinit` globals or in variables: lvgl26 takes no heap for them.**
+**Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them.**
 
 Their sizes are known when the program is compiled. The heap then holds only the widgets and what each needs, and a screen that does not change allocates nothing.
 
@@ -380,7 +380,7 @@ constinit lv::state current{track_id{0}};  // the selected row; no track has the
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-18, see [memory-region.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/memory-region.md). In the measured program only LVGL's heap was used: no operator new and no malloc. A screen that did not change allocated nothing.
+Measured on 2026-11-18, see [memory-region.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory-region.md). In the measured program only LVGL's heap was used: no operator new and no malloc. A screen that did not change allocated nothing.
 
 Guide: Code that runs fast (not written yet).
 
@@ -399,7 +399,7 @@ Only the widgets of that row change, and the other rows keep theirs, with their 
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-17, see [lists.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/lists.md). A job added to the printer's queue of six: the port's own loop built all six cards again, and `lv::each` built none of them.
+Measured on 2026-11-17, see [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md). A job added to the printer's queue of six: the port's own loop built all six cards again, and `lv::each` built none of them.
 
 Guide: [Lists](lists.md).
 
@@ -441,7 +441,7 @@ constexpr auto track_row = lv::button(
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-17, see [lists.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/lists.md). A row of two labels took 960 bytes of LVGL's heap through `lv::each`, and 1094 bytes as a tree of its own with copied texts.
+Measured on 2026-11-17, see [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md). A row of two labels took 960 bytes of LVGL's heap through `lv::each`, and 1094 bytes as a tree of its own with copied texts.
 
 Guide: [Lists](lists.md).
 
@@ -451,11 +451,11 @@ Guide: [Lists](lists.md).
 
 A task that outlives its widgets keeps its frame and its timers, and goes on working for a screen that nobody sees.
 
-No example yet: the Tasks guide will add one.
+No snippet yet: step 4 of the tutorial (`examples/coffee/4-time/main.cpp`) and the bounce scene (`examples/bounce/scene.hpp`) spawn their tasks with an owner.
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-18, see [memory-region.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/memory-region.md). A task's frame is one block of LVGL's heap. Each sleep adds a timer of 36 bytes, each watched widget 16 bytes and a delete handler of about 24.
+Measured on 2026-11-18, see [memory-region.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory-region.md). A task's frame is one block of LVGL's heap. Each sleep adds a timer of 36 bytes, each watched widget 16 bytes and a delete handler of about 24.
 
 Guide: [Tasks](tasks.md).
 
@@ -463,15 +463,15 @@ Guide: [Tasks](tasks.md).
 
 **Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `lv::style({...})` built in the call.**
 
-One `set` takes about 3.5 KB of stack on a Cortex-M4, and a style built inside the call adds about 2.6 KB more.
+One `set` takes about 2.6 KB of stack on a Cortex-M4 (2,600 bytes in the nightly probe of 2026-11-30), and a style built inside the call adds to it.
 
-No example yet: the `set` of the mounting example sits next to test code. A clean one comes with the Views and ids guide.
+No snippet yet: the `set` of the mounting example sits next to test code.
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [memory.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/memory.md). One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. The nightly probe `set_stack` measures it again.
+Measured on 2026-11-19, see [memory.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory.md). One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. Since 24994e3c (2026-11-29) a handler is carried alone and `set_value` takes 2,600 bytes; the inline style was not measured again. The nightly probe `set_stack` measures it again.
 
-Wins over a style written inline where it is used: on a Cortex-M4 the 2.6 KB of stack decide.
+Wins over a style written inline where it is used: on a Cortex-M4 the stack decides.
 
 Guide: Code that runs fast (not written yet).
 
@@ -501,7 +501,7 @@ constexpr auto numeral = type(tok.text.numeral);
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-18, see [memory-region.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/memory-region.md). Fonts and pictures the compiler makes were constants in flash. A font drawn on the device kept 1.3 KB of heap for its cache. A PNG decoded on the device took 164 KB for a moment.
+Measured on 2026-11-18, see [memory-region.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory-region.md). Fonts and pictures the compiler makes were constants in flash. A font drawn on the device kept 1.3 KB of heap for its cache. A PNG decoded on the device took 164 KB for a moment.
 
 Wins over `fast-build-2` where the two meet. The device pays for a decoder each time the program runs; the build pays for a drawn font only when its file changes.
 
@@ -509,15 +509,15 @@ Guide: [Fonts](fonts.md).
 
 ### fast-run-7
 
-**Turn off what the product does not use: `LVGL26_NO_DEFAULT_THEME` when your theme covers every widget, and the options of the decoders.**
+**Turn off what the product does not use: `CPPREFLECTUI_NO_DEFAULT_THEME` when your theme covers every widget, and the options of the decoders.**
 
 LVGL's default theme takes heap for the first display, under a theme that replaces it anyway.
 
-No example yet: it is one CMake line, `set(LVGL26_NO_DEFAULT_THEME ON)`, which no example sets.
+No example yet: it is one CMake line, `set(CPPREFLECTUI_NO_DEFAULT_THEME ON)`, which no example sets.
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-16, see [memory.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/memory.md). LVGL built its default theme for the first display: 2532 bytes of styles on its heap.
+Measured on 2026-11-16, see [memory.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory.md). LVGL built its default theme for the first display: 2532 bytes of styles on its heap.
 
 Guide: [Themes](themes.md).
 
@@ -527,11 +527,11 @@ Guide: [Themes](themes.md).
 
 LVGL keeps drawing into a frame that nobody sees, and only the program knows that the window is hidden or the panel is off.
 
-No example yet: the window platform hides its display; the guide Application and loop will show it.
+No snippet yet: the window platform hides its display (`examples/window/behaviour.cpp`).
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [visibility.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/visibility.md). 24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With nothing marked for redraw, as on a hidden display, they took 15 M. The nightly probe `visibility_invalidation_off` measures it again.
+Measured on 2026-11-19, see [visibility.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/visibility.md). 24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With nothing marked for redraw, as on a hidden display, they took 15 M. The nightly probe `visibility_invalidation_off` measures it again.
 
 Guide: [Application and loop](application.md).
 
@@ -564,7 +564,7 @@ constexpr auto ui = lv::column(
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [visibility.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/visibility.md). 24 animated arcs took 438 M instructions a second visible, and 0.6 to 0.9 M hidden. Covered by an opaque sibling they took 42.5 M; at opacity zero, 74.9 M. The nightly probe `visibility_hidden` measures it again.
+Measured on 2026-11-19, see [visibility.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/visibility.md). 24 animated arcs took 438 M instructions a second visible, and 0.6 to 0.9 M hidden. Covered by an opaque sibling they took 42.5 M; at opacity zero, 74.9 M. The nightly probe `visibility_hidden` measures it again.
 
 Guide: Code that runs fast (not written yet).
 
@@ -611,11 +611,11 @@ Guide: Code that runs fast (not written yet).
 
 Every frame of an animation redraws the area of the widget it moves, for as long as it runs.
 
-No example yet: the Animation guide will add one.
+No snippet yet: the ball of the bounce scene (`examples/bounce/scene.hpp`) is one small widget, and each fall and rise is an animation that ends.
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [visibility.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/visibility.md). 24 arcs of 70 by 70 pixels, animated without end on a 480 by 320 display, took 438 M instructions a second. The nightly probe `visibility_visible` measures it again.
+Measured on 2026-11-19, see [visibility.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/visibility.md). 24 arcs of 70 by 70 pixels, animated without end on a 480 by 320 display, took 438 M instructions a second. The nightly probe `visibility_visible` measures it again.
 
 Guide: [Animation](animation.md).
 
@@ -635,13 +635,13 @@ The core costs a file about a third less than all headers together, and an opt-i
 #include <lv/lv.hpp>
 ```
 
-Checked by the build (`cmake/check_includes.cmake`), in every target that links lvgl26 through its CMake, unless LVGL26_CHECK_INCLUDES is off. The test `include_check_build` pins the message.
+Checked by the build (`cmake/check_includes.cmake`), in every target that links CppReflectUI through its CMake, unless CPPREFLECTUI_CHECK_INCLUDES is off. The test `include_check_build` pins the message.
 
 ```text
 parts.hpp:8: lv::list needs #include <lv/list.hpp>
 ```
 
-Measured on 2026-11-20, see [header-structure.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/header-structure.md). A file that includes only the core: 9.01 G instructions, against 13.00 G for all headers before the split. On top of the core, look.hpp adds 3.28 G, font.hpp 1.97 G and list.hpp 0.17 G. The nightly probe `include_lv` measures it again.
+Measured on 2026-11-20, see [header-structure.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/header-structure.md). A file that includes only the core: 9.01 G instructions, against 13.00 G for all headers before the split. On top of the core, look.hpp adds 3.28 G, font.hpp 1.97 G and list.hpp 0.17 G. The nightly probe `include_lv` measures it again.
 
 Wins over the ease of one header for everything, which is worth it in a first program only.
 
@@ -666,7 +666,7 @@ int main() {
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [compile-diagnosis.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/compile-diagnosis.md). A file with one mounted label: 54 G instructions. A drawn font adds about 45 G to a file. Five fonts were 234 G of the 341 G of the printer's Print page. The nightly probe `one_label` measures it again.
+Measured on 2026-11-19, see [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md). A file with one mounted label: 54 G instructions. A drawn font adds about 45 G to a file. Five fonts were 234 G of the 341 G of the printer's Print page. The nightly probe `one_label` measures it again.
 
 Guide: Keeping builds fast (not written yet).
 
@@ -765,7 +765,7 @@ constexpr auto ui = lv::column(
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [compile-diagnosis.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/compile-diagnosis.md). Ten labels: 55.8 G instructions. Each bound to a state: 56.0 G. Each with an id: 55.8 G. Each with three more properties: 59.1 G. The nightly probe `large_tree` measures it again.
+Measured on 2026-11-19, see [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md). Ten labels: 55.8 G instructions. Each bound to a state: 56.0 G. Each with an id: 55.8 G. Each with three more properties: 59.1 G. The nightly probe `large_tree` measures it again.
 
 Guide: Keeping builds fast (not written yet).
 
@@ -893,12 +893,12 @@ Guide: [Design tokens](tokens.md).
 
 **Name one settings file for the program, and forbid in it what the product may not use: allocation, threads, files, floating point.**
 
-A part of lvgl26 that needs a forbidden feature is then a compile error that names the key, and a restriction changes no generated code.
+A part of CppReflectUI that needs a forbidden feature is then a compile error that names the key, and a restriction changes no generated code.
 
 <!-- snippet: examples/settings/presets/microcontroller.json -->
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/filipsajdak/lvgl26/main/docs/reference/lvgl26-settings.schema.json",
+  "$schema": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/cppreflectui-settings.schema.json",
   "allow": {"allocation": false, "threads": false, "files": false, "floating_point": false},
   "limits": {"compile_time_image": {"value": 4096, "unit": "px"}}
 }
@@ -931,7 +931,7 @@ Guide: [Where a tree lives](mounting.md).
 
 **Read the first error and its `note:` lines before anything else, and do what the message says.**
 
-An lvgl26 message names the fix: the header, the token, the unit, the settings key or the property.
+A CppReflectUI message names the fix: the header, the token, the unit, the settings key or the property.
 
 No code: the rule is about the build's output. Each guide shows the messages of its feature.
 
@@ -941,15 +941,15 @@ Guide: [Which header](which-header.md).
 
 ### checked-7
 
-**Keep lvgl26's headers out of a precompiled header.**
+**Keep CppReflectUI's headers out of a precompiled header.**
 
 With GCC 16.2 a precompiled header drops the `pre` and `post` checks of templates without a word: GCC bug 128909.
 
-No code: the rule is about the build. CMake's `target_precompile_headers` must not name a header of lvgl26.
+No code: the rule is about the build. CMake's `target_precompile_headers` must not name a header of CppReflectUI.
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [compile-diagnosis.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/compile-diagnosis.md). A warm precompiled header took a file with one label from 54 G to 6 G instructions: the largest build saving measured.
+Measured on 2026-11-19, see [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md). A warm precompiled header took a file with one label from 54 G to 6 G instructions: the largest build saving measured.
 
 Wins over the largest build saving there is: a check that silently goes away is worse than a slow build.
 
@@ -957,7 +957,7 @@ Guide: Keeping builds fast (not written yet).
 
 ### checked-8
 
-**Reach LVGL's C API only through `raw()`, and only for what lvgl26 has no form for; never to quiet an error.**
+**Reach LVGL's C API only through `raw()`, and only for what CppReflectUI has no form for; never to quiet an error.**
 
 Code that names no C function stays checked by the compiler, and keeps working on both LVGL versions.
 
@@ -965,7 +965,7 @@ No example: the examples name no C function, and `tools/check_examples.py` keeps
 
 Checked: no tool checks this rule yet.
 
-Guide: Extending lvgl26 (not written yet).
+Guide: Extending CppReflectUI (not written yet).
 
 ### checked-9
 
@@ -1055,7 +1055,23 @@ Guide: [State and bindings](state.md).
 
 The steps read in the order they happen, and the task ends with its owner.
 
-No example yet: the Tasks guide will add one.
+<!-- snippet: examples/bounce/scene.hpp bounce -->
+```cpp
+inline lv::task<> bounce(lv::view<"obj"> box_view) {
+  for (bool to_right = true;; to_right = !to_right) {
+    lv::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
+    co_await fall(box_view, drop_height);
+    for (int height = next_height(drop_height); height > last_height;
+         height     = next_height(height)) {
+      co_await rise(box_view, height);
+      co_await fall(box_view, height);
+    }
+    co_await lv::sleep(rest);
+    co_await rise(box_view, drop_height);  // picked up again
+    co_await lv::sleep(held);
+  }
+}
+```
 
 Checked: no tool checks this rule yet.
 
@@ -1215,7 +1231,7 @@ Guide: [The tree and its widgets](tree.md).
 
 ## Extendable
 
-Grow the application, reuse its parts and extend lvgl26 itself, without changing what already works.
+Grow the application, reuse its parts and extend CppReflectUI itself, without changing what already works.
 
 ### extendable-1
 
@@ -1223,7 +1239,7 @@ Grow the application, reuse its parts and extend lvgl26 itself, without changing
 
 `main` only starts the application, and only the platform's file names the platform. A change then rebuilds one screen, and a reader finds each thing where the layout puts it.
 
-No example yet: a small program laid out by screen comes with the guide An application that grows.
+No snippet yet: step 6 of the tutorial (`examples/coffee/6-files`) is laid out by screen.
 
 Checked: no tool checks this rule yet. Not built yet: a layout check, switched on in CMake like the include check, for a file with two screens, a screen that includes another screen's header, a font drawn outside `design/` and a platform name outside `platform/`.
 
@@ -1321,7 +1337,7 @@ The same application then runs in a window, in a browser and on a board, and eac
 ```cpp
 int main() {
   lv::application app{lv::host};
-  platform::sdl_window window{app, "lvgl26", frame};
+  platform::sdl_window window{app, "CppReflectUI", frame};
   if (!window) return 1;
   lv::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
   lv::pointer mouse{display, window};       // the window's mouse feeds it
@@ -1347,4 +1363,4 @@ No example yet: the ports of LVGL's spin box examples use it, without a marked p
 
 Checked: no tool checks this rule yet.
 
-Guide: Extending lvgl26 (not written yet).
+Guide: Extending CppReflectUI (not written yet).

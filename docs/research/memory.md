@@ -129,7 +129,7 @@ The linker wraps `lv_malloc_core`, `lv_realloc_core` and `lv_free_core` (`-Wl,--
 - After the mount, 40 frees of arena blocks arrived while drawing and 270 at unmount. The arena ignores them.
 - What the arena gives: a named region, a known peak, release in one step, no fragmentation. It does not save RAM.
 
-## 1. Where lvgl26 stores a value twice, or copies
+## 1. Where CppReflectUI stores a value twice, or copies
 
 | Finding | Link | Mark |
 |---|---|---|
@@ -181,7 +181,7 @@ The linker wraps `lv_malloc_core`, `lv_realloc_core` and `lv_free_core` (`-Wl,--
 | An observer is a node of the subject's linked list. For a widget, LVGL also adds a delete event to the widget. | [lv_observer.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/core/lv_observer.c) | `source` |
 | v9.6: `lv_subject_init_*` can use a subject embedded in our object, but is deprecated. `lv_subject_create` allocates. | [lv_observer.h](https://github.com/lvgl/lvgl/blob/v9.6.0/include/lvgl/core/lv_observer.h) | `source` |
 | v10 pin: the `init` functions are gone. A subject is always a node of LVGL's own list on the heap. | local `diff` of `lv_observer.c` | `source` |
-| lvgl26 already uses `lv_subject_create` on both versions, so a state costs 44 bytes of heap on both. | `include/lv/state.hpp` | `source` |
+| CppReflectUI already uses `lv_subject_create` on both versions, so a state costs 44 bytes of heap on both. | `include/lv/state.hpp` | `source` |
 | A timer is a list node (36 bytes). An animation is a copied descriptor (104 bytes). | probe | `measured` |
 | The built-in allocator is one TLSF instance over a static array of `LV_MEM_SIZE` bytes. | [lv_mem_core_builtin.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/stdlib/builtin/lv_mem_core_builtin.c) | `source` |
 | `LV_MEM_ADR` puts that one pool at a fixed address. `LV_MEM_POOL_ALLOC` takes it from a function. | same file | `source` |
@@ -389,7 +389,7 @@ What they share.
 | Event data is passed by pointer (`lv_event_get_param`). Our handlers take a function pointer in `user_data`. Nothing is copied. | `include/lv/props.hpp`, `add_handler` | `source` |
 | DIRECT mode draws at the final place in a full frame. `lv::frame` uses it. | [Display setup](https://lvgl.io/docs/open/main-modules/display/setup), `include/lv/display.hpp` | `source` |
 | DMA from the buffer: LVGL waits for `lv_display_flush_ready`, which may come later from an interrupt. | [Display setup](https://lvgl.io/docs/open/main-modules/display/setup) | `source` |
-| lvgl26 cannot do that yet. Its display reports ready when the panel function returns. | `include/lv/display.hpp` | `source` |
+| CppReflectUI cannot do that yet. Its display reports ready when the panel function returns. | `include/lv/display.hpp` | `source` |
 | Lists: TouchGFX keeps a fixed set of row widgets and refills one by callback as it scrolls in. | [Scroll List](https://support.touchgfx.com/docs/development/ui-development/ui-components/containers/scroll-list) | `source` |
 | Slint and Qt for MCUs create rows only while visible. | [ListView](https://docs.slint.dev/latest/docs/slint/reference/std-widgets/views/listview/), [ListView](https://doc.qt.io/QtForMCUs/qml-qtquick-listview.html) | `source` |
 | In LVGL a row is real widgets: about 217 bytes of heap per widget here. A list must bound its rows. | `armprobe/spike.cpp` | `measured` |

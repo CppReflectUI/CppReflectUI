@@ -1,4 +1,4 @@
-// Step 4 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): brewing takes
+// Step 4 of the coffee machine tutorial (docs/tutorial.md): brewing takes
 // time. While the brewing page is shown, a task fills the ring and counts the seconds down; holding
 // the ring for a second cancels, and so does CANCEL. The finished cup settles in, steam rises over
 // it, and the machine goes back to the drinks on its own. A swipe left goes on and a swipe right
@@ -421,6 +421,7 @@ constexpr int filled(seconds gone, seconds total) {
   return gone.numerical_value_in(s) * ring_full / total.numerical_value_in(s);
 }
 
+//! [countdown]
 // Each second moves the ring on for a second and counts one down; at the end the cup is ready.
 lv::task<> count_down(lv::view<"arc"> ring) {
   const seconds total = brew_time(chosen.get());
@@ -439,6 +440,7 @@ lv::task<> hold_to_cancel(lv::view<"obj"> ring) {
   }
   go<screen::your_cup>();
 }
+//! [countdown]
 
 constexpr auto ring = lv::group(
   {.id = "ring-box", .style = lv::look<"ring-box">},

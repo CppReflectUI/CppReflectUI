@@ -1,6 +1,6 @@
 # Lists: rows that change, on a small device
 
-Research and design for lists in lvgl26, written 2026-11-17.
+Research and design for lists in CppReflectUI, written 2026-11-17.
 
 Marks follow `docs/research/README.md`. Every mark is dated 2026-11-17 unless its row says otherwise.
 

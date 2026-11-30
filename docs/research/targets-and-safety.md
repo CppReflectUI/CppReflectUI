@@ -1,19 +1,19 @@
 # Targets beyond a GCC host, and functional safety
 
-Can lvgl26 say it runs in a browser, on a phone and in Android Automotive OS, and can it be used in a product with a functional safety goal?
+Can CppReflectUI say it runs in a browser, on a phone and in Android Automotive OS, and can it be used in a product with a functional safety goal?
 Researched on 2026-11-18. Marks follow [README.md](README.md).
 This continues [web-target.md](web-target.md) and [web-emulator.md](web-emulator.md).
 
 ## Short answers
 
-- Every target meets one wall first: only GCC 16 compiles lvgl26.
-- The owner wants an lvgl26 application built for WebAssembly, running in the page itself. The device's firmware in an emulator is not that goal.
+- Every target meets one wall first: only GCC 16 compiles CppReflectUI.
+- The owner wants a CppReflectUI application built for WebAssembly, running in the page itself. The device's firmware in an emulator is not that goal.
 - A native build needs a GCC that writes WebAssembly. GCC's trunk has none. A third-party GCC 17 does, and LLVM's linker links its objects: worth a spike.
 - The firmware in our small emulator works today as a demo. That work is on the branch `feat/web-emulator` and is not on `main`.
 - Android and Android Automotive OS look reachable with a GCC 16 cross compiler for Android. Nobody here has tried it.
 - iOS has no GCC route. It waits for reflection in Clang, or shows the firmware in the emulator.
-- lvgl26 cannot be certified for functional safety now, and no page may say "certified", "ASIL" or "SIL" about it.
-- Two routes make lvgl26 usable in a product that has a safety goal. Both are below, and neither is built.
+- CppReflectUI cannot be certified for functional safety now, and no page may say "certified", "ASIL" or "SIL" about it.
+- Two routes make CppReflectUI usable in a product that has a safety goal. Both are below, and neither is built.
 
 ## The one constraint
 
@@ -41,7 +41,7 @@ It would also serve a team whose microcontroller toolchain is not GCC 16.
 
 ### The owner's requirement: a native application (2026-11-18)
 
-The owner asked for lvgl26 applications that run in the browser, not for a device emulated there.
+The owner asked for CppReflectUI applications that run in the browser, not for a device emulated there.
 His idea: compile the application to a library with GCC, and link it into WebAssembly with LLVM's tools.
 
 | Finding | Link or how checked | Mark |
@@ -50,13 +50,13 @@ His idea: compile the application to a library with GCC, and link it into WebAss
 | GCC's trunk is version 17.0.0 and has no `gcc/config/wasm` directory, and the mirror has no branch named for it. The back end is not merged. | `gh api repos/gcc-mirror/gcc/contents/gcc/config/wasm` (404), `gcc/BASE-VER` | `source` 2026-11-18 |
 | A third-party project merged a "pinned GCC 17 WebAssembly backend" on 2026-10-26. Its description: GCC's own C and C++ front ends write annotated WebAssembly text, WABT assembles relocatable objects, and "external LLD links" them for WASI Preview 1, with libc and "genuine GNU libstdc++". | [pull request 57](https://github.com/seo-rii/wasm-llvm/pull/57), its description read | `source` 2026-11-18, the project's own claim |
 | The same description reports ABI checks against objects that Clang built, and 539 programs compiled and run in a Chromium worker. An earlier summary lists exceptions, RTTI, threads and dynamic linking as unsupported. | same; [search summary](https://github.com/seo-rii/wasm-llvm/pull/57) | `source` for the first, `summary` for the second |
-| lvgl26 builds with `-fno-exceptions -fno-rtti`, and its core needs no thread. | `tests/no_exceptions.cpp`, `tools/arm-run.sh` | `source` |
+| CppReflectUI builds with `-fno-exceptions -fno-rtti`, and its core needs no thread. | `tests/no_exceptions.cpp`, `tools/arm-run.sh` | `source` |
 
 What it means:
 
 1. **The idea works in one form.** GCC must write WebAssembly objects, not native ones. Then LLVM's linker can join them with LVGL, which Emscripten builds from C.
 2. **That GCC exists outside GCC.** The upstream back end is not merged. The third-party one is experimental, pinned to one GCC 17 commit, and unverified by us.
-3. **It fits what we need.** What it lacks (exceptions, RTTI, threads) is what lvgl26 does not use.
+3. **It fits what we need.** What it lacks (exceptions, RTTI, threads) is what CppReflectUI does not use.
 4. **Not known:** whether that GCC 17 commit compiles our reflection code, what the ABI between its objects and Emscripten's LVGL does with our structs, and how fast it compiles.
 5. **The spike:** build that compiler, compile the slice to a WebAssembly object, link it with LVGL built by Emscripten, and draw LVGL's buffer on a canvas.
 6. The firmware in the emulator stays what it is: a demo of the device's own binary, on `feat/web-emulator`.
@@ -76,7 +76,7 @@ What it means:
 What it means:
 
 1. Android Automotive OS is Android. A route for Android is a route for it.
-2. The place for lvgl26 there is the manufacturer's own screens, which may hold native code. A store application from a template is not.
+2. The place for CppReflectUI there is the manufacturer's own screens, which may hold native code. A store application from a template is not.
 3. The route to try: build the native library with a GCC 16 cross compiler for Android, and draw LVGL's buffer into the window of a native activity.
    It needs a display driver, touch input and a build recipe. It is a spike of days, not a claim.
 4. The cluster with its telltales is usually outside Android. That is the functional safety question below.
@@ -111,19 +111,19 @@ Until then a phone can show the firmware in the emulator, which is plain C and b
 
 What it means:
 
-1. **lvgl26 itself cannot be certified now.** Its language has no coding standard, and its only compiler has no qualification kit.
+1. **CppReflectUI itself cannot be certified now.** Its language has no coding standard, and its only compiler has no qualification kit.
 2. **The usual architecture does not need a certified UI framework.** The main UI has no safety level. A small certified renderer draws the telltales in a layer above it, or in a partition of its own.
-   lvgl26 fits the first part today. This is how Qt is used in a cluster.
-3. **LVGL Safe is built the way lvgl26 already goes.** The caller owns every struct and buffer, nothing is allocated, widgets are created once.
-   lvgl26 knows a tree's widgets, sizes and styles at compile time, so it could lay out that memory for a program.
+   CppReflectUI fits the first part today. This is how Qt is used in a cluster.
+3. **LVGL Safe is built the way CppReflectUI already goes.** The caller owns every struct and buffer, nothing is allocated, widgets are created once.
+   CppReflectUI knows a tree's widgets, sizes and styles at compile time, so it could lay out that memory for a program.
    A second back end over LVGL Safe is the route with the most reuse. LVGL Safe is commercial, so that part of a product is outside "no royalties".
 4. **A generator route.** GCC 16 would write plain C99 for a screen, and the product's qualified compiler would build it.
    What gets verified is the generated C, which is the argument for TCL1. Logic written in C++26 does not travel. Not tried.
-5. **Wording.** The site may say what the compiler checks and what the tests run. It may say a route is being studied. It may not attach a safety level to lvgl26.
+5. **Wording.** The site may say what the compiler checks and what the tests run. It may say a route is being studied. It may not attach a safety level to CppReflectUI.
 
 ## Not confirmed
 
-- Whether a GCC 16 cross compiler for Android builds lvgl26, and whether its objects link in an NDK build. Nobody here tried.
+- Whether a GCC 16 cross compiler for Android builds CppReflectUI, and whether its objects link in an NDK build. Nobody here tried.
 - The licence terms and the price of LVGL Safe, and whether its preview may be linked from an open-source project.
 - Whether LVGL Safe's API can express what our trees need: it has no layout, so positions would be computed by us at compile time.
 - The text of ISO 26262-8 clause 11 itself. Only summaries were read.

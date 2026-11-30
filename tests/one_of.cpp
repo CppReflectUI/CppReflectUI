@@ -154,7 +154,7 @@ void ends_with_the_root(lv::obj screen) {
   check(is_empty(window) && alive == 0);
 }
 
-// Switching between the trees many times ends at the heap it started from: lvgl26
+// Switching between the trees many times ends at the heap it started from: CppReflectUI
 // allocates nothing, and every tree's mount costs what its first mount cost.
 void switches_without_heap(lv::obj screen) {
   constexpr int rounds = 200;

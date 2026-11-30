@@ -11,28 +11,22 @@
 // `motion.ease` holds the curves `out`, `in_out` and `back`; `back` overshoots a little and comes
 // back, so its y leaves [0, 1]. design/signal/README.md says which change takes which.
 //
-// The tokens are in a token file of their own, include/lv/signal/motion.json, and this is a
-// header of its own, because every token costs compile time in the header that reads it:
-// lv/signal.hpp and lv/signal_type.hpp do not include it, and a program that animates nothing
-// does not pay for it.
+// The tokens are in a token file of their own, include/lv/signal/motion.json. lv/signal.hpp reads two of them
+// alone, because Signal's theme takes the press of a button from them; the whole file as a struct is here, since
+// every token costs compile time in the header that reads it.
 
+#include <lv/signal_motion_file.hpp>
 #include <lv/tokens.hpp>
 
 namespace lv::signal {
 
+// `motion.duration.press`, `.enter`, `.settle`; `motion.ease.out`, `.in_out`, `.back`. lv/signal.hpp embeds the
+// file, whose theme takes the press from it.
 namespace detail {
-
-constexpr char motion_json[] = {
-#embed "signal/motion.json"
-    , 0};
-
-// The settings of Signal's own token files: they are in the standard's forms whatever the
-// project sets.
+// The settings of Signal's own token files: they are in the standard's forms whatever the project sets.
 struct motion_settings {};
-
 }  // namespace detail
 
-// `motion.duration.press`, `.enter`, `.settle`; `motion.ease.out`, `.in_out`, `.back`.
 inline constexpr auto motion = lv::tokens<detail::motion_json, detail::motion_settings>;
 
 }  // namespace lv::signal

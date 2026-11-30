@@ -1,6 +1,6 @@
 # Components: authoring model, parameters, slots, behaviour
 
-Research for the component design of lvgl26, written 2026-11-16.
+Research for the component design of CppReflectUI, written 2026-11-16.
 
 Marks follow `docs/research/README.md`. Every mark is dated 2026-11-16 unless its row says otherwise.
 
@@ -209,18 +209,18 @@ What the table shows.
 | That elision (HALO) needs the ramp function and small wrappers inlined. The paper names only Clang. | [P0981R0](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0981r0.html) | `source` |
 | GCC does not elide frames: PR 100579 (2021) and PR 115309 (2024). | [PR 100579](https://inbox.sourceware.org/gcc-bugs/bug-100579-4@http.gcc.gnu.org%2Fbugzilla%2F/T), [PR 115309](https://gcc.gnu.org/pipermail/gcc-bugs/2024-May/867270.html) | `summary` |
 | The size of a frame is not available as a constant in the program. | none | `recalled` |
-| lvgl26: frames come from `lv_malloc` through the promise. A failed allocation gives an empty task. | `include/lv/task.hpp` | `source` |
-| lvgl26: a task is tied to a widget only after it waited for an event or an animation of it. | `include/lv/task.hpp`, `include/lv/animate.hpp` | `source` |
-| lvgl26: a task that only sleeps, or only waits for a state, has no owner. Nothing cancels it. | `include/lv/task.hpp` | `source` |
-| lvgl26: cancelling destroys the suspended frame at once. A running task is destroyed at its next suspension. | `include/lv/task.hpp` | `source` |
-| lvgl26: each widget a task depends on costs one more small allocation (`widget_watch`). | `include/lv/task.hpp` | `source` |
-| lvgl26 on Cortex-M4: a minimal task is 128 bytes, an animation task 1,104 bytes. | `docs/research/cpp26.md` | `measured` 2026-11-15, not repeated |
+| CppReflectUI: frames come from `lv_malloc` through the promise. A failed allocation gives an empty task. | `include/lv/task.hpp` | `source` |
+| CppReflectUI: a task is tied to a widget only after it waited for an event or an animation of it. | `include/lv/task.hpp`, `include/lv/animate.hpp` | `source` |
+| CppReflectUI: a task that only sleeps, or only waits for a state, has no owner. Nothing cancels it. | `include/lv/task.hpp` | `source` |
+| CppReflectUI: cancelling destroys the suspended frame at once. A running task is destroyed at its next suspension. | `include/lv/task.hpp` | `source` |
+| CppReflectUI: each widget a task depends on costs one more small allocation (`widget_watch`). | `include/lv/task.hpp` | `source` |
+| CppReflectUI on Cortex-M4: a minimal task is 128 bytes, an animation task 1,104 bytes. | `docs/research/cpp26.md` | `measured` 2026-11-15, not repeated |
 
 What fits one UI thread on a microcontroller.
 
 - LVGL's widget tree already is a scope tree: a parent owns its children, and `LV_EVENT_DELETE` is the scope's end.
 - On one thread, cancellation can be the destruction of a suspended frame. No stop token, atomics or checkpoints are needed.
-- lvgl26 has this, but only after the first wait on a widget. A component needs ownership from the start.
+- CppReflectUI has this, but only after the first wait on a widget. A component needs ownership from the start.
 - Every task is one allocation, because GCC does not elide frames. A plain event handler costs 12 bytes instead.
 - A fixed pool is possible through the promise's `operator new`. Its block sizes come from measurement, not from the compiler.
 - `counting_scope` solves a multi-threaded problem. Its `spawn` allocates too. It was not measured here.
@@ -245,7 +245,7 @@ What fits one UI thread on a microcontroller.
 | Rx debounce: emit an item only if a time span passed without another one. | [Debounce](https://reactivex.io/documentation/operators/debounce.html) | `source` |
 | An Rx chain keeps one subscription object for each operator. | none | `recalled` |
 | C++26 senders have `when_all`. A `when_any` is not listed. | [std::execution](https://en.cppreference.com/w/cpp/execution) | `source` |
-| lvgl26 already has the missing one: `lv::first` returns the winner and cancels the rest. | `include/lv/task.hpp` | `source` |
+| CppReflectUI already has the missing one: `lv::first` returns the winner and cancels the rest. | `include/lv/task.hpp` | `source` |
 
 Which compose best and stay checkable.
 
@@ -292,15 +292,15 @@ Which compose best and stay checkable.
 | LVGL removed the list widget on master. | `docs/research/lvgl-upstream.md` | `source` 2026-11-13 |
 | LVGL: a table keeps its cells as text records, not as widgets. | [lv_table_private.h](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/table/lv_table_private.h) | `source` |
 | LVGL on Cortex-M4: a button that holds a label is at least 232 bytes of structs. | "Measured here" (56 + 56 + 120) | `measured` |
-| lvgl26: `detail::build<Tree, Path...>` is a function for one subtree of a constant tree. | `include/lv/tree.hpp` | `source` |
-| lvgl26: a mounted tree keeps one pointer per id, in a `std::array` sized at compile time. | `include/lv/tree.hpp` | `source` |
+| CppReflectUI: `detail::build<Tree, Path...>` is a function for one subtree of a constant tree. | `include/lv/tree.hpp` | `source` |
+| CppReflectUI: a mounted tree keeps one pointer per id, in a `std::array` sized at compile time. | `include/lv/tree.hpp` | `source` |
 
 Which authoring model extends best, and why.
 
 - The frameworks built for microcontrollers all use a static template with structural nodes: Slint, Qt for MCUs, TouchGFX.
 - A re-run builder needs a retained second tree, identity rules and a matching pass. Compose, Flutter and React document all three.
 - A structural node changes only its own place. Slint's row callbacks and Solid's moved nodes show it needs no diff.
-- In lvgl26 a subtree already is a function, `build<Tree, Path...>`. A structural node calls it later, or deletes its widget.
+- In CppReflectUI a subtree already is a function, `build<Tree, Path...>`. A structural node calls it later, or deletes its widget.
 - A re-run builder would lose what the constant tree gives: styles in read-only memory, typed ids, no tree at run time.
 - Memory follows three strategies: a fixed capacity, a recycled pool of visible rows, or cells that are not widgets.
 - 100 rows of a button with a label need over 23 KB of structs. LVGL's default heap is 64 KiB.
@@ -368,13 +368,13 @@ How the forms compare.
 | GCC 16.2 rejects `range{10, 0}` at compile time when the constructor has `pre(lo <= hi)`. | "Measured here" | `measured` |
 | GCC 16.2 rejects an omitted `required<T>` member in a designated initializer, with our text. | "Measured here" | `measured` |
 | GCC 16.2: a `consteval` constructor of a wrapper can check a whole designated parameter set. | "Measured here" | `measured` |
-| lvgl26: GCC 16.2 can fold a constant call without its contract inside a larger expression. | project `CLAUDE.md` | `source` |
+| CppReflectUI: GCC 16.2 can fold a constant call without its contract inside a larger expression. | project `CLAUDE.md` | `source` |
 
 What this says.
 
 - Other frameworks check combinations at run time, mostly in development builds only. None checks them at compile time.
 - TypeScript's unions are the exception: the combination is in the type, so the compiler checks it.
-- lvgl26 can do more: the parameters of `lv::use<T>({...})` are constants, so the whole set can be checked by the compiler.
+- CppReflectUI can do more: the parameters of `lv::use<T>({...})` are constants, so the whole set can be checked by the compiler.
 - Two-way binding has two known traps: two copies kept equal by callbacks, and an assignment that silently ends a binding.
 - The safe form is an alias: the child's member and the parent's state are one state.
 

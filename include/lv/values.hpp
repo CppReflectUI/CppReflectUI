@@ -212,7 +212,7 @@ consteval std::string how_to_write(std::meta::info t) {
   return str(std::meta::display_string_of(t));
 }
 
-// What a value that was given is called in a message: lvgl26's words, not LVGL's or the compiler's.
+// What a value that was given is called in a message: CppReflectUI's words, not LVGL's or the compiler's.
 consteval std::string given_name(std::meta::info t) {
   if (t == std::meta::dealias(^^lv_color_t)) return "a color";
   if (std::meta::is_array_type(t) && std::meta::remove_extent(t) == ^^char) return "a text";

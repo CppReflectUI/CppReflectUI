@@ -1,7 +1,7 @@
 #pragma once
 
 // The design of Signal's fonts, for lv/signal_fonts.hpp and for the files of the library
-// lvgl26::signal_type that draw them. A file that defines a font must do so before any file-level
+// cppreflectui::signal_type that draw them. A file that defines a font must do so before any file-level
 // constant names it, and lv/signal_fonts.hpp names two (`body_font`, `label_font`): so the design
 // is here, and the themes are there.
 
