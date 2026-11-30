@@ -24,8 +24,9 @@ constexpr char resolver_json[] = {
 #embed "over_project.resolver.json"
     , 0};
 
-constexpr lv::token_files files{lv::token_file<"over_project.json", project_json>,
-                                lv::token_file<"over_day.json", day_json>, lv::token_file<"over_dark.json", dark_json>};
+// In this order a path that sorts before the one the resolver names comes first: only an equal path is the file.
+constexpr lv::token_files files{lv::token_file<"over_dark.json", dark_json>, lv::token_file<"over_day.json", day_json>,
+                                lv::token_file<"over_project.json", project_json>};
 
 // The resolver's order is the mode's file, then the project: the project over the file of the mode.
 constexpr auto day = lv::resolved_tokens<resolver_json, files, {.mode = "day"}>;
@@ -38,6 +39,41 @@ constexpr bool same_type = std::is_same_v<std::remove_cvref_t<A>, std::remove_cv
 static_assert(same_type<decltype(day), decltype(lv::tokens_over<project_json, day_json>)>);
 static_assert(same_type<decltype(dark), decltype(lv::tokens_over<project_json, dark_json>)>);
 static_assert(same_type<decltype(by_default), decltype(day)>);
+
+// A set before a modifier, and the modifier before the project: the order is the files of each, in turn.
+constexpr char set_first[] = R"({"version": "2025.10",
+  "sets": {"first": {"sources": [{"$ref": "over_dark.json"}]}, "project": {"sources": [{"$ref": "over_project.json"}]}},
+  "modifiers": {"mode": {"contexts": {"day": [{"$ref": "over_day.json"}]}, "default": "day"}},
+  "resolutionOrder": [{"$ref": "#/sets/first"}, {"$ref": "#/modifiers/mode"}, {"$ref": "#/sets/project"}]})";
+static_assert(same_type<decltype(lv::resolved_tokens<set_first, files>),
+                        decltype(lv::tokens_over<project_json, day_json, dark_json>)>);
+
+// Two modifiers, one of them written in resolutionOrder with a name, and a set written there too. Each input
+// goes to its own modifier; "context" beside "contexts" is read as "contexts".
+constexpr char two_modifiers[] = R"({"version": "2025.10",
+  "modifiers": {"mode": {"context": "not read", "contexts": {"a": [{"$ref": "over_day.json"}], "b": [{"$ref": "over_dark.json"}]}}},
+  "resolutionOrder": [
+    {"name": "shade", "contexts": {"light": [{"$ref": "over_day.json"}], "deep": [{"$ref": "over_dark.json"}]}},
+    {"$ref": "#/modifiers/mode"},
+    {"sources": [{"$ref": "over_project.json"}]}]})";
+static_assert(same_type<decltype(lv::resolved_tokens<two_modifiers, files, {.mode = "a", .shade = "deep"}>),
+                        decltype(lv::tokens_over<project_json, day_json, dark_json>)>);
+static_assert(same_type<decltype(lv::resolved_tokens<two_modifiers, files, {.mode = "b", .shade = "light"}>),
+                        decltype(lv::tokens_over<project_json, dark_json, day_json>)>);
+
+// The most files one reading holds: the project and four it refers to.
+constexpr char five_files[] = R"({"version": "2025.10", "sets": {"all": {"sources": [
+  {"$ref": "over_day.json"}, {"$ref": "over_dark.json"}, {"$ref": "over_day.json"}, {"$ref": "over_dark.json"},
+  {"$ref": "over_project.json"}]}}, "resolutionOrder": [{"$ref": "#/sets/all"}]})";
+static_assert(same_type<decltype(lv::resolved_tokens<five_files, files>),
+                        decltype(lv::tokens_over<project_json, dark_json, day_json, dark_json, day_json>)>);
+
+// The longest name of a context: 31 characters.
+constexpr char long_name[] = R"({"version": "2025.10",
+  "modifiers": {"mode": {"contexts": {"abcdefghijklmnopqrstuvwxyz01234": [{"$ref": "over_day.json"}]}}},
+  "resolutionOrder": [{"$ref": "#/modifiers/mode"}, {"$ref": "#/sets/p"}], "sets": {"p": {"sources": [{"$ref": "over_project.json"}]}}})";
+static_assert(same_type<decltype(lv::resolved_tokens<long_name, files, {.mode = "abcdefghijklmnopqrstuvwxyz01234"}>),
+                        decltype(lv::tokens_over<project_json, day_json>)>);
 
 constexpr bool same(lv_color_t a, lv_color_t b) { return a.red == b.red && a.green == b.green && a.blue == b.blue; }
 
