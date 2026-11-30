@@ -1283,6 +1283,7 @@ if(Python3_FOUND)
   # The migration table of the status page is written from docs/migration/coverage.json.
   add_test(NAME migration_matrix COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/migration_matrix.py --check)
   add_test(NAME migration_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_migration_matrix.py)
+  add_test(NAME design_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_design_tools.py)
   # Every component group of the looks example's token file is named by an lv::look in its source:
   # a group that nothing uses (a typo, a look that went unused) fails the test and is listed.
   add_test(NAME look_groups_example
