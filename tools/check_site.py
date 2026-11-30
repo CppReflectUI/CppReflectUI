@@ -20,13 +20,22 @@ SITE = pathlib.Path(__file__).resolve().parent.parent / "site"
 # Attributes that make the browser fetch something for the page itself.
 LOADS = {("img", "src"), ("script", "src"), ("link", "href"), ("source", "src"),
          ("source", "srcset"), ("video", "src"), ("video", "poster"), ("iframe", "src")}
+# A <link> fetches only for these relations. A canonical or an alternate address only names a page.
+FETCHING_RELS = {"stylesheet", "icon", "preload", "modulepreload", "manifest", "apple-touch-icon", "prefetch"}
+
+
+def loads(tag, attribute, rel=""):
+    """Whether the browser fetches this attribute's address for the page itself."""
+    if tag == "link":
+        return bool(set(rel.lower().split()) & FETCHING_RELS)
+    return (tag, attribute) in LOADS or attribute == "data-src"
 
 
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids = set()
-        self.refs = []      # (tag, attribute, value)
+        self.refs = []      # (tag, attribute, value, rel)
         self.problems = []
         self.no_script = 0  # depth inside <noscript>
 
@@ -36,7 +45,7 @@ class Page(HTMLParser):
             self.ids.add(a["id"])
         for name in ("href", "src", "srcset", "poster", "data-src"):
             if a.get(name):
-                self.refs.append((tag, name, a[name]))
+                self.refs.append((tag, name, a[name], a.get("rel") or ""))
         if tag == "img" and not (a.get("alt") or "").strip():
             self.problems.append(f"an <img> without alt text: {a.get('src')}")
         if tag == "a" and not a.get("href"):
@@ -56,12 +65,12 @@ def read(path):
 def reference_problems(name, page, pages):
     """What is wrong with the links and the loaded files of one page."""
     problems = []
-    for tag, attribute, value in page.refs:
+    for tag, attribute, value, rel in page.refs:
         if value.startswith(("data:", "mailto:")):
             continue
         if external(value):
             # A link to another site is fine. Loading from one is not.
-            if (tag, attribute) in LOADS or attribute == "data-src":
+            if loads(tag, attribute, rel):
                 problems.append(f"{name}: <{tag} {attribute}> loads from another site: {value}")
             continue
         target, _, anchor = value.partition("#")

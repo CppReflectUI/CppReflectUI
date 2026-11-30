@@ -7,7 +7,7 @@ on:
     paths: ['README.md', 'CLAUDE.md', 'examples/README.md', 'tools/check_readme.py', 'tools/test_check_readme.py',
             'docs/**', 'site/**', 'examples/quick_start/**', 'tools/docs.py', 'tools/docs_page.html',
             'tools/rules.py', 'tools/check_includes.py', 'tools/test_docs.py', 'tools/test_rules.py',
-            'tools/check_site.py', 'tools/cost_page.py', 'tools/cost_history.py', 'tools/metrics/probes.json',
+            'tools/check_site.py', 'tools/test_check_site.py', 'tools/site_meta.py', 'tools/cost_page.py', 'tools/cost_history.py', 'tools/metrics/probes.json',
             'tools/wasm/site-demos.py', 'tools/wasm/page/**', '.github/workflows/docs.yml']
 
 jobs:
@@ -29,6 +29,7 @@ jobs:
         run: |
           python3 tools/test_docs.py
           python3 tools/test_rules.py
+          python3 tools/test_check_site.py
       - name: Render the documentation
         run: |
           sudo apt-get update
