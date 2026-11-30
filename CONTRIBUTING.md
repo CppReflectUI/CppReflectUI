@@ -43,7 +43,23 @@ The pull request runs the rest: the sanitizers, the analyzer, the editor stubs, 
 
 Every commit carries a `Signed-off-by:` line with the name and e-mail address of its author, by which you certify the [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change, or may contribute it, under the project's licence. `git commit -s` adds the line.
 
-The check `dco` fails a pull request with a commit that has no such line. It skips merge commits, such as the ones that bring `main` into a branch, and commits made by bots. To sign off commits you already made, `git rebase --signoff main` and push them again: that is the one rebase we ask for, before a review starts.
+The check `dco` fails a pull request with a commit that has no such line. It skips merge commits, such as the ones that bring `main` into a branch, and commits made by bots.
+
+To fix a commit you forgot to sign off:
+
+- If it is your last commit and you have not pushed it, `git commit -s --amend`.
+- Otherwise add a commit that remediates it, as GitHub's DCO app allows. Its message has one line for each commit to remediate, with your name and e-mail address and the sha of the commit (seven characters or more), and your own sign-off:
+
+```text
+chore: sign off my earlier commits
+
+I, Ada Lovelace <ada@example.org>, hereby add my Signed-off-by to this commit: 1a2b3c4d5e6f
+I, Ada Lovelace <ada@example.org>, hereby add my Signed-off-by to this commit: 7a8b9c0d1e2f
+
+Signed-off-by: Ada Lovelace <ada@example.org>
+```
+
+The remediation must carry the address of the commit's author. Nothing is rewritten, so nobody else's work on the branch is lost.
 
 ## Work done with an AI agent
 

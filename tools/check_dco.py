@@ -11,6 +11,14 @@ author's (`git commit -s` writes it). Skipped, and said so:
   they were made.
 - a commit of a bot (an author ending in [bot]), such as Dependabot's.
 
+A commit that lacks the line is accepted when a later commit of the range remediates it, as the
+DCO app of GitHub (probot) allows: a commit whose message has a line
+
+    I, Name <address>, hereby add my Signed-off-by to this commit: <sha>
+
+(one line for each commit, the full sha or its first seven characters or more), and a
+Signed-off-by line, both of the address of the commit's author.
+
 Uses git and the standard library. Exits with 1 and the commits that lack the line.
 """
 
@@ -19,6 +27,9 @@ import subprocess
 import sys
 
 SIGN_OFF = re.compile(r"^Signed-off-by: .+ <([^>]+)>\s*$", re.M | re.I)
+REMEDIATION = re.compile(r"^I, .+? <([^>]+)>, hereby add my Signed-off-by to this commit: ([0-9a-f]{7,40})\s*$",
+                         re.M | re.I)
+MIN_SHA = 7
 BOT = re.compile(r"\[bot\]", re.I)
 FIELD = "\x1f"
 RECORD = "\x1e"
@@ -38,7 +49,24 @@ def commits(base: str, head: str, cwd: str | None = None) -> list[dict]:
     return found
 
 
-def verdict(commit: dict) -> str | None:
+def remediated(found: list[dict]) -> list[tuple[str, str]]:
+    """(sha, address) of every commit that a commit of the range remediates: the remediation names the
+    address, and carries the sign-off of that address."""
+    out = []
+    for commit in found:
+        signed = {a.lower() for a in SIGN_OFF.findall(commit["message"])}
+        out += [(sha.lower(), address.lower()) for address, sha in REMEDIATION.findall(commit["message"])
+                if address.lower() in signed]
+    return out
+
+
+def is_remediated(commit: dict, remedies: list[tuple[str, str]]) -> bool:
+    """Whether a remediation names this commit by its sha (seven characters or more) and its author."""
+    return any(commit["sha"].startswith(sha) and len(sha) >= MIN_SHA and commit["address"].lower() == address
+               for sha, address in remedies)
+
+
+def verdict(commit: dict, remedies: list[tuple[str, str]] = ()) -> str | None:
     """None when the commit passes; else why it is skipped ("skip: ...") or fails."""
     if len(commit["parents"]) > 1:
         return "skip: a merge commit"
@@ -46,6 +74,8 @@ def verdict(commit: dict) -> str | None:
         return "skip: a bot"
     addresses = [a.lower() for a in SIGN_OFF.findall(commit["message"])]
     if commit["address"].lower() in addresses:
+        return None
+    if is_remediated(commit, remedies):
         return None
     if addresses:
         return f"signed off by {', '.join(addresses)}, not by its author {commit['address']}"
@@ -57,16 +87,19 @@ def main(arguments: list[str]) -> int:
         sys.exit(__doc__)
     failed = 0
     found = commits(*arguments)
+    remedies = remediated(found)
     for commit in found:
-        why = verdict(commit)
+        why = verdict(commit, remedies)
         subject = commit["message"].splitlines()[0] if commit["message"] else ""
         if why is None:
             continue
         print(f"{commit['sha'][:10]} {subject}: {why}")
         failed += not why.startswith("skip")
     if failed:
-        print(f"\n{failed} commit(s) not signed off. Sign them off with `git rebase --signoff {arguments[0]}`, "
-              "then push again. CONTRIBUTING.md says why.")
+        print(f"\n{failed} commit(s) not signed off. If the last commit is not pushed, `git commit -s --amend`. "
+              "Otherwise add a commit that remediates each one, with a message line "
+              "`I, Name <address>, hereby add my Signed-off-by to this commit: <sha>` and `git commit -s`. "
+              "CONTRIBUTING.md says why.")
         return 1
     print(f"dco: {len(found)} commits, all signed off or skipped")
     return 0

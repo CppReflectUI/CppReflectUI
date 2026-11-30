@@ -40,7 +40,7 @@ HEAD = """<!doctype html>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="mark" href="index.html">CppReflectUI <span>namespace lv</span></a>
+    <a class="mark" href="index.html">CppReflectUI</a>
     <nav aria-label="Main">
       <ul>
         <li><a href="index.html">Overview</a></li>
