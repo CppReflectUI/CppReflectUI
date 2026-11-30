@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of tools/check_site.py. Run: python3 tools/test_check_site.py"""
 
+import json
 import pathlib
 import sys
 import tempfile
@@ -154,6 +155,30 @@ class Release(unittest.TestCase):
     def test_json_ld_of_another_version_fails(self):
         found = self.problems(check_site.release_line(self.version, self.date), "9.9.9")
         self.assertTrue(any("JSON-LD's version" in p for p in found))
+
+
+
+class Faq(unittest.TestCase):
+    QUESTION = '<details class="faq"><summary>What is it?</summary><p>A <a href="x">framework</a>.</p></details>'
+
+    def data(self, answer="A framework."):
+        faq = {"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": "What is it?", "acceptedAnswer": {"@type": "Answer", "text": answer}}]}
+        return page(f'<script type="application/ld+json">{json.dumps(faq)}</script>')
+
+    def test_questions_that_equal_the_json_ld_pass(self):
+        self.assertEqual(check_site.faq_problems(self.QUESTION, self.data()), [])
+
+    def test_an_answer_changed_on_the_page_alone_fails(self):
+        found = check_site.faq_problems(self.QUESTION.replace("framework", "library"), self.data())
+        self.assertTrue(any("first at: What is it?" in p for p in found))
+
+    def test_a_question_missing_from_the_json_ld_fails(self):
+        found = check_site.faq_problems(self.QUESTION * 2, self.data())
+        self.assertTrue(any("2 shown, 1 in the JSON-LD" in p for p in found))
+
+    def test_a_page_without_questions_fails(self):
+        self.assertTrue(check_site.faq_problems("<p>none</p>", self.data()))
 
 
 if __name__ == "__main__":

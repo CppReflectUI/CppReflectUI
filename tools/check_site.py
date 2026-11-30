@@ -261,6 +261,58 @@ def release_problems(text: str, page) -> list[str]:
     return problems
 
 
+FAQ_PAGE = "index.html"
+
+
+class Questions(HTMLParser):
+    """The questions and answers of the page: each <details class="faq">, its <summary> the question."""
+
+    def __init__(self):
+        super().__init__()
+        self.found = []    # [question, answer]
+        self._depth = 0    # inside a <details class="faq">
+        self._summary = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "details" and "faq" in (dict(attrs).get("class") or "").split():
+            self._depth = 1
+            self.found.append(["", ""])
+        elif tag == "details" and self._depth:
+            self._depth += 1
+        self._summary = self._summary or (self._depth and tag == "summary")
+
+    def handle_endtag(self, tag):
+        if tag == "summary":
+            self._summary = False
+        if tag == "details" and self._depth:
+            self._depth -= 1
+
+    def handle_data(self, data):
+        if self._depth:
+            self.found[-1][0 if self._summary else 1] += data
+
+
+def plain(text: str) -> str:
+    return " ".join(text.split())
+
+
+def faq_problems(text: str, page) -> list[str]:
+    """The questions the page shows are, word for word, the JSON-LD's FAQPage, in the same order."""
+    shown = Questions()
+    shown.feed(text)
+    visible = [(plain(q), plain(a)) for q, a in shown.found]
+    marked = [(plain(n.get("name", "")), plain(n.get("acceptedAnswer", {}).get("text", "")))
+              for t in page.data for faq in nodes(json.loads(t)) if faq.get("@type") == "FAQPage"
+              for n in faq.get("mainEntity", [])]
+    if not visible:
+        return [f"{FAQ_PAGE}: no question (<details class=\"faq\">)"]
+    if visible == marked:
+        return []
+    differ = next((v[0] for v, m in zip(visible, marked) if v != m), None)
+    where = f"first at: {differ}" if differ else f"{len(visible)} shown, {len(marked)} in the JSON-LD"
+    return [f"{FAQ_PAGE}: the questions differ from the JSON-LD's FAQPage, {where}"]
+
+
 def main():
     # Every page, also the generated ones in subfolders, by its path inside the site.
     pages = {p.relative_to(SITE).as_posix(): read(p) for p in sorted(SITE.rglob("*.html"))}
@@ -276,6 +328,7 @@ def main():
             problems += docs.site_snippet_problems(name, (SITE / name).read_text(encoding="utf-8"))
     problems += crawler_problems(pages) + agent_index_problems()
     problems += release_problems((SITE / RELEASE_PAGE).read_text(encoding="utf-8"), pages[RELEASE_PAGE])
+    problems += faq_problems((SITE / FAQ_PAGE).read_text(encoding="utf-8"), pages[FAQ_PAGE])
 
     problems += page_numbers.all_page_problems()
 

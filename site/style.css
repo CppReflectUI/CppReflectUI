@@ -42,6 +42,10 @@
   --steps-min: 9rem;
   --steps-gap: 0.75rem;
   --coffee-w: 480px;
+
+  /* The questions on the overview. */
+  --faq-pad: 0.9rem;
+  --faq-measure: 72ch;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -559,3 +563,9 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
 .seven b { display: block; }
 .seven span { color: var(--muted); font-size: 0.95rem; }
 #tutorial .screen img { width: 100%; max-width: var(--coffee-w); }
+
+/* The questions on the overview: one open at a time is enough. */
+.faqs { border-top: 1px solid var(--line-strong); }
+.faq { border-bottom: 1px solid var(--line); padding: var(--faq-pad) 0; }
+.faq summary { cursor: pointer; font-weight: 600; }
+.faq p { color: var(--muted); margin: var(--faq-pad) 0 0; max-width: var(--faq-measure); }

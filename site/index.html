@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://cppreflectui.github.io/">
 <meta property="og:image" content="https://cppreflectui.github.io/media/port-slint-printer.png">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareSourceCode", "name": "CppReflectUI", "version": "0.1.0", "description": "A C++26 UI framework for LVGL: reflection, design tokens, checked by the compiler.", "url": "https://cppreflectui.github.io/", "codeRepository": "https://github.com/CppReflectUI/CppReflectUI", "programmingLanguage": "C++", "runtimePlatform": "LVGL", "license": "https://opensource.org/licenses/MIT", "keywords": ["C++26", "reflection", "LVGL", "embedded UI", "design tokens", "microcontroller"], "@id": "https://cppreflectui.github.io/#software"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareSourceCode", "name": "CppReflectUI", "version": "0.1.0", "description": "A C++26 UI framework for LVGL: reflection, design tokens, checked by the compiler.", "url": "https://cppreflectui.github.io/", "codeRepository": "https://github.com/CppReflectUI/CppReflectUI", "programmingLanguage": "C++", "runtimePlatform": "LVGL", "license": "https://opensource.org/licenses/MIT", "keywords": ["C++26", "reflection", "LVGL", "embedded UI", "design tokens", "microcontroller"], "@id": "https://cppreflectui.github.io/#software"}, {"@type": "FAQPage", "@id": "https://cppreflectui.github.io/#faq", "mainEntity": [{"@type": "Question", "name": "What is CppReflectUI?", "acceptedAnswer": {"@type": "Answer", "text": "A C++26 UI framework for LVGL. A screen is a constexpr tree of LVGL widgets. C++26 reflection reads LVGL's own C headers, so every property, unit, id and design token is checked while the program compiles, and a mistake is a compile error that says how to fix it."}}, {"@type": "Question", "name": "Which compiler does it need?", "acceptedAnswer": {"@type": "Answer", "text": "GCC 16.2 or newer, in C++26 mode, with CMake 3.30 or newer and Ninja. CppReflectUI uses reflection and contracts, which upstream Clang and MSVC do not implement yet. Editors still complete and check the code: clangd reads stubs of the API."}}, {"@type": "Question", "name": "Does it run on a microcontroller?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Every night a screen with a dial, two labels and a task is built for an Arm Cortex-M4 and run in QEMU, with its contracts checked. The library throws nothing and builds with -fno-exceptions -fno-rtti. Targets lists its code size and heap."}}, {"@type": "Question", "name": "How does it compare with LVGL in C?", "acceptedAnswer": {"@type": "Answer", "text": "The widgets are LVGL's own, and C code can reach each one through raw(). What changes is how you write them: a typed tree instead of a list of calls, units and design tokens that the compiler checks, state that widgets follow, and tasks written as coroutines. On a Cortex-M4 a whole screen takes a little more code than the same screen in plain C; Targets compares the two."}}, {"@type": "Question", "name": "What does the licence allow?", "acceptedAnswer": {"@type": "Answer", "text": "CppReflectUI is MIT, and so is LVGL. You may use, change and ship both in a commercial product, with no royalty per device and no licence per developer. Keep the copyright notice."}}, {"@type": "Question", "name": "Is the API stable?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. It is a public preview, version 0.x: names and signatures can still change, and the changelog lists every change with the new name beside the old one."}}, {"@type": "Question", "name": "Can an AI agent write the UI?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Every page of the documentation is also Markdown, listed in llms.txt. A compile error names the fix. An MCP server inside the program lets an agent load a screen, patch it, read its widget tree and take a screenshot. Agents has the details."}}]}]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23b83a0a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -803,6 +803,51 @@ cmake --preset host-v10 &amp;&amp; cmake --build --preset host-v10 &amp;&amp; ct
       <a class="btn primary" href="https://github.com/CppReflectUI/CppReflectUI/issues/new/choose">Open an issue</a>
       <a class="btn" href="status.html">What is planned</a>
       <a class="btn" href="https://github.com/CppReflectUI/CppReflectUI/issues">Open issues</a>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <div class="head">
+      <div class="no">FAQ</div>
+      <div>
+        <h2>Questions people ask.</h2>
+        <p>The short answers. Each links the page that says more.</p>
+      </div>
+    </div>
+
+    <div class="faqs">
+      <details class="faq">
+        <summary>What is CppReflectUI?</summary>
+        <p>A C++26 UI framework for <a href="https://github.com/lvgl/lvgl">LVGL</a>. A screen is a <code>constexpr</code> tree of LVGL widgets. C++26 reflection reads LVGL's own C headers, so every property, unit, id and design token is checked while the program compiles, and a mistake is a compile error that says how to fix it.</p>
+      </details>
+      <details class="faq">
+        <summary>Which compiler does it need?</summary>
+        <p>GCC 16.2 or newer, in C++26 mode, with CMake 3.30 or newer and Ninja. CppReflectUI uses reflection and contracts, which upstream Clang and MSVC do not implement yet. Editors still complete and check the code: clangd reads <a href="docs/editor-support.html">stubs of the API</a>.</p>
+      </details>
+      <details class="faq">
+        <summary>Does it run on a microcontroller?</summary>
+        <p>Yes. Every night a screen with a dial, two labels and a task is built for an Arm Cortex-M4 and run in QEMU, with its contracts checked. The library throws nothing and builds with <code>-fno-exceptions -fno-rtti</code>. <a href="docs/targets.html">Targets</a> lists its code size and heap.</p>
+      </details>
+      <details class="faq">
+        <summary>How does it compare with LVGL in C?</summary>
+        <p>The widgets are LVGL's own, and C code can reach each one through <code>raw()</code>. What changes is how you write them: a typed tree instead of a list of calls, units and design tokens that the compiler checks, state that widgets follow, and tasks written as coroutines. On a Cortex-M4 a whole screen takes a little more code than the same screen in plain C; <a href="docs/targets.html">Targets</a> compares the two.</p>
+      </details>
+      <details class="faq">
+        <summary>What does the licence allow?</summary>
+        <p>CppReflectUI is MIT, and so is LVGL. You may use, change and ship both in a commercial product, with no royalty per device and no licence per developer. Keep the copyright notice.</p>
+      </details>
+      <details class="faq">
+        <summary>Is the API stable?</summary>
+        <p>Not yet. It is a public preview, version 0.x: names and signatures can still change, and the <a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/CHANGELOG.md">changelog</a> lists every change with the new name beside the old one.</p>
+      </details>
+      <details class="faq">
+        <summary>Can an AI agent write the UI?</summary>
+        <p>Yes. Every page of the documentation is also Markdown, listed in <a href="llms.txt">llms.txt</a>. A compile error names the fix. An MCP server inside the program lets an agent load a screen, patch it, read its widget tree and take a screenshot. <a href="agents.html">Agents</a> has the details.</p>
+      </details>
     </div>
   </div>
 </section>
