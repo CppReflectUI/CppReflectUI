@@ -141,7 +141,7 @@ An arm gets an `lv::held<failed>`, a small value that never owns: the slot, with
 
 A handle may be copied and kept. It holds again when the same tree is mounted again: it answers "does the slot hold `failed` now?", not "is this the mount I saw?". A handle must not outlive its slot: a slot is a `constinit` global, or it outlives its handles. Writing `lv::mounted<failed>&` in an arm is a compile error that says to write `lv::held<failed>`.
 
-A slot is for a root, as `unmount()` is: a window that shows one of several dialogs. Pages that take turns inside a tree are switched with `lv::shown`, which is planned and not built yet.
+A slot is for a root, as `unmount()` is: a window that shows one of several dialogs. Pages that take turns inside a tree are switched with `lv::shown` (above).
 
 ## In memory that is not a variable
 
