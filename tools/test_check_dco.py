@@ -38,8 +38,9 @@ class Repository:
         return self.git("rev-parse", "HEAD")
 
     def verdicts(self, base: str = "main") -> dict[str, str | None]:
-        return {c["message"].splitlines()[0]: check_dco.verdict(c)
-                for c in check_dco.commits(base, "HEAD", cwd=self.folder)}
+        found = check_dco.commits(base, "HEAD", cwd=self.folder)
+        remedies = check_dco.remediated(found)
+        return {c["message"].splitlines()[0]: check_dco.verdict(c, remedies) for c in found}
 
 
 class Dco(unittest.TestCase):
@@ -78,6 +79,45 @@ class Dco(unittest.TestCase):
         bot = ("dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com")
         self.repo.commit("build(deps): bump", signed=False, author=bot)
         self.assertEqual(self.repo.verdicts(), {"build(deps): bump": "skip: a bot"})
+
+    def remediation(self, sha: str, who=AUTHOR, signed=True, subject="chore: remediation") -> None:
+        line = f"I, {who[0]} <{who[1]}>, hereby add my Signed-off-by to this commit: {sha}"
+        self.repo.commit(subject, signed=False, author=who,
+                         trailer=line + (f"\n\nSigned-off-by: {who[0]} <{who[1]}>" if signed else ""))
+
+    def test_a_later_commit_remediates_an_unsigned_one(self):
+        sha = self.repo.commit("feat: unsigned", signed=False)
+        self.remediation(sha)
+        found = self.repo.verdicts()
+        self.assertIsNone(found["feat: unsigned"])
+        self.assertIsNone(found["chore: remediation"])
+
+    def test_the_first_seven_characters_of_the_sha_are_enough(self):
+        self.remediation(self.repo.commit("feat: unsigned", signed=False)[:7])
+        self.assertIsNone(self.repo.verdicts()["feat: unsigned"])
+
+    def test_six_characters_are_not(self):
+        self.remediation(self.repo.commit("feat: unsigned", signed=False)[:6])
+        self.assertEqual(self.repo.verdicts()["feat: unsigned"], "no Signed-off-by line")
+
+    def test_a_remediation_without_a_sign_off_does_not_count(self):
+        self.remediation(self.repo.commit("feat: unsigned", signed=False), signed=False)
+        self.assertEqual(self.repo.verdicts()["feat: unsigned"], "no Signed-off-by line")
+
+    def test_a_remediation_by_another_person_does_not_count(self):
+        bob = ("Bob Builder", "bob@example.org")
+        self.remediation(self.repo.commit("feat: unsigned", signed=False), who=bob)
+        self.assertEqual(self.repo.verdicts()["feat: unsigned"], "no Signed-off-by line")
+
+    def test_a_remediation_of_another_commit_does_not_count(self):
+        self.repo.commit("feat: unsigned", signed=False)
+        self.remediation("0123456789abcdef0123456789abcdef01234567")
+        self.assertEqual(self.repo.verdicts()["feat: unsigned"], "no Signed-off-by line")
+
+    def test_amending_the_last_commit_with_a_sign_off_passes(self):
+        self.repo.commit("feat: unsigned", signed=False)
+        self.repo.git("commit", "-q", "--amend", "-s", "--no-edit")
+        self.assertIsNone(self.repo.verdicts()["feat: unsigned"])
 
     def test_main_fails_only_for_an_unsigned_commit(self):
         self.repo.commit("feat: signed", signed=True)
