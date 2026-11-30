@@ -451,7 +451,7 @@ Guide: [Lists](lists.md).
 
 A task that outlives its widgets keeps its frame and its timers, and goes on working for a screen that nobody sees.
 
-No example yet: the Tasks guide will add one.
+No snippet yet: step 4 of the tutorial (`examples/coffee/4-time/main.cpp`) and the bounce scene (`examples/bounce/scene.hpp`) spawn their tasks with an owner.
 
 Checked: no tool checks this rule yet.
 
@@ -463,15 +463,15 @@ Guide: [Tasks](tasks.md).
 
 **Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `lv::style({...})` built in the call.**
 
-One `set` takes about 3.5 KB of stack on a Cortex-M4, and a style built inside the call adds about 2.6 KB more.
+One `set` takes about 2.6 KB of stack on a Cortex-M4 (2,600 bytes in the nightly probe of 2026-11-30), and a style built inside the call adds to it.
 
-No example yet: the `set` of the mounting example sits next to test code. A clean one comes with the Views and ids guide.
+No snippet yet: the `set` of the mounting example sits next to test code.
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [memory.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory.md). One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. The nightly probe `set_stack` measures it again.
+Measured on 2026-11-19, see [memory.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory.md). One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. Since 24994e3c (2026-11-29) a handler is carried alone and `set_value` takes 2,600 bytes; the inline style was not measured again. The nightly probe `set_stack` measures it again.
 
-Wins over a style written inline where it is used: on a Cortex-M4 the 2.6 KB of stack decide.
+Wins over a style written inline where it is used: on a Cortex-M4 the stack decides.
 
 Guide: Code that runs fast (not written yet).
 
@@ -527,7 +527,7 @@ Guide: [Themes](themes.md).
 
 LVGL keeps drawing into a frame that nobody sees, and only the program knows that the window is hidden or the panel is off.
 
-No example yet: the window platform hides its display; the guide Application and loop will show it.
+No snippet yet: the window platform hides its display (`examples/window/behaviour.cpp`).
 
 Checked: no tool checks this rule yet.
 
@@ -611,7 +611,7 @@ Guide: Code that runs fast (not written yet).
 
 Every frame of an animation redraws the area of the widget it moves, for as long as it runs.
 
-No example yet: the Animation guide will add one.
+No snippet yet: the ball of the bounce scene (`examples/bounce/scene.hpp`) is one small widget, and each fall and rise is an animation that ends.
 
 Checked: no tool checks this rule yet.
 
@@ -1055,7 +1055,23 @@ Guide: [State and bindings](state.md).
 
 The steps read in the order they happen, and the task ends with its owner.
 
-No example yet: the Tasks guide will add one.
+<!-- snippet: examples/bounce/scene.hpp bounce -->
+```cpp
+inline lv::task<> bounce(lv::view<"obj"> box_view) {
+  for (bool to_right = true;; to_right = !to_right) {
+    lv::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
+    co_await fall(box_view, drop_height);
+    for (int height = next_height(drop_height); height > last_height;
+         height     = next_height(height)) {
+      co_await rise(box_view, height);
+      co_await fall(box_view, height);
+    }
+    co_await lv::sleep(rest);
+    co_await rise(box_view, drop_height);  // picked up again
+    co_await lv::sleep(held);
+  }
+}
+```
 
 Checked: no tool checks this rule yet.
 
@@ -1223,7 +1239,7 @@ Grow the application, reuse its parts and extend CppReflectUI itself, without ch
 
 `main` only starts the application, and only the platform's file names the platform. A change then rebuilds one screen, and a reader finds each thing where the layout puts it.
 
-No example yet: a small program laid out by screen comes with the guide An application that grows.
+No snippet yet: step 6 of the tutorial (`examples/coffee/6-files`) is laid out by screen.
 
 Checked: no tool checks this rule yet. Not built yet: a layout check, switched on in CMake like the include check, for a file with two screens, a screen that includes another screen's header, a font drawn outside `design/` and a platform name outside `platform/`.
 
