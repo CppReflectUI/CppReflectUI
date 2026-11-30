@@ -11,7 +11,7 @@
 
 namespace lv {
 
-/// A font that the device draws, with LVGL's TinyTTF: set(LVGL26_TTF ON) in CMake.
+/// A font that the device draws, with LVGL's TinyTTF: set(CPPREFLECTUI_TTF ON) in CMake.
 ///   constinit lv::scaled_font reading{barlow_ttf, tok.text.label};
 ///   lv::label({.style = {.text_font = lv::bind(reading)}})
 class scaled_font {

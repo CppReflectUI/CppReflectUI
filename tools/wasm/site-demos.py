@@ -16,12 +16,12 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 TEMPLATE = ROOT / "tools" / "wasm" / "page" / "index.html"
-SOURCE = "https://github.com/filipsajdak/lvgl26/tree/main/examples/wasm/"
+SOURCE = "https://github.com/CppReflectUI/CppReflectUI/tree/main/examples/wasm/"
 
 DEMOS = {
-    "counter": ("lvgl26 in the browser: a counter",
-                "The lvgl26 program <code>examples/wasm/counter/app.hpp</code>. Click the buttons, drag the slider."),
-    "bounce": ("lvgl26 in the browser: the bouncing ball",
+    "counter": ("CppReflectUI in the browser: a counter",
+                "The CppReflectUI program <code>examples/wasm/counter/app.hpp</code>. Click the buttons, drag the slider."),
+    "bounce": ("CppReflectUI in the browser: the bouncing ball",
                "The bouncing ball of the motion demo, <code>examples/wasm/bounce/app.hpp</code>: a task that awaits one animation after another."),
 }
 
@@ -30,7 +30,7 @@ NOTE = "<strong>Experimental:</strong> built by GCC trunk with an unmerged WebAs
 
 def page(app, title, blurb):
     foot = (f"<p><a href=\"{SOURCE}{app}\">The source</a> &middot; "
-            "<a href=\"../../index.html\">lvgl26</a> &middot; "
+            "<a href=\"../../index.html\">CppReflectUI</a> &middot; "
             "<a href=\"../../status.html#target-browser\">What works on this target</a></p>")
     return (TEMPLATE.read_text(encoding="utf-8")
             .replace("@TITLE@", title).replace("@BLURB@", f"{NOTE} {blurb}").replace("@FOOT@", foot))

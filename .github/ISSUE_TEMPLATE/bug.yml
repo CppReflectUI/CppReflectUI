@@ -21,6 +21,6 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: lvgl26 commit or tag, GCC version, LVGL version (v9.6.0 or the v10 pin), and the target.
+      description: CppReflectUI commit or tag, GCC version, LVGL version (v9.6.0 or the v10 pin), and the target.
     validations:
       required: true

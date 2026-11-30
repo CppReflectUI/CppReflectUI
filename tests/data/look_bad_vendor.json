@@ -1,7 +1,7 @@
 {
  "extnotstring": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "width": 50
    }
   }

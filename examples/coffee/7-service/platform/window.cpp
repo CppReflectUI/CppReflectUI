@@ -1,5 +1,5 @@
 // coffee_7_window: the coffee machine in a window, the only file that knows the platform. It
-// needs SDL2 (cmake -DLVGL26_BUILD_WINDOW_EXAMPLES=ON).
+// needs SDL2 (cmake -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON).
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 
 #include "../shell.hpp"

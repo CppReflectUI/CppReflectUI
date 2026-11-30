@@ -2,7 +2,7 @@
 
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 //
-// A desktop window for an lvgl26 program, written with SDL2. It joins the application's
+// A desktop window for a CppReflectUI program, written with SDL2. It joins the application's
 // loop, shows an lv::frame as the panel of a display, and feeds its mouse to an lv::pointer.
 // The application does not know SDL; it gets the same lv::display and lv::pointer as on a
 // device or in a browser page.

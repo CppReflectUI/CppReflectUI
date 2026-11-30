@@ -408,7 +408,7 @@ def title_and_summary(text: str) -> tuple[str, str]:
     title = re.search(r"^# (.+)$", text, re.M)
     prose = [p for p in re.split(r"\n\s*\n", text) if p.strip() and not p.lstrip().startswith(("#", "<!--", "```"))]
     plain = re.sub(r"[`*]|\[([^\]]+)\]\([^)]+\)", r"\1", prose[0]).replace("\n", " ") if prose else ""
-    return (title.group(1) if title else "lvgl26"), plain.strip()
+    return (title.group(1) if title else "CppReflectUI"), plain.strip()
 
 
 def sidebar(config: dict, current: str, root: str) -> str:

@@ -128,7 +128,7 @@ const lv::drawn_font lv::font_object<"text.label"> = lv::draw<"text.label">(type
 
 - The design header (`design.hpp` in the example) names the token file and holds no font file: `lv::design_of<decltype(tok)>{.tokens = tok}`. Every file includes it.
 - Name a font before you define it in the same file, never after: a file that defines a font and names it earlier stops with "specialization after instantiation".
-- A font that is named and has no defining file stops the build, before the link, with the name of the file to add: `main.cpp:12: the font 'text.title' has no file that draws it. Add font_text_title.cpp with ...`. `LVGL26_CHECK_FONTS=OFF` turns the check off. A library that draws fonts for its users lists their tokens in the property `LVGL26_FONTS` of its target.
+- A font that is named and has no defining file stops the build, before the link, with the name of the file to add: `main.cpp:12: the font 'text.title' has no file that draws it. Add font_text_title.cpp with ...`. `CPPREFLECTUI_CHECK_FONTS=OFF` turns the check off. A library that draws fonts for its users lists their tokens in the property `CPPREFLECTUI_FONTS` of its target.
 - Both forms live together. A one-file program and the quick start keep `type(token)`. Switch to the split form when a second file asks for a font that the first draws.
 - The picture of the example is the one of the example above, pixel for pixel, and the program holds the same bytes: the section sizes of the linked programs are equal.
 
@@ -183,7 +183,7 @@ constexpr auto ui = lv::column(
 ```
 
 - Its size comes from a typography token too. A size that no token names is `lv::raw(...)`.
-- It needs LVGL's TinyTTF, which is off by default. Turn it on before lvgl26 is added: `set(LVGL26_TTF ON)`.
+- It needs LVGL's TinyTTF, which is off by default. Turn it on before CppReflectUI is added: `set(CPPREFLECTUI_TTF ON)`.
 - The device pays for it: the whole font file in flash, TinyTTF's code, and heap for the glyphs it has drawn.
 - A theme cannot hold such a font, because a theme is a constant.
 
@@ -218,5 +218,5 @@ constexpr auto title = type(tok.text.title);
 - Kerning is read from the file's `kern` feature (GPOS). Kerning that differs by script is not read.
 - OpenType files with CFF outlines (`.otf`) are refused with a message.
 - A character the file lacks stops the build and names the character.
-- The compiler draws each glyph in a constant evaluation of its own, so a font needs no raised `-fconstexpr-ops-limit`, and lvgl26 sets none. The largest font measured, Barlow Medium with 95 characters at 255 px, needs at most 28 million operations of the 33.5 million GCC allows.
+- The compiler draws each glyph in a constant evaluation of its own, so a font needs no raised `-fconstexpr-ops-limit`, and CppReflectUI sets none. The largest font measured, Barlow Medium with 95 characters at 255 px, needs at most 28 million operations of the 33.5 million GCC allows.
 - The pixels of a font take at most 1 MB, the most LVGL's format can address. A larger font stops the build and says how many bytes it needs.

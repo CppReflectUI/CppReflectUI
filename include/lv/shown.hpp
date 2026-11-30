@@ -25,7 +25,7 @@
 //     changes in one handler build one tree, and code after `current = page::ink;` still sees
 //     the old widgets. lv::settle() shows it at once.
 //   - The trees live in the storage of the tree that holds lv::shown, inside its lv::mounted:
-//     one region of the size of the largest. lvgl26 allocates nothing for a switch.
+//     one region of the size of the largest. CppReflectUI allocates nothing for a switch.
 //   - If a widget of the old tree had the focus, the first widget of the new tree gets it.
 
 #include <lv/detail/missing.hpp>

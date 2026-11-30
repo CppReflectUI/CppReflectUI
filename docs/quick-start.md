@@ -1,6 +1,6 @@
 # Quick start
 
-A speedometer for a 320 x 240 screen, in one short file. It shows the three ideas of lvgl26: a screen is a tree, a value is typed, and widgets follow a value.
+A speedometer for a 320 x 240 screen, in one short file. It shows the three ideas of CppReflectUI: a screen is a tree, a value is typed, and widgets follow a value.
 
 ![The finished screen: a title, a dial at half its range with "120 km/h" inside it, and a Reset button](media/quick-start.png)
 
@@ -38,7 +38,7 @@ constexpr auto ui = lv::column(
 );
 ```
 
-**A main.** Two objects start LVGL and give it a display. The display takes a theme: Signal, which comes with lvgl26. `lv::mount` creates the widgets.
+**A main.** Two objects start LVGL and give it a display. The display takes a theme: Signal, which comes with CppReflectUI. `lv::mount` creates the widgets.
 
 <!-- snippet: examples/quick_start/main.cpp main -->
 ```cpp
@@ -75,11 +75,11 @@ The whole file is [examples/quick_start/main.cpp](../examples/quick_start/main.c
 
 You need GCC 16.2 or newer, CMake 3.30 and Ninja. There are three ways to get them.
 
-- **The template.** [lvgl26-template](https://github.com/filipsajdak/lvgl26-template) on GitHub holds this program, set up for a dev container and for CI. Use it as a template and open it in a dev container.
-- **The image.** `ghcr.io/filipsajdak/lvgl26-toolchain:16` has GCC 16.2, CMake, Ninja, ccache and git, for amd64 and arm64: `docker run --rm -it -v "$PWD":/w -w /w ghcr.io/filipsajdak/lvgl26-toolchain:16 bash`.
+- **The template.** [cppreflectui-template](https://github.com/CppReflectUI/CppReflectUI-template) on GitHub holds this program, set up for a dev container and for CI. Use it as a template and open it in a dev container.
+- **The image.** `ghcr.io/cppreflectui/cppreflectui-toolchain:16` has GCC 16.2, CMake, Ninja, ccache and git, for amd64 and arm64: `docker run --rm -it -v "$PWD":/w -w /w ghcr.io/cppreflectui/cppreflectui-toolchain:16 bash`.
 - **macOS.** `brew install gcc cmake ninja`.
 
-Do not put lvgl26's headers into a precompiled header, which CMake's `target_precompile_headers` does. With GCC 16.2 a precompiled header silently drops the precondition checks of templates ([GCC bug 128909](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=128909)).
+Do not put CppReflectUI's headers into a precompiled header, which CMake's `target_precompile_headers` does. With GCC 16.2 a precompiled header silently drops the precondition checks of templates ([GCC bug 128909](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=128909)).
 
 Put this `CMakeLists.txt` next to `main.cpp`:
 
@@ -89,15 +89,15 @@ cmake_minimum_required(VERSION 3.30)
 project(quick_start LANGUAGES C CXX)
 
 include(FetchContent)
-set(LVGL26_UNITS ON)  # lvgl26 brings mp-units, for values with a unit
-FetchContent_Declare(lvgl26 GIT_REPOSITORY https://github.com/filipsajdak/lvgl26 GIT_TAG main)
-FetchContent_MakeAvailable(lvgl26)
+set(CPPREFLECTUI_UNITS ON)  # CppReflectUI brings mp-units, for values with a unit
+FetchContent_Declare(cppreflectui GIT_REPOSITORY https://github.com/CppReflectUI/CppReflectUI GIT_TAG main)
+FetchContent_MakeAvailable(cppreflectui)
 
 add_executable(quick_start main.cpp)
-target_link_libraries(quick_start PRIVATE lvgl26::lvgl26)
+target_link_libraries(quick_start PRIVATE cppreflectui::cppreflectui)
 ```
 
-`LVGL26_UNITS` makes lvgl26 fetch [mp-units](https://github.com/mpusz/mp-units), the library behind `120 * km / h`. Pin a commit of lvgl26 instead of `main` for a product.
+`CPPREFLECTUI_UNITS` makes CppReflectUI fetch [mp-units](https://github.com/mpusz/mp-units), the library behind `120 * km / h`. Pin a commit of CppReflectUI instead of `main` for a product.
 
 Then:
 
@@ -131,7 +131,7 @@ error: static assertion failed: lv: wrong value for this property. It takes a wi
 
 ## If you come from another framework
 
-| You know | In lvgl26 |
+| You know | In CppReflectUI |
 |---|---|
 | A QML or Slint document | The `constexpr` tree. It is C++: no second language, no code generator |
 | A property binding | `lv::bind(state)` |
@@ -142,7 +142,7 @@ error: static assertion failed: lv: wrong value for this property. It takes a wi
 
 - [Themes](themes.md) shows Signal's other form, and how to make a theme of your own.
 - The [README](../README.md) shows the main features in short, and links the page of each.
-- [examples](../examples/README.md) holds LVGL's own examples, rewritten with lvgl26.
+- [examples](../examples/README.md) holds LVGL's own examples, rewritten with CppReflectUI.
 - [Coming from Qt Quick](from-qt.md), [Slint](from-slint.md) and [TouchGFX](from-touchgfx.md) give the steps of a port and the decisions you must make.
 - [Port walkthrough: the Slint printer panel](port-slint-printer.md) shows a whole application ported, with its pictures and code.
 - [Port LVGL's own examples](port-lvgl-examples.md) shows how a port is compared with the C original, pixel for pixel.

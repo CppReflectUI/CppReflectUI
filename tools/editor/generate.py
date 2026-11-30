@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Writes the stub headers that let an editor read lvgl26 code.
+"""Writes the stub headers that let an editor read CppReflectUI code.
 
     python3 tools/editor/generate.py --reference docs/reference/lvgl-v9.6.0.json --out DIR
         [--scan PROJECT_DIR] [--skip DIR] [--tokens FILE ...] [--real-include DIR]
 
-lvgl26 is C++26 with reflection, which only GCC 16 compiles. clangd, the language
+CppReflectUI is C++26 with reflection, which only GCC 16 compiles. clangd, the language
 server behind most editors, cannot parse it. The stubs declare the same public API
 as plain C++: clangd then completes the members of `lv::arc({.`, shows what each one
 takes, and marks a wrong name in quotes. They are for editors only. GCC still builds
@@ -203,7 +203,7 @@ def generate(reference: pathlib.Path, out: pathlib.Path, token_files: dict[pathl
 
 
 def main(arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Writes the stub headers that let an editor read lvgl26 code.")
+    parser = argparse.ArgumentParser(description="Writes the stub headers that let an editor read CppReflectUI code.")
     parser.add_argument("--reference", type=pathlib.Path, required=True, help="docs/reference/lvgl-<version>.json")
     parser.add_argument("--out", type=pathlib.Path, required=True, help="the directory to write into")
     parser.add_argument("--scan", type=pathlib.Path, action="append", default=[],
@@ -211,7 +211,7 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--skip", type=pathlib.Path, action="append", default=[],
                         help="a directory that is not searched: the build directory, before it has a cache")
     parser.add_argument("--tokens", type=pathlib.Path, nargs="*", default=[], help="design token files")
-    parser.add_argument("--real-include", type=pathlib.Path, help="lvgl26's include directory, for the overlay")
+    parser.add_argument("--real-include", type=pathlib.Path, help="CppReflectUI's include directory, for the overlay")
     options = parser.parse_args(arguments)
     out = options.out.absolute()
     token_files = find_token_files(options.scan, options.tokens, options.skip)

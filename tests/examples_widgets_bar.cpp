@@ -1,4 +1,4 @@
-// The bar examples of LVGL's examples/widgets, rewritten with lvgl26, must render
+// The bar examples of LVGL's examples/widgets, rewritten with CppReflectUI, must render
 // the same pixels as the C originals.
 
 #include "../examples/lvgl/widgets/widgets.hpp"

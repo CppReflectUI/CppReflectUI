@@ -34,13 +34,13 @@ def _pointer(document: dict, ref: str) -> object:
     return at
 
 
-# Where lvgl26's CMake copies Signal's token files in a project's build tree, and where they are in this checkout.
-SIGNAL_PREFIX = "lvgl26/signal/"
+# Where CppReflectUI's CMake copies Signal's token files in a project's build tree, and where they are in this checkout.
+SIGNAL_PREFIX = "cppreflectui/signal/"
 SIGNAL_DIR = pathlib.Path(__file__).resolve().parents[2] / "include" / "lv" / "signal"
 
 
 def _file(base: pathlib.Path, ref: str) -> pathlib.Path:
-    """The file a $ref names: beside the resolver, or Signal's file of this checkout for lvgl26/signal/<name>."""
+    """The file a $ref names: beside the resolver, or Signal's file of this checkout for cppreflectui/signal/<name>."""
     beside = (base / ref).resolve()
     if ref.startswith(SIGNAL_PREFIX) and not beside.is_file():
         return (SIGNAL_DIR / ref[len(SIGNAL_PREFIX):]).resolve()

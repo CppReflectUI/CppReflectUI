@@ -1,10 +1,10 @@
 # Build a coffee machine in seven steps
 
-This tutorial builds the touch panel of a coffee machine, 480 x 320, in seven programs. Each step adds one idea, and the page shows only what changed. The design is the mock-up in [`design/coffee`](https://github.com/filipsajdak/lvgl26/tree/main/design/coffee): every step has its layout from the first one, and grows richer.
+This tutorial builds the touch panel of a coffee machine, 480 x 320, in seven programs. Each step adds one idea, and the page shows only what changed. The design is the mock-up in [`design/coffee`](https://github.com/CppReflectUI/CppReflectUI/tree/main/design/coffee): every step has its layout from the first one, and grows richer.
 
 ![The finished machine: the title CHOOSE A DRINK, the step dots 1 / 4 and a gear; four tiles with a photo, a name and a price, the espresso tile filled black with lime text and a tick; the button NEXT](media/coffee-7.png)
 
-Each step is a whole program in [`examples/coffee/`](https://github.com/filipsajdak/lvgl26/tree/main/examples/coffee). A test builds it, runs it without a window, drives it with a finger where the step takes one, and compares the pictures it draws with the ones on this page, byte for byte.
+Each step is a whole program in [`examples/coffee/`](https://github.com/CppReflectUI/CppReflectUI/tree/main/examples/coffee). A test builds it, runs it without a window, drives it with a finger where the step takes one, and compares the pictures it draws with the ones on this page, byte for byte.
 
 | Step | Folder | What it adds |
 |---|---|---|
@@ -18,7 +18,7 @@ Each step is a whole program in [`examples/coffee/`](https://github.com/filipsaj
 
 ## 1. A screen
 
-The reader chooses a drink from four tiles. From this first step the screen has the layout of the mock-up in [`design/coffee`](https://github.com/filipsajdak/lvgl26/tree/main/design/coffee). The title is top left and the step top right; below come the content, and a footer with the button that goes on.
+The reader chooses a drink from four tiles. From this first step the screen has the layout of the mock-up in [`design/coffee`](https://github.com/CppReflectUI/CppReflectUI/tree/main/design/coffee). The title is top left and the step top right; below come the content, and a footer with the button that goes on.
 
 The drink is a state of an enum. For each drink, `lv::computed` makes a value from the state, whether it is the chosen one, and stores nothing.
 
@@ -207,7 +207,7 @@ A node names its look, and the token file says how it looks. The project names i
     "pad_right": {"$value": "{layout.margin}"},
     "text_color": {"$value": "{color.reading}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "column"
       }
@@ -217,7 +217,7 @@ A node names its look, and the token file says how it looks. The project names i
     "height": {"$value": "{layout.header-height}"},
     "pad_column": {"$value": "{layout.gap}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_cross_place": "center",
@@ -231,7 +231,7 @@ A node names its look, and the token file says how it looks. The project names i
   "dots": {
     "pad_column": {"$value": "{space.2}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_cross_place": "center",
@@ -257,7 +257,7 @@ A node names its look, and the token file says how it looks. The project names i
     "pad_row": {"$value": "{layout.gap}"},
     "pad_bottom": {"$value": "{layout.gap}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "column"
       }
@@ -267,7 +267,7 @@ A node names its look, and the token file says how it looks. The project names i
     "flex_grow": {"$type": "number", "$value": 1},
     "pad_column": {"$value": "{layout.gap}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row"
       }
@@ -294,7 +294,7 @@ A node names its look, and the token file says how it looks. The project names i
       "text_color": {"$value": "{color.on-active}"}
     },
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_cross_place": "center",
@@ -306,7 +306,7 @@ A node names its look, and the token file says how it looks. The project names i
   "tile-text": {
     "pad_row": {"$value": "{space.1}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "column"
       }
@@ -314,7 +314,7 @@ A node names its look, and the token file says how it looks. The project names i
   },
   "price-row": {
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_cross_place": "end"
@@ -328,7 +328,7 @@ A node names its look, and the token file says how it looks. The project names i
   "footer": {
     "height": {"$value": "{layout.footer-height}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_main_place": "space_between",
@@ -352,7 +352,7 @@ A node names its look, and the token file says how it looks. The project names i
       "color_filter_opa": {"$type": "number", "$value": 0}
     },
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_main_place": "center",
         "flex_cross_place": "center",
@@ -966,12 +966,12 @@ inline constinit lv::state mode{lv::signal::mode::day};
   display.follow(coffee::mode, {lv::signal::day, lv::signal::dark});
 ```
 
-The program's settings are one file, `lvgl26.json`. It keeps the image limit of step 4, and forbids what the machine does not need: threads and floating point.
+The program's settings are one file, `cppreflectui.json`. It keeps the image limit of step 4, and forbids what the machine does not need: threads and floating point.
 
-<!-- snippet: examples/coffee/7-service/lvgl26.json -->
+<!-- snippet: examples/coffee/7-service/cppreflectui.json -->
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/filipsajdak/lvgl26/main/docs/reference/lvgl26-settings.schema.json",
+  "$schema": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/cppreflectui-settings.schema.json",
   "allow": {"threads": false, "floating_point": false},
   "limits": {"compile_time_image": {"value": 20736, "unit": "px"}}
 }
@@ -987,5 +987,5 @@ See [Themes](themes.md), [Looks](looks.md) and [Settings](settings.md).
 
 ## What comes next
 
-- Run the machine in a window: build with `-DLVGL26_BUILD_WINDOW_EXAMPLES=ON` and start `coffee_7_window`.
-- A page that follows the finger while it is dragged is planned; the [status page](https://filipsajdak.github.io/lvgl26/status.html) lists it, with what else is planned.
+- Run the machine in a window: build with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` and start `coffee_7_window`.
+- A page that follows the finger while it is dragged is planned; the [status page](https://cppreflectui.github.io/status.html) lists it, with what else is planned.

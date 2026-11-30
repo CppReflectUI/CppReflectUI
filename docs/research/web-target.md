@@ -1,19 +1,19 @@
 # A browser target
 
-Can an lvgl26 application run in a browser, from the same code? Researched on 2026-11-15. Marks follow [README.md](README.md).
+Can a CppReflectUI application run in a browser, from the same code? Researched on 2026-11-15. Marks follow [README.md](README.md).
 
 ## The obstacle
 
-LVGL itself runs in a browser. lvgl26 does not yet, because of the compiler.
+LVGL itself runs in a browser. CppReflectUI does not yet, because of the compiler.
 
 | Fact | Mark |
 |---|---|
 | LVGL's documented browser route is `lv_web_emscripten`: Emscripten with SDL, built with `emcmake`, giving an `index.html`. [LVGL docs](https://docs.lvgl.io/9.5/integration/pc/browser.html) | `summary` |
-| Emscripten is built on Clang. Clang has no C++26 reflection, so it cannot compile lvgl26. | `source` (our CLAUDE.md, "Known tool limits") |
+| Emscripten is built on Clang. Clang has no C++26 reflection, so it cannot compile CppReflectUI. | `source` (our CLAUDE.md, "Known tool limits") |
 | Bloomberg's `clang-p2996` fork implements reflection experimentally. Its maintainers say not to build production artifacts with it. [repository](https://github.com/bloomberg/clang-p2996) | `summary` |
 | Nothing was found on that fork with Emscripten, or on reflection in upstream Clang after mid-2025. | `summary` |
 
-lvgl26 also uses contracts and a GCC builtin for compile-time errors. A Clang route would have to cover those too.
+CppReflectUI also uses contracts and a GCC builtin for compile-time errors. A Clang route would have to cover those too.
 
 ## Routes
 
@@ -30,12 +30,12 @@ Not confirmed: which machine models the browser build of QEMU includes. Its demo
 
 1. A real WebGL target waits for a compiler: GCC's WebAssembly back end, or reflection in Clang.
 2. The emulator route needs no new compiler. It shows the device's own binary, which is a stronger claim than a separate web build.
-3. Keep the code ready: nothing in lvgl26 may assume a desktop or an operating system. The freestanding build already checks that.
+3. Keep the code ready: nothing in CppReflectUI may assume a desktop or an operating system. The freestanding build already checks that.
 4. WebGL itself matters only for the 3D showpiece. A flat screen needs a canvas, not WebGL.
 
 ## The two-stage idea (2026-11-17)
 
-A colleague asked whether lvgl26 could be built as a static library that Rust, or Emscripten and Clang, then turns into WebAssembly.
+A colleague asked whether CppReflectUI could be built as a static library that Rust, or Emscripten and Clang, then turns into WebAssembly.
 This section checks it. Marks follow [README.md](README.md).
 
 | Finding | Link | Mark |
@@ -45,7 +45,7 @@ This section checks it. Marks follow [README.md](README.md).
 | The back end was still unmerged in late October 2026. It lacks reference types, tables, exceptions, debug info and data sections. | [Phoronix](https://www.phoronix.com/news/GCC-WASM-WebAssembly) | `summary` |
 | No upstream Clang reflection was found. Bloomberg's `clang-p2996` fork is still the reference, and it says it is experimental and not for production. | [repository](https://github.com/bloomberg/clang-p2996) | `summary` |
 | Emscripten accepts another LLVM and Clang through `EM_LLVM_ROOT` or `LLVM_ROOT` in `.emscripten`, built with lld, clang and the WebAssembly target. | [Emscripten docs](https://emscripten.org/docs/building_from_source/configuring_emscripten_settings.html) | `summary` |
-| lvgl26 would still need contracts and `template for` from a Clang that has neither. A Clang route is a port of the library, not a build option. | `CLAUDE.md`, "Known tool limits" | `source` |
+| CppReflectUI would still need contracts and `template for` from a Clang that has neither. A Clang route is a port of the library, not a build option. | `CLAUDE.md`, "Known tool limits" | `source` |
 
 What a two-stage build can mean:
 
@@ -55,11 +55,11 @@ What a two-stage build can mean:
 3. **GCC's own wasm back end.** One stage, one compiler, no Rust. It waits for GCC 17.
 4. **The firmware in an emulator.** The route that works today: see [web-emulator.md](web-emulator.md).
 
-A Rust binding of lvgl26 itself is not possible: the library is header-only templates and constant evaluation, with no stable ABI to bind to. The Rust binding of LVGL is a separate note: `docs/research/rust-binding.md`, in its own pull request.
+A Rust binding of CppReflectUI itself is not possible: the library is header-only templates and constant evaluation, with no stable ABI to bind to. The Rust binding of LVGL is a separate note: `docs/research/rust-binding.md`, in its own pull request.
 
 ## The native WebAssembly spike (2026-11-19)
 
-The question: can an lvgl26 application run in a browser as WebAssembly that GCC wrote, linked with LVGL that Clang built?
+The question: can a CppReflectUI application run in a browser as WebAssembly that GCC wrote, linked with LVGL that Clang built?
 The scripts are in `tools/wasm/`, the program in `examples/wasm/`, on the branch `spike/wasm-native`.
 Marks follow [README.md](README.md).
 
@@ -90,14 +90,14 @@ Sizes and times of the first version of the example, a still frame, with GCC at 
 ### An interactive application (2026-11-19)
 
 The owner asked for an application that keeps running in the page, with pointer input.
-`examples/wasm/counter/app.hpp` is written with lvgl26 only: a tree, states, bindings, handlers and a task.
+`examples/wasm/counter/app.hpp` is written with CppReflectUI only: a tree, states, bindings, handlers and a task.
 `examples/wasm/platform.cpp` gives it a clock, a pointer, a frame and one step.
 
 | Finding | Link or how checked | Mark |
 |---|---|---|
 | GCC ignores `__attribute__((export_name))` for this target. The linker exports work: `crt1-reactor.o`, `--no-entry`, `--export=name`. | `tools/wasm/link-demo.sh` | `measured` 2026-11-19 |
 | `lv::application::run()` blocks, so the page calls `step()` itself with an injected clock. No library change was needed. | `examples/wasm/platform.cpp` | `measured` 2026-11-19 |
-| lvgl26 has no input device type. The platform file calls LVGL's C functions for a pointer. A type `lv::pointer` would remove them. | `examples/wasm/platform.cpp` | `source` 2026-11-19 |
+| CppReflectUI has no input device type. The platform file calls LVGL's C functions for a pointer. A type `lv::pointer` would remove them. | `examples/wasm/platform.cpp` | `source` 2026-11-19 |
 | A scripted run gives one last frame of 691,200 bytes. The host build, the module under Node and the module in Chrome agree on its SHA-256. | `tools/wasm/replay.mjs`, `host_main.cpp`, `#selftest` | `measured` 2026-11-19 |
 | Real mouse events from the DevTools protocol move the dial, the slider and the switch. A task ticks on its own. | `tools/wasm/drive-chrome.mjs` | `measured` 2026-11-19 |
 | The page steps at 60 frames a second. A step with its canvas draw takes 0.06 to 0.07 ms. | headless Chrome | `measured` 2026-11-19 |
@@ -144,12 +144,12 @@ It is an experimental target, and the pull request run does not touch it.
 What is not verified:
 
 - Whether the -Os error also occurs on a native build of the same trunk. It is in the front end.
-- Anything with threads, exceptions or RTTI. The target does not support them, and lvgl26 uses none.
-- Tests beyond one frame. The test suite of lvgl26 was not run on this target.
+- Anything with threads, exceptions or RTTI. The target does not support them, and CppReflectUI uses none.
+- Tests beyond one frame. The test suite of CppReflectUI was not run on this target.
 - The patches of the project are under GPL as part of GCC. The WABT fork and the scripts are separate.
 
 What it means:
 
-1. **The idea works.** Native lvgl26 code runs in a browser, with no emulator and no second compiler for our code.
+1. **The idea works.** Native CppReflectUI code runs in a browser, with no emulator and no second compiler for our code.
 2. **The compiler is the risk.** It is a patch set on GCC trunk, not a release. It needs a rebase on every GCC change.
 3. **Wait or adopt.** Upstream support in GCC 17 would remove the patch set. Until then the target is experimental.

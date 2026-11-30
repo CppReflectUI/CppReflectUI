@@ -9,7 +9,7 @@
     python3 tools/page_numbers.py refresh --from-file arm-run.txt --date D --commit C --run URL
                                                      the same, from the output of tools/arm-run.sh
 
-A page holds a number between two comments: `<!-- number: arm_m4.lvgl26.text -->279,364<!-- /number -->`.
+A page holds a number between two comments: `<!-- number: arm_m4.cppreflectui.text -->279,364<!-- /number -->`.
 The text between them belongs to this tool. The keys are:
 
 - `compile_fail.more_than`: the compile-fail tests that tests/CMakeLists.txt registers, rounded down
@@ -171,7 +171,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--date")
     parser.add_argument("--commit")
     parser.add_argument("--run")
-    parser.add_argument("--into", default="lvgl26", help="the program under arm_m4 (lvgl26 or c_baseline)")
+    parser.add_argument("--into", default="cppreflectui", help="the program under arm_m4 (cppreflectui or c_baseline)")
     parser.add_argument("--elf", default="slice.elf", help="the file name in the size line")
     args = parser.parse_args(argv)
     if args.command == "refresh":

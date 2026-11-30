@@ -1,6 +1,6 @@
 # Storage of structural nodes, without the heap
 
-Research and design for the run-time storage of lvgl26's nodes, written 2026-11-17 and 2026-11-18.
+Research and design for the run-time storage of CppReflectUI's nodes, written 2026-11-17 and 2026-11-18.
 
 Marks follow `docs/research/README.md`.
 Every mark is dated 2026-11-17 unless its row says otherwise.
@@ -10,7 +10,7 @@ Every mark is dated 2026-11-17 unless its row says otherwise.
 - `summary` and `recalled`: as the README says.
 
 The question comes from the owner's answers about `lv::shown(state)[...]` and `lv::when(flag)[tree]`.
-The last two quotes are his two principles for all of lvgl26's design.
+The last two quotes are his two principles for all of CppReflectUI's design.
 
 - On storage: "I want to avoid allocation - can we research the best solution that will also be extendable, maintainable, and follow open-close principle."
 - On the time of a switch: "We should avoid allocation. Research better approaches."
@@ -29,7 +29,7 @@ What the compiler can size, it sizes, and the caller decides where it lives.
 - The run-time storage of a tree is one plain object, whose type and size come from the tree at compile time.
 - Every buffer whose size the compiler knows is part of it.
   That is a formatted text, the rows of `lv::each` up to its capacity, the arms of `lv::shown`, an animation in flight.
-- lvgl26 allocates nothing of its own for a tree: not at mount, not per change, not per switch.
+- CppReflectUI allocates nothing of its own for a tree: not at mount, not per change, not per switch.
 - The caller places the object: on the stack, as a `constinit` global, as a member, or with placement new in a region reserved at start.
 - No placement is assumed by the library, and none is hidden: there is no static per tree.
 - LVGL's widgets stay on LVGL's heap.
@@ -41,7 +41,7 @@ What the compiler can size, it sizes, and the caller decides where it lives.
 |---|---|---|
 | Can one mechanism give every node kind its storage, sized at compile time? | Yes: each kind declares a nested `storage<Tree, Path...>`; the tree's storage is their aggregate, made by reflection | Sketch (i) |
 | Can a new kind be added without touching the mount code? | Yes: `proto_stamp.hpp` added a kind; the mount code's hash did not change | Sketch (i) |
-| Does a shown node switch without lvgl26 allocating? | Yes: 4,000 switches, nested shown nodes and bindings in the arms, no call of ours that allocates, the heap flat | Sketch (ii) |
+| Does a shown node switch without CppReflectUI allocating? | Yes: 4,000 switches, nested shown nodes and bindings in the arms, no call of ours that allocates, the heap flat | Sketch (ii) |
 | What does the mount cost beyond the widgets? | With a handler on the root: 48 bytes in 2 blocks on the host. Watched through the parent: nothing after the parent's first tree | Sketches (ii), (vi), (ix) |
 | Can the whole storage live on the caller's stack? | Yes: `auto root = proto::mount<ui>(parent);`, built in place, 224 bytes in the frame | Sketch (vi) |
 | Can it be placed with placement new in a region laid out at compile time? | Yes: two screens in a `constinit` region of 296 bytes, its size a constant expression | Sketch (vi) |
@@ -153,7 +153,7 @@ Where the two versions differ, the row says so.
 | `lv_obj_class_t` is defined only in the private `src/core/lv_obj_class_private.h` | both | We cannot make a widget class whose instance holds our storage, or whose destructor tells us |
 | `lv_obj_set_external_data(obj, data, free_cb)`: `free_cb` runs in `lv_obj_destruct`, without an allocation | `src/core/lv_obj_class.c` | A free deletion hook per widget, but only if LVGL is built with `LV_USE_EXT_DATA`, default 0, which grows every widget |
 | `lv_obj_add_style` grows the style list with `lv_realloc` and does not check the result | `src/core/lv_obj_style.c`, line 148 in both | LVGL crashes when the heap runs out while a theme adds a style; `measured` in sketch (vii) |
-| `LV_USE_ASSERT_MALLOC` is 0 unless the configuration sets it; lvgl26 builds with `LV_CONF_SKIP`, so it is 0 | `include/lvgl/config/lv_conf_internal.h` | No assertion stops the crash; with it on, LVGL would halt instead |
+| `LV_USE_ASSERT_MALLOC` is 0 unless the configuration sets it; CppReflectUI builds with `LV_CONF_SKIP`, so it is 0 | `include/lvgl/config/lv_conf_internal.h` | No assertion stops the crash; with it on, LVGL would halt instead |
 | A style with `prop_cnt` 255 is constant: `lv_style_copy`, `lv_style_merge` and `lv_style_remove_prop` refuse to write it | `include/lvgl/core/lv_style.h`, `src/misc/lv_style.c` | Its property array may be in writable memory of ours, changed by us only; `measured` in sketch (v) |
 | `lv_obj_refresh_style(obj, part, prop)` refreshes one widget; `lv_obj_report_style_change(style)` walks every screen of every display | `src/core/lv_obj_style.c` | Refresh the one widget that uses a node's style |
 | `lv_obj_bind_style_prop` and `lv_obj_bind_style` exist in both versions | `include/lvgl/core/lv_obj_style.h` | LVGL's own binding of a style value. It allocates; see sketch (v) |
@@ -213,7 +213,7 @@ The mount code knows no kind.
 - A structural node opens a scope: what it builds (an arm, a row) keeps its storage inside the node's own storage.
 - `locate<Tree, Path...>` gives the offset of a node's storage in its scope, from `offset_of` of the members on the way.
 - The build hands the scope's address down.
-  The sketch keeps it in a global; in lvgl26 it would be one member of `build_state`.
+  The sketch keeps it in a global; in CppReflectUI it would be one member of `build_state`.
 - A scope's storage is value-initialised before its widgets are built, and destroyed before its widgets are deleted.
 - So a kind has two hooks: a `storage` whose destructor lets go of what the node holds, and `build`.
 
@@ -243,7 +243,7 @@ A state keeps its watchers in an intrusive list, as `lv::list` keeps its views (
 | | S1 Heap block per node | S2 Inside a non-movable `mounted` | S3 Caller storage, `mounted` a handle | S4 A static per tree | S5 Inside a widget of our own class |
 |---|---|---|---|---|---|
 | What the user writes | `auto root = lv::mount<ui>(parent);` as today | The same line; or `constinit lv::mounted<ui> page;` and `page.mount(parent)`; or placement new | `constinit lv::storage_for<ui> s;` then `lv::mount<ui>(parent, s)` | `lv::mount<ui>(parent)`; a second mount of `ui` fails | Not possible |
-| Allocations of lvgl26 at mount | One block per structural node, plus its handler | One root handler (48 bytes on the host), or none with `watch::none` | The same as S2 | The same as S2 | |
+| Allocations of CppReflectUI at mount | One block per structural node, plus its handler | One root handler (48 bytes on the host), or none with `watch::none` | The same as S2 | The same as S2 | |
 | Allocations per change and per switch | None | None, measured | None | None | |
 | RAM | Heap, while shown | Exactly the tree's storage, where the caller puts it | The same, in a second object | Every tree ever mounted, all the time | |
 | Open-closed | Each kind allocates itself | Kinds declare `storage`; mount knows none | The same | The same | |
@@ -583,7 +583,7 @@ How each one works, and its limits.
 - A global hook through `lv_obj_free_id` would be one function for the program.
   It needs `LV_USE_OBJ_ID` and takes the ids from the user.
   Reasoned, not run.
-- A holder that lvgl26 creates anyway: `lv::display` creates or owns its screens.
+- A holder that CppReflectUI creates anyway: `lv::display` creates or owns its screens.
   It can put W2's handlers on them once, when the display starts.
   Then a tree mounted on a display's screen costs nothing at mount, and the program pays two descriptors per screen at its start.
 

@@ -1,6 +1,6 @@
 # Which header
 
-`<lv/lv.hpp>` is the core of lvgl26: the application, displays, trees and widgets, views, states, styles, design tokens, tasks, animations, options and units. A feature that would cost every file compile time has a header of its own. `<lv/all.hpp>` includes the core and all of them.
+`<lv/lv.hpp>` is the core of CppReflectUI: the application, displays, trees and widgets, views, states, styles, design tokens, tasks, animations, options and units. A feature that would cost every file compile time has a header of its own. `<lv/all.hpp>` includes the core and all of them.
 
 ```cpp
 #include <lv/lv.hpp>    // the core
@@ -38,7 +38,7 @@ These are not in `<lv/all.hpp>`, because they are a platform, a design system or
 
 | Header | What it is |
 |---|---|
-| `<lv/signal.hpp>`, `<lv/signal_type.hpp>`, `<lv/signal_fonts.hpp>`, `<lv/signal_lamps.hpp>`, `<lv/signal_motion.hpp>` | Signal, the design system of the examples: its themes, its fonts (drawn in each file, or linked once from `lvgl26::signal_type`), its lamp colours, its durations and easings |
+| `<lv/signal.hpp>`, `<lv/signal_type.hpp>`, `<lv/signal_fonts.hpp>`, `<lv/signal_lamps.hpp>`, `<lv/signal_motion.hpp>` | Signal, the design system of the examples: its themes, its fonts (drawn in each file, or linked once from `cppreflectui::signal_type`), its lamp colours, its durations and easings |
 | `<lv/host.hpp>` | The operating system's clock |
 | `<lv/ui_scheduler.hpp>` | Work posted from other threads |
 | `<lv/mcp.hpp>` | The agent kit's server |
@@ -68,19 +68,19 @@ Any of these messages for a name `lv::X` means: find `lv::X` in the table and in
 
 ## The build says which header
 
-A program that takes lvgl26 through CMake (`FetchContent`, `add_subdirectory`) gets a check of its includes with no line of its own. Before a target links, every file of it that names something of lvgl26 is read, and a missing header stops the build with the line:
+A program that takes CppReflectUI through CMake (`FetchContent`, `add_subdirectory`) gets a check of its includes with no line of its own. Before a target links, every file of it that names something of CppReflectUI is read, and a missing header stops the build with the line:
 
 ```text
 src/parts.hpp:4: lv::list needs #include <lv/list.hpp>
 ```
 
-It checks the headers of the program that a file includes with quotes too, skips comments and strings, and reads a file again only when it, or a header it includes, changes. `-DLVGL26_CHECK_INCLUDES=OFF` turns it off; `lvgl26_check_includes(target)` checks one target when it is off. It needs Python 3; without it CMake says so and the build goes on.
+It checks the headers of the program that a file includes with quotes too, skips comments and strings, and reads a file again only when it, or a header it includes, changes. `-DCPPREFLECTUI_CHECK_INCLUDES=OFF` turns it off; `cppreflectui_check_includes(target)` checks one target when it is off. It needs Python 3; without it CMake says so and the build goes on.
 
 ## The editor says which header
 
 With [editor support](editor-support.md), the editor marks the line with the same text as the compiler: `lv::list is in <lv/list.hpp>: add #include <lv/list.hpp>`. clangd reads it from the stubs, so it shows at once.
 
-For a class that is no template (`lv::scaled_font`, `lv::typeface`, `lv::pointer_feed`), clangd offers a quick fix at the name instead: `Include <lv/scaled_font.hpp> for symbol lv::scaled_font`. It finds the header in its index of lvgl26, which it builds in the background the first time it opens the project.
+For a class that is no template (`lv::scaled_font`, `lv::typeface`, `lv::pointer_feed`), clangd offers a quick fix at the name instead: `Include <lv/scaled_font.hpp> for symbol lv::scaled_font`. It finds the header in its index of CppReflectUI, which it builds in the background the first time it opens the project.
 
 ## By hand
 

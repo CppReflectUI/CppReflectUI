@@ -1,11 +1,11 @@
 {
-  "name": "lvgl26",
-  "owner": { "name": "lvgl26 contributors" },
+  "name": "cppreflectui",
+  "owner": { "name": "CppReflectUI contributors" },
   "plugins": [
     {
-      "name": "lvgl26",
+      "name": "cppreflectui",
       "source": "./",
-      "description": "Skills for building embedded UIs with lvgl26."
+      "description": "Skills for building embedded UIs with CppReflectUI."
     }
   ]
 }

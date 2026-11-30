@@ -171,7 +171,7 @@ figure { margin: 0; min-width: 0; } figcaption { margin-top: 8px; font-size: 14p
   </section>
 
   <section>
-    <h2>Motion, and the lvgl26 feature each one shows</h2>
+    <h2>Motion, and the CppReflectUI feature each one shows</h2>
     <div class="tablewrap"><table>
       <tr><th>Where</th><th>What moves</th><th>Tokens</th><th>Built with</th></tr>
       <tr><td>Every step</td><td>The content slides in from the side it came from, each block 50 ms after the last</td><td>motion-enter 220 ms, ease-out</td><td>The transition of a page that follows a state</td></tr>
@@ -191,9 +191,9 @@ figure { margin: 0; min-width: 0; } figcaption { margin-top: 8px; font-size: 14p
       <tr><td>Pictures on the device</td><td>One cut-out cup and one small steam picture, used three times</td><td>30 frames of 144 × 144 for each drink</td></tr>
       <tr><td>Flash, rough</td><td>About 70 KB for the cup, 10 KB for the steam</td><td>About 1.2 MB for each drink without transparency (30 × 41 KB); 12 frames would be 0.5 MB and look choppier</td></tr>
       <tr><td>Themes</td><td>Works on both: the steam is tinted from a token</td><td>The frames carry their own white ground, so a dark theme needs a second set</td></tr>
-      <tr><td>In lvgl26 today</td><td>Tasks and animated properties; whether a picture's opacity and position animate still has to be checked</td><td>Needs a frame player, which the library does not have yet</td></tr>
+      <tr><td>In CppReflectUI today</td><td>Tasks and animated properties; whether a picture's opacity and position animate still has to be checked</td><td>Needs a frame player, which the library does not have yet</td></tr>
     </table></div>
-    <p class="muted" style="margin-top:10px">Decided (owner, 2026-11-26): the layers. The frames need a player that lvgl26 does not have and a second set for the dark theme, and the player stays out of scope.</p>
+    <p class="muted" style="margin-top:10px">Decided (owner, 2026-11-26): the layers. The frames need a player that CppReflectUI does not have and a second set for the dark theme, and the player stays out of scope.</p>
   </section>
 
   <section class="row">

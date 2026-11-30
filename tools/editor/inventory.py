@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that the editor stubs know every public name of lvgl26.
+"""Checks that the editor stubs know every public name of CppReflectUI.
 
     lv_names | python3 tools/editor/inventory.py [--using FILE]
 
@@ -68,7 +68,7 @@ def using_file(names: list[str]) -> str:
     """A C++ file that names every public name with a using-declaration."""
     includes = "\n".join(f"#include <{header}>" for header in HEADERS)
     lines = "\n".join(f"using {name};" for name in names)
-    return ("// Written by tools/editor/inventory.py: every public name of lvgl26, named once.\n"
+    return ("// Written by tools/editor/inventory.py: every public name of CppReflectUI, named once.\n"
             f"{includes}\n\nnamespace names_declared {{\n{lines}\n}}  // namespace names_declared\n")
 
 
@@ -79,7 +79,7 @@ def problems(names: list[str], stubs: dict[str, str], uses: str) -> list[str]:
 
 
 def main(arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Checks that the editor stubs know every public name of lvgl26.")
+    parser = argparse.ArgumentParser(description="Checks that the editor stubs know every public name of CppReflectUI.")
     parser.add_argument("--names", type=pathlib.Path, help="a file with the output of lv_names; default: stdin")
     parser.add_argument("--using", type=pathlib.Path, help="write a C++ file that names every public name")
     options = parser.parse_args(arguments)

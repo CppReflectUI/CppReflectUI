@@ -1,7 +1,7 @@
 # LVGL's widget examples: what is ported, what can be, and what the others need
 
 Researched on 2026-11-22, against LVGL v9.6.0 (`examples/widgets`) and `main` at `cb0974a`.
-Marks follow [README.md](README.md). Every row below is `source`: the C file was read, with lvgl26's reference data and headers. Nothing was compiled.
+Marks follow [README.md](README.md). Every row below is `source`: the C file was read, with CppReflectUI's reference data and headers. Nothing was compiled.
 
 ## Short answers
 
@@ -10,15 +10,15 @@ Marks follow [README.md](README.md). Every row below is `source`: the C file was
 | How many widget examples has LVGL v9.6.0? | 163, in 34 folders |
 | How many are ported? | 69, in `examples/lvgl/widgets/`, each compared pixel for pixel with its C original |
 | How many more can be ported today? | 6: `checkbox_styling`, `roller_event`, `roller_visible_rows`, `slider_styling`, `spinner_basic`, `switch_styling`. `roller_styling` looked portable, and CI showed that it needs its setters in another order (2026-11-22, `measured`) |
-| What stops the other 88? | A form that lvgl26 does not have yet; the table "The blockers" counts them |
+| What stops the other 88? | A form that CppReflectUI does not have yet; the table "The blockers" counts them |
 | What changed since? | Pull request 209 ported the six. The setter order of pull request 212 runs a button matrix's map first and a text area's cursor last, and properties come before styles since pull request 204: `buttonmatrix_popover`, `buttonmatrix_recolor`, `roller_styling` and `textarea_cursor` are ported (2026-11-23). The setter rules of pull request 222 run `button_ctrl` and `button_ctrl_all` last: `buttonmatrix_one_checked` and `buttonmatrix_styling` are ported too (2026-11-23). 81 of 163 are ported, and 82 wait |
 | Which one feature would open the most? | A child made by an `add_` function: 36 examples (charts, tab views, menus, message boxes, calendars, lists, spans, scale sections, a tile view, a window) |
 
 ## How the list was made
 
 - Each `lv_example_<folder>_<name>.c` of LVGL v9.6.0 was matched with `examples/lvgl/widgets/<folder>_<name>.cpp`.
-- For each one without a port, every call to LVGL was listed. A create or set function has a form in lvgl26; any other call needs one. What a set function takes is in `docs/reference/lvgl-v9.6.0.json`.
-- Three facts of lvgl26's own code decide several rows:
+- For each one without a port, every call to LVGL was listed. A create or set function has a form in CppReflectUI; any other call needs one. What a set function takes is in `docs/reference/lvgl-v9.6.0.json`.
+- Three facts of CppReflectUI's own code decide several rows:
   - A node sets its properties in the order of the members of its props struct, which was alphabetical on 2026-11-22. Since pull requests 204, 212 and 222 the members come in four groups, and a table (`include/lv/detail/setter_order.hpp`) runs the setters that LVGL needs first or last.
   - A node sets a property once. A setter that LVGL calls several times with different arguments, such as a table's cells, has one value per node.
   - A property that takes a whole number cannot take a percentage, which LVGL writes `LV_PCT(80)`.

@@ -16,8 +16,8 @@
 // on its heap; a JPEG in small blocks. Without LVGL's image cache it decodes again
 // each time the picture is drawn.
 //
-// The decoders are off by default. Turn them on in CMake, before lvgl26 is added:
-// `set(LVGL26_PNG ON)`, `set(LVGL26_JPEG ON)`. A picture that the compiler decodes
+// The decoders are off by default. Turn them on in CMake, before CppReflectUI is added:
+// `set(CPPREFLECTUI_PNG ON)`, `set(CPPREFLECTUI_JPEG ON)`. A picture that the compiler decodes
 // needs neither: see lv/image.hpp.
 
 #include <lv/detail/missing.hpp>
@@ -108,10 +108,10 @@ template <class D>
 consteval void needs_decoder(bool png) {
   if (png && png_decoder<D> == std::meta::info{})
     fail("lv: lv::encoded_image keeps this PNG as a file, and LVGL is built without its PNG decoder. Turn it on in "
-         "CMake, before lvgl26 is added: set(LVGL26_PNG ON). Or let the compiler decode the picture: lv::image_file.");
+         "CMake, before CppReflectUI is added: set(CPPREFLECTUI_PNG ON). Or let the compiler decode the picture: lv::image_file.");
   if (!png && jpeg_decoder<D> == std::meta::info{})
     fail("lv: lv::encoded_image keeps this JPEG as a file, and LVGL is built without its JPEG decoder. Turn it on in "
-         "CMake, before lvgl26 is added: set(LVGL26_JPEG ON).");
+         "CMake, before CppReflectUI is added: set(CPPREFLECTUI_JPEG ON).");
 }
 
 // The file `file` as an LVGL image whose data is the file itself.

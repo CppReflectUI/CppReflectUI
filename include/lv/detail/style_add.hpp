@@ -1,6 +1,6 @@
 #pragma once
 
-// Every style lvgl26 adds to a widget goes through add_style: the start of a factory, a node's own
+// Every style CppReflectUI adds to a widget goes through add_style: the start of a factory, a node's own
 // style, a look, a layer of lv::on, a theme, the rows and columns of a document.
 //
 // lv_obj_add_style of LVGL v9.6.0 and of the v10 pin grows the widget's list of styles with an

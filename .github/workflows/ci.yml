@@ -134,7 +134,7 @@ jobs:
           TSAN_OPTIONS: halt_on_error=1
         run: ctest --preset host-v96-tsan -R '^(ui_scheduler|task)$' -j "$(nproc)"
 
-  # LVGL without its default theme (LVGL26_NO_DEFAULT_THEME). The other tests need that
+  # LVGL without its default theme (CPPREFLECTUI_NO_DEFAULT_THEME). The other tests need that
   # theme, so only the test written for this build runs.
   no-default-theme:
     runs-on: ubuntu-latest
@@ -233,8 +233,8 @@ jobs:
       - name: Configure
         run: |
           cmake --preset host-v96
-          grep -E 'LVGL26_CLANG(XX|D):' build/host-v96/CMakeCache.txt
-          grep -E 'LVGL26_CLANG_FORMAT:FILEPATH=/' build/host-v96/CMakeCache.txt
+          grep -E 'CPPREFLECTUI_CLANG(XX|D):' build/host-v96/CMakeCache.txt
+          grep -E 'CPPREFLECTUI_CLANG_FORMAT:FILEPATH=/' build/host-v96/CMakeCache.txt
       - name: Build the list of public names
         run: cmake --build --preset host-v96 --target lv_names
       - name: Test

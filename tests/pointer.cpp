@@ -47,7 +47,7 @@ std::pair<lv::point, lv::point> ends(lv::obj widget) {
   return {{at.x1 + 2, y}, {at.x2 - 2, y}};
 }
 
-// LVGL keeps the device and its read timer on its heap; lvgl26 nothing.
+// LVGL keeps the device and its read timer on its heap; CppReflectUI nothing.
 void costs_two_blocks(lv::application& app, lv::display& display) {
   const auto before = app.heap();
   {

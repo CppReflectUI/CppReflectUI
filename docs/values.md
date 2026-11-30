@@ -57,11 +57,11 @@ void widgets::arc_rotation(lv::obj screen) {
 
 Each member of a props struct has the type of what its setter takes, worked out by reflection from LVGL's C API. A length is an `lv::length`, a time an `lv::duration`, an angle an `lv::angle` or an `lv::decidegrees`. A number without its unit is refused.
 
-LVGL says which unit an angle takes only in its doc comments. lvgl26 reads them from LVGL's headers when it compiles, and a test checks the result against the pixels LVGL draws.
+LVGL says which unit an angle takes only in its doc comments. CppReflectUI reads them from LVGL's headers when it compiles, and a test checks the result against the pixels LVGL draws.
 
 An LVGL enumerator is its name in quotes. The compiler finds the enumerator of that name in the property's enum, and refuses a name it does not have.
 
-A value of the application with a unit is an [mp-units](https://github.com/mpusz/mp-units) quantity. lvgl26 has no unit system of its own, and takes any type of that shape: a quantity with an integer number.
+A value of the application with a unit is an [mp-units](https://github.com/mpusz/mp-units) quantity. CppReflectUI has no unit system of its own, and takes any type of that shape: a quantity with an integer number.
 
 ## What you can do
 
@@ -107,7 +107,7 @@ constinit lv::state bold{strength{3}};
 constinit lv::state beans{60 * g};  // a measure: a quantity with its unit
 ```
 
-`set(LVGL26_UNITS ON)` in CMake fetches mp-units for you, as the [quick start](quick-start.md) does. mp-units builds freestanding, and a quantity compiles to the same code as an `int`. [State and bindings](state.md) says what else a state holds.
+`set(CPPREFLECTUI_UNITS ON)` in CMake fetches mp-units for you, as the [quick start](quick-start.md) does. mp-units builds freestanding, and a quantity compiles to the same code as an `int`. [State and bindings](state.md) says what else a state holds.
 
 ## What the compiler checks
 
@@ -169,8 +169,8 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 - A property that takes a whole number takes no percentage, though LVGL writes some as `LV_PCT(80)`.
 - A text binding with a format shows a quantity's number without its unit, so the format writes the unit.
 
-What is planned is on the [status page](https://filipsajdak.github.io/lvgl26/status.html).
+What is planned is on the [status page](https://cppreflectui.github.io/status.html).
 
 ## Names
 
-`<lv/lv.hpp>` declares `lv::length`, `lv::angle`, `lv::decidegrees`, `lv::nonnegative`, `lv::duration` and the units of `lv::units`, as [headers.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/headers.json) lists them. What each property takes, and the names of each enum, are in the reference data: [lvgl-v9.6.0.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<lv/lv.hpp>` declares `lv::length`, `lv::angle`, `lv::decidegrees`, `lv::nonnegative`, `lv::duration` and the units of `lv::units`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. What each property takes, and the names of each enum, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).

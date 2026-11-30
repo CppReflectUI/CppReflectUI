@@ -261,17 +261,17 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 
 | Cost | What we know | Where it comes from |
 |---|---|---|
-| Processor time | A change builds, moves or deletes the widgets of one row. When a job was added to the printer's queue of six, the port's own loop built all six cards again and `lv::each` built none. | [lists.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/lists.md), measured 2026-11-17 |
-| RAM | The list is a global of N rows and takes no heap. A row takes the heap of its widgets: 960 bytes for two labels on a 64-bit host. A view of a list of 20 keeps 200 bytes. | [lists.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/lists.md), measured 2026-11-17 |
-| ROM | One list with `lv::each` and five kinds of change: 4260 bytes of code at `-Os` on a 64-bit host. A second list in the same file: 1384 bytes more. | [lists.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/lists.md), measured 2026-11-17 |
+| Processor time | A change builds, moves or deletes the widgets of one row. When a job was added to the printer's queue of six, the port's own loop built all six cards again and `lv::each` built none. | [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md), measured 2026-11-17 |
+| RAM | The list is a global of N rows and takes no heap. A row takes the heap of its widgets: 960 bytes for two labels on a 64-bit host. A view of a list of 20 keeps 200 bytes. | [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md), measured 2026-11-17 |
+| ROM | One list with `lv::each` and five kinds of change: 4260 bytes of code at `-Os` on a 64-bit host. A second list in the same file: 1384 bytes more. | [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md), measured 2026-11-17 |
 | Stack | not measured yet | not measured yet |
-| Compile time | `<lv/list.hpp>` adds 0.17 G instructions to a file, against 9.01 G for the core alone. A row template costs what the same widgets cost written out. | [header-structure.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/header-structure.md), measured 2026-11-20 |
+| Compile time | `<lv/list.hpp>` adds 0.17 G instructions to a file, against 9.01 G for the core alone. A row template costs what the same widgets cost written out. | [header-structure.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/header-structure.md), measured 2026-11-20 |
 
 ## Rules
 
 <!-- rules: no-boilerplate-4 fast-run-1 fast-run-2 fast-run-3 checked-5 fast-build-1 -->
 - [`no-boilerplate-4`](rules.md#no-boilerplate-4): Show rows that change with `lv::each` over an `lv::list`, and change the list, never the widgets.
-- [`fast-run-1`](rules.md#fast-run-1): Keep states, lists and mounted trees in `constinit` globals or in variables: lvgl26 takes no heap for them.
+- [`fast-run-1`](rules.md#fast-run-1): Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them.
 - [`fast-run-2`](rules.md#fast-run-2): Change one row with `insert`, `erase`, `move` or `update`; never clear and fill a list again to change it.
 - [`fast-run-3`](rules.md#fast-run-3): Show a text field of a row through `lv::bind`; do not copy it into a buffer of your own.
 - [`checked-5`](rules.md#checked-5): Handle the `std::expected` that `lv::mount`, `insert` and `assign` return: a full list or a heap without room is a value, not a crash.
@@ -286,8 +286,8 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 - The keys move the focus in the order the rows were built, which an insert or a move does not change.
 - A row template that follows `.selected` cannot set `.checked` from a field too (`each_selected_and_checked`).
 
-What is planned for lists is on the [status page](https://filipsajdak.github.io/lvgl26/status.html).
+What is planned for lists is on the [status page](https://cppreflectui.github.io/status.html).
 
 ## Names
 
-`<lv/list.hpp>` declares `lv::list`, `lv::list_error`, `lv::each`, `lv::row_view` and the `lv::bind` of a field, as [headers.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/headers.json) lists them. The properties a row template can set, and the names in quotes they take, are in the reference data: [lvgl-v9.6.0.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<lv/list.hpp>` declares `lv::list`, `lv::list_error`, `lv::each`, `lv::row_view` and the `lv::bind` of a field, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. The properties a row template can set, and the names in quotes they take, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).

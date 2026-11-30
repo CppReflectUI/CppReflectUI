@@ -10,7 +10,7 @@ The platform tells the pointer what happened, in order: `press(at)`, `move(to)` 
 ```cpp
 int main() {
   lv::application app{lv::host};
-  platform::sdl_window window{app, "lvgl26", frame};
+  platform::sdl_window window{app, "CppReflectUI", frame};
   if (!window) return 1;
   lv::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
   lv::pointer mouse{display, window};       // the window's mouse feeds it
@@ -22,7 +22,7 @@ int main() {
 }
 ```
 
-The samples wait in a queue inside the object, 16 by default, so lvgl26 allocates nothing for them. LVGL reads its input every 33 ms and sees the state at that moment; without the queue a press and a release between two reads would be lost. LVGL takes the whole queue in one read, and a sample makes it read at the next step, without waiting for the period.
+The samples wait in a queue inside the object, 16 by default, so CppReflectUI allocates nothing for them. LVGL reads its input every 33 ms and sees the state at that moment; without the queue a press and a release between two reads would be lost. LVGL takes the whole queue in one read, and a sample makes it read at the next step, without waiting for the period.
 
 `lv::pointer<4> mouse{display}` makes the queue smaller. When it is full, a move is merged into the newest sample, every press and release is kept, and a sample that does not fit makes `feed` return false. Feed the pointer from the code that steps the application, not from an interrupt.
 
@@ -30,7 +30,7 @@ The samples wait in a queue inside the object, 16 by default, so lvgl26 allocate
 
 `app.run()` is the program's loop, as `exec()` is in other toolkits: it ends when the window is closed. A platform object joins the loop with a member `lv::in_loop`, which joins in the constructor and leaves in the destructor, and allocates nothing. Each step first polls every source that joined, in the order they joined: the window reads its events and feeds its pointer. Between two steps the first source that can wait (`wait(lv::duration)`) waits until the next step is due or an event comes; without one, the application's `idle` function does. A source is any class with `poll()`, the concept `lv::loop_source`, so a touch controller, a keypad or a socket joins in the same way.
 
-Use `run()` when lvgl26 owns the loop, and `step()` when something else does, such as a browser page that calls in once a frame, a test that steps time by hand, or a task of an RTOS. `step()` polls the sources too, so the application's code is the same either way. The browser example steps.
+Use `run()` when CppReflectUI owns the loop, and `step()` when something else does, such as a browser page that calls in once a frame, a test that steps time by hand, or a task of an RTOS. `step()` polls the sources too, so the application's code is the same either way. The browser example steps.
 
 ## Closing, hiding and showing the window
 

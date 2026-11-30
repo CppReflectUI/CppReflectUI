@@ -1,4 +1,4 @@
-# Known-vulnerability sweep for lvgl26, 2026-11-16
+# Known-vulnerability sweep for CppReflectUI, 2026-11-16
 
 Marks: source = primary page read; summary = search summary, page not read; recalled = unverified.
 NVD answers were read through WebFetch of services.nvd.nist.gov (keyword search).
@@ -6,7 +6,7 @@ So the text is a model-made summary of the API JSON: treat as `source` with that
 
 ## What we build against (read from the repo, source)
 - LVGL v9.6.0 tag (cmake/lvgl.cmake); v10 pin is a commit, presumably 93f4c4b21a16f0ae108333066297e3acb48a0179 in build/host-v10/_deps/lvgl-src (rev-parse; that dir is a checkout of the pin).
-- Switched on: LV_USE_LODEPNG (LVGL26_PNG, and all tests), LV_USE_TJPGD + LV_USE_FS_MEMFS (LVGL26_JPEG, tests), LV_USE_TINY_TTF (LVGL26_TTF, tests), LV_USE_SNAPSHOT (always), tests only: LV_USE_TEST, LV_USE_FS_STDIO. ThorVG off. FreeType, libpng, libjpeg_turbo, gif, ffmpeg are not enabled.
+- Switched on: LV_USE_LODEPNG (CPPREFLECTUI_PNG, and all tests), LV_USE_TJPGD + LV_USE_FS_MEMFS (CPPREFLECTUI_JPEG, tests), LV_USE_TINY_TTF (CPPREFLECTUI_TTF, tests), LV_USE_SNAPSHOT (always), tests only: LV_USE_TEST, LV_USE_FS_STDIO. ThorVG off. FreeType, libpng, libjpeg_turbo, gif, ffmpeg are not enabled.
 - Bundled versions: LodePNG 20230410 (lodepng.h), stb_truetype v1.26 "htcw" fork (stb_truetype_htcw.h), TJpgDec R0.03 2021 (tjpgd.c).
 - mp-units v2.5.0, gcc:16 image, GCC 16.2.0 source for arm-none-eabi, qemu-system-arm from Debian apt, lizard via pip (unpinned), actions/checkout@v4, upload-artifact@v4, upload-pages-artifact@v3, deploy-pages@v4 (tags, not shas).
 
@@ -17,7 +17,7 @@ So the text is a model-made summary of the API JSON: treat as `source` with that
 | LodePNG | 20230410 | CVE-2026-112020 | Heap out-of-bounds read in lodepng::getFilterTypesInterlaced() (C++ API, lodepng.cpp) from missing bounds checks on decompressed IDAT; NVD says "through 20261006"; published 2026-10-18; no fixed version stated | not stated | Probably not: the function is in the C++ API; LVGL bundles only the C core (lodepng.c) and we do not build it. Not confirmed by reading LVGL's lodepng.c | source (NVD summary); applicability = my inference |
 | LodePNG | 20230410 | CVE-2019-17178 | Memory leak in HuffmanTree_makeFromFrequencies (encoder), through 2019-09-28 | after 2019 | No: older than 20230410 and encoder side (we only decode) | source (NVD) |
 | LodePNG | 20230410 | CVE-2022-44081 | Segfault in pngdetail (a demo tool) in 20220717 | not stated | No: demo program, not the library | source (NVD) |
-| stb_truetype | 1.26 (htcw fork) | CVE-2026-5314, CVE-2026-5315 | Out-of-bounds read in stbtt_InitFont_internal, stbtt__buf_get8 on crafted TTF, up to 1.26 | not stated | Unknown-to-yes in principle: LVGL TinyTTF parses font bytes with this code. In lvgl26 the font is a program-embedded array (scaled_font.hpp:8-11, 58-65), so an attacker needs to control the firmware's font. Not reachable from untrusted input through our API. A program that passes lv_tiny_ttf_create_data/file itself with downloaded fonts is exposed | source (NVD summary) |
+| stb_truetype | 1.26 (htcw fork) | CVE-2026-5314, CVE-2026-5315 | Out-of-bounds read in stbtt_InitFont_internal, stbtt__buf_get8 on crafted TTF, up to 1.26 | not stated | Unknown-to-yes in principle: LVGL TinyTTF parses font bytes with this code. In CppReflectUI the font is a program-embedded array (scaled_font.hpp:8-11, 58-65), so an attacker needs to control the firmware's font. Not reachable from untrusted input through our API. A program that passes lv_tiny_ttf_create_data/file itself with downloaded fonts is exposed | source (NVD summary) |
 | stb_truetype | 1.26 | CVE-2026-18497 | Heap overflow in stbtt__GetGlyphShapeTT on malformed TTF, v1.26, status Deferred, published 2026-08-07 | not stated | same as above | source (NVD summary) |
 | stb_truetype | 1.26 | CVE-2022-25514/-25515/-25516 | Heap overflows via ttUSHORT, ttULONG, stbtt__find_table on malformed font; DISPUTED (library says trusted input only) | not stated | same as above | source (NVD summary) |
 | stb_truetype | <=1.22 | CVE-2020-6617..6623 | CFF/table over-reads and assertions | after 1.22 | No: we have 1.26 (htcw fork may carry its own differences; unchecked) | source (NVD summary) |
@@ -28,7 +28,7 @@ So the text is a model-made summary of the API JSON: treat as `source` with that
 | QEMU (Debian qemu-system-arm) | distro version unknown | CVE-2026-3195 (virtio-snd), CVE-2026-3842 (guest write beyond memory), CVE-2026-2243 (VMDK read) | General QEMU flaws; no result naming Cortex-M or the mps2-an386 machine | per distro | No in practice: nightly runs our own firmware (tools/arm-run.sh: mps2-an386, -nographic) with no virtio-snd, no disk image, no network | summary (search; pages not read) |
 | lizard (pip, unpinned) | latest at image build | none found | NVD keyword search returned 0 results for lizard (the keyword "lizard python"; a weak query) | n/a | no known; unpinned pip install is a supply-chain exposure (typosquat/compromised release), not a CVE | source (NVD, weak query) |
 
-## Reachability from lvgl26 (source: our headers)
+## Reachability from CppReflectUI (source: our headers)
 - include/lv/encoded_image.hpp: the file is an embedded constexpr array. Lines 53-54, 69-77, 89-98 parse PNG/JPEG headers in consteval.
   That runs at compile time.
   So an invalid file fails the build and cannot overflow on the device.
@@ -36,8 +36,8 @@ So the text is a model-made summary of the API JSON: treat as `source` with that
   The CVE classes (OOB read on malformed PNG/JPEG/TTF) are reachable only if the program ships an attacker-chosen picture or font.
 - include/lv/scaled_font.hpp: same, a `const unsigned char (&)[N]` array (lines 58-65); calls lv_tiny_ttf_create_data.
 - lv::write_png / snapshot (png.hpp) encodes our own screen; no parsing of foreign data.
-- LV_USE_FS_STDIO is on only in tests (cmake/lvgl.cmake lines 77-79), so no file path from outside reaches LVGL in a shipped build unless the program sets it via LVGL26_LVGL_DEFINITIONS.
-- Not checked: whether a program can reach lv_image_set_src with a runtime path or buffer through other lvgl26 headers (the other reviewer owns our code).
+- LV_USE_FS_STDIO is on only in tests (cmake/lvgl.cmake lines 77-79), so no file path from outside reaches LVGL in a shipped build unless the program sets it via CPPREFLECTUI_LVGL_DEFINITIONS.
+- Not checked: whether a program can reach lv_image_set_src with a runtime path or buffer through other CppReflectUI headers (the other reviewer owns our code).
   That is the one way the decoder CVEs become reachable.
 
 ## Could not check

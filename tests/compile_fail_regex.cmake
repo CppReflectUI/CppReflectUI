@@ -1,9 +1,9 @@
-# The escaping of lvgl26_message_regex, checked by cmake -P: each case is the text, and the regular
+# The escaping of cppreflectui_message_regex, checked by cmake -P: each case is the text, and the regular
 # expression it becomes.
 include(${CMAKE_CURRENT_LIST_DIR}/../cmake/compile_fail.cmake)
 
 function(expect form text expected)
-  lvgl26_message_regex(got "${form}" "${text}")
+  cppreflectui_message_regex(got "${form}" "${text}")
   if(NOT got STREQUAL expected)
     message(FATAL_ERROR "text '${text}': expected\n  [${expected}]\ngot\n  [${got}]")
   endif()
@@ -16,4 +16,4 @@ expect(constexpr "back\\slash" "error: constexpr message: back\\\\slash\n")
 expect(deleted "x" "error: use of deleted function '[^\n]*': x\n")
 expect(constexpr "Its own: <<names>>." "error: constexpr message: Its own: [a-z_0-9]+(, [a-z_0-9]+)*\\.\n")
 expect(constexpr "<<number>> px" "error: constexpr message: -?[0-9]+(\\.[0-9]+)? px\n")
-message(STATUS "lvgl26_message_regex: ok")
+message(STATUS "cppreflectui_message_regex: ok")

@@ -1,14 +1,14 @@
 # Coming from Slint
 
 You write `.slint` files and want the same kind of screen in C++.
-This page maps what you know to what lvgl26 has today.
+This page maps what you know to what CppReflectUI has today.
 
-Slint compiles its own language to code. In lvgl26 the screen is C++ already: a `constexpr` tree that the C++ compiler checks.
+Slint compiles its own language to code. In CppReflectUI the screen is C++ already: a `constexpr` tree that the C++ compiler checks.
 The printer demo of Slint is ported as an example: `examples/ports/slint/printer`.
 
 ## Concepts
 
-| Slint | lvgl26 |
+| Slint | CppReflectUI |
 |---|---|
 | `export component App inherits Window { ... }` | A `constexpr` tree: `lv::column({...})[children]` |
 | `VerticalLayout`, `HorizontalLayout` | `lv::column`, `lv::row` |
@@ -35,12 +35,12 @@ The printer demo of Slint is ported as an example: `examples/ports/slint/printer
 - **One language.** There is no `.slint` compiler step and no generated code to read.
 - **Units in the type.** A length is not a time, and a speed is not a length.
 - **A small runtime.** The tree is built from constants, and a constant text stays in flash.
-- **MIT licence.** lvgl26 and LVGL carry no terms that depend on the device or the number of units.
+- **MIT licence.** CppReflectUI and LVGL carry no terms that depend on the device or the number of units.
 
 ## Things that are the same
 
 - Properties are typed, and a binding keeps a property in step with a value.
-- A component is a unit of reuse. In lvgl26 it is a C++ function that returns a piece of tree.
+- A component is a unit of reuse. In CppReflectUI it is a C++ function that returns a piece of tree.
 - Colors, sizes and durations come from one place, so a design change touches one file.
 
 ## How to port, step by step
@@ -66,8 +66,8 @@ The [walkthrough of the printer panel](port-slint-printer.md) follows them on a 
 | Reusable parts | C++ functions now, or wait for components with state and slots | Write functions, and pass the state in as an argument. A part that takes children has no counterpart yet |
 | Lists | Fixed children, `lv::each` over an `lv::list`, or wait for a list that recycles its rows | `lv::each` for a list of up to a few dozen rows that changes. A long scrolling list that recycles its rows is a gap: decide before you start |
 | Translations | One language, one build for each language, or a switch at run time | `@tr` has no counterpart. Keep the texts of a build in one header. A switch at run time is a gap |
-| Fonts, sizes and glyphs | Compile-time fonts with `lv::typeface`, or `lv::scaled_font` for a size known at run time | List the sizes the design uses, and the characters it shows. Each size costs compile time and flash: see [Fonts](fonts.md). `lv::scaled_font` needs `LVGL26_TTF` |
-| Images | Compile-time pictures with `lv::image_file`, or files decoded on the device with `lv::encoded_image` | Icons and small art at compile time. Photos stay files, and a decoder is a CMake option: `LVGL26_PNG` or `LVGL26_JPEG`. Convert SVG to PNG at the size shown |
+| Fonts, sizes and glyphs | Compile-time fonts with `lv::typeface`, or `lv::scaled_font` for a size known at run time | List the sizes the design uses, and the characters it shows. Each size costs compile time and flash: see [Fonts](fonts.md). `lv::scaled_font` needs `CPPREFLECTUI_TTF` |
+| Images | Compile-time pictures with `lv::image_file`, or files decoded on the device with `lv::encoded_image` | Icons and small art at compile time. Photos stay files, and a decoder is a CMake option: `CPPREFLECTUI_PNG` or `CPPREFLECTUI_JPEG`. Convert SVG to PNG at the size shown |
 | Memory budget | Measure with `app.heap()` after each mount | Measure on the target, and keep headroom. `app.heap()` reads zero when LVGL uses another allocator. A label or a button takes about 200 bytes of heap on a Cortex-M4 |
 | Page switching | Mount a page when shown and delete it when it goes, or mount all pages and hide them | Mount and delete: a page that is not shown has no widgets. Slint's `if` does this. `lv::one_of` does it for a root, in one memory: see [Where a tree lives](mounting.md). A page moved off screen keeps its widgets on the heap |
 | Themes | One theme, or several that switch at run time | One theme. A theme cannot change at run time yet, so Slint's other printer themes are left out |

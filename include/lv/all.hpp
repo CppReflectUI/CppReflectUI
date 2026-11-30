@@ -1,6 +1,6 @@
 #pragma once
 
-// Everything of lvgl26 that is not a platform or a tool: the core (lv/lv.hpp) and every opt-in
+// Everything of CppReflectUI that is not a platform or a tool: the core (lv/lv.hpp) and every opt-in
 // header. A file that includes it pays the compile time of all of them; docs/which-header.md says
 // which header each name needs. Signal (lv/signal.hpp, lv/signal_type.hpp, lv/signal_lamps.hpp,
 // lv/signal_motion.hpp), the host (lv/host.hpp), threads (lv/ui_scheduler.hpp), the agent kit

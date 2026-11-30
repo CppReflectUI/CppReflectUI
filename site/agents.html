@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Agents: lvgl26</title>
-<meta name="description" content="How an AI agent drives an LVGL screen with lvgl26: an MCP server inside the host program, runtime JSON documents and patches, a tree dump and PNG screenshots, and the rules that bound what the agent can do.">
+<title>Agents: CppReflectUI</title>
+<meta name="description" content="How an AI agent drives an LVGL screen with CppReflectUI: an MCP server inside the host program, runtime JSON documents and patches, a tree dump and PNG screenshots, and the rules that bound what the agent can do.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23b83a0a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -14,7 +14,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="mark" href="index.html">lvgl26 <span>namespace lv</span></a>
+    <a class="mark" href="index.html">CppReflectUI <span>namespace lv</span></a>
     <nav aria-label="Main">
       <ul>
         <li><a href="index.html">Overview</a></li>
@@ -22,7 +22,7 @@
         <li><a href="agents.html" aria-current="page">Agents</a></li>
         <li><a href="design.html">Design</a></li>
         <li><a href="status.html">Status</a></li>
-        <li><a href="https://github.com/filipsajdak/lvgl26">GitHub</a></li>
+        <li><a href="https://github.com/CppReflectUI/CppReflectUI">GitHub</a></li>
       </ul>
     </nav>
   </div>
@@ -36,7 +36,7 @@
       <div>
         <p class="eyebrow">AI-agent ready</p>
         <h1>An agent that can see the screen it builds.</h1>
-        <p class="lede">lvgl26 puts a <strong>Model Context Protocol server inside the program that shows the UI</strong>. An agent loads a screen, changes it, reads the widget tree and takes a screenshot. It works on real LVGL widgets, and only within the limits the host sets.</p>
+        <p class="lede">CppReflectUI puts a <strong>Model Context Protocol server inside the program that shows the UI</strong>. An agent loads a screen, changes it, reads the widget tree and takes a screenshot. It works on real LVGL widgets, and only within the limits the host sets.</p>
         <div class="actions">
           <a class="btn primary" href="#host">Add it to a program</a>
           <a class="btn" href="#rules">What an agent cannot do</a>
@@ -155,7 +155,7 @@ agent.serve();   <span class="c">// answers requests on stdin until it is closed
         <figcaption><span>the server of the example host</span><span>examples/agent/mcp_host.cpp</span></figcaption>
 <pre tabindex="0"><code><span class="t">lv::mcp::server</span>&lt;<span class="s">"obj"</span>, <span class="s">"label"</span>, <span class="s">"button"</span>, <span class="s">"arc"</span>, <span class="s">"bar"</span>, <span class="s">"slider"</span>, <span class="s">"switch"</span>, <span class="s">"checkbox"</span>&gt; agent{
     display.screen(),
-    {.name = <span class="s">"lvgl26 example host"</span>, .screenshot_directory = argc &gt; <span class="n">2</span> ? argv[<span class="n">2</span>] : <span class="s">""</span>}};
+    {.name = <span class="s">"CppReflectUI example host"</span>, .screenshot_directory = argc &gt; <span class="n">2</span> ? argv[<span class="n">2</span>] : <span class="s">""</span>}};
 agent.serve(in, stdout);</code></pre>
       </figure>
     </div>
@@ -344,15 +344,15 @@ screen-&gt;apply(<span class="s">R"({"speedo": {"value": 60}})"</span>);      <s
 
 <footer class="foot">
   <div class="wrap">
-    <p>lvgl26 is open source under the MIT licence. It builds on <a href="https://github.com/lvgl/lvgl">LVGL</a>, which is also MIT. This site uses no trackers, no cookies and no third-party resources.</p>
+    <p>CppReflectUI is open source under the MIT licence. It builds on <a href="https://github.com/lvgl/lvgl">LVGL</a>, which is also MIT, and is an independent project, not affiliated with or endorsed by LVGL. This site uses no trackers, no cookies and no third-party resources.</p>
     <ul>
       <li><a href="index.html">Overview</a></li>
       <li><a href="docs/index.html">Docs</a></li>
       <li><a href="agents.html">Agents</a></li>
         <li><a href="design.html">Design</a></li>
       <li><a href="status.html">Status</a></li>
-      <li><a href="https://github.com/filipsajdak/lvgl26">GitHub</a></li>
-      <li><a href="https://github.com/filipsajdak/lvgl26/blob/main/LICENSE">MIT licence</a></li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI">GitHub</a></li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/LICENSE">MIT licence</a></li>
     </ul>
   </div>
 </footer>

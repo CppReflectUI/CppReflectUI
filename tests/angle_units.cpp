@@ -1,6 +1,6 @@
 // Which angles are whole degrees and which are tenths of a degree.
 //
-// lvgl26 reads that from LVGL's doc comments (see lv/detail/angle_docs.hpp). This
+// CppReflectUI reads that from LVGL's doc comments (see lv/detail/angle_docs.hpp). This
 // test checks the reading in three ways:
 //  - static assertions on what the comments say for setters we know;
 //  - a static assertion that no function named after an angle is declared in a

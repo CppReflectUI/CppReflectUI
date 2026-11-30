@@ -1,5 +1,5 @@
 // Step 7 of the coffee machine tutorial (docs/tutorial.md): a service page in
-// a file of its own, which comes down from the top, the program's settings in lvgl26.json, and a
+// a file of its own, which comes down from the top, the program's settings in cppreflectui.json, and a
 // display that follows the mode: Signal's day or dark theme, and every look with a colour.
 //
 //   coffee_7    checks the screens as step 6 does, and the service page, then writes coffee_7.png

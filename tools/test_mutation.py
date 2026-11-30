@@ -117,9 +117,9 @@ def registered_tests():
     """(ctest names, build targets) that tests/CMakeLists.txt registers, read from its text.
     A compile-fail test is the ctest `fail_<name>` and has no target of its own to build."""
     text = (plan.ROOT / "tests/CMakeLists.txt").read_text()
-    targets = set(re.findall(r"^\s*(?:lvgl26_test|add_executable)\((\w+)", text, re.M))
+    targets = set(re.findall(r"^\s*(?:cppreflectui_test|add_executable)\((\w+)", text, re.M))
     names = set(targets) | set(re.findall(r"add_test\(NAME (\w+)", text))
-    names |= {"fail_" + n for n in re.findall(r"^\s*lvgl26_compile_fail(?:_message)?\((\w+)", text, re.M)}
+    names |= {"fail_" + n for n in re.findall(r"^\s*cppreflectui_compile_fail(?:_message)?\((\w+)", text, re.M)}
     return names, targets
 
 

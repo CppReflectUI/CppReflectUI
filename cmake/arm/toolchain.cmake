@@ -6,15 +6,15 @@ set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR arm)
 
 # Where tools/arm-toolchain.sh put newlib and libstdc++.
-if(NOT DEFINED LVGL26_ARM_SYSROOT)
-  if(DEFINED ENV{LVGL26_ARM_SYSROOT})
-    set(LVGL26_ARM_SYSROOT "$ENV{LVGL26_ARM_SYSROOT}")
+if(NOT DEFINED CPPREFLECTUI_ARM_SYSROOT)
+  if(DEFINED ENV{CPPREFLECTUI_ARM_SYSROOT})
+    set(CPPREFLECTUI_ARM_SYSROOT "$ENV{CPPREFLECTUI_ARM_SYSROOT}")
   else()
-    set(LVGL26_ARM_SYSROOT "${CMAKE_CURRENT_LIST_DIR}/../../build/_tools/arm/arm-none-eabi")
+    set(CPPREFLECTUI_ARM_SYSROOT "${CMAKE_CURRENT_LIST_DIR}/../../build/_tools/arm/arm-none-eabi")
   endif()
 endif()
-get_filename_component(LVGL26_ARM_SYSROOT "${LVGL26_ARM_SYSROOT}" ABSOLUTE)
-list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES LVGL26_ARM_SYSROOT)
+get_filename_component(CPPREFLECTUI_ARM_SYSROOT "${CPPREFLECTUI_ARM_SYSROOT}" ABSOLUTE)
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES CPPREFLECTUI_ARM_SYSROOT)
 
 set(CMAKE_C_COMPILER arm-none-eabi-gcc)
 set(CMAKE_CXX_COMPILER arm-none-eabi-g++)
@@ -22,8 +22,8 @@ set(CMAKE_CXX_COMPILER arm-none-eabi-g++)
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 set(arm_cpu "-mcpu=cortex-m4 -mthumb")
-set(arm_c "-isystem ${LVGL26_ARM_SYSROOT}/include -B${LVGL26_ARM_SYSROOT}/lib/")
-set(arm_cxx "-isystem ${LVGL26_ARM_SYSROOT}/include/c++/16.2.0 -isystem ${LVGL26_ARM_SYSROOT}/include/c++/16.2.0/arm-none-eabi")
+set(arm_c "-isystem ${CPPREFLECTUI_ARM_SYSROOT}/include -B${CPPREFLECTUI_ARM_SYSROOT}/lib/")
+set(arm_cxx "-isystem ${CPPREFLECTUI_ARM_SYSROOT}/include/c++/16.2.0 -isystem ${CPPREFLECTUI_ARM_SYSROOT}/include/c++/16.2.0/arm-none-eabi")
 # GCC bug 128870: -Os turns on -fdeclone-ctor-dtor, and GCC 16.2 then rejects valid consteval code at random. Remove with GCC 16.3.
 set(arm_declone "-fno-declone-ctor-dtor")
 set(CMAKE_C_FLAGS_INIT "${arm_cpu} ${arm_c} -ffunction-sections -fdata-sections")
@@ -36,7 +36,7 @@ set(CMAKE_CXX_FLAGS_INIT "${arm_cpu} ${arm_cxx} ${arm_c} -ffunction-sections -fd
 # tools/arm-run.sh refuses). With no exceptions terminate has nothing to do but stop: it becomes newlib's abort.
 # Outside the standard (terminate is no replaceable function), so it is the bare-metal toolchain's, not the library's.
 set(arm_terminate "-Wl,--defsym=_ZSt9terminatev=abort")
-set(CMAKE_EXE_LINKER_FLAGS_INIT "-L${LVGL26_ARM_SYSROOT}/lib --specs=rdimon.specs -nostartfiles -Wl,--gc-sections ${arm_terminate}")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-L${CPPREFLECTUI_ARM_SYSROOT}/lib --specs=rdimon.specs -nostartfiles -Wl,--gc-sections ${arm_terminate}")
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)

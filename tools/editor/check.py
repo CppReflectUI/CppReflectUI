@@ -2,7 +2,7 @@
 """Parses source files against the editor stubs, the way clangd will.
 
     python3 tools/editor/check.py --clang clang++ --commands build/compile_commands.json
-        --stubs build/lvgl26-editor [--like FILE] [--verify]
+        --stubs build/cppreflectui-editor [--like FILE] [--verify]
         [--examples DIR] [--docs DIR] [FILE...]
 
 For each file it takes the command the real build compiles it with, keeps what an

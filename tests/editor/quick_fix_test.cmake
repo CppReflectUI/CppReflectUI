@@ -1,11 +1,11 @@
 # The test editor_quick_fix: in a project that turns editor support on, clangd builds its
-# background index of lvgl26 and offers the quick fix that adds a missing header.
+# background index of CppReflectUI and offers the quick fix that adds a missing header.
 #
-#   cmake -DSOURCE=<lvgl26> -DWORK=<empty directory> -DGENERATOR=<generator>
+#   cmake -DSOURCE=<CppReflectUI> -DWORK=<empty directory> -DGENERATOR=<generator>
 #         -DOPTIONS=<list of -D options for the project> -DCLANGD=<clangd> -DPYTHON=<python3>
 #         -P quick_fix_test.cmake
 #
-# It takes minutes, most of them clangd indexing lvgl26, so it runs every night (label nightly).
+# It takes minutes, most of them clangd indexing CppReflectUI, so it runs every night (label nightly).
 
 file(REMOVE_RECURSE ${WORK})
 file(COPY ${SOURCE}/tests/editor/consumer/CMakeLists.txt ${SOURCE}/examples/theme/tokens.json

@@ -1,6 +1,6 @@
 # A small emulator for the browser
 
-Can the lvgl26 firmware draw in a browser through a small CPU emulator compiled to WebAssembly, instead of QEMU? Tested on 2026-11-16. Marks follow `docs/research/README.md`. This continues `docs/research/web-target.md`.
+Can the CppReflectUI firmware draw in a browser through a small CPU emulator compiled to WebAssembly, instead of QEMU? Tested on 2026-11-16. Marks follow `docs/research/README.md`. This continues `docs/research/web-target.md`.
 
 Short answer: yes. The unchanged Cortex-M4 firmware (`slice.elf`, `live.elf`) runs in a 970-line interpreter that is 22.8 KB as WebAssembly. Its pictures equal QEMU's and the host build's, byte for byte.
 

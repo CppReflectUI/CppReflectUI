@@ -1,4 +1,4 @@
-// The header that includes everything of lvgl26 that is not a platform or a tool. It declares nothing of
+// The header that includes everything of CppReflectUI that is not a platform or a tool. It declares nothing of
 // its own, so the test is that a file which includes it compiles and runs a screen: a damaged line in
 // it, or a name that two of its headers declare, stops this file.
 #include <lv/all.hpp>

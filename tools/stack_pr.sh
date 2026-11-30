@@ -12,8 +12,8 @@ report=examples/mcu/CMakeFiles/set_stack_probe.dir/set_probe.cpp.su
 out=build/stack-pr
 mkdir -p "${out}"
 # The base tree is a worktree with no build/_tools of its own: both trees use this one's libraries.
-LVGL26_ARM_SYSROOT="${LVGL26_ARM_SYSROOT:-$(pwd)/build/_tools/arm/arm-none-eabi}"
-export LVGL26_ARM_SYSROOT
+CPPREFLECTUI_ARM_SYSROOT="${CPPREFLECTUI_ARM_SYSROOT:-$(pwd)/build/_tools/arm/arm-none-eabi}"
+export CPPREFLECTUI_ARM_SYSROOT
 
 # The probe is one file: only it is built, in each tree.
 probe() {

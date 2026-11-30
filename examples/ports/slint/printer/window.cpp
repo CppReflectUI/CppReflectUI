@@ -1,4 +1,4 @@
-// printer: the printer panel in a window. It needs SDL2 (cmake -DLVGL26_BUILD_WINDOW_EXAMPLES=ON).
+// printer: the printer panel in a window. It needs SDL2 (cmake -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON).
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 
 #include "shell.hpp"

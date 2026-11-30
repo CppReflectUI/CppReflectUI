@@ -16,7 +16,7 @@ import json
 import pathlib
 import re
 
-MARK = "@lvgl26-editor-tokens:"
+MARK = "@cppreflectui-editor-tokens:"
 FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
 MASK = 0xFFFFFFFFFFFFFFFF

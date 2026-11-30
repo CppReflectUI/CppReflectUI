@@ -1,6 +1,6 @@
 # Port walkthrough: the Slint printer panel
 
-A touch panel for a printer, ported from a Slint demo to lvgl26 with the same screens and the same behaviour.
+A touch panel for a printer, ported from a Slint demo to CppReflectUI with the same screens and the same behaviour.
 This page shows the result, how the port is organised, what differs from the original, and which choices were made.
 
 ![The home page of the printer panel: a side bar, four colored actions (Print, Scan, Copy, USB) and the printing queue](media/printer-home.png)

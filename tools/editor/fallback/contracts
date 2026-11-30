@@ -1,8 +1,8 @@
 // A stand-in for the standard header <contracts>, for an editor whose standard library
 // does not have it yet. The editor looks here last, so a real <contracts> wins.
 
-#ifndef LVGL26_EDITOR_FALLBACK_CONTRACTS
-#define LVGL26_EDITOR_FALLBACK_CONTRACTS
+#ifndef CPPREFLECTUI_EDITOR_FALLBACK_CONTRACTS
+#define CPPREFLECTUI_EDITOR_FALLBACK_CONTRACTS
 
 #include <source_location>
 

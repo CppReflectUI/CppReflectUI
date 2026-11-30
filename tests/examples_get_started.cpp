@@ -1,4 +1,4 @@
-// Each get_started example, rewritten with lvgl26, must render the same pixels
+// Each get_started example, rewritten with CppReflectUI, must render the same pixels
 // as LVGL's C original.
 //
 // This test also guards a linker trap: the four ports each have a tree called `ui`

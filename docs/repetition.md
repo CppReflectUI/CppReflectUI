@@ -1,6 +1,6 @@
 # Repetition
 
-`lv::for_each` writes the repeated widgets of a tree. The compiler calls a part once for each element and puts what it returns among the children of the widget that holds the `lv::for_each`. The tree is the one that would have been written by hand: no list at run time, no memory from lvgl26.
+`lv::for_each` writes the repeated widgets of a tree. The compiler calls a part once for each element and puts what it returns among the children of the widget that holds the `lv::for_each`. The tree is the one that would have been written by hand: no list at run time, no memory from CppReflectUI.
 
 `lv::for_each` and `lv::for_each_field` are in their own header: `#include <lv/repeat.hpp>` (see [Which header](which-header.md)).
 

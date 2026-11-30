@@ -1,6 +1,6 @@
 {
   "updated": "2026-11-25",
-  "about": "What lvgl26 covers of the toolkits people migrate from. The status page is written from this file by tools/migration_matrix.py. A skill or a person reads it to see what a port can use and what is missing.",
+  "about": "What CppReflectUI covers of the toolkits people migrate from. The status page is written from this file by tools/migration_matrix.py. A skill or a person reads it to see what a port can use and what is missing.",
   "statuses": {
     "works": "Works",
     "partial": "Partial",
@@ -29,7 +29,7 @@
     {"id": "migration-skills", "title": "Migration skills and helpers", "what": "Claude skills for each source toolkit, with scripts that list screens, assets, fonts and colors and write the token file.", "status": "planned", "design": "decided: skills with deterministic helpers", "unblocks": ["a port of a whole app by an agent", "Qt for MCUs", "emWin, AppWizard, Embedded Wizard, Crank"]},
     {"id": "real-board", "title": "A real board and a size budget", "what": "The slice running on hardware, with flash and RAM numbers that a test keeps from growing.", "status": "planned", "design": "not designed", "unblocks": ["every TouchGFX and Qt for MCUs user who asks for numbers"]},
     {"id": "memory-region", "title": "A fixed memory region for a screen", "what": "A screen that takes its memory from a region the program names, and says how large it must be.", "status": "planned", "design": "researched: docs/research/memory.md", "unblocks": ["TouchGFX's planned memory", "Qt for MCUs users"]},
-    {"id": "visual-editor", "title": "A drag and drop editor", "what": "A visual editor that writes lvgl26 trees. The live preview and the design tools take its place.", "status": "not-planned", "design": "not planned", "unblocks": []}
+    {"id": "visual-editor", "title": "A drag and drop editor", "what": "A visual editor that writes CppReflectUI trees. The live preview and the design tools take its place.", "status": "not-planned", "design": "not planned", "unblocks": []}
   ],
   "frameworks": [
     {
@@ -129,7 +129,7 @@
         {"concept": "Framebuffer strategy, partial buffers", "status": "works", "answer": "lv::frame and lv::band"},
         {"concept": "The HAL and the display driver", "status": "works", "answer": "A panel function: lv::display display{app, frame, &changed}"},
         {"concept": "A real board", "status": "planned", "answer": "The slice runs on a Cortex-M4 in an emulator", "gap": "real-board"},
-        {"concept": "Planned memory", "status": "partial", "answer": "The heap of a screen is measured. What lvgl26 keeps for a screen goes where the program says (lv::mount_in), and its size is a constant. LVGL's widgets stay on LVGL's heap", "gap": "memory-region"},
+        {"concept": "Planned memory", "status": "partial", "answer": "The heap of a screen is measured. What CppReflectUI keeps for a screen goes where the program says (lv::mount_in), and its size is a constant. LVGL's widgets stay on LVGL's heap", "gap": "memory-region"},
         {"concept": "TouchGFX Designer", "status": "planned", "answer": "A live preview and design tools through agents", "gap": "live-preview"}
       ]
     }
