@@ -1288,6 +1288,8 @@ if(Python3_FOUND)
   # The roadmap of the status page and of docs/contributing.md is written from docs/roadmap.json.
   add_test(NAME roadmap_page COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/roadmap.py --check)
   add_test(NAME roadmap_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_roadmap.py)
+  # The sign-off of every commit of a pull request (tools/check_dco.py, run by .github/workflows/dco.yml).
+  add_test(NAME dco_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_dco.py)
   # Every component group of the looks example's token file is named by an lv::look in its source:
   # a group that nothing uses (a typo, a look that went unused) fails the test and is listed.
   add_test(NAME look_groups_example
