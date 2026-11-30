@@ -86,7 +86,7 @@ class Outline(unittest.TestCase):
 
 class CompilerChecks(unittest.TestCase):
     def test_a_file_of_tests_fail_is_a_snippet(self):
-        self.assertIn("lv::each(tracks, &track::id)", FAIL)
+        self.assertIn("lv::each(tracks, &track::id, ", FAIL)
 
     def test_a_mistake_needs_its_message(self):
         section = f"<!-- snippet: tests/fail/each_plain_key.cpp -->\n```cpp\n{FAIL}```\n"

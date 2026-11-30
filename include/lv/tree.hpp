@@ -2,17 +2,17 @@
 
 // L2: a UI described as a constexpr value, and lv::mount to build it.
 //
-//   constexpr auto ui = lv::column({.size = {320 * lv::px, 240 * lv::px}})[
+//   constexpr auto ui = lv::column({.size = {320 * lv::px, 240 * lv::px}},
 //       lv::label({.id = "title", .text = "Speed"}),
 //       lv::arc({.id = "speedo", .range = {0, 240}, .value = 120}),
-//       lv::button({.on_clicked = &reset})[lv::label({.text = "Reset"})]];
+//       lv::button({.on_clicked = &reset}, lv::label({.text = "Reset"})));
 //
 //   auto root = lv::mount<ui>(lv::screen_active());
 //   root->get<"speedo">().set({.value = 0});
 //
 // Properties go in (), in the order of lv::props (the id, the properties, the styles, the
-// handlers, each alphabetical); children follow as arguments or go in []. A node without
-// properties needs no (): lv::column[lv::label(...)].
+// handlers, each alphabetical); children follow as arguments: lv::column({...}, child, child).
+// A node without properties takes its children alone: lv::column(lv::label(...)).
 // The tree is read at compile time. Only the calls for the properties that are
 // set end up in the program; the tree itself is not stored in it.
 
@@ -46,7 +46,7 @@ inline constexpr bool is_node<node<W, Kids...>> = true;
 
 }  // namespace detail
 
-// A node of a tree: what lv::button({...})[...] and a part that returns one make. Where a
+// A node of a tree: what lv::button({...}, child) and a part that returns one make. Where a
 // part takes a piece of a tree to put inside its own.
 template <class T>
 concept tree_node = detail::is_node<std::remove_cvref_t<T>>;
@@ -140,10 +140,10 @@ constexpr auto splice(const Node& self, const K&... k) {
       [&](const auto&... flat) {
         static_assert((std::size_t{0} + ... + std::size_t{is_structural<std::remove_cvref_t<decltype(flat)>>}) <= 1,
                       "lv: a widget holds at most one lv::each. Put each one in a widget of its own: "
-                      "lv::column[lv::each(a, &row::id)[...]], lv::column[lv::each(b, &row::id)[...]].");
+                      "lv::column(lv::each(a, &row::id, row)), lv::column(lv::each(b, &row::id, row)).");
         static_assert(sole_child_alone<std::remove_cvref_t<decltype(flat)>...>,
                       "lv: lv::shown is the only child of its widget. Give it a widget of its own: "
-                      "lv::group({...})[lv::shown(page)[...]].");
+                      "lv::group({...}, lv::shown(page, arms...)).");
         return node<Node::kind, std::remove_cvref_t<decltype(flat)>...>{
             self.p, kids<std::remove_cvref_t<decltype(flat)>...>{flat...}, self.how};
       },
@@ -160,10 +160,10 @@ constexpr void check_children() {
   // Its rows are the widget's children from a fixed place on.
   static_assert((std::size_t{0} + ... + std::size_t{is_structural<K>}) <= 1,
                 "lv: a widget holds at most one lv::each. Put each one in a widget of its own: "
-                "lv::column[lv::each(a, &row::id)[...]], lv::column[lv::each(b, &row::id)[...]].");
+                "lv::column(lv::each(a, &row::id, row)), lv::column(lv::each(b, &row::id, row)).");
   static_assert(sole_child_alone<K...>,
                 "lv: lv::shown is the only child of its widget. Give it a widget of its own: "
-                "lv::group({...})[lv::shown(page)[...]].");
+                "lv::group({...}, lv::shown(page, arms...)).");
 }
 
 }  // namespace detail
@@ -588,7 +588,7 @@ bool apply_node(lv_obj_t* w) {
         static_assert(structural_above<Path...>(Tree),
                       "lv: lv::bind(&T::field) follows a field of a row, and this node is not "
                       "in a row. Use it in the row template of lv::each: "
-                      "lv::each(tracks, &track::id)[lv::label({.text = lv::bind(&track::title)})].");
+                      "lv::each(tracks, &track::id, lv::label({.text = lv::bind(&track::title)})).");
       } else if constexpr (a.follows == follows_choice) {
         follow_enum_choice<Tree, i, Path...>(w);
       } else {
