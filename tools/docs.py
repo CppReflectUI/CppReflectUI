@@ -50,6 +50,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import site_meta  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 SITE = ROOT / "site"
@@ -432,7 +435,9 @@ def render(page: pathlib.Path, config: dict, template: str) -> None:
     root = "../" * (depth + 1)
     target = OUT / (html_name(name[:-3]) + ".html")
     target.parent.mkdir(parents=True, exist_ok=True)
+    path = f"docs/{html_name(name[:-3])}.html"
     values = {"title": html.escape(title), "description": html.escape(summary, quote=True), "root": root,
+              "meta": site_meta.head(path, f"{title}: CppReflectUI", summary),
               "sidebar": sidebar(config, name, root), "body": body_of(text, config["repository"], depth),
               "markdown": page.name, "edit": f"{config['repository']}/blob/main/docs/{name}"}
     target.write_text(re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], template))

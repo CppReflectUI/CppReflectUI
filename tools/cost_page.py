@@ -15,12 +15,15 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cost_history as history  # noqa: E402
+import site_meta  # noqa: E402
 
 REPOSITORY = "https://github.com/CppReflectUI/CppReflectUI"
 NIGHTS_SHOWN = 30
 SPARK_WIDTH = 240
 SPARK_HEIGHT = 48
 SHORT_SHA = 7
+DESCRIPTION = ("What a file that uses CppReflectUI costs the compiler, measured every night as Valgrind's "
+               "instruction count, with its trend.")
 UNITS = {"stack": "bytes of stack", "run": "instructions per simulated second"}
 
 HEAD = """<!doctype html>
@@ -30,7 +33,8 @@ HEAD = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Compile cost: CppReflectUI</title>
-<meta name="description" content="What a file that uses CppReflectUI costs the compiler, measured every night as Valgrind's instruction count, with its trend.">
+<meta name="description" content="%s">
+%s
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -60,7 +64,8 @@ HEAD = """<!doctype html>
 
 FOOT = """</div></section>
 </main>
-<footer class="foot"><div class="wrap"><p>Generated from the history of the nightly run. <a href="status.html">Status</a></p></div></footer>
+<footer class="foot"><div class="wrap"><p>Generated from the history of the nightly run. <a href="status.html">Status</a> &middot; %s</p>
+<p>CppReflectUI is open source under the MIT licence. It builds on <a href="https://github.com/lvgl/lvgl">LVGL</a>, which is also MIT, and is %s.</p></div></footer>
 </body>
 </html>
 """
@@ -106,7 +111,9 @@ def render(nights, probes):
     body = "".join(probe_section(p, nights) for p in probes)
     if not body:
         body = "<p>No night has been measured yet.</p>"
-    return HEAD % (REPOSITORY, REPOSITORY) + body + FOOT
+    meta = site_meta.head("metrics.html", "Compile cost: CppReflectUI", DESCRIPTION)
+    return (HEAD % (DESCRIPTION, meta, REPOSITORY, REPOSITORY) + body
+            + FOOT % (site_meta.footer_note(""), site_meta.DISCLAIMER))
 
 
 def main(argv):
