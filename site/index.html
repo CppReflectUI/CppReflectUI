@@ -113,7 +113,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
         <dl class="spec">
           <div><dt>Came from</dt><dd>The printer demo of Slint: <code>.slint</code> files, seven pages.</dd></div>
           <div><dt>Checked by</dt><dd><code>tests/ports_printer.cpp</code> shows every page and compares it with a reference picture in <code>tests/ref/</code>.</dd></div>
-          <div><dt>To compile</dt><dd>None of the nine files measured took more than 28 s or 3.4 GB, at the project's normal limit for constant evaluation. Measured once with GCC 16.2 on a loaded machine.</dd></div>
+          <div><dt>To compile</dt><dd>None of the nine files measured took more than 28 s or 3.4 GB, at the project's normal limit for constant evaluation. Measured on 2026-11-17 with GCC 16.2 and nothing else compiling.</dd></div>
           <div><dt>Differs</dt><dd>Gradients are vertical or horizontal, and one of the original's four themes is ported. <a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/ports/slint/printer/README.md#what-differs-from-the-original">All differences</a>.</dd></div>
         </dl>
         <ul class="links">
@@ -241,7 +241,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
         <dl class="map">
           <div><dt>A screen made in Designer</dt><dd><code>lv::column({...})[children]</code>, a <code>constexpr</code> value</dd></div>
           <div><dt>The Model and its Presenter</dt><dd>An <code>lv::state</code>, and an <code>lv::computed</code> for a value made from states</dd></div>
-          <div><dt>A screen transition</dt><dd>A page is mounted by <code>lv::mount&lt;tree&gt;</code> and animated with <code>lv::animate</code></dd></div>
+          <div><dt>A screen transition</dt><dd>Pages follow a state with <code>lv::shown</code>, and slide in and out with <code>lv::transition</code></dd></div>
           <div><dt>A timer tick, <code>handleTickEvent</code></dt><dd><code>co_await lv::sleep(20 * ms)</code> in an <code>lv::task</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-touchgfx.html">Read the guide for TouchGFX</a>. There is no TouchGFX port yet.</p>
