@@ -5,7 +5,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'docs/**', 'CHANGELOG.md', 'CMakeLists.txt', 'examples/quick_start/**', 'tools/check_site.py', 'tools/docs.py', 'tools/site_meta.py',
+    paths: ['site/**', 'docs/**', 'CHANGELOG.md', 'CMakeLists.txt', 'examples/quick_start/**', 'tools/check_site.py', 'tools/docs.py', 'tools/site_meta.py', 'tools/roadmap.py',
             'tools/rules.py', 'tools/docs_page.html', 'tools/cost_page.py', 'tools/cost_history.py', 'tools/metrics/probes.json',
             'tools/wasm/page/**', 'tools/wasm/site-demos.py',
             '.github/workflows/pages.yml']
