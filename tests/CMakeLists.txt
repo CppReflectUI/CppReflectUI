@@ -249,7 +249,7 @@ cppreflectui_test(static_text)
 cppreflectui_test(setter_order)
 cppreflectui_test(options)
 add_executable(set_violation set_violation.cpp)
-target_link_libraries(set_violation PRIVATE cppreflectui::lvgl26 cppreflectui_warnings)
+target_link_libraries(set_violation PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
 # A property of several values given a state in view.set, and set<"value", "range"> of no widget, end the program.
 foreach(case several_values names_of_nothing)
   add_test(NAME set_violation_${case}
