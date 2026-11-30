@@ -185,7 +185,31 @@ A row that is a button joins the default group, so the keys move the selection. 
 
 ### Start work for a row
 
-`.on_row = &start` in the options of `lv::each` is called with each row that is built, and its value. A task started there with `lv::spawn(work, row)` ends when the row goes. `lv::row_view<track_row>{row}.get<"title">()` finds a widget of the row by an id of its template, with no memory of its own. No example shows this yet.
+`.on_row = &start` in the options of `lv::each` is called with each row that is built, and its value. A task started there with `lv::spawn(work, row)` ends when the row goes. `lv::row_view<track_row>{row}.get<"title">()` finds a widget of the row by an id of its template, with no memory of its own. The printer's queue starts a task for each card, `lv::each(queue, &job::id, {.on_row = &start_card}, card)`, that waits for a tap on the card's delete button:
+
+<!-- snippet: examples/ports/slint/printer/print_page.cpp on_row -->
+```cpp
+void start_card(lv::obj row, const job& j) {
+  lv::spawn(delete_on_tap(lv::obj{lv::row_view<card>{row}.get<"delete">().raw()}, j.id), row);
+}
+```
+
+## What the compiler checks
+
+A key must say what it is. A plain `int` is refused:
+
+<!-- snippet: tests/fail/each_plain_key.cpp -->
+```cpp
+#include <lv/list.hpp>
+#include <lv/lv.hpp>
+struct track {
+  int id;
+  const char* title;
+};
+constinit lv::list<track, 4> tracks;
+constexpr auto ui = lv::column(lv::each(tracks, &track::id, lv::label()));
+```
+
 <!-- message: each_plain_key -->
 ```text
 error: static assertion failed: lv: a key names one row, and is compared as a state compares its value. Give it a named type, `struct track_id { int value; };`, or an enum. To allow plain integers, set rules.raw_integer_state in the settings.
