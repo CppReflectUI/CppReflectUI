@@ -21,7 +21,8 @@
     "rules.md",
     "from-qt.md",
     "from-slint.md",
-    "from-touchgfx.md"
+    "from-touchgfx.md",
+    "contributing.md"
   ],
   "for_agents": "Every page below is Markdown. Its code blocks come from files that the project's tests compile and run. Read the quick start first, then Writing good CppReflectUI code (rules.md); llms-full.txt holds all pages in one file.",
   "site": "https://cppreflectui.github.io/",
@@ -133,6 +134,12 @@
         "from-touchgfx.md",
         "port-slint-printer.md",
         "port-lvgl-examples.md"
+      ]
+    },
+    {
+      "title": "Contributing and funding",
+      "pages": [
+        "contributing.md"
       ]
     }
   ]
