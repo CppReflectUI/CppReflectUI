@@ -1,7 +1,7 @@
 {
   "title": "CppReflectUI",
   "summary": "A C++26 framework over LVGL for embedded user interfaces: screens are checked at compile time, properties are typed, and user code calls no C. GCC 16.2 or newer.",
-  "for_agents": "Every page below is Markdown. Its code blocks come from files that the project's tests compile and run. Read the quick start first, then Writing good CppReflectUI code (rules.md); llms-full.txt holds all pages in one file.",
+  "for_agents": "Every page below is Markdown. Most code blocks come from files that the project's tests compile and run; a few short ones are sketches written on the page. Read the quick start first, then Writing good CppReflectUI code (rules.md); llms-full.txt holds all pages in one file.",
   "site": "https://cppreflectui.github.io/",
   "repository": "https://github.com/CppReflectUI/CppReflectUI",
   "outline": [

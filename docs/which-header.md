@@ -38,7 +38,7 @@ These are not in `<lv/all.hpp>`, because they are a platform, a design system or
 
 | Header | What it is |
 |---|---|
-| `<lv/signal.hpp>`, `<lv/signal_type.hpp>`, `<lv/signal_fonts.hpp>`, `<lv/signal_lamps.hpp>`, `<lv/signal_motion.hpp>` | Signal, the design system of the examples: its themes, its fonts (drawn in each file, or linked once from `cppreflectui::signal_type`), its lamp colours, its durations and easings |
+| `<lv/signal.hpp>`, `<lv/signal_type.hpp>`, `<lv/signal_fonts.hpp>`, `<lv/signal_lamps.hpp>`, `<lv/signal_motion.hpp>`, `<lv/signal_gesture.hpp>` | Signal, the design system of the examples: its themes, its fonts (drawn in each file, or linked once from `cppreflectui::signal_type`), its lamp colours, its durations and easings, its gesture limits |
 | `<lv/host.hpp>` | The operating system's clock |
 | `<lv/ui_scheduler.hpp>` | Work posted from other threads |
 | `<lv/mcp.hpp>` | The agent kit's server |
@@ -52,7 +52,7 @@ For a template or a function of an opt-in header, the compiler names the header 
 error: static assertion failed: lv::list is in <lv/list.hpp>: add #include <lv/list.hpp>
 ```
 
-`lv::list`, `lv::each`, `lv::for_each`, `lv::for_each_field`, `lv::look`, `lv::image_file`, `lv::encoded_image`, `lv::runtime`, `lv::one_of` and `lv::pointer` say so on the error line. For `lv::theme({...})` GCC says `no matching function for call to 'theme(<brace-enclosed initializer list>)'`, and the note below it quotes the line `lv::theme is in <lv/theme.hpp>`.
+`lv::list`, `lv::each`, `lv::for_each`, `lv::for_each_field`, `lv::look`, `lv::mode_look`, `lv::image_file`, `lv::image_of`, `lv::mask_file`, `lv::encoded_image`, `lv::runtime`, `lv::resolved_tokens`, `lv::one_of`, `lv::shown`, `lv::when`, `lv::swiped`, `lv::hold` and `lv::pointer` say so on the error line. For `lv::theme({...})` GCC says `no matching function for call to 'theme(<brace-enclosed initializer list>)'`, and the note below it quotes the line `lv::theme is in <lv/theme.hpp>`.
 
 A class that is no template (`lv::scaled_font`, `lv::typeface`, `lv::pointer_feed`) cannot be declared without its header, so for it the compiler says only that the name does not exist. These are the messages, and what to add:
 

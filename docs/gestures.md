@@ -84,7 +84,7 @@ error: use of deleted function 'void lv::hold(const V&, lv::duration, lv::state<
 ## What it costs
 
 - No scan of LVGL's names: a wait is an event handler on the widget, and a hold is one animation while the finger stays. A hold allocates one animation of LVGL while it runs; a swipe allocates nothing.
-- `.on_swiped` is one more handler member of every widget in a props struct; it adds one name to the 70 or so handlers.
+- `.on_swiped` is one more handler member of every widget in a props struct; it adds one name to the 80 or so handlers.
 
 ## Limits
 

@@ -14,6 +14,12 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Which header](which-header.md) | The header of every name, and what to do when the build says one is missing |
 | [Writing good CppReflectUI code](rules.md) | The rules every page teaches, each with an id, its example, its check and its measurement |
 
+### Tutorial
+
+| Page | What it gives you |
+|---|---|
+| [Build a coffee machine in seven steps](tutorial.md) | The touch panel of a coffee machine in seven programs: a screen, typed values, pages, time, a design system, files and a service page |
+
 ### Core ideas
 
 | Page | What it gives you |
@@ -45,7 +51,6 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Fonts](fonts.md) | A TrueType file becomes a font in read-only memory, made by the compiler and chosen by a typography token |
 | [Icons](icons.md) | Phosphor's icons by name, checked by the compiler, in a font of only the icons you use |
 | [Images](images.md) | A PNG file becomes pixels in read-only memory, decoded by the compiler into the display's own format |
-| [Swipes and holds](gestures.md) | A swipe gives its direction, a hold gives its progress; the limits belong to the pointer |
 
 ### The program
 
@@ -53,6 +58,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 |---|---|
 | [Application and loop](application.md) | Two objects start LVGL: the application, its clock and loop, and a display with its frame or band |
 | [A pointer](input.md) | A mouse or a touch panel, the application's loop, and a window that closes, hides and shows |
+| [Swipes and holds](gestures.md) | A swipe gives its direction, a hold gives its progress; the limits belong to the pointer |
 | [Project settings](settings.md) | One JSON file for the whole program: what it may use, how strict the library is, and what the compiler may do |
 | [Targets](targets.md) | A desktop window, a Cortex-M4 with what it measures, and the experimental browser target |
 
@@ -87,7 +93,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 
 ### Code on a page is built
 
-- A block that shows code has the line `<!-- snippet: path name -->` before it, and equals the lines between the two `//! [name]` lines of that file. Without a name it equals the whole file. A test builds the file. `python3 tools/docs.py sync` writes the blocks again from their files.
+- A block that shows code in a guide of the outline, or in the README, has the line `<!-- snippet: path name -->` before it, and equals the lines between the two `//! [name]` lines of that file. Without a name it equals the whole file. A test builds the file. `python3 tools/docs.py sync` writes the blocks again from their files.
 - A page names no `lv_` function, `lv_..._t` type or `LV_` name in its code. Only a page about `raw()` may, and it says `<!-- c-api: shown -->`.
 - A mistake is shown as a file of `tests/fail/`, as a whole-file snippet, followed by `<!-- message: <test> -->` and a `text` block with the message as GCC prints it. The check fails when the text does not show what the compile-fail test pins in `tests/CMakeLists.txt`.
 - A longer valid form stands beside a short one only when it is a built file too, labelled "the long way". There is no hand-written bad code.
