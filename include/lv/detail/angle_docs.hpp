@@ -157,7 +157,7 @@ consteval std::vector<const char*> functions_in_tenths(std::span<const doc_heade
   for (const doc_header& h : headers) collect_tenths(h.text, names);
   if (names.empty())
     fail("lv: no doc comment in LVGL's headers says '" + str(tenths_mark) +
-                       "' any more, so lvgl26 cannot tell which angles are in tenths of a "
+                       "' any more, so CppReflectUI cannot tell which angles are in tenths of a "
                        "degree. See lv/detail/angle_docs.hpp: the mark it searches for must "
                        "follow LVGL's wording.");
   std::vector<const char*> out;
@@ -193,7 +193,7 @@ consteval std::meta::info angle_type_of(std::meta::info f) {
   if (!is_declared_in(f, angle_headers))
     fail(
         "lv: '" + str(name) + "' takes or returns an angle, and only LVGL's doc comment says "
-        "whether it is in degrees or in tenths of a degree. lvgl26 has not read its header, " +
+        "whether it is in degrees or in tenths of a degree. CppReflectUI has not read its header, " +
         str(std::meta::source_location_of(f).file_name()) +
         ". Add that header to angle_headers in lv/detail/angle_docs.hpp.");
   for (const char* in_tenths : tenths_functions<D>)

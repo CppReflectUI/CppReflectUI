@@ -34,7 +34,7 @@
 //     void wait(lv::duration due);                 // optional: until due, or an event
 //   };
 //
-// run() when lvgl26 owns the loop; step() when something else does, such as a browser page
+// run() when CppReflectUI owns the loop; step() when something else does, such as a browser page
 // that calls in once a frame, a test that steps time by hand, or a task of an RTOS. step()
 // polls the sources too, so the application's code is the same either way.
 //
@@ -215,7 +215,7 @@ class application {
 
 // The link that makes `Source` a part of the application's loop: a member of the source,
 // constructed with it. It joins in its constructor and leaves in its destructor, so a source
-// may end between two steps, or while the loop polls another source. lvgl26 allocates nothing.
+// may end between two steps, or while the loop polls another source. CppReflectUI allocates nothing.
 // The source is still incomplete where it declares the member, so the constructor checks
 // that it is an lv::loop_source.
 template <class Source>

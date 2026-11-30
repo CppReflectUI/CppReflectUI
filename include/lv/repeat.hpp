@@ -219,8 +219,8 @@ consteval void check_no_ids(const N& n) {
 template <class N>
 consteval N checked_part(N n) {
   static_assert(tree_node<N>,
-                "lv: the part of lv::for_each returns a widget: lv::button({...})[...], "
-                "lv::row[...], lv::label({...}). It returned something else.");
+                "lv: the part of lv::for_each returns a widget: lv::button({...}, child), "
+                "lv::row(child), lv::label({...}). It returned something else.");
   check_no_ids(n);
   return n;
 }

@@ -1,6 +1,6 @@
 # The test editor_support: a project turns editor support on with one line.
 #
-#   cmake -DSOURCE=<lvgl26> -DWORK=<empty directory> -DGENERATOR=<generator>
+#   cmake -DSOURCE=<CppReflectUI> -DWORK=<empty directory> -DGENERATOR=<generator>
 #         -DOPTIONS=<list of -D options for the project> [-DCLANGD=<clangd>] -P consumer_test.cmake
 #
 # It configures a copy of tests/editor/consumer, with the quick start and the theme
@@ -39,7 +39,7 @@ file(COPY ${SOURCE}/tests/editor/consumer/CMakeLists.txt ${SOURCE}/examples/quic
 file(COPY_FILE ${SOURCE}/examples/theme/main.cpp ${WORK}/project/theme.cpp)
 
 configure()
-set(stubs ${WORK}/build/lvgl26-editor)
+set(stubs ${WORK}/build/cppreflectui-editor)
 expect("no .clangd was written into the project" EXISTS ${WORK}/project/.clangd)
 expect("no stubs were written into the build directory" EXISTS ${stubs}/lv/generated.hpp)
 file(READ ${WORK}/build/compile_commands.json commands)

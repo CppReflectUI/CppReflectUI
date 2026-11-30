@@ -3,8 +3,8 @@ name: toolchain-image
 # Builds the toolchain image (.github/ci-image/toolchain/Dockerfile) on a runner of each
 # architecture, compiles a reflection program in it, and publishes one image for both:
 #
-#   ghcr.io/<owner>/lvgl26-toolchain:16        moves with the newest build
-#   ghcr.io/<owner>/lvgl26-toolchain:<version> the version of the g++-16 package, e.g. 16.2.0-4
+#   ghcr.io/<owner>/cppreflectui-toolchain:16        moves with the newest build
+#   ghcr.io/<owner>/cppreflectui-toolchain:<version> the version of the g++-16 package, e.g. 16.2.0-4
 #
 # The template repository and its dev container use it. The runners build natively: GCC
 # does not have to run under emulation.
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE_NAME: lvgl26-toolchain
+  IMAGE_NAME: cppreflectui-toolchain
 
 jobs:
   build:

@@ -1,12 +1,12 @@
 What the pictures on the start page take from others
 =====================================================
 
-lvgl26 is under the MIT licence. The pictures below show UIs that follow other works,
+CppReflectUI is under the MIT licence. The pictures below show UIs that follow other works,
 and one picture is another project's own. Each keeps the terms of its source.
 The full notice of each port is its NOTICE.md:
 
-  https://github.com/filipsajdak/lvgl26/blob/main/examples/ports/slint/printer/NOTICE.md
-  https://github.com/filipsajdak/lvgl26/blob/main/examples/ports/qt/treadmill/NOTICE.md
+  https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/ports/slint/printer/NOTICE.md
+  https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/ports/qt/treadmill/NOTICE.md
 
 No Qt, Slint or ST logo is used.
 
@@ -14,7 +14,7 @@ No Qt, Slint or ST logo is used.
 1. media/port-slint-printer.png
 -------------------------------
 
-The printer panel of lvgl26, drawn by lvgl26. Its layout, colors, sizes and behaviour follow
+The printer panel of CppReflectUI, drawn by CppReflectUI. Its layout, colors, sizes and behaviour follow
 the printer demo of Slint (https://github.com/slint-ui/slint, demos/printerdemo, commit
 f3c4537 of 2026-11-15), Copyright (c) SixtyFPS GmbH, original design by Matthias Grimme.
 
@@ -53,10 +53,10 @@ examples/dataImports/DataModels/images/treadmill_demo.png of the repository
 https://git.qt.io/public-demos/qtdesign-studio, commit 0c1ccf18 of 2026-05-08. It shows the
 Sporty look of the example TreadmillMcuDemo.
 
-The two other pictures are the treadmill panel of lvgl26, drawn by lvgl26. Its layout, colors,
+The two other pictures are the treadmill panel of CppReflectUI, drawn by CppReflectUI. Its layout, colors,
 sizes, pictures (the wordmark, the slogan and the icons) and behaviour are taken from
 examples/TreadmillMcuDemo of the same repository, Copyright (C) The Qt Company Ltd.
-The repository's LICENSE.md offers a commercial licence or the BSD licence below; lvgl26 uses
+The repository's LICENSE.md offers a commercial licence or the BSD licence below; CppReflectUI uses
 the BSD option. The font is Exo, Copyright 2017 The Exo Project Authors, SIL Open Font
 License 1.1. The Qt logo of the original's splash screen is not used.
 
@@ -89,5 +89,5 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 3. media/lvgl-*.png
 -------------------
 
-Six of LVGL's own widget examples, rewritten with lvgl26 and drawn by lvgl26. The examples are
+Six of LVGL's own widget examples, rewritten with CppReflectUI and drawn by CppReflectUI. The examples are
 LVGL's (https://github.com/lvgl/lvgl, v9.6.0, examples/widgets), MIT, Copyright (c) 2025 LVGL Kft.

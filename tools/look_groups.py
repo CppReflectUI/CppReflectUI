@@ -70,7 +70,7 @@ def groups_of(node: dict, prefix: str = ""):
         yield from groups_of(value, path + ".")
 
 
-VENDOR_KEY = "io.github.filipsajdak.lvgl26"
+VENDOR_KEY = "io.github.cppreflectui"
 
 
 def has_style_entry(group: dict, styles: set[str]) -> bool:

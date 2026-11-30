@@ -1,4 +1,4 @@
-// lv/signal_fonts.hpp and the library lvgl26::signal_type: the same fonts and themes as
+// lv/signal_fonts.hpp and the library cppreflectui::signal_type: the same fonts and themes as
 // tests/signal_type.cpp, drawn once in the library. The pictures are the same pixels.
 //
 //   signal_linked <dark reference.png> <day reference.png>

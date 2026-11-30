@@ -8,7 +8,7 @@ It has the same screens and behaviour as the original: the colors, the layout an
 
 ## Why this example
 
-The example fits what lvgl26 expresses today: pictures, text, buttons, a few timed values and one slide animation.
+The example fits what CppReflectUI expresses today: pictures, text, buttons, a few timed values and one slide animation.
 The other Qt Design Studio examples that were read need more.
 The washing machine lists its programs with a `ListView` over a `ListModel`, and the e-bike has a model list and a scrolling map.
 The treadmill has no list, chart, shader or 3D.
@@ -33,7 +33,7 @@ build/host-v96/examples/ports/qt/treadmill/treadmill_shot <directory>   # one PN
 `treadmill_shot` needs no display. A window needs SDL2:
 
 ```sh
-cmake --preset host-v96 -DLVGL26_BUILD_WINDOW_EXAMPLES=ON && cmake --build --preset host-v96 --target treadmill
+cmake --preset host-v96 -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON && cmake --build --preset host-v96 --target treadmill
 ```
 
 The test `ports_treadmill` shows every scene and compares it with a reference picture in `tests/ref/`.
@@ -79,9 +79,9 @@ The time is the processor time of the compiler (user and system). The memory is 
 ## What differs from the original
 
 - The splash screen does not fade. The logos appear at their first place and slide.
-  The screen ends at once after five seconds. lvgl26 cannot animate the opacity of a widget (see Findings in [examples/README.md](../../../README.md)).
+  The screen ends at once after five seconds. CppReflectUI cannot animate the opacity of a widget (see Findings in [examples/README.md](../../../README.md)).
 - The Qt logo of the splash screen is left out, and the backdrop is a vertical gradient between the two colors of the original's picture. It has no lines in it. A whole-screen picture does not fit the 4 MB heap of the tests.
-- A look is a new tree of the screen, built after the click. The original changes the colors of one tree in place. lvgl26 cannot bind a style to a state.
+- A look is a new tree of the screen, built after the click. The original changes the colors of one tree in place. CppReflectUI cannot bind a style to a state.
 - The dot moves in steps of 20 ms. The original's timeline is continuous.
 - The pace at a standstill shows 99:60, as in the original.
 - The rings behind the readings, the lines and the two dividers are drawn from boxes. In the original they are one picture.

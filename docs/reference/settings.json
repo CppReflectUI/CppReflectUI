@@ -1,5 +1,5 @@
 {
-  "file": "lvgl26.json",
+  "file": "cppreflectui.json",
   "sections": [
     {"key": "allow",
      "description": "What the program may use. Everything is allowed by default.",

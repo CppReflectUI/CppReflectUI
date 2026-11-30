@@ -224,7 +224,7 @@ class Tokens(unittest.TestCase):
         # Two files that differ in one byte far from the start and the end have two keys.
         long_file = b" " * 100000
         self.assertNotEqual(token_stubs.key_of(long_file + b"a" + long_file), token_stubs.key_of(long_file + b"b" + long_file))
-        self.assertEqual(token_stubs.marker(7), "@lvgl26-editor-tokens:7\n")
+        self.assertEqual(token_stubs.marker(7), "@cppreflectui-editor-tokens:7\n")
 
     def test_two_files_with_the_same_bytes_are_one_struct(self):
         data = json.dumps(self.document).encode()

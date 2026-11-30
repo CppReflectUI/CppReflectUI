@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>lvgl26: a C++26 framework over LVGL</title>
-<meta name="description" content="lvgl26 is an open-source C++26 UI framework over LVGL, from a low-cost microcontroller up. MIT: no royalties and no seat licences. Screens are compile-time trees, mistakes are compile errors, and AI agents can port, drive and verify a UI.">
+<title>CppReflectUI: a C++26 framework over LVGL</title>
+<meta name="description" content="CppReflectUI is an open-source C++26 UI framework over LVGL, from a low-cost microcontroller up. MIT: no royalties and no seat licences. Screens are compile-time trees, mistakes are compile errors, and AI agents can port, drive and verify a UI.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23b83a0a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -14,7 +14,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="mark" href="index.html">lvgl26 <span>namespace lv</span></a>
+    <a class="mark" href="index.html">CppReflectUI <span>namespace lv</span></a>
     <nav aria-label="Main">
       <ul>
         <li><a href="index.html" aria-current="page">Overview</a></li>
@@ -22,7 +22,7 @@
         <li><a href="agents.html">Agents</a></li>
         <li><a href="design.html">Design</a></li>
         <li><a href="status.html">Status</a></li>
-        <li><a href="https://github.com/filipsajdak/lvgl26">GitHub</a></li>
+        <li><a href="https://github.com/CppReflectUI/CppReflectUI">GitHub</a></li>
       </ul>
     </nav>
   </div>
@@ -36,7 +36,7 @@
       <div>
         <p class="eyebrow">Open source · MIT · C++26 over LVGL</p>
         <h1 class="long"><span>One UI framework, from a low-cost microcontroller up.</span> <span class="claim">No royalties.</span> <span class="claim">No seat licences.</span></h1>
-        <p class="lede"><strong>lvgl26 and LVGL beneath it are MIT.</strong> Build a commercial product, change the code, ship ten units or ten million, add developers: the licence asks for nothing. The same source builds for a microcontroller and for Linux. The compiler checks every property, unit, id and design token before the firmware exists.</p>
+        <p class="lede"><strong>CppReflectUI and LVGL beneath it are MIT.</strong> Build a commercial product, change the code, ship ten units or ten million, add developers: the licence asks for nothing. The same source builds for a microcontroller and for Linux. The compiler checks every property, unit, id and design token before the firmware exists.</p>
         <p class="lede second">It is designed for <a href="agents.html">AI agents</a> as much as for people, to speed up migration, development, testing and verification. Already have a Qt, Slint or TouchGFX UI? <a href="#ports">Two ports</a> show the way.</p>
         <div class="actions">
           <a class="btn primary" href="#open">What it costs</a>
@@ -102,7 +102,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
           <div class="frame">
             <img src="media/port-slint-printer.png" width="1200" height="792" alt="Four screens of the printer panel: the home page with four large action buttons and the print queue, the Copy page with its settings, the Print page with the queue, and the ink levels as four tubes.">
           </div>
-          <figcaption>examples/ports/slint/printer/screenshot.png, four of the seven pages. Drawn by lvgl26, on the host, with no display. tests/ports_printer.cpp compares every page with a reference picture in tests/ref/.</figcaption>
+          <figcaption>examples/ports/slint/printer/screenshot.png, four of the seven pages. Drawn by CppReflectUI, on the host, with no display. tests/ports_printer.cpp compares every page with a reference picture in tests/ref/.</figcaption>
         </figure>
         <p class="cap original">Original: <a href="https://github.com/slint-ui/slint/tree/master/demos/printerdemo">Slint's printer demo</a> (MIT), with a <a href="https://snapshots.slint.dev/master/demos/printerdemo/">live simulation</a>.</p>
       </div>
@@ -113,12 +113,12 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
         <dl class="spec">
           <div><dt>Came from</dt><dd>The printer demo of Slint: <code>.slint</code> files, seven pages.</dd></div>
           <div><dt>Checked by</dt><dd><code>tests/ports_printer.cpp</code> shows every page and compares it with a reference picture in <code>tests/ref/</code>.</dd></div>
-          <div><dt>To compile</dt><dd>None of the nine files measured took more than 28 s or 3.4 GB, at the project's normal limit for constant evaluation. Measured once with GCC 16.2 on a loaded machine.</dd></div>
-          <div><dt>Differs</dt><dd>Gradients are vertical or horizontal, and one of the original's four themes is ported. <a href="https://github.com/filipsajdak/lvgl26/blob/main/examples/ports/slint/printer/README.md#what-differs-from-the-original">All differences</a>.</dd></div>
+          <div><dt>To compile</dt><dd>None of the nine files measured took more than 28 s or 3.4 GB, at the project's normal limit for constant evaluation. Measured on 2026-11-17 with GCC 16.2 and nothing else compiling.</dd></div>
+          <div><dt>Differs</dt><dd>Gradients are vertical or horizontal, and one of the original's four themes is ported. <a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/ports/slint/printer/README.md#what-differs-from-the-original">All differences</a>.</dd></div>
         </dl>
         <ul class="links">
-          <li><a href="https://github.com/filipsajdak/lvgl26/tree/main/examples/ports/slint/printer">Source</a></li>
-          <li><a href="https://github.com/filipsajdak/lvgl26/blob/main/examples/ports/slint/printer/README.md">README of the port</a></li>
+          <li><a href="https://github.com/CppReflectUI/CppReflectUI/tree/main/examples/ports/slint/printer">Source</a></li>
+          <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/ports/slint/printer/README.md">README of the port</a></li>
           <li><a href="docs/from-slint.html">Coming from Slint</a></li>
         </ul>
       </div>
@@ -130,7 +130,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
           <div class="frame">
             <img src="media/port-qt-treadmill.png" width="1152" height="704" alt="Four screens of the treadmill panel: an orange splash screen with a wordmark and a slogan, then the main screen in the Light, Dark and Sporty looks, each with readings for heart rate, elevation, time, incline, speed and pace, and the buttons START, PAUSE and STOP.">
           </div>
-          <figcaption>examples/ports/qt/treadmill/screenshot.png: the splash screen, then the Light, Dark and Sporty looks. Drawn by lvgl26, on the host, with no display. tests/ports_treadmill.cpp compares every scene with a reference picture in tests/ref/.</figcaption>
+          <figcaption>examples/ports/qt/treadmill/screenshot.png: the splash screen, then the Light, Dark and Sporty looks. Drawn by CppReflectUI, on the host, with no display. tests/ports_treadmill.cpp compares every scene with a reference picture in tests/ref/.</figcaption>
         </figure>
         <div class="versus">
           <figure class="screen">
@@ -155,11 +155,11 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
           <div><dt>Came from</dt><dd><code>TreadmillMcuDemo</code> of Qt Design Studio: QML, a splash screen and one screen in three looks.</dd></div>
           <div><dt>Checked by</dt><dd><code>tests/ports_treadmill.cpp</code> shows every scene and compares it with a reference picture in <code>tests/ref/</code>. It also presses the buttons and runs the clocks.</dd></div>
           <div><dt>To compile</dt><dd>None of the six files measured took more than 52 s or 1.7 GB, at the project's normal limit for constant evaluation. Measured once with GCC 16.2 on a loaded machine.</dd></div>
-          <div><dt>Differs</dt><dd>The splash screen does not fade, and a look is a new tree. <a href="https://github.com/filipsajdak/lvgl26/blob/main/examples/ports/qt/treadmill/README.md#what-differs-from-the-original">All differences</a>.</dd></div>
+          <div><dt>Differs</dt><dd>The splash screen does not fade, and a look is a new tree. <a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/ports/qt/treadmill/README.md#what-differs-from-the-original">All differences</a>.</dd></div>
         </dl>
         <ul class="links">
-          <li><a href="https://github.com/filipsajdak/lvgl26/tree/main/examples/ports/qt/treadmill">Source</a></li>
-          <li><a href="https://github.com/filipsajdak/lvgl26/blob/main/examples/ports/qt/treadmill/README.md">README of the port</a></li>
+          <li><a href="https://github.com/CppReflectUI/CppReflectUI/tree/main/examples/ports/qt/treadmill">Source</a></li>
+          <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/ports/qt/treadmill/README.md">README of the port</a></li>
           <li><a href="docs/from-qt.html">Coming from Qt Quick</a></li>
         </ul>
       </div>
@@ -175,19 +175,19 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
           <img src="media/lvgl-slider_modes.png" width="320" height="240" alt="Three sliders in the modes Normal, Symmetrical and Range.">
           <img src="media/lvgl-switch_state.png" width="320" height="240" alt="Four switches: off, on, disabled and off, disabled and on.">
         </div>
-        <figcaption>Six of the ported examples, drawn by lvgl26 from examples/lvgl/widgets/: arc_pie_chart, arc_styling, bar_styling, button_states, slider_modes and switch_state, 320 x 240 each. tests/examples_widgets_arc.cpp, _bar.cpp, _button.cpp, _slider.cpp and _switch.cpp compare each with LVGL's C original.</figcaption>
+        <figcaption>Six of the ported examples, drawn by CppReflectUI from examples/lvgl/widgets/: arc_pie_chart, arc_styling, bar_styling, button_states, slider_modes and switch_state, 320 x 240 each. tests/examples_widgets_arc.cpp, _bar.cpp, _button.cpp, _slider.cpp and _switch.cpp compare each with LVGL's C original.</figcaption>
       </figure>
       <div class="prose">
         <span class="tag">LVGL's own examples</span>
         <h3>81 of LVGL's 163 widget examples</h3>
-        <p>LVGL's C examples, rewritten with lvgl26. The four <code>get_started</code> examples are ported too.</p>
+        <p>LVGL's C examples, rewritten with CppReflectUI. The four <code>get_started</code> examples are ported too.</p>
         <dl class="spec">
           <div><dt>Ported</dt><dd>81 of the 163 widget examples of LVGL v9.6.0, and 4 of 4 <code>get_started</code>. <code>examples/README.md</code> counts the ones that wait by what each needs.</dd></div>
           <div><dt>Checked by</dt><dd><code>tests/examples_get_started.cpp</code> and <code>tests/examples_widgets_*.cpp</code> draw the C original and the port, and compare them pixel for pixel, also after clicks, drags and time.</dd></div>
         </dl>
         <ul class="links">
-          <li><a href="https://github.com/filipsajdak/lvgl26/tree/main/examples/lvgl/widgets">Source</a></li>
-          <li><a href="https://github.com/filipsajdak/lvgl26/blob/main/examples/README.md">What is ported</a></li>
+          <li><a href="https://github.com/CppReflectUI/CppReflectUI/tree/main/examples/lvgl/widgets">Source</a></li>
+          <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/README.md">What is ported</a></li>
         </ul>
       </div>
     </article>
@@ -206,7 +206,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
       <div class="no">Migrate</div>
       <div>
         <h2>Coming from Qt Quick, Slint or TouchGFX?</h2>
-        <p>Each guide maps what you know to what lvgl26 has today, and says what is not there yet. Here are four of its rows.</p>
+        <p>Each guide maps what you know to what CppReflectUI has today, and says what is not there yet. Here are four of its rows.</p>
       </div>
     </div>
 
@@ -221,7 +221,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
           <div><dt><code>NumberAnimation</code>, <code>Behavior</code>, easing</dt><dd><code>lv::animate(widget, {.value = {0, 100}}, 300 * ms, lv::ease::in_quad)</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-qt.html">Read the guide for Qt Quick</a></p>
-        <p class="more"><strong>16 of 31 concepts work.</strong> <a href="status.html#migration-qt">See what is missing</a>.</p>
+        <p class="more"><strong><!-- number: migration.qt.works -->18<!-- /number --> of <!-- number: migration.qt.concepts -->32<!-- /number --> concepts work.</strong> <a href="status.html#migration-qt">See what is missing</a>.</p>
       </div>
       <div class="card" id="migrate-slint">
         <span class="tag">Slint</span>
@@ -233,7 +233,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
           <div><dt><code>animate x { duration: 200ms; }</code></dt><dd><code>lv::animate(widget, {.x = {0 * px, 80 * px}}, 200 * ms, lv::ease::in_quad)</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-slint.html">Read the guide for Slint</a></p>
-        <p class="more"><strong>15 of 27 concepts work.</strong> <a href="status.html#migration-slint">See what is missing</a>.</p>
+        <p class="more"><strong><!-- number: migration.slint.works -->16<!-- /number --> of <!-- number: migration.slint.concepts -->27<!-- /number --> concepts work.</strong> <a href="status.html#migration-slint">See what is missing</a>.</p>
       </div>
       <div class="card" id="migrate-touchgfx">
         <span class="tag">TouchGFX</span>
@@ -241,11 +241,11 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
         <dl class="map">
           <div><dt>A screen made in Designer</dt><dd><code>lv::column({...})[children]</code>, a <code>constexpr</code> value</dd></div>
           <div><dt>The Model and its Presenter</dt><dd>An <code>lv::state</code>, and an <code>lv::computed</code> for a value made from states</dd></div>
-          <div><dt>A screen transition</dt><dd>A page is mounted by <code>lv::mount&lt;tree&gt;</code> and animated with <code>lv::animate</code></dd></div>
+          <div><dt>A screen transition</dt><dd>Pages follow a state with <code>lv::shown</code>, and slide in and out with <code>lv::transition</code></dd></div>
           <div><dt>A timer tick, <code>handleTickEvent</code></dt><dd><code>co_await lv::sleep(20 * ms)</code> in an <code>lv::task</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-touchgfx.html">Read the guide for TouchGFX</a>. There is no TouchGFX port yet.</p>
-        <p class="more"><strong>12 of 21 concepts work.</strong> <a href="status.html#migration-touchgfx">See what is missing</a>.</p>
+        <p class="more"><strong><!-- number: migration.touchgfx.works -->13<!-- /number --> of <!-- number: migration.touchgfx.concepts -->21<!-- /number --> concepts work.</strong> <a href="status.html#migration-touchgfx">See what is missing</a>.</p>
       </div>
     </div>
   </div>
@@ -288,7 +288,7 @@ speedo.set({.value = <span class="n">60</span>});</code></pre>
     <div class="feature two">
       <div class="prose">
         <span class="tag">Properties and units</span>
-        <h3>Generated from LVGL, typed by lvgl26</h3>
+        <h3>Generated from LVGL, typed by CppReflectUI</h3>
         <p><code>lv::props&lt;"arc"&gt;</code> is a struct that reflection builds from LVGL's C API: one member per <code>lv_arc_set_*</code> and <code>lv_obj_set_*</code> function, and one per event. Nothing is written by hand and nothing is generated offline.</p>
         <ul>
           <li>Sizes take <code>120 * px</code>, <code>50 * pct</code> or <code>lv::size_content</code>. Angles take <code>90 * deg</code>, times <code>300 * ms</code>.</li>
@@ -462,10 +462,10 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <li><strong>Exhaustive matching</strong> with <code>lv::match</code></li>
         <li><strong>Runtime JSON screens</strong> and patches by id</li>
         <li><strong>Agent kit</strong>: tree dump, PNG screenshot, MCP server in the host program</li>
-        <li><strong>Project settings</strong> in one JSON file for the whole program: <code>"allow": {"threads": false}</code> makes every part of lvgl26 that needs threads a compile error that names the key</li>
+        <li><strong>Project settings</strong> in one JSON file for the whole program: <code>"allow": {"threads": false}</code> makes every part of CppReflectUI that needs threads a compile error that names the key</li>
         <li><strong>Editor support</strong>: completion, documentation and marks on mistakes in clangd, from one CMake line</li>
         <li><strong>Example ports</strong>: 85 of LVGL's own examples, pixel for pixel with the C original, and two UIs of other frameworks: a <a href="#port-slint">Slint printer panel</a> and a <a href="#port-qt">Qt treadmill panel</a></li>
-        <li><strong>Migration guides</strong> for <a href="docs/from-qt.html">Qt Quick</a>, <a href="docs/from-slint.html">Slint</a> and <a href="docs/from-touchgfx.html">TouchGFX</a>: what you know, and what lvgl26 has today</li>
+        <li><strong>Migration guides</strong> for <a href="docs/from-qt.html">Qt Quick</a>, <a href="docs/from-slint.html">Slint</a> and <a href="docs/from-touchgfx.html">TouchGFX</a>: what you know, and what CppReflectUI has today</li>
       </ul>
       <p class="cap">The <a href="status.html">status page</a> names the header and the test behind each, and lists what is planned.</p>
     </div>
@@ -480,7 +480,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
       <div class="no">02 / 03</div>
       <div>
         <h2>Ready for AI agents.</h2>
-        <p>An agent needs to see what it built. lvgl26 puts a Model Context Protocol server inside the program that shows the UI, so the agent works on the real LVGL screen and checks its own result.</p>
+        <p>An agent needs to see what it built. CppReflectUI puts a Model Context Protocol server inside the program that shows the UI, so the agent works on the real LVGL screen and checks its own result.</p>
       </div>
     </div>
 
@@ -511,7 +511,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
     </div>
 
     <div class="actions">
-      <a class="btn primary" href="agents.html">How agents use lvgl26</a>
+      <a class="btn primary" href="agents.html">How agents use CppReflectUI</a>
     </div>
   </div>
 </section>
@@ -524,7 +524,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
       <div class="no">03 / 03</div>
       <div>
         <h2>No licence fees. Not per device, not per seat.</h2>
-        <p>The cost of a UI stack shows up in every unit you ship and every developer you add. lvgl26 and LVGL are both under the MIT licence, and the toolchain is open.</p>
+        <p>The cost of a UI stack shows up in every unit you ship and every developer you add. CppReflectUI and LVGL are both under the MIT licence, and the toolchain is open.</p>
       </div>
     </div>
 
@@ -532,7 +532,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
       <div class="card">
         <span class="tag">Licence</span>
         <h3>MIT, both layers</h3>
-        <p>lvgl26 is MIT. LVGL, the library underneath, is MIT. You may use, change and ship both in a commercial product.</p>
+        <p>CppReflectUI is MIT. LVGL, the library underneath, is MIT. You may use, change and ship both in a commercial product.</p>
       </div>
       <div class="card">
         <span class="tag">Per device</span>
@@ -643,7 +643,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <span class="tag">Example</span>
         <h2>Motion, written as a coroutine.</h2>
         <p class="mt-s">A ball bounces with gravity, squashes and stretches, and casts a blurred shadow. The screen is a compile-time tree with design tokens. The motion is a task that awaits one animation after another.</p>
-        <p>The scene is <a href="https://github.com/filipsajdak/lvgl26/blob/main/examples/bounce/scene.hpp"><code>examples/bounce/scene.hpp</code></a>: the tree, the tokens, the tasks and the easing curves of <code>lv::animate</code>, with no platform in it. <code>window.cpp</code> beside it opens a window, and a test steps its clock and checks the motion and the pictures at fixed times. The <a href="status.html">status page</a> lists what works today.</p>
+        <p>The scene is <a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/bounce/scene.hpp"><code>examples/bounce/scene.hpp</code></a>: the tree, the tokens, the tasks and the easing curves of <code>lv::animate</code>, with no platform in it. <code>window.cpp</code> beside it opens a window, and a test steps its clock and checks the motion and the pictures at fixed times. The <a href="status.html">status page</a> lists what works today.</p>
         <p>Run it in the browser: <a href="demo/bounce/index.html">the bouncing ball</a>, and <a href="demo/counter/index.html">a counter</a> that takes clicks. Experimental: a GCC from trunk with an unmerged WebAssembly back end builds them every night.</p>
       </div>
     </div>
@@ -668,15 +668,15 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <p>The presets build with warnings as errors and run the whole suite.</p>
         <figure class="code">
           <div class="bar"><span>shell</span></div>
-<pre tabindex="0"><code>git clone https://github.com/filipsajdak/lvgl26
-cd lvgl26
+<pre tabindex="0"><code>git clone https://github.com/CppReflectUI/CppReflectUI
+cd CppReflectUI
 cmake --preset host-v96 &amp;&amp; cmake --build --preset host-v96 &amp;&amp; ctest --preset host-v96
 cmake --preset host-v10 &amp;&amp; cmake --build --preset host-v10 &amp;&amp; ctest --preset host-v10</code></pre>
         </figure>
       </div></li>
       <li><div>
         <h3>Write a screen</h3>
-        <p>Properties go in <code>({...})</code>, and the children follow them as arguments. Link the CMake target <code>lvgl26::lvgl26</code>.</p>
+        <p>Properties go in <code>({...})</code>, and the children follow them as arguments. Link the CMake target <code>cppreflectui::cppreflectui</code>.</p>
         <figure class="code">
           <figcaption><span>examples/quick_start/main.cpp</span><span>C++26</span></figcaption>
 <pre tabindex="0"><code><span class="k">constinit</span> <span class="t">lv::state</span> speed{<span class="n">0</span> * km / h};
@@ -700,7 +700,7 @@ cmake --preset host-v10 &amp;&amp; cmake --build --preset host-v10 &amp;&amp; ct
       </div></li>
       <li><div>
         <h3>Read on</h3>
-        <p>The <a href="https://github.com/filipsajdak/lvgl26#readme">README</a> shows the main features in short, and the <a href="docs/index.html">documentation</a> has a page for each. Each header in <code>include/lv/</code> starts with how to use it. To give the screen to an agent, see <a href="agents.html">Agents</a>. For what is done and what is planned, see <a href="status.html">Status</a>.</p>
+        <p>The <a href="https://github.com/CppReflectUI/CppReflectUI#readme">README</a> shows the main features in short, and the <a href="docs/index.html">documentation</a> has a page for each. Each header in <code>include/lv/</code> starts with how to use it. To give the screen to an agent, see <a href="agents.html">Agents</a>. For what is done and what is planned, see <a href="status.html">Status</a>.</p>
       </div></li>
     </ol>
   </div>
@@ -710,15 +710,15 @@ cmake --preset host-v10 &amp;&amp; cmake --build --preset host-v10 &amp;&amp; ct
 
 <footer class="foot">
   <div class="wrap">
-    <p>lvgl26 is open source under the MIT licence. It builds on <a href="https://github.com/lvgl/lvgl">LVGL</a>, which is also MIT. This site uses no trackers, no cookies and no third-party resources.</p>
+    <p>CppReflectUI is open source under the MIT licence. It builds on <a href="https://github.com/lvgl/lvgl">LVGL</a>, which is also MIT, and is an independent project, not affiliated with or endorsed by LVGL. This site uses no trackers, no cookies and no third-party resources.</p>
     <ul>
       <li><a href="index.html">Overview</a></li>
       <li><a href="docs/index.html">Docs</a></li>
       <li><a href="agents.html">Agents</a></li>
         <li><a href="design.html">Design</a></li>
       <li><a href="status.html">Status</a></li>
-      <li><a href="https://github.com/filipsajdak/lvgl26">GitHub</a></li>
-      <li><a href="https://github.com/filipsajdak/lvgl26/blob/main/LICENSE">MIT licence</a></li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI">GitHub</a></li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/LICENSE">MIT licence</a></li>
     </ul>
   </div>
 </footer>

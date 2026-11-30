@@ -3,7 +3,7 @@
 
     python3 tools/compile_fail_messages.py <build dir> [ctest]    prints {test: {"form": ..., "message": ...}} as JSON
 
-A test written with lvgl26_compile_fail_message keeps the whole text of the message it checks in its CTest
+A test written with cppreflectui_compile_fail_message keeps the whole text of the message it checks in its CTest
 properties. This reads them back, for a check that a page of the documentation quotes a message as its test
 has it. The build directory is configured; nothing is run. Uses the standard library only.
 """
@@ -12,8 +12,8 @@ import json
 import subprocess
 import sys
 
-MESSAGE = "LVGL26_MESSAGE"
-FORM = "LVGL26_MESSAGE_FORM"
+MESSAGE = "CPPREFLECTUI_MESSAGE"
+FORM = "CPPREFLECTUI_MESSAGE_FORM"
 
 
 def messages_of(tests):

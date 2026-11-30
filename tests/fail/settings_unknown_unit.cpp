@@ -1,5 +1,5 @@
 // A unit that is none of the limit's is a compile error that says what is valid.
-#include <lv/detail/json_fault.hpp>  // as the header that lvgl26_settings() writes does
+#include <lv/detail/json_fault.hpp>  // as the header that cppreflectui_settings() writes does
 #include <lv/detail/settings.hpp>
 
 constexpr char doc[] = R"({"limits": {"compile_time_image": {"value": 4096, "unit": "pix"}}})";

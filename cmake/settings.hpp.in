@@ -1,22 +1,22 @@
-// Written by lvgl26_settings() from @LVGL26_SETTINGS_NAME@: change that file, not this one.
+// Written by cppreflectui_settings() from @CPPREFLECTUI_SETTINGS_NAME@: change that file, not this one.
 // Every C++ file of the program is compiled with this header included first.
 #include <lv/config.hpp>
 #include <lv/detail/json_fault.hpp>  // what a mistake in the file below says, when it is no JSON
 
-constexpr char lvgl26_settings_json[] = {
-#embed "lvgl26.json"
+constexpr char cppreflectui_settings_json[] = {
+#embed "cppreflectui.json"
     , 0};
 
 template <>
 inline constexpr lv::settings_text lv::settings_file<lv::override>{
-    lvgl26_settings_json, sizeof lvgl26_settings_json - 1, "@LVGL26_SETTINGS_NAME@"};
+    cppreflectui_settings_json, sizeof cppreflectui_settings_json - 1, "@CPPREFLECTUI_SETTINGS_NAME@"};
 
 template <>
-inline constexpr lv::config lv::cfg<lv::override>{};  // lv: the settings of this project are in @LVGL26_SETTINGS_NAME@; use the file or a specialization of lv::cfg, not both
+inline constexpr lv::config lv::cfg<lv::override>{};  // lv: the settings of this project are in @CPPREFLECTUI_SETTINGS_NAME@; use the file or a specialization of lv::cfg, not both
 
 // The mark of these settings in every object: a library compiled with other settings names
 // another symbol, which the program does not define.
-extern "C" const char lvgl26_settings_@LVGL26_SETTINGS_HASH@;
-[[gnu::used]] inline const void* lvgl26_settings_mark_@LVGL26_SETTINGS_HASH@() {
-  return &lvgl26_settings_@LVGL26_SETTINGS_HASH@;
+extern "C" const char cppreflectui_settings_@CPPREFLECTUI_SETTINGS_HASH@;
+[[gnu::used]] inline const void* cppreflectui_settings_mark_@CPPREFLECTUI_SETTINGS_HASH@() {
+  return &cppreflectui_settings_@CPPREFLECTUI_SETTINGS_HASH@;
 }

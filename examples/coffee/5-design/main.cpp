@@ -1,4 +1,4 @@
-// Step 5 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): a design system.
+// Step 5 of the coffee machine tutorial (docs/tutorial.md): a design system.
 // The program of step 4 in Signal's colours, with icons. The token file names Signal's colours
 // instead of copying them, and each look with a colour follows the mode (design.hpp). The icons
 // are a tick on the chosen tile and before READY, a chevron on BACK, and minus and plus on the
@@ -18,6 +18,7 @@
 #include <lv/png.hpp>
 #include <lv/pointer.hpp>
 #include <lv/shown.hpp>
+#include <lv/signal.hpp>
 
 #include <mp-units/systems/si.h>
 
@@ -318,6 +319,7 @@ constexpr auto drinks = lv::group(
 //! [drinks]
 
 //! [cup]
+//! [icons]
 // A stepper: -, what is set, +. A button that can go no further is disabled.
 constexpr auto stepper(
   const lv::dependency auto& at_least, const lv::dependency auto& at_most,
@@ -336,6 +338,7 @@ constexpr auto stepper(
     )
   );
 }
+//! [icons]
 
 // A field: its name and what it says of its value, over its control.
 constexpr auto field(
@@ -569,7 +572,7 @@ lv::task<> settle(lv::view<"image"> cup_photo) {
   );
   co_await lv::animate(
     cup_photo,
-    {.translate_y = {tok.space._4->raw() * px, 0 * px}},
+    {.translate_y = {lv::signal::day_tokens.space._4->raw() * px, 0 * px}},
     *tok.duration.settle,
     *tok.ease.back
   );
@@ -596,7 +599,8 @@ lv::task<> drift(lv::view<"image"> wisp) {
   );
   co_await lv::animate(
     wisp,
-    {.translate_y = {tok.space._3->raw() * px, -tok.space._4->raw() * px}},
+    {.translate_y =
+       {lv::signal::day_tokens.space._3->raw() * px, -lv::signal::day_tokens.space._4->raw() * px}},
     loop,
     *tok.ease.in_out
   );
@@ -620,7 +624,10 @@ lv::task<> rise(lv::view<"image"> wisp, std::size_t nth) {
 lv::task<> slide_up(lv::view<"label"> label) {
   co_await lv::sleep(*tok.duration.settle);
   co_await lv::animate(
-    label, {.translate_y = {tok.space._3->raw() * px, 0 * px}}, *tok.duration.enter, *tok.ease.out
+    label,
+    {.translate_y = {lv::signal::day_tokens.space._3->raw() * px, 0 * px}},
+    *tok.duration.enter,
+    *tok.ease.out
   );
 }
 
@@ -782,7 +789,7 @@ int hold_the_ring(lv::application& app, lv::pointer<>& finger) {
 // A swipe: the finger goes down at `from`, moves sideways a quarter of a target in each of six
 // reads of LVGL (one and a half targets, past LVGL's 50 px), left when `way` is negative, and lifts.
 constexpr int swipe_reads = 6;
-constexpr int swipe_step  = tok.size.target->raw() / 4;
+constexpr int swipe_step  = lv::signal::day_tokens.size.target->raw() / 4;
 
 void swipe(lv::application& app, lv::pointer<>& finger, lv::point from, int way) {
   finger.press(from);

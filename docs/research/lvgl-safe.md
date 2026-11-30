@@ -5,7 +5,7 @@ Marks follow `docs/research/README.md`.
 Every mark is dated 2026-11-18 unless its row says otherwise.
 No product code was written and no spike was built.
 
-The question: can lvgl26 get a second back end over LVGL Safe, the library LVGL writes for functional safety?
+The question: can CppReflectUI get a second back end over LVGL Safe, the library LVGL writes for functional safety?
 The owner's goals are the test.
 Write less code with more meaning, give the compiler facts, size buffers at compile time, allocate nothing at run time.
 
@@ -27,8 +27,8 @@ How the work was done.
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Can lvgl26 drive LVGL Safe at all? | Yes, for a subset: six widgets, absolute positions, no layout. lvgl26 would supply layout, looks, fonts and images at compile time. | Mapping below |
-| May lvgl26 ship an adapter today? | Not established. No text grants any right beyond evaluation. One header says "All rights reserved". | The preview below |
+| Can CppReflectUI drive LVGL Safe at all? | Yes, for a subset: six widgets, absolute positions, no layout. CppReflectUI would supply layout, looks, fonts and images at compile time. | Mapping below |
+| May CppReflectUI ship an adapter today? | Not established. No text grants any right beyond evaluation. One header says "All rights reserved". | The preview below |
 | Can the preview be tried on a device? | No. It ships static libraries for x86-64 Linux and Windows only. Its configuration header may not be edited. | The preview below |
 | What is the API? | 20 public functions and plain structs. The caller declares each struct, calls `create`, then writes its fields. There are no setters. | API below |
 | Can the compiler lay out a screen? | Yes, for fixed content. Text that changes at run time needs a reserved width, or centre alignment on an anchor. | Compile-time section below |
@@ -63,7 +63,7 @@ How the work was done.
 
 What it means.
 A back end cannot be built, tested or published from the preview alone.
-The licence decides whether lvgl26 may even include the headers in its build.
+The licence decides whether CppReflectUI may even include the headers in its build.
 
 ## The API of the preview
 
@@ -145,18 +145,18 @@ Further findings on the API.
 | A compiler is qualified for one version and one target. No kit for GCC 16 was found. | [overview](https://wrocpp.github.io/toolset/qualified-compilers/) | `summary`, weak source |
 | Qt Safe Renderer is certified for its own module only. It draws safety elements in a layer over an uncertified main UI. | [Qt blog](https://www.qt.io/blog/2018/05/31/function-safety-certified-qt-safe-renderer), [delivery](https://doc.qt.io/QtSafeRenderer/qtsr-delivery.html) | `summary` |
 
-## Mapping lvgl26 onto LVGL Safe
+## Mapping CppReflectUI onto LVGL Safe
 
 "Has" means LVGL Safe has it.
-"Substitute" means lvgl26 would build it from what LVGL Safe has, with run-time code of its own where noted.
+"Substitute" means CppReflectUI would build it from what LVGL Safe has, with run-time code of its own where noted.
 "Lacks" means neither has it.
 
-This table keeps lvgl26's own vocabulary: the user writes `lv::arc({.range, .value})` as today.
+This table keeps CppReflectUI's own vocabulary: the user writes `lv::arc({.range, .value})` as today.
 The back end translates each node into `ls_` structs by hand-written rules.
 The reflection section below is a different, smaller thing: properties named by LVGL Safe's own fields.
 Shape (b) would need both: our widgets for the user, LVGL Safe's fields for the output.
 
-| lvgl26 | LVGL Safe | How |
+| CppReflectUI | LVGL Safe | How |
 |---|---|---|
 | `lv::label` | Has | `ls_label_t`: text, translation, or an `int32_t` with a format. |
 | `lv::button` | Has | `ls_button_t`, then its children as later widgets of the same screen. Creation order is drawing order. |
@@ -165,14 +165,14 @@ Shape (b) would need both: our widgets for the user, LVGL Safe's fields for the 
 | `lv::column`, `lv::row` | Substitute | No flex. Positions computed at compile time, then written as `x` and `y`. |
 | `lv::arc` | Substitute | Two `ls_arc_t`, track and indicator. Value and range become `end_deg`, computed when the value changes. No knob, no dragging. |
 | `lv::bar` | Substitute | Two `ls_rectangle_t`: track and indicator, whose `width` follows the value. Square corners. |
-| `lv::slider` | Substitute, costly | A bar, a click test, and the pointer's `x`. lvgl26 feeds `ls_indev_process`, so it knows `x`; the callback does not carry it. |
+| `lv::slider` | Substitute, costly | A bar, a click test, and the pointer's `x`. CppReflectUI feeds `ls_indev_process`, so it knows `x`; the callback does not carry it. |
 | `lv::toggle`, `lv::checkbox` | Substitute | An `ls_image_button_t` with checked images, or a button with checked colours. Our code flips `checked`. |
 | `lv::image` | Has | `ls_image_t`, ARGB8888 or A8 in the preview. |
 | `lv::spinner` | Substitute, run time | An `ls_arc_t` whose angles our scheduler changes each frame. |
 | `lv::textarea`, `lv::dropdown`, `lv::roller` | Lacks | No text input, no list, no scrolling. |
 | Lists, `lv::each` | Substitute | A fixed number of rows, all created at start and hidden when unused. No scrolling. |
 | Styles and design tokens | Substitute | Resolved at compile time into fields: colour, opacity, border width, font, letter space. Radius and shadow are lost; padding becomes layout. |
-| Looks and themes | Substitute | Applied at compile time. LVGL Safe has no cascade; lvgl26 would be the cascade. |
+| Looks and themes | Substitute | Applied at compile time. LVGL Safe has no cascade; CppReflectUI would be the cascade. |
 | Parts and states | Partly | Only buttons and image buttons have state fields. `lv::on("pressed")` maps to `bg_color_pressed`. |
 | Units | Plain numbers | Pixels and whole degrees. mp-units quantities convert at compile time. `x` and `y` are unsigned. |
 | `lv::state`, `lv::bind` | Substitute, run time | A watcher writes the field; the next render shows it. A label can read an `int32_t` mirror through `bind_int`. |
@@ -181,7 +181,7 @@ Shape (b) would need both: our widgets for the user, LVGL Safe's fields for the 
 | Focus and keys | Partly | A focus index per screen, moved by our code. No key events. |
 | `lv::mount`, `lv::mounted` | Has the shape | One caller-owned struct holds every widget. Widgets are never deleted, so `unmount` cannot exist. |
 | A node that switches trees (`lv::shown`) | Substitute | Every arm created at start, all but one hidden. The storage is the sum of the arms. Or one screen per arm. |
-| Tasks, `lv::spawn` | Substitute, run time | LVGL Safe has no tick and no timer. lvgl26 would need its own scheduler, driven from the render loop. |
+| Tasks, `lv::spawn` | Substitute, run time | LVGL Safe has no tick and no timer. CppReflectUI would need its own scheduler, driven from the render loop. |
 | Animation, `lv::animate` | Substitute, run time | Fields written each frame by that scheduler. |
 | Fonts made by the compiler | Has the format | Our rasteriser could write `ls_font_t`: 8-bit coverage, full-height cells, no kerning. Simpler than LVGL's format. |
 | Images decoded by the compiler | Has the format | Our PNG decoder could write `ls_image_dsc_t` in ARGB8888 or A8. |
@@ -194,7 +194,7 @@ A font covers a contiguous range, so our subsetting to the glyphs a program uses
 ## What the compiler would do for the user
 
 LVGL Safe has no layout, so every position is a number the caller writes.
-lvgl26 already knows every node, size and look of a tree at compile time.
+CppReflectUI already knows every node, size and look of a tree at compile time.
 It could compute a flex column or row there, and write each child's absolute `x` and `y`.
 
 What the compiler knows.
@@ -216,7 +216,7 @@ What it does not know, and the answer for each.
 The storage of a screen like our quick start: a title, an arc with its value as text, and a button with a label.
 
 ```cpp
-// What lvgl26 would generate from the tree, as one object of fixed size.
+// What CppReflectUI would generate from the tree, as one object of fixed size.
 struct speed_screen {
   ls_screen_t screen;
   ls_label_t title;       // "Speed", x and y computed from the column
@@ -236,12 +236,12 @@ The enums follow clang's default for each target.
 `-fshort-enums` would change the Cortex-M numbers.
 
 At run time the start is one `create` per widget, then writes of constants.
-After start nothing is allocated, by lvgl26 or by LVGL Safe.
+After start nothing is allocated, by CppReflectUI or by LVGL Safe.
 
 ## Reflection over the `ls_` headers
 
 Not tried: nothing here was compiled with GCC 16.
-Today lvgl26 finds a property as a setter: `detail::find` and `resolve` in `include/lv/detail/api.hpp` look up `lv_<widget>_set_<prop>`.
+Today CppReflectUI finds a property as a setter: `detail::find` and `resolve` in `include/lv/detail/api.hpp` look up `lv_<widget>_set_<prop>`.
 LVGL Safe has no setters, so that scan would find nothing.
 Its properties are the data members of each struct.
 `std::meta::nonstatic_data_members_of` should list them with names and types.
@@ -261,17 +261,17 @@ What reflection would give, and what it would not.
 
 ## The three shapes compared
 
-Nothing below gives lvgl26 a safety level.
+Nothing below gives CppReflectUI a safety level.
 LVGL Safe's own wording is "The certified element is your product, not the library."
 
-| | (a) lvgl26 headers in the product | (b) lvgl26 as a generator of C99 | (c) no integration, two layers |
+| | (a) CppReflectUI headers in the product | (b) CppReflectUI as a generator of C99 | (c) no integration, two layers |
 |---|---|---|---|
-| What is in the binary | lvgl26's C++26 code: the tree's build, watchers, trampolines, tasks, contracts. GCC 16 compiles it. | Generated C: structs, `create` calls, field writes, trampolines, font and image data. No lvgl26 code. | The safety layer: LVGL Safe and hand-written C. The rest: lvgl26 over LVGL, in another layer or partition. |
-| What stays in the compiler | The constant evaluation only | All of lvgl26: tree, layout, looks, fonts, images, checks | Nothing of the safety layer |
+| What is in the binary | CppReflectUI's C++26 code: the tree's build, watchers, trampolines, tasks, contracts. GCC 16 compiles it. | Generated C: structs, `create` calls, field writes, trampolines, font and image data. No CppReflectUI code. | The safety layer: LVGL Safe and hand-written C. The rest: CppReflectUI over LVGL, in another layer or partition. |
+| What stays in the compiler | The constant evaluation only | All of CppReflectUI: tree, layout, looks, fonts, images, checks | Nothing of the safety layer |
 | Who qualifies what | The product team argues a C++26 coding standard (none found) and GCC 16 (no kit found). | The team classifies the generator. Verified output may reach TCL1, by our reading. The qualified C compiler builds the output. | The team shows freedom from interference between the layers: memory, timing, composition of the images. |
-| What the user gains from lvgl26 | Everything, including C++ logic, states and tasks | Layout, looks and tokens, fonts and images, compile-time checks, less code. Logic stays in C. | Nothing in the safety layer. Everything in the rest. |
+| What the user gains from CppReflectUI | Everything, including C++ logic, states and tasks | Layout, looks and tokens, fonts and images, compile-time checks, less code. Logic stays in C. | Nothing in the safety layer. Everything in the rest. |
 | What a changed API costs | Our headers change with it | The generator's rules change with it. Only the generated C is shipped. | Nothing |
-| Cost to lvgl26 | Highest, and blocked on a qualified compiler | Medium: a printing program and tests of its output | None |
+| Cost to CppReflectUI | Highest, and blocked on a qualified compiler | Medium: a printing program and tests of its output | None |
 | Blocked by | The language and the compiler | The licence, the source, possibly LVGL's own editor | Nothing on our side |
 
 Notes on each shape.
@@ -279,9 +279,9 @@ Notes on each shape.
 - (a) GCC 16 builds code of the product.
   A qualification of GCC 16 for C++26 would be a project of its own, by the product team or a vendor.
 - (b) The generator runs on the host, and its output is plain C that a reviewer can read.
-  lvgl26 already prints data by reflection in `tools/reference/reference.cpp`.
+  CppReflectUI already prints data by reflection in `tools/reference/reference.cpp`.
   Handlers and state logic would be written in C by the user.
-  So lvgl26 adds structure and data, not behaviour.
+  So CppReflectUI adds structure and data, not behaviour.
   A changed API breaks the hand-written rules, such as an arc made of two arcs; reflection helps only with plain field names.
   LVGL's own editor is listed as tooling for LVGL Safe and may already generate such C.
 - (c) This is how a certified renderer is commonly used beside a full UI.
@@ -291,12 +291,12 @@ Notes on each shape.
 
 Recommendation.
 (c) is the answer for a product today.
-(b) is the only lvgl26 route worth a study, after the full delivery.
+(b) is the only CppReflectUI route worth a study, after the full delivery.
 (a) is not recommended: it puts code in the binary that no current coding standard or qualified compiler covers.
 
 ## Not confirmed
 
-- Whether lvgl26 may include the headers, link the preview, or publish an adapter.
+- Whether CppReflectUI may include the headers, link the preview, or publish an adapter.
   No licence text answers it.
 - Whether LVGL's editor generates C for LVGL Safe today, or will in December.
 - LVGL Safe's rule for the width of a line of text.
@@ -341,7 +341,7 @@ Recommendation.
    Recommendation: A, because every other step depends on the answer.
    Cost of A: one message, sent in the owner's name.
    Cost of B: two months without a decision.
-2. **Which shape, if any, does lvgl26 pursue?**
+2. **Which shape, if any, does CppReflectUI pursue?**
    Options: (c) only, written up as advice for safety products; (b) as a study; (a).
    Recommendation: document (c) on the site now, and study (b) after the full delivery.
    Cost: (c) is a page of text.
@@ -352,7 +352,7 @@ Recommendation.
    It answers whether compile-time layout matches LVGL Safe's text, and whether reflection reads the C structs.
    Recommendation: not before the licence answer, since the spike uses the preview beyond reading.
    Cost: a few days, outside the repository.
-4. **Does lvgl26 build parts of (b) early?**
+4. **Does CppReflectUI build parts of (b) early?**
    Option A: build a compile-time layout and a full-height-cell font format now.
    Option B: wait until (b) is chosen.
    Recommendation: B, since neither part helps the LVGL back end.
@@ -361,7 +361,7 @@ Recommendation.
 5. **How does the site talk about LVGL Safe?**
    Option A: name it as LVGL's library for safety products, and quote its own claims.
    Option B: say nothing until a shape is chosen.
-   Recommendation: A, and never attach a safety level to lvgl26.
+   Recommendation: A, and never attach a safety level to CppReflectUI.
    Cost of A: a paragraph, reviewed again in December.
    Cost of B: none, but users ask.
 

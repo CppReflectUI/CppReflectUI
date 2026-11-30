@@ -1,4 +1,4 @@
-// Built without LVGL's default theme (LVGL26_NO_DEFAULT_THEME): a display has no theme
+// Built without LVGL's default theme (CPPREFLECTUI_NO_DEFAULT_THEME): a display has no theme
 // until it is given one, and a theme of ours is then the only look there is.
 
 #include <lv/lv.hpp>

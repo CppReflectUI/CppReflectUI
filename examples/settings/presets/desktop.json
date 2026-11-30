@@ -1,4 +1,4 @@
 {
-  "$schema": "https://raw.githubusercontent.com/filipsajdak/lvgl26/main/docs/reference/lvgl26-settings.schema.json",
+  "$schema": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/cppreflectui-settings.schema.json",
   "allow": {"allocation": true, "threads": true, "files": true, "floating_point": true}
 }

@@ -157,7 +157,7 @@ struct settings_read {
 };
 
 // Where a text stops being JSON, as a sentence. Defined in lv/detail/json_fault.hpp, which the header that
-// lvgl26_settings() writes includes: a file that reads no settings file does not read the scan.
+// cppreflectui_settings() writes includes: a file that reads no settings file does not read the scan.
 consteval std::string json_fault_text(std::string_view document);
 
 template <settings_section S>

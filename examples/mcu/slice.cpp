@@ -72,7 +72,7 @@ int main() {
     app.step();
   }
 
-  std::printf("lvgl26 on Cortex-M4\n");
+  std::printf("CppReflectUI on Cortex-M4\n");
   std::printf("screen: %u bytes of LVGL's heap\n", static_cast<unsigned>(with_screen - before));
   std::printf("task:   %u bytes of LVGL's heap\n", static_cast<unsigned>(with_task - with_screen));
   std::printf("ticks:  %d\n", static_cast<int>(ticks.get().value));

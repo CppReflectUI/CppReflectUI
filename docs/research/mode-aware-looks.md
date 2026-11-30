@@ -18,7 +18,7 @@ Status: design note, nothing built. Written 2026-11-27 after `display.follow(mod
 Where the dark value is written:
 
 - **A. Two token files.** `lv::look<"tile", day_design>` and `lv::look<"tile", dark_design>`, two files of the same shape (as the two Signal themes). Nothing new in the token format; the same group names must exist in both (a contract at the first use).
-- **B. One file, the dark value beside the day value** in `$extensions` of the token (`io.github.filipsajdak.lvgl26`, `vendor_key`): `"track": {"$value": {...day...}, "$extensions": {"io.github.filipsajdak.lvgl26": {"dark": {...}}}}`. Design tools open the file as before and see the day value. One look reads both.
+- **B. One file, the dark value beside the day value** in `$extensions` of the token (`io.github.cppreflectui`, `vendor_key`): `"track": {"$value": {...day...}, "$extensions": {"io.github.cppreflectui": {"dark": {...}}}}`. Design tools open the file as before and see the day value. One look reads both.
 - **C. The Design Tokens Format has no modes** (2025.10); tools such as Figma export one file for each mode, so A is what a designer's export gives.
 
 How a switch finds the twin of the style that a widget holds:

@@ -15,8 +15,8 @@
 //   title.resize(tok.text.large);       // every widget bound to it follows
 //   title.resize(lv::raw(31 * px));     // a size that no token names
 //
-// It needs LVGL's TinyTTF, which is off by default: `set(LVGL26_TTF ON)` in CMake
-// before lvgl26 is added. TinyTTF keeps the glyphs it has drawn on LVGL's heap.
+// It needs LVGL's TinyTTF, which is off by default: `set(CPPREFLECTUI_TTF ON)` in CMake
+// before CppReflectUI is added. TinyTTF keeps the glyphs it has drawn on LVGL's heap.
 //
 // The font is made on first use, after lv::application has started LVGL.
 
@@ -48,8 +48,8 @@ inline constexpr std::meta::info tiny_ttf_destroy = find_later<D>("lv_tiny_ttf_d
 template <class D>
 constexpr void needs_tiny_ttf() {
   static_assert(tiny_ttf_create<D> != std::meta::info{},
-                "lv: lv::scaled_font needs LVGL's TinyTTF, which is off. Turn it on in CMake, before lvgl26 "
-                "is added: set(LVGL26_TTF ON). A font of a fixed size needs no TinyTTF: see lv/font.hpp.");
+                "lv: lv::scaled_font needs LVGL's TinyTTF, which is off. Turn it on in CMake, before CppReflectUI "
+                "is added: set(CPPREFLECTUI_TTF ON). A font of a fixed size needs no TinyTTF: see lv/font.hpp.");
 }
 
 }  // namespace detail

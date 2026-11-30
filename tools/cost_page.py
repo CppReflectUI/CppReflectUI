@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cost_history as history  # noqa: E402
 
-REPOSITORY = "https://github.com/filipsajdak/lvgl26"
+REPOSITORY = "https://github.com/CppReflectUI/CppReflectUI"
 NIGHTS_SHOWN = 30
 SPARK_WIDTH = 240
 SPARK_HEIGHT = 48
@@ -29,14 +29,14 @@ HEAD = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Compile cost: lvgl26</title>
-<meta name="description" content="What a file that uses lvgl26 costs the compiler, measured every night as Valgrind's instruction count, with its trend.">
+<title>Compile cost: CppReflectUI</title>
+<meta name="description" content="What a file that uses CppReflectUI costs the compiler, measured every night as Valgrind's instruction count, with its trend.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="mark" href="index.html">lvgl26 <span>namespace lv</span></a>
+    <a class="mark" href="index.html">CppReflectUI <span>namespace lv</span></a>
     <nav aria-label="Main">
       <ul>
         <li><a href="index.html">Overview</a></li>

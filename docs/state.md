@@ -33,7 +33,7 @@ A new value tells each follower in turn. A value equal to the one the state has 
 
 A bound property is set when its widget is built, then after each change. Its follower is a small node on LVGL's heap, which goes with the widget.
 
-An arc, a slider, a roller and a dropdown also write the user's change back into the state.
+An arc, a slider, a roller and a dropdown also write the user's change back into the state, and so does a checkbox or a switch through `.checked`.
 
 A state is usually a `constinit` global. It then holds its first value before `main` runs, and outlives every widget that follows it.
 
@@ -179,7 +179,7 @@ A state keeps its own list of followers, so following it needs no LVGL subject a
 
 `speed.raw()` gives an `lv_subject_t`, made on its first use, that C code can share. A value C code writes reaches the widgets, and a value set from C++ reaches C observers.
 
-The followers of lvgl26 are told first, then the C observers, whatever the order in which they were added. `raw()` of an `lv::computed` makes its subject on first use too.
+The followers of CppReflectUI are told first, then the C observers, whatever the order in which they were added. `raw()` of an `lv::computed` makes its subject on first use too.
 
 Some properties keep LVGL's own bind function, and with it a subject and an observer. One kind is a setter that takes an animation flag beside its value: the value of a bar or a slider, the selected row of a roller. LVGL animates those after the first draw, and its public API does not say when that is. The other is `checked`.
 
@@ -243,10 +243,10 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 | Cost | What we know | Where it comes from |
 |---|---|---|
 | Processor time | not measured yet | not measured yet |
-| RAM | A state is its value and the head of its list of followers, in the global itself. A bound widget adds a node on LVGL's heap, freed with the widget; a computed and an effect keep their nodes inside themselves. | [props.hpp](https://github.com/filipsajdak/lvgl26/blob/main/include/lv/props.hpp) and [computed.hpp](https://github.com/filipsajdak/lvgl26/blob/main/include/lv/computed.hpp), from the code |
+| RAM | A state is its value and the head of its list of followers, in the global itself. A bound widget adds a node on LVGL's heap, freed with the widget; a computed and an effect keep their nodes inside themselves. | [props.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/lv/props.hpp) and [computed.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/lv/computed.hpp), from the code |
 | ROM | not measured yet | not measured yet |
 | Stack | not measured yet | not measured yet |
-| Compile time | A binding costs almost nothing once a file has the widget: ten labels took 55.8 G instructions, and 56.0 G with each bound to a state. | [compile-diagnosis.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
+| Compile time | A binding costs almost nothing once a file has the widget: ten labels took 55.8 G instructions, and 56.0 G with each bound to a state. | [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
 
 ## Rules
 
@@ -256,7 +256,7 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 - [`checked-1`](rules.md#checked-1): Give every value a type that says what it is: a quantity, an `lv::counter`, or a struct of one member.
 - [`expressive-2`](rules.md#expressive-2): Name a value made from states as an `lv::computed`, and bind it like a state: `.hidden = lv::bind(enough)`.
 - [`extendable-3`](rules.md#extendable-3): Give a part its state as a template argument, `stepper<cups>(...)`, so that its handlers can name the state.
-- [`fast-run-1`](rules.md#fast-run-1): Keep states, lists and mounted trees in `constinit` globals or in variables: lvgl26 takes no heap for them.
+- [`fast-run-1`](rules.md#fast-run-1): Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them.
 - [`fast-run-10`](rules.md#fast-run-10): Make a property follow a state through `lv::bind`; never poll a value in a timer or a loop to set the property.
 - [`fast-run-11`](rules.md#fast-run-11): Change only what changed: set or bind the one property, and never mount a tree again to show a new value.
 - [`fast-build-5`](rules.md#fast-build-5): Bind, name and style nodes freely: after its first use in a file, a binding, an id or a property costs little to compile.
@@ -265,14 +265,14 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 ## Limits
 
 - A quantity in a state has an integer number: `0 * km / h`, not `0.0 * km / h`.
-- A style property, a position and a size do not follow a state; a `set` at run time changes them.
+- A style property, a position and a size do not follow a state; a `set` at run time changes them. A display's theme follows a state with `display.follow`, and a look follows the mode with `lv::mode_look` ([Themes](themes.md#a-display-that-follows-a-state)).
 - A text binding shows one value. A text made of two values is not a binding.
 - A format shows the number of a quantity without its unit, so the format writes the unit: `"{} g in all"`.
 - Two changes are two changes: between `a = x;` and `b = y;`, a computed of both sees the new `a` and the old `b`.
 - A state is changed from the UI thread only.
 
-What is planned for state is on the [status page](https://filipsajdak.github.io/lvgl26/status.html).
+What is planned for state is on the [status page](https://cppreflectui.github.io/status.html).
 
 ## Names
 
-`<lv/lv.hpp>` declares `lv::state`, `lv::bind`, `lv::computed`, `lv::effect`, `lv::dependency`, `lv::state_value` and `lv::counter`, as [headers.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/headers.json) lists them. Which properties a widget has, and what each takes, is in the reference data: [lvgl-v9.6.0.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<lv/lv.hpp>` declares `lv::state`, `lv::bind`, `lv::computed`, `lv::effect`, `lv::dependency`, `lv::state_value` and `lv::counter`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. Which properties a widget has, and what each takes, is in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).

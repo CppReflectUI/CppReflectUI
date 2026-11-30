@@ -44,7 +44,7 @@ A program for a desktop gives the display a window, and ends `main` with `return
 ```cpp
 int main() {
   lv::application app{lv::host};
-  platform::sdl_window window{app, "lvgl26", frame};
+  platform::sdl_window window{app, "CppReflectUI", frame};
   if (!window) return 1;
   lv::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
   lv::pointer mouse{display, window};       // the window's mouse feeds it
@@ -115,9 +115,9 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 
 | Cost | What we know | Where it comes from |
 |---|---|---|
-| Processor time | 24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With the display hidden, nothing is marked for drawing, and they took 15 M. | [visibility.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/visibility.md), measured 2026-11-19 |
-| RAM | The frame or the band is the program's own memory, of the size its type gives. | [display.hpp](https://github.com/filipsajdak/lvgl26/blob/main/include/lv/display.hpp), from the code |
-| ROM | The application and the display objects were 1.6 KB of the code of the Cortex-M4 slice. | [Targets](targets.md), measured 2026-11-15 |
+| Processor time | 24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With the display hidden, nothing is marked for drawing, and they took 15 M. | [visibility.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/visibility.md), measured 2026-11-19 |
+| RAM | The frame or the band is the program's own memory, of the size its type gives. | [display.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/lv/display.hpp), from the code |
+| ROM | not measured yet | not measured yet |
 | Stack | not measured yet | not measured yet |
 | Compile time | not measured yet | not measured yet |
 
@@ -132,8 +132,8 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 
 - The first source of the loop that can wait owns the wait, so a second window's events are read at the next step.
 
-What is planned is on the [status page](https://filipsajdak.github.io/lvgl26/status.html).
+What is planned is on the [status page](https://cppreflectui.github.io/status.html).
 
 ## Names
 
-`<lv/lv.hpp>` declares `lv::application`, `lv::display`, `lv::frame`, `lv::band`, `lv::area` and `lv::in_loop`, as [headers.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/headers.json) lists them; `<lv/host.hpp>` declares `lv::host`. The widgets and properties of a screen are in the reference data: [lvgl-v9.6.0.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<lv/lv.hpp>` declares `lv::application`, `lv::display`, `lv::frame`, `lv::band`, `lv::area` and `lv::in_loop`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them; `<lv/host.hpp>` declares `lv::host`. The widgets and properties of a screen are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).

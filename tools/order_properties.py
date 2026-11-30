@@ -4,7 +4,7 @@
     python3 tools/order_properties.py src/ main.cpp     rewrite the files and directories
     python3 tools/order_properties.py --check src/      list what would change; exit 1 if any
 
-Designated initializers must follow the order of the members. lvgl26 puts them in four groups, each
+Designated initializers must follow the order of the members. CppReflectUI puts them in four groups, each
 in alphabetical order: `id`, then every other property (`size`, `text`, ...), then `style` and
 `style_pressed`, ..., then the handlers (`on_clicked`, ...). The same rule is in include/lv/props.hpp
 (`property_group`). A list that is out of order is a compile error, and this tool moves the properties.

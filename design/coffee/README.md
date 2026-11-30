@@ -12,9 +12,9 @@ The pictures the page shows are the files the device uses, in `examples/coffee/a
 | Your cup (2 / 4) | Strength, 1 to 5, with its word (Mild ... Intense), and the size in mL within the drink's range, each between − and +. A summary: the photo, the name, the beans, the price | Back: Choose a drink. Brew: Brewing |
 | Brewing (3 / 4) | A ring that is the progress, the seconds left as the numeral, the stage (grinding, extracting, finishing), and the drink, strength and size | Enjoy when done. Cancel: hold to cancel |
 | Enjoy (4 / 4) | The drink's hero picture, with steam rising over a hot drink; the ready mark, the name, and when the panel returns to the drinks | New drink, or by itself after 10 s |
-| Service | Rows that end in their control: Descale (days left, a chevron), Water hardness (3 of 5, a chevron), Brightness (− bar +), Eco mode (a switch) | Back: Choose a drink |
+| Service | Rows that end in their control: Descale (days left, a chevron), Water hardness (3 of 5, a chevron), Brightness (− bar +), Eco mode (a switch), Display (two segments, DAY and DARK). The rows scroll: Display is below the first screen | Back: Choose a drink |
 
-Decided after the mock-up (2026-11-26) and not drawn in it yet: Service gets a row "Display" that switches between Signal's Day and Dark themes in place.
+The row "Display" switches between Signal's Day and Dark themes in place (decided 2026-11-26, drawn 2026-11-29). It is the fifth row, so the rows scroll vertically and the first screen keeps the four rows above; its control is two segments, each a target wide, the chosen one filled with `active` and `on-active` like the chosen tile.
 
 ## The rules
 

@@ -1,6 +1,6 @@
 #pragma once
 
-// The core of lvgl26: what nearly every program writes. A feature that costs a file compile time
+// The core of CppReflectUI: what nearly every program writes. A feature that costs a file compile time
 // whether or not it uses it has a header of its own (docs/which-header.md); lv/all.hpp includes them all.
 
 #include <lv/animate.hpp>

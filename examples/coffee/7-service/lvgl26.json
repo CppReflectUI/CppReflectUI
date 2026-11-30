@@ -1,4 +1,0 @@
-{
-  "$schema": "https://raw.githubusercontent.com/filipsajdak/lvgl26/main/docs/reference/lvgl26-settings.schema.json",
-  "allow": {"threads": false, "floating_point": false}
-}

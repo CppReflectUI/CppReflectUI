@@ -17,56 +17,56 @@
       "name": "host-v96",
       "inherits": "host",
       "cacheVariables": {
-        "LVGL26_LVGL_REF": "v9.6.0"
+        "CPPREFLECTUI_LVGL_REF": "v9.6.0"
       }
     },
     {
       "name": "host-v10",
       "inherits": "host",
       "cacheVariables": {
-        "LVGL26_LVGL_REF": "53819fe4fd3f3a767420743cbfdb2816f3928931"
+        "CPPREFLECTUI_LVGL_REF": "53819fe4fd3f3a767420743cbfdb2816f3928931"
       }
     },
     {
       "name": "host-v96-asan",
       "inherits": "host-v96",
       "cacheVariables": {
-        "LVGL26_SANITIZE": "address,undefined,float-cast-overflow"
+        "CPPREFLECTUI_SANITIZE": "address,undefined,float-cast-overflow"
       }
     },
     {
       "name": "host-v10-asan",
       "inherits": "host-v10",
       "cacheVariables": {
-        "LVGL26_SANITIZE": "address,undefined,float-cast-overflow"
+        "CPPREFLECTUI_SANITIZE": "address,undefined,float-cast-overflow"
       }
     },
     {
       "name": "host-v96-tsan",
       "inherits": "host-v96",
       "cacheVariables": {
-        "LVGL26_SANITIZE": "thread"
+        "CPPREFLECTUI_SANITIZE": "thread"
       }
     },
     {
       "name": "host-v96-no-theme",
       "inherits": "host-v96",
       "cacheVariables": {
-        "LVGL26_NO_DEFAULT_THEME": "ON"
+        "CPPREFLECTUI_NO_DEFAULT_THEME": "ON"
       }
     },
     {
       "name": "host-v96-analyze",
       "inherits": "host-v96",
       "cacheVariables": {
-        "LVGL26_ANALYZE": "ON"
+        "CPPREFLECTUI_ANALYZE": "ON"
       }
     },
     {
       "name": "host-v96-coverage",
       "inherits": "host-v96",
       "cacheVariables": {
-        "LVGL26_COVERAGE": "ON"
+        "CPPREFLECTUI_COVERAGE": "ON"
       }
     },
     {
@@ -76,9 +76,9 @@
       "toolchainFile": "${sourceDir}/cmake/arm/toolchain.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "MinSizeRel",
-        "LVGL26_LVGL_REF": "v9.6.0",
-        "LVGL26_BUILD_TESTS": "OFF",
-        "LVGL26_BUILD_MCU_EXAMPLE": "ON"
+        "CPPREFLECTUI_LVGL_REF": "v9.6.0",
+        "CPPREFLECTUI_BUILD_TESTS": "OFF",
+        "CPPREFLECTUI_BUILD_MCU_EXAMPLE": "ON"
       }
     }
   ],

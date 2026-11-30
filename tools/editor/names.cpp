@@ -1,4 +1,4 @@
-// Prints the public names of lvgl26, one for each line: every member of namespace lv
+// Prints the public names of CppReflectUI, one for each line: every member of namespace lv
 // and of the namespaces inside it, apart from lv::detail. Reflection lists them, so a
 // new public name is on the list without anyone adding it.
 //

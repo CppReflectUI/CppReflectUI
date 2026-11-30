@@ -1,6 +1,6 @@
 # The structured binding pack and LTO crash
 
-GCC 16 crashes on lvgl26 with `-flto` because of a C++26 structured binding pack, not because of reflection. It is a duplicate of [GCC bug 123970](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=123970), and trunk 17.0.0 of 2026-11-27 still crashes.
+GCC 16 crashes on CppReflectUI with `-flto` because of a C++26 structured binding pack, not because of reflection. It is a duplicate of [GCC bug 123970](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=123970), and trunk 17.0.0 of 2026-11-27 still crashes.
 
 This note gives the three-line repro, why the writer stops, two workarounds with their sizes, and a comment the owner can add to the bug. Researched on 2026-11-28 against `main` at 51893ca. Marks follow [README.md](README.md).
 
@@ -40,7 +40,7 @@ No cvise or creduce was installed, so the file was cut down by hand, one file at
 | What `arc.set({.value = v})` does | `apply_set_props<"arc", void>(o, {.value = v})` | making `set_props<"arc">` alone |
 | One member of `set_props<"arc">` at a time | member 1, `adv_hittest`, of type `arg<strict<bool>>` | member 0, `id`, which applies nothing |
 | The parts of `apply_member<"arc", 1>` | `const auto& [... x] = a.v;` and then the setter with `x...` | the same setter with `a.v.v0`; `bind_member` alone |
-| Without lvgl26 | a structured binding pack in a function template, of a plain struct or of one made by `define_aggregate` | the same without the pack: `auto [x] = t;` |
+| Without CppReflectUI | a structured binding pack in a function template, of a plain struct or of one made by `define_aggregate` | the same without the pack: `auto [x] = t;` |
 
 The smallest file that still crashes:
 
@@ -86,7 +86,7 @@ Trunk of 2026-11-27 is not fixed.
 | Without `-flto` the code generator reads only the elements. Nothing reads the type of the pack variable, so the file compiles, and the slice built that way runs in QEMU and prints `ok`. | `measured` 2026-11-28 (the run: variant `base` of the size A/B) |
 | A GCC maintainer wrote in bug 123970 that the variable may be worth keeping for debug information and should be dropped after that. No patch is attached. | `source` 2026-11-28 |
 
-### Where lvgl26 has a pack
+### Where CppReflectUI has a pack
 
 | Place | Runs | Mark |
 |---|---|---|
@@ -128,10 +128,10 @@ One manual link, with the objects of the size A/B read only. The slice was compi
 |---|---|---|---|
 | C, every file with LTO (variant `lto-c`) | 232,324 | 104 | `measured` 2026-11-28 |
 | the same C, linked again by hand | 232,324 | 104 | `measured` 2026-11-28: byte for byte the ELF of `lto-c`, so the manual link matches CMake's |
-| lvgl26, LTO for LVGL only (A, variant `lto-c`) | 268,548 | 4,144 | `measured` 2026-11-28 |
-| lvgl26 with B, every file with LTO | 238,192 | 544 | `measured` 2026-11-28 |
+| CppReflectUI, LTO for LVGL only (A, variant `lto-c`) | 268,548 | 4,144 | `measured` 2026-11-28 |
+| CppReflectUI with B, every file with LTO | 238,192 | 544 | `measured` 2026-11-28 |
 
-LTO of the C++ file saves 30,356 B of flash and 3,600 B of data on top of A. lvgl26 with B and full LTO still trails C with full LTO by 5,868 B of flash (2.5 %) and 440 B of data.
+LTO of the C++ file saves 30,356 B of flash and 3,600 B of data on top of A. CppReflectUI with B and full LTO still trails C with full LTO by 5,868 B of flash (2.5 %) and 440 B of data.
 
 These are the plain slice and the default flags. The size A/B's best variant (`set<"value">`, contracts ignored, `-ffile-prefix-map`, LVGL LTO) reached 235,024 B without LTO of the C++ file. B with full LTO on top of that variant was not built.
 
@@ -139,8 +139,8 @@ Against C:
 
 | Workaround | Beats, matches or trails C | Why |
 |---|---|---|
-| A | trails, by 36,224 B flash | The C program gets LTO of every file, lvgl26 only of LVGL. |
-| B | trails, by 5,868 B flash and 440 B data | lvgl26 gets the same build options as C. The rest of the gap is lvgl26's own code. |
+| A | trails, by 36,224 B flash | The C program gets LTO of every file, CppReflectUI only of LVGL. |
+| B | trails, by 5,868 B flash and 440 B data | CppReflectUI gets the same build options as C. The rest of the gap is CppReflectUI's own code. |
 | C | trails as A | Nothing changes until GCC ships a fix. |
 
 ### Forms of B to avoid
@@ -180,7 +180,7 @@ supported in LTO streams
 
 ## Not yet known
 
-- What B with full LTO gives on the best variant of the size A/B, and whether the 5,868 B left against C is lvgl26's own code or a cost of B under LTO. Without LTO, B costs nothing.
+- What B with full LTO gives on the best variant of the size A/B, and whether the 5,868 B left against C is CppReflectUI's own code or a cost of B under LTO. Without LTO, B costs nothing.
 - Whether workaround B keeps every test green. Only two files were compiled, and the slice run in QEMU.
 
 ## Appendix: workaround B

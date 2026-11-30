@@ -1,0 +1,30 @@
+name: Feedback
+description: Tell us what you tried, what you liked, and what got in your way.
+title: "feedback: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CppReflectUI 0.1.0 is a public preview, and your feedback decides what comes next. Short notes are welcome.
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try?
+      description: The example, the tutorial step, or your own screen.
+    validations:
+      required: true
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked well?
+  - type: textarea
+    id: friction
+    attributes:
+      label: What got in your way?
+      description: A confusing error message, a missing widget or feature, compile time, the docs, the build.
+  - type: input
+    id: target
+    attributes:
+      label: Target
+      description: For example "Linux desktop", "macOS", "Cortex-M4", "ESP32-S3".

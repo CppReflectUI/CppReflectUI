@@ -1,6 +1,6 @@
 # Option lists
 
-A dropdown and a roller show a list of options. LVGL takes the list as one text with a line break between the options. lvgl26 takes the options as a list, and the compiler joins them.
+A dropdown and a roller show a list of options. LVGL takes the list as one text with a line break between the options. CppReflectUI takes the options as a list, and the compiler joins them.
 
 ## A list of texts
 

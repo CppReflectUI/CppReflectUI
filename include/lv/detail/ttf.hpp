@@ -57,7 +57,7 @@ consteval void check(const face& f) {
   if (f.glyf == 0 || f.loca == 0)
     fail("lv: this font has no TrueType outlines (a .otf file with CFF outlines has none). Use the .ttf form of the font.");
   if (f.head == 0 || f.maxp == 0 || f.hhea == 0 || f.hmtx == 0 || f.cmap4 == 0)
-    fail("lv: this font file lacks a table that lvgl26 reads (head, maxp, hhea, hmtx, or a format 4 cmap).");
+    fail("lv: this font file lacks a table that CppReflectUI reads (head, maxp, hhea, hmtx, or a format 4 cmap).");
 }
 
 consteval face open(bytes d) {

@@ -3,11 +3,11 @@
 Written 2026-11-20, for the agents that write and rewrite the pages of `docs/`.
 Marks follow [README.md](README.md). The decisions below are the owner's, from an interview on 2026-11-20; they are rules for the work, not claims to check.
 
-Read this note before you write a page. The rules of the code are in [rules.json](../reference/rules.json) and on the page [Writing good lvgl26 code](../rules.md); how a page is written is in [docs/README.md](../README.md).
+Read this note before you write a page. The rules of the code are in [rules.json](../reference/rules.json) and on the page [Writing good CppReflectUI code](../rules.md); how a page is written is in [docs/README.md](../README.md).
 
 ## The owner's decisions (2026-11-20)
 
-The request: "review all docs pages and update them to follow newest changes and apply all new rules regarding how to write better code with lvgl26 (no boilerplate, fast compile-time, compile-time checked, expressive and extendable)". Added in the interview: "The user should know how to write good code that will be fast, and will compile fast."
+The request: "review all docs pages and update them to follow newest changes and apply all new rules regarding how to write better code with CppReflectUI (no boilerplate, fast compile-time, compile-time checked, expressive and extendable)". Added in the interview: "The user should know how to write good code that will be fast, and will compile fast."
 
 ### Scope and reader
 
@@ -18,12 +18,12 @@ The request: "review all docs pages and update them to follow newest changes and
 ### The qualities the pages teach
 
 - No boilerplate, fast at run time, fast to compile, checked at compile time, expressive, extendable.
-- "Extendable" has four meanings, each documented: an application that grows (a file per screen, state beside its screen, looks and tokens, lists and repetition); reusable parts (constrained with the public concepts, state as a template argument, a part library that takes its design as a parameter); a design system of your own (token file, looks, themes, typefaces); extending lvgl26 itself (a platform, a node kind that keeps data, a widget lvgl26 does not cover yet).
+- "Extendable" has four meanings, each documented: an application that grows (a file per screen, state beside its screen, looks and tokens, lists and repetition); reusable parts (constrained with the public concepts, state as a template argument, a part library that takes its design as a parameter); a design system of your own (token file, looks, themes, typefaces); extending CppReflectUI itself (a platform, a node kind that keeps data, a widget CppReflectUI does not cover yet).
 
 ### The rules
 
 - The rules are data with stable ids: id, quality, one sentence, why, the built example, the check if one exists, the guide.
-- A tool writes the page "Writing good lvgl26 code" from the data. Every guide ends with its rules and links back. Check messages, the skill and the guides cite the id.
+- A tool writes the page "Writing good CppReflectUI code" from the data. Every guide ends with its rules and links back. Check messages, the skill and the guides cite the id.
 - Contrast only what a test proves: a mistake is its compile-fail file with the exact message. A longer valid form stands beside the short one only when it is a built file, labelled "the long way". No hand-written bad code.
 
 ### Performance
@@ -39,12 +39,12 @@ The sidebar groups the pages by the layers of the framework. An existing page ke
 
 | Group | Pages |
 |---|---|
-| Start | Quick start, Which header, Writing good lvgl26 code |
+| Start | Quick start, Which header, Writing good CppReflectUI code |
 | Core ideas | The tree and its widgets, State and bindings, Views and ids, Values and units, Events, Mounting and slots |
 | A screen that changes | Lists, Repetition, Options, Match, Tasks, Animation |
 | How it looks | Styles, Design tokens, Looks, Themes, Fonts, Images, A design system of your own |
 | The program | Application and loop, Input, Settings, Code that runs fast, Keeping builds fast, Testing a screen, Targets |
-| Growing | An application that grows, Parts and concepts, Extending lvgl26, Run-time documents, Agent kit |
+| Growing | An application that grows, Parts and concepts, Extending CppReflectUI, Run-time documents, Agent kit |
 | Tools | Editor support, For AI agents |
 | Coming from another framework | Qt, Slint, TouchGFX, LVGL in C, two ports |
 
@@ -66,7 +66,7 @@ The title, one sentence of what it is for, `Header:`, then: The smallest example
 
 ### Migration pages
 
-Qt and Slint: a short fragment in their own language, written by us, beside the built lvgl26 snippet. TouchGFX stays a table with links. A page "LVGL in C" joins the group.
+Qt and Slint: a short fragment in their own language, written by us, beside the built CppReflectUI snippet. TouchGFX stays a table with links. A page "LVGL in C" joins the group.
 
 ### Checks that a tool enforces
 
@@ -108,7 +108,7 @@ coffee/
     font_body.cpp
   platform/
     window.cpp        the only file that knows SDL
-  lvgl26.json         project settings
+  cppreflectui.json         project settings
   CMakeLists.txt
 ```
 
@@ -195,7 +195,7 @@ State: "pilot" is done in the pilot; "rewrite" is an existing page; "new" is a p
 |---|---|---|---|---|---|
 | Quick start | `quick-start.md` | rewrite | `examples/quick_start` (a lambda for `reset`) | | 1 |
 | Which header | `which-header.md` | rewrite | generated table | | 1 |
-| Writing good lvgl26 code | `rules.md` | pilot | `rules.json` | the owner's pass; then the ids freeze | pilot |
+| Writing good CppReflectUI code | `rules.md` | pilot | `rules.json` | the owner's pass; then the ids freeze | pilot |
 | A coffee machine (tutorial) | `tutorial.md` | new | new, one program per step; it starts as one file, and a step splits it into the layout | `lv::shown` with pages in other files; fonts drawn once; Tasks | 4 |
 | The tree and its widgets | `tree.md` | new | `examples/state` tree, `tests/l2_tree.cpp` | | 1 |
 | State and bindings | `state.md` | pilot | `examples/state` | its picture | pilot |
@@ -225,7 +225,7 @@ State: "pilot" is done in the pilot; "rewrite" is an existing page; "new" is a p
 | Targets | `targets.md` | new | `examples/mcu`, `examples/wasm` | | 1 |
 | An application that grows | `growing.md` | new | a small layout example of its own, in the layout above, which runs the layout check | `lv::shown` with pages in other files; fonts drawn once, one file per font; the layout check | 4 |
 | Parts and concepts | `concepts.md` | rewrite | `examples/parts`, with `--Count` | | 4 |
-| Extending lvgl26 | `extending.md` | new | `examples/platform/sdl_window.hpp`, `lv::widget` | | 4 |
+| Extending CppReflectUI | `extending.md` | new | `examples/platform/sdl_window.hpp`, `lv::widget` | | 4 |
 | Run-time documents | `runtime.md` | new | `examples/agent` | | 4 |
 | Agent kit | `agent-kit.md` | new | `examples/agent`, `site/agents.html` | | 4 |
 | Editor support | `editor-support.md` | rewrite | | | 4 |
@@ -249,7 +249,7 @@ Each rule of run time that no nightly probe measures says what its probe must me
 - `fast-run-3`: LVGL's heap of a row that shows a text field through lv::bind, against one that copies the text.
 - `fast-run-4`: LVGL's heap and instructions a second of a task whose owner was deleted, against one with no owner.
 - `fast-run-6`: LVGL's heap and instructions to draw a label in a font the compiler made, against the same font drawn by TinyTTF.
-- `fast-run-7`: LVGL's heap after the first display, with and without LVGL26_NO_DEFAULT_THEME.
+- `fast-run-7`: LVGL's heap after the first display, with and without CPPREFLECTUI_NO_DEFAULT_THEME.
 - `fast-run-10`: instructions a second of a label bound to a state that changes once a second, against a timer that sets the label every 50 ms.
 - `fast-run-11`: instructions and pixels flushed for one property change, against unmounting and mounting the same tree.
 - `fast-run-12`: instructions a second of one animation, against the area of the animated widget.

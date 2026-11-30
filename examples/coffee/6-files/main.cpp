@@ -1,4 +1,4 @@
-// Step 6 of the coffee machine tutorial (docs/research/tutorial-coffee-draft.md): the program of
+// Step 6 of the coffee machine tutorial (docs/tutorial.md): the program of
 // step 5, split into files: the state, the parts, a file for each screen, the design, and the shell
 // that shows the pages. Nothing else changes, and the pictures are the ones of step 5.
 //
@@ -86,7 +86,7 @@ int hold_the_ring(lv::application& app, lv::pointer<>& finger) {
 // A swipe: the finger goes down at `from`, moves sideways a quarter of a target in each of six
 // reads of LVGL (one and a half targets, past LVGL's 50 px), left when `way` is negative, and lifts.
 constexpr int swipe_reads = 6;
-constexpr int swipe_step  = tok.size.target->raw() / 4;
+constexpr int swipe_step  = sig.size.target->raw() / 4;
 
 void swipe(lv::application& app, lv::pointer<>& finger, lv::point from, int way) {
   finger.press(from);

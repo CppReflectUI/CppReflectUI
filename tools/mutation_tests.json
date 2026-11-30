@@ -15,8 +15,8 @@
       "targets": "concepts handlers l1_views l2_tree set_violation"
     },
     "include/lv/computed.hpp": {
-      "tests": "^concepts$|^computed$|fail_computed|fail_effect|fail_part_dependency",
-      "targets": "concepts computed"
+      "tests": "^concepts$|^computed$|fail_computed|fail_effect|fail_part_dependency|^mode_look_checked$",
+      "targets": "concepts computed mode_look_checked"
     },
     "include/lv/tree.hpp": {
       "tests": "^concepts$|^handlers$|^l2_tree$|^call_form$|^mounted_storage$|mounted_storage_violation|fail_part_tree_node|fail_unknown_id|fail_duplicate_id|fail_mount|fail_place|fail_storage_kind|^look$|^start_style$|^options$|fail_options|^shown$|^shown_kept$|fail_shown_sibling|fail_children_",
@@ -33,21 +33,21 @@
       "targets": "concepts state state_plain"
     },
     "include/lv/list.hpp": {
-      "tests": "^lists$|^lists_selection$|^state_plain$|fail_each|fail_list|fail_row",
-      "targets": "lists lists_selection state_plain"
+      "tests": "^lists$|^lists_selection$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$",
+      "targets": "lists lists_selection state_plain for_each mode_look"
     },
     "include/lv/owned.hpp": {
       "tests": "^l1_views$|^l2_tree$|fail_weak|fail_owned",
       "targets": "l1_views l2_tree"
     },
     "include/lv/props.hpp": {
-      "tests": "^l1_views$|^l2_tree$|^smoke$|^values$|^options$|fail_options|^props_order$|^reference_data$|^options_docs$|options_violation|^set_violation|fail_set_names|^static_text$|^styles$",
-      "targets": "l1_views l2_tree smoke values options props_order lv_reference options_docs set_violation static_text styles",
+      "tests": "^l1_views$|^l2_tree$|^smoke$|^values$|^options$|fail_options|^props_order$|^reference_data$|^options_docs$|^setter_order$|options_violation|^set_violation|fail_set_names|^static_text$|^styles$",
+      "targets": "l1_views l2_tree smoke values options props_order lv_reference options_docs setter_order set_violation static_text styles",
       "parts": 3
     },
     "include/lv/runtime.hpp": {
-      "tests": "^runtime_ui$|^json$|^fail_restrict_runtime$",
-      "targets": "runtime_ui json"
+      "tests": "^runtime_ui$|^json$|^fail_restrict_runtime$|^agent_kit$|^options$|^start_style$|^unsigned_values$",
+      "targets": "runtime_ui json agent_kit options start_style unsigned_values"
     },
     "include/lv/resolver.hpp": {
       "tests": "^resolved_tokens|fail_resolver|fail_missing_header_resolved_tokens$",
@@ -59,8 +59,8 @@
       "parts": 4
     },
     "include/lv/look.hpp": {
-      "tests": "^look$|^looks_example$|^fonts_split$|fail_look_|fail_font_of_|fail_font_draw_",
-      "targets": "look looks_example fonts_split",
+      "tests": "^look$|^looks_example$|^fonts_split$|fail_look_|fail_font_of_|fail_font_draw_|^mounted_storage$|^tokens_over$",
+      "targets": "look looks_example fonts_split mounted_storage tokens_over",
       "logic": true,
       "parts": 3,
       "jobs": 1
@@ -71,8 +71,8 @@
       "parts": 2
     },
     "include/lv/one_of.hpp": {
-      "tests": "^one_of$|one_of_violation|fail_one_of|fail_visit",
-      "targets": "one_of",
+      "tests": "^one_of$|one_of_violation|fail_one_of|fail_visit|^shown$",
+      "targets": "one_of shown",
       "logic": true
     },
     "include/lv/shown.hpp": {
@@ -81,12 +81,12 @@
       "parts": 3
     },
     "include/lv/mode_look.hpp": {
-      "tests": "^mode_look$|^mode_look_checked$|fail_mode_look|fail_missing_header_mode_look",
-      "targets": "mode_look mode_look_checked"
+      "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$|fail_mode_look|fail_missing_header_mode_look|^tokens_over$",
+      "targets": "mode_look mode_look_checked mode_look_edges tokens_over"
     },
     "include/lv/detail/mode_look.hpp": {
-      "tests": "^mode_look$|^mode_look_checked$",
-      "targets": "mode_look mode_look_checked"
+      "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$",
+      "targets": "mode_look mode_look_checked mode_look_edges"
     },
     "include/lv/detail/enumerators.hpp": {
       "tests": "^theme_follow$|^shown_direction$",
@@ -105,16 +105,16 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/lv/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer",
-      "targets": "pointer window_app"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^signal_gesture$",
+      "targets": "pointer window_app app_loop concepts gesture signal_gesture"
     },
     "include/lv/detail/input_queue.hpp": {
       "tests": "^input_queue$|input_queue_violation|^pointer$|^window_app$",
       "targets": "input_queue pointer window_app"
     },
     "include/lv/image.hpp": {
-      "tests": "^image$|^image_alone$|fail_image",
-      "targets": "image image_alone"
+      "tests": "^image$|^image_alone$|fail_image|^image_144$",
+      "targets": "image image_alone image_144"
     },
     "include/lv/detail/png_reader.hpp": {
       "tests": "^image$|^image_alone$|fail_image",
@@ -225,8 +225,8 @@
       "targets": "handlers l1_views"
     },
     "include/lv/font.hpp": {
-      "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus",
-      "targets": "concepts font font_bytes look font_extra"
+      "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$",
+      "targets": "concepts font font_bytes look font_extra icons_font"
     },
     "include/lv/host.hpp": {
       "tests": "^application$|^app_loop$",
@@ -261,16 +261,20 @@
       "targets": "encoded_image image"
     },
     "include/lv/repeat.hpp": {
-      "tests": "^concepts$|^for_each$|^look$|^lists$|^fail_part_repeat_capturing_lambda$",
-      "targets": "concepts for_each look lists"
+      "tests": "^concepts$|^for_each$|^look$|^lists$|^fail_part_repeat_capturing_lambda$|^call_form$|^shown$",
+      "targets": "concepts for_each look lists call_form shown"
     },
     "include/lv/scaled_font.hpp": {
       "tests": "^scaled_font$|^fail_scaled_font_bound_to_number$|^fail_scaled_font_needs_ttf$|^fail_scaled_font_plain_size$|^fail_scaled_font_raw_needs_ttf$",
       "targets": "scaled_font"
     },
+    "include/lv/signal_motion_file.hpp": {
+      "tests": "^signal$|^signal_motion$",
+      "targets": "signal signal_motion"
+    },
     "include/lv/signal.hpp": {
-      "tests": "^signal$|^signal_lamps$|^signal_type$|^fail_signal_numerals_not_a_numeral$",
-      "targets": "signal signal_lamps signal_type"
+      "tests": "^signal$|^signal_lamps$|^signal_type$|^fail_signal_numerals_not_a_numeral$|^mode_look_checked$|^resolved_tokens$|^resolved_tokens_values$|^theme_follow$",
+      "targets": "signal signal_lamps signal_type mode_look_checked resolved_tokens resolved_tokens_values theme_follow"
     },
     "include/lv/signal_fonts.hpp": {
       "tests": "^signal_linked$|^fail_signal_fonts_and_type$|^fail_signal_type_and_fonts$",
@@ -285,8 +289,8 @@
       "targets": "signal_lamps"
     },
     "include/lv/signal_motion.hpp": {
-      "tests": "^signal_motion$",
-      "targets": "signal_motion"
+      "tests": "^signal_motion$|^mode_look_checked$",
+      "targets": "signal_motion mode_look_checked"
     },
     "include/lv/signal_type.hpp": {
       "tests": "^signal_type$|^font_bytes$|^fail_signal_fonts_and_type$|^fail_signal_type_and_fonts$",
@@ -297,8 +301,8 @@
       "targets": "task app_loop"
     },
     "include/lv/theme.hpp": {
-      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$",
-      "targets": "look start_style style_selectors signal"
+      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$",
+      "targets": "look start_style style_selectors signal mode_look theme theme_follow theme_restyle"
     },
     "include/lv/token_types.hpp": {
       "tests": "^tokens$|^concepts$",
@@ -325,8 +329,8 @@
       "targets": "icons icons_font icons_search"
     },
     "include/lv/gesture.hpp": {
-      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped|fail_missing_header_swiped$|fail_missing_header_hold$",
-      "targets": "gesture gesture_internals"
+      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped|fail_missing_header_swiped$|fail_missing_header_hold$|^signal_gesture$",
+      "targets": "gesture gesture_internals signal_gesture"
     },
     "include/lv/signal_gesture.hpp": {
       "tests": "^signal_gesture$",

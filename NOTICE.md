@@ -1,6 +1,6 @@
 # Notices
 
-lvgl26 is under the MIT licence (see [LICENSE](LICENSE)). The parts below come from other works and keep their own terms.
+CppReflectUI is under the MIT licence (see [LICENSE](LICENSE)). The parts below come from other works and keep their own terms.
 
 | Part | From | Licence |
 |---|---|---|
