@@ -38,6 +38,9 @@
   --release-size: 0.875rem;
   --release-gap: 1.1rem;
 
+  /* The code of the hero: smaller, and wrapped rather than cut. */
+  --hero-code-size: 0.74rem;
+
   /* The seven steps of the tutorial under its two pictures. */
   --steps-min: 9rem;
   --steps-gap: 0.75rem;
