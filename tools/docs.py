@@ -63,6 +63,7 @@ NOT_PAGES = {"research", "reference"}  # notes for contributors, and data: not p
 README = ROOT / "README.md"  # checked and synced like a page; not rendered, not in llms.txt
 
 SNIPPET = re.compile(r"<!-- snippet: (\S+)(?: (\S+))? -->\n```(\w*)\n(.*?)```\n", re.S)
+MARKER = re.compile(r"^<!-- snippet: .*-->$", re.M)
 FENCE = re.compile(r"```(\w*)\n(.*?)```\n", re.S)
 C_NAME = re.compile(r"\blv_[a-z0-9_]+\s*\(|\blv_[a-z0-9_]+_t\b|\bLV_[A-Z0-9_]+")
 LANGUAGES = {"cpp": "C++26", "cmake": "CMake", "sh": "shell", "json": "JSON", "text": "output", "": "text"}
@@ -87,7 +88,10 @@ def source_of(path: str, name: str | None) -> str:
 
 
 def snippet_problems(page: pathlib.Path, text: str) -> list[str]:
-    problems = []
+    """Every snippet equals its file, and every marker has a code block on the next line."""
+    problems = [f"{page.relative_to(ROOT)}:{text.count(chr(10), 0, m.start()) + 1}: the line "
+                f"`{m.group(0)}` has no code block on the next line, so the page shows no code"
+                for m in MARKER.finditer(text) if not SNIPPET.match(text, m.start())]
     for path, name, _, shown in SNIPPET.findall(text):
         if shown != source_of(path, name or None):
             problems.append(f"{page.relative_to(ROOT)}: the snippet of {path} {name} differs from the file")

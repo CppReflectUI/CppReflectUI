@@ -1140,20 +1140,21 @@ struct each_node {
   each_options<T, K> options;
   detail::kids<Row...> kids{};
 
-  // The row template: lv::each(tracks, &track::id)[lv::label(...)]. Variadic, so that two
-  // rows are not read as one comma expression.
+  // The row template in the [] form: lv::each(tracks, &track::id)[lv::label(...)]. Variadic,
+  // so that two rows are not read as one comma expression.
   template <tree_node... R>
     requires(sizeof...(Row) == 0)
   constexpr each_node<S, T, K, R...> operator[](const R&... row) const {
     static_assert(sizeof...(R) == 1,
-                  "lv: lv::each takes one row template. Put several widgets in one: lv::each(...)[lv::row[a, b]].");
+                  "lv: lv::each takes one row template. Put several widgets in one: "
+                  "lv::each(tracks, &track::id, lv::row(a, b)).");
     return {rows, key, options, {row...}};
   }
 
   template <const auto& Tree, std::size_t... Path>
   static lv_obj_t* build(lv_obj_t* parent, build_state& st) {
     static_assert(sizeof...(Row) == 1,
-                  "lv: lv::each needs a row template: lv::each(tracks, &track::id)[lv::label(...)].");
+                  "lv: lv::each needs a row template: lv::each(tracks, &track::id, lv::label(...)).");
     static_assert((!any_storage<Row> && ...),
                   "lv: a row of lv::each cannot hold a node that keeps run-time storage yet: "
                   "lv::each builds its rows outside the tree's storage. Put that node outside the row template.");

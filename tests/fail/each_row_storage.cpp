@@ -19,5 +19,5 @@ struct row {
   row_id id;
 };
 constinit lv::list<row, 4> rows;
-constexpr auto ui = lv::column[lv::each(rows, &row::id)[lv::row[stamp{}]]];
+constexpr auto ui = lv::column(lv::each(rows, &row::id, lv::row(stamp{})));
 void show(lv::obj screen) { auto root = lv::mount<ui>(screen); }
