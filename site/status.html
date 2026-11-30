@@ -242,7 +242,7 @@
       <div class="no">Migration</div>
       <div>
         <h2>Coming from another toolkit.</h2>
-        <p>What CppReflectUI covers of Qt Quick, Slint and TouchGFX, and what a port still has to work around. Written from <code>docs/migration/coverage.json</code>, updated 2026-11-25.</p>
+        <p>What CppReflectUI covers of Qt Quick, Slint and TouchGFX, and what a port still has to work around. Written from <code>docs/migration/coverage.json</code>, updated 2026-11-30.</p>
       </div>
     </div>
 
@@ -252,7 +252,7 @@
       <li id="gap-components"><strong>Components</strong> <span>Reusable parts with their own state, parameters and slots, used several times in a tree.</span> <small>Unblocks: Qt Component; Slint component and @children; TouchGFX custom container</small></li>
       <li id="gap-lists" data-state="Partial"><strong>Lists and repeaters from a model</strong> <span>A list, a repeater or a scroll list built from a model that changes, with a fixed capacity on small devices.</span> <small>Unblocks: Qt Repeater and ListView; Slint for over a model; TouchGFX scroll lists; the printer queue</small></li>
       <li id="gap-translations"><strong>Translations and text resources</strong> <span>Text per language, plural forms and a switch of language at run time.</span> <small>Unblocks: Qt qsTr; Slint @tr; TouchGFX text resources; LVGL label_translation</small></li>
-      <li id="gap-runtime-theming"><strong>A style that follows a state</strong> <span>A style property bound to a state, so a theme or a look can change in place instead of mounting the tree again.</span> <small>Unblocks: Slint's four printer themes; the three looks of the Qt treadmill; dark and light switching</small></li>
+      <li id="gap-runtime-theming" data-state="Partial"><strong>A style that follows a state</strong> <span>A style property bound to a state, so a theme or a look can change in place instead of mounting the tree again. A display follows a state of an enum with its themes (display.follow), and a look follows the mode (<code>lv::mode_look</code>), in place and with no allocation; a style property bound to any state is missing.</span> <small>Unblocks: Slint's four printer themes; the three looks of the Qt treadmill</small></li>
       <li id="gap-gradients"><strong>More gradients</strong> <span>Diagonal gradients and gradients with several stops. Today a gradient is vertical or horizontal with two colors.</span> <small>Unblocks: the printer panel's tiles and color button; designer-made backgrounds</small></li>
       <li id="gap-font-symbols"><strong>LVGL's symbols with a drawn font</strong> <span>A font drawn from a TrueType file holds no LVGL symbol, and no token names LVGL's own font. A drop-down list draws its arrow in the font of its indicator part, which inherits it (lv_dropdown.c), and LVGL's theme sets a font on the screen only (lv_theme_default.c). So a body font that reaches the list turns the arrow into a box.</span> <small>Unblocks: a body font for all text of the coffee machine tutorial; Signal's typefaces with a drop-down list</small></li>
       <li id="gap-bind-layout"><strong>Bind position and size to a state</strong> <span>Follow a state with x, y, width and height, and with a text that formats several values.</span> <small>Unblocks: moving a dot along a track; a time such as 6:05 in one binding</small></li>
@@ -295,7 +295,7 @@
           <tr><th scope="row">Loader, StackView</th><td><span class="pill ok">Works</span></td><td><code>lv::shown</code> shows the page of a state inside a tree, with <code>lv::transition</code> for a page that slides in and out, and <code>lv::when</code> a tree while a flag is true. <code>lv::one_of</code> holds one of several trees for a root</td><td></td></tr>
           <tr><th scope="row">A Qt Quick Controls style, a theme</th><td><span class="pill ok">Works</span></td><td><code>lv::theme</code>, and the Signal themes</td><td></td></tr>
           <tr><th scope="row">A style for a part in a state</th><td><span class="pill ok">Works</span></td><td><code>lv::on</code>, in a node or a theme</td><td></td></tr>
-          <tr><th scope="row">Switch the look at run time</th><td><span class="pill plan">Planned</span></td><td>A look change mounts the tree again</td><td><a href="#gap-runtime-theming">A style that follows a state</a></td></tr>
+          <tr><th scope="row">Switch the look at run time</th><td><span class="pill part">Partial</span></td><td>display.follow(state, {...}) switches the theme in place, and .look = <code>lv::mode_look&lt;"tile"&gt;</code> follows the mode; the treadmill port still mounts the tree again for each look</td><td><a href="#gap-runtime-theming">A style that follows a state</a></td></tr>
           <tr><th scope="row">Gradients, LinearGradient</th><td><span class="pill plan">Planned</span></td><td>Vertical or horizontal, two colors</td><td><a href="#gap-gradients">More gradients</a></td></tr>
           <tr><th scope="row">Colors and sizes in one design file</th><td><span class="pill ok">Works</span></td><td>A W3C Design Tokens file, read at compile time</td><td></td></tr>
           <tr><th scope="row">A named look for a component</th><td><span class="pill ok">Works</span></td><td><code>lv::look&lt;"tile"&gt;</code>: a group of the token file as a constant style, with states and parts as layers</td><td></td></tr>
@@ -336,7 +336,7 @@
           <tr><th scope="row">A font</th><td><span class="pill ok">Works</span></td><td><code>lv::typeface</code>, made by the compiler</td><td></td></tr>
           <tr><th scope="row">Palette and a theme</th><td><span class="pill ok">Works</span></td><td><code>lv::theme</code> and design tokens</td><td></td></tr>
           <tr><th scope="row">Design values for one component</th><td><span class="pill ok">Works</span></td><td><code>lv::look&lt;"tile"&gt;</code>: a group of the token file as a constant style</td><td></td></tr>
-          <tr><th scope="row">Switch the theme at run time</th><td><span class="pill plan">Planned</span></td><td>Slint's printer themes are not ported</td><td><a href="#gap-runtime-theming">A style that follows a state</a></td></tr>
+          <tr><th scope="row">Switch the theme at run time</th><td><span class="pill part">Partial</span></td><td>display.follow(state, {...}) switches the theme in place; Slint's other printer themes are not ported yet</td><td><a href="#gap-runtime-theming">A style that follows a state</a></td></tr>
           <tr><th scope="row">Gradients</th><td><span class="pill plan">Planned</span></td><td>Vertical or horizontal, two colors</td><td><a href="#gap-gradients">More gradients</a></td></tr>
           <tr><th scope="row">for item in model</th><td><span class="pill ok">Works</span></td><td><code>lv::each</code>(tracks, &amp;track::id)[row template] over an <code>lv::list</code> of fixed capacity</td><td></td></tr>
           <tr><th scope="row">for over a fixed set</th><td><span class="pill ok">Works</span></td><td><code>lv::for_each</code>&lt;E&gt;(part) over an enum, a captioned struct or a constant array: written by the compiler</td><td></td></tr>
@@ -365,7 +365,7 @@
           <tr><th scope="row">ScrollWheel</th><td><span class="pill ok">Works</span></td><td><code>lv::roller</code>, with an enumerator name beside the options</td><td></td></tr>
           <tr><th scope="row">ScrollList, a dynamic list</th><td><span class="pill ok">Works</span></td><td><code>lv::each</code> over an <code>lv::list</code> of fixed capacity; a list that refills a few rows as they scroll in is planned</td><td></td></tr>
           <tr><th scope="row">Model and Presenter</th><td><span class="pill ok">Works</span></td><td><code>lv::state</code> and <code>lv::computed</code></td><td></td></tr>
-          <tr><th scope="row">Screen transitions</th><td><span class="pill ok">Works</span></td><td><code>lv::shown</code>(state, {.enter = ..., .leave = ...}) with <code>lv::transition:</code> the new page is built first, the old one leaves while both are alive</td><td></td></tr>
+          <tr><th scope="row">Screen transitions</th><td><span class="pill ok">Works</span></td><td><code>lv::shown</code>(state, {.enter = ..., .leave = ...}) through <code>lv::transition</code>; the new page is built first, the old one leaves while both are alive</td><td></td></tr>
           <tr><th scope="row">Animations and easing equations</th><td><span class="pill part">Partial</span></td><td><code>lv::animate</code> with easing, one number for each property, style properties included</td><td></td></tr>
           <tr><th scope="row">handleTickEvent</th><td><span class="pill ok">Works</span></td><td><code>co_await lv::sleep(...)</code> in a task</td><td></td></tr>
           <tr><th scope="row">Fonts and typography</th><td><span class="pill ok">Works</span></td><td><code>lv::typeface</code>, made by the compiler</td><td></td></tr>
