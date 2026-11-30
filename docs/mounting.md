@@ -17,7 +17,7 @@ An `lv::mounted` is never copied or moved. LVGL's handler on the root widget poi
 
 `set({...})` changes properties of a widget at run time, written in place as in a tree. A style in it is a named style, a look, or a style made with `lv::style({...})`: `set` holds a style by reference so that its argument stays small on the stack, and a style written out inline (`.style = {.radius = ...}`) is a compile error that says so. A prepared set of properties is a function that calls `set`, not a variable: a variable given to `set` is a compile error. A `set` calls the setters in the same order as a tree does, so what a tree sets in one order, a `set` sets in that order too.
 
-What a `set` costs in stack on a Cortex-M4: 3.5 KB for plain properties (`set({.value = 60})`), the same with a named style or a look, since the call holds a reference to it, and about 6.1 KB with a style written inline as `lv::style({...})`, which is built in the call. The budget of 4 KB that a nightly check keeps covers the first two. On a small stack, name the style or use a look.
+What a `set` costs in stack on a Cortex-M4: <!-- number: set_stack.bytes -->2,600<!-- /number --> bytes for plain properties (`set({.value = 60})`, the nightly probe of <!-- number: set_stack.date -->2026-11-30<!-- /number -->), the same with a named style or a look, since the call holds a reference to it, and more with a style written inline as `lv::style({...})`, which is built in the call (not measured since a handler became one pointer, 24994e3c). The budget of 4 KB that every pull request and every night check covers the first two. On a small stack, name the style or use a look.
 
 A mount is also refused with `lv::mount_error::out_of_memory` when LVGL's heap has less room in one piece than the longest list of styles a widget can have: 1008 bytes on a 64-bit target, 504 on a 32-bit one. LVGL v9.6.0 and the v10 pin grow a widget's list of styles without checking the allocation (lvgl/lvgl#11014), so CppReflectUI makes sure, before each style it adds, that the list could grow to its longest. A version of LVGL with the fix of lvgl/lvgl#11015 reports the failure itself; CppReflectUI then uses LVGL's answer and checks nothing beforehand.
 
@@ -141,7 +141,7 @@ An arm gets an `lv::held<failed>`, a small value that never owns: the slot, with
 
 A handle may be copied and kept. It holds again when the same tree is mounted again: it answers "does the slot hold `failed` now?", not "is this the mount I saw?". A handle must not outlive its slot: a slot is a `constinit` global, or it outlives its handles. Writing `lv::mounted<failed>&` in an arm is a compile error that says to write `lv::held<failed>`.
 
-A slot is for a root, as `unmount()` is: a window that shows one of several dialogs. Pages that take turns inside a tree are switched with `lv::shown`, which is planned and not built yet.
+A slot is for a root, as `unmount()` is: a window that shows one of several dialogs. Pages that take turns inside a tree are switched with `lv::shown` (above).
 
 ## In memory that is not a variable
 

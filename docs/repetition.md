@@ -34,7 +34,7 @@ constexpr auto home =
   lv::row({.size = {100 * pct, lv::size_content}}, lv::for_each<page, lv::but<page::none>>(tile));
 ```
 
-Each tile has its own handler: `shown = Page` is a different function for each enumerator, so nothing looks the enumerator up at run time. `lv::for_each` can stand among other children: `lv::column[header, lv::for_each<page>(tile), footer]`.
+Each tile has its own handler: `shown = Page` is a different function for each enumerator, so nothing looks the enumerator up at run time. `lv::for_each` can stand among other children: `lv::column(header, lv::for_each<page>(tile), footer)`.
 
 Two helpers derive something from the name of the enumerator:
 
