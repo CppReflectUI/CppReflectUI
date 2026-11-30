@@ -517,3 +517,40 @@ A real saving needs the type pass cheaper for each token, or fewer members built
 The step that was not taken: a profile of the type pass with a GCC plugin on `PLUGIN_FINISH_DECL`, as in [compile-time.md](compile-time.md), to see which of the member specs, `define_aggregate` and the group instantiations dominates.
 
 Come back to it for a project with several hundred tokens: at 80 M each, 500 tokens cost about 40 G, over a third of `tests/large_tree.cpp`.
+
+## Round trips through design tools (2026-11-30)
+
+What happens to a token file when a design tool reads it and writes it back. The guide `docs/design-tools.md` repeats only what is here. A claim about Penpot is a test of `tools/test_design_tools.py`, which reads the files in `tests/design_tools/penpot/`.
+
+### Penpot, tried
+
+Tried on design.penpot.app on 2026-11-30: Signal's `day.json` in, one colour edited, the file out. `imported.json` is the file put in, and `tokens.json` the file Penpot wrote.
+
+| Finding | Test or source | Mark |
+|---|---|---|
+| Tokens tab, Tools, Import takes a JSON file, a folder or a zip, and says that it "will override all your current tokens, sets and themes". | the dialog | `source` 2026-11-30 |
+| The first-level keys of a single file are the names of sets, so `day.json` was wrapped as `{"day": {...}}`. The set takes the name of the file. | `test_the_file_name_becomes_the_set_and_the_wrapper_stays_inside_it` | `measured` |
+| The colour objects of 2025.10 (`hex`, `colorSpace`, `components`) and the dimension objects (`value`, `unit`) come back unchanged. | `test_the_colour_and_dimension_objects_of_2025_10_survive` | `measured` |
+| A colour typed in as `#ff00aa` is written back as the string `"#ff00aa"`, not as the object. That string is no value of a colour in the standard. | `test_a_colour_typed_in_as_hex_is_written_as_that_string`, `test_what_penpot_wrote_breaks_the_standard_in_two_ways` | `measured` |
+| A `$type` written once on a group (Signal does) is read as a token named `$type` and written back as `{"$value": null, ...}`, which the standard does not allow. Every token then carries its own `$type`, and an empty `$description`. | `test_the_type_of_a_group_comes_back_as_a_token_with_no_value`, `test_every_token_gets_its_own_type_and_an_empty_description` | `measured` |
+| The file gains the members `$themes` and `$metadata`, which the schema of the format does not allow at the root. | `test_the_file_carries_penpots_own_members`, `test_what_penpot_wrote_breaks_the_standard_in_two_ways` | `measured` |
+| The order of the tokens changes. | compare the two fixtures | `measured` |
+| With the null `$type` members and the two root members removed, the one thing left against the schemas of 2025.10 is the hex string. `tools/dtcg_fix.py` turns it into the object form. | `test_only_the_colour_typed_in_is_left_when_the_null_types_and_penpots_members_go`, `test_dtcg_fix_turns_the_hex_string_into_the_object_form_the_reader_takes`, `test_the_whole_cycle_with_the_fix_leaves_the_standard_but_for_the_null_types` | `measured` |
+| The Export dialog offers a single file or several files, with a preview. | the dialog | `source` 2026-11-30 |
+| The written types are `color` and `dimension`, not the Tokens Studio names (`borderRadius`, `spacing`) that the earlier row of "Tool support" says the default export writes. The export tried was the single-file one. | `test_every_token_carries_its_own_type_after_the_trip` | `measured` |
+
+Not tried: a resolver document in Penpot. Nothing here claims that Penpot reads one.
+
+### Figma, from its documentation only
+
+Not tried. Read on 2026-11-30: [Modes for variables](https://help.figma.com/hc/en-us/articles/15343816063383-Modes-for-variables).
+
+| Finding | Mark |
+|---|---|
+| Variables import and export of JSON is listed for the Professional, Education, Organization, Government and Enterprise plans, and not for Starter. | `source` 2026-11-30, not tried |
+| Import: drag JSON files onto a collection (one file for each mode), or right-click a mode and Import mode. Export: right-click a mode and Export mode. | `source` 2026-11-30, not tried |
+| It reads the Design Tokens Format 2025.10. Colour in sRGB or HSL; dimension in `px` only; duration in `s` only; a font family as one string; aliases work; `$extensions` are kept only under `com.figma.*`. The shape of an export is not stated. | `source` 2026-11-30, not tried |
+
+### Claude Design
+
+The file is checked and synced by `skills/sync-signal`, which writes back only with the person's yes ([design-sync.md](design-sync.md)). The closing of standalone Claude Design on 2026-12-14 is still `recalled`.
