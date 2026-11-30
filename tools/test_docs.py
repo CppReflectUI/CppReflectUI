@@ -228,5 +228,20 @@ class FilesForCrawlers(unittest.TestCase):
                      "(https://example.org/docs/quick-start.md)"):
             self.assertIn(part, text)
 
+
+class SiteFigures(unittest.TestCase):
+    PAGE = ('<!-- snippet: examples/quick_start/main.cpp state -->\n<figure class="code">\n'
+            '<figcaption>x</figcaption>\n<pre tabindex="0"><code>{}</code></pre>\n</figure>')
+
+    def test_sync_writes_the_highlighted_part_of_the_file(self):
+        text = docs.site_synced(self.PAGE.format("old"))
+        self.assertIn('<span class="t">lv::state</span>', text)
+        self.assertEqual(docs.site_snippet_problems("index.html", text), [])
+
+    def test_a_figure_that_differs_from_its_file_fails(self):
+        found = docs.site_snippet_problems("index.html", self.PAGE.format("constinit int speed;"))
+        self.assertTrue(any("differs from the file" in p for p in found))
+
+
 if __name__ == "__main__":
     unittest.main()

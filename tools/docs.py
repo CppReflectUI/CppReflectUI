@@ -8,6 +8,8 @@
 
 `check` and `sync` read the README of the repository too, as a page that is never rendered.
 Every C++ block in it is a snippet, so the front door cannot show code that does not build.
+`sync` also writes the code of a figure on a hand-written page of site/ that has the same line
+before it (tools/check_site.py checks those), highlighted as the rendered pages are.
 
 The Markdown in docs/ is the one source. People read it on the site, or on GitHub.
 Agents read site/llms.txt (an index), site/llms-full.txt (everything in one file) or
@@ -342,12 +344,34 @@ def synced(text: str) -> str:
     return RULES.sub(lambda m: rules_block(m[1]), text)
 
 
+# A figure of a hand-written page of site/ that shows a part of a built file.
+SITE_SNIPPET = re.compile(r'(<!-- snippet: (\S+)(?: (\S+))? -->\s*<figure class="code">.*?<pre tabindex="0"><code>)'
+                          r"(.*?)(</code></pre>)", re.S)
+
+
+def site_synced(text: str) -> str:
+    return SITE_SNIPPET.sub(lambda m: m[1] + highlight(source_of(m[2], m[3]).rstrip("\n"), "cpp") + m[5], text)
+
+
+def site_snippet_problems(name: str, text: str) -> list[str]:
+    """Every marked figure shows its part of the file, whatever the highlighting."""
+    return [f"{name}: the figure of {m[2]} {m[3] or ''} differs from the file: run python3 tools/docs.py sync"
+            for m in SITE_SNIPPET.finditer(text)
+            if html.unescape(re.sub(r"<[^>]+>", "", m[4])) != source_of(m[2], m[3]).rstrip("\n")]
+
+
 def sync() -> int:
     for page in checked():
         text = page.read_text()
         fresh = synced(text)
         if fresh != text:
             page.write_text(fresh)
+            print(f"updated {page.relative_to(ROOT)}")
+    for page in sorted(SITE.glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        fresh = site_synced(text)
+        if fresh != text:
+            page.write_text(fresh, encoding="utf-8")
             print(f"updated {page.relative_to(ROOT)}")
     return 0
 

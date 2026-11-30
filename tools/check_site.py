@@ -21,6 +21,7 @@ import xml.etree.ElementTree as ElementTree
 from html.parser import HTMLParser
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import docs  # noqa: E402
 import page_numbers  # noqa: E402
 import site_meta  # noqa: E402
 
@@ -271,6 +272,8 @@ def main():
         problems += [f"{name}: {p}" for p in page.problems]
         problems += reference_problems(name, page, pages)
         problems += description_problems(name, page)
+        if "/" not in name:
+            problems += docs.site_snippet_problems(name, (SITE / name).read_text(encoding="utf-8"))
     problems += crawler_problems(pages) + agent_index_problems()
     problems += release_problems((SITE / RELEASE_PAGE).read_text(encoding="utf-8"), pages[RELEASE_PAGE])
 

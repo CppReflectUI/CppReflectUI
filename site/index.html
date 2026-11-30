@@ -56,27 +56,32 @@
       </div>
 
       <div class="stack">
+        <!-- snippet: examples/quick_start/main.cpp readme -->
         <figure class="code">
-          <figcaption><span>tests/l2_tree.cpp</span><span>C++26</span></figcaption>
-<pre tabindex="0"><code><span class="k">#include</span> <span class="s">&lt;lv/all.hpp&gt;</span>
-<span class="k">using namespace</span> <span class="t">lv::units</span>;
+          <figcaption><span>examples/quick_start/main.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">lv::state</span> speed{<span class="n">0</span> * km / h};
 
-<span class="k">constexpr auto</span> ui = <span class="t">lv::column</span>(
-    {.flex_align = {<span class="s">"center"</span>, <span class="s">"center"</span>, <span class="s">"center"</span>},
-     .size = {<span class="n">320</span> * px, <span class="n">240</span> * px}})[
-    <span class="t">lv::label</span>({.id = <span class="s">"title"</span>, .text = <span class="s">"Speed"</span>}),
-    <span class="t">lv::arc</span>({.id = <span class="s">"speedo"</span>, .range = {<span class="n">0</span>, <span class="n">240</span>}, .size = {<span class="n">110</span> * px, <span class="n">110</span> * px}, .value = <span class="n">120</span>}),
-    <span class="t">lv::button</span>({.id = <span class="s">"reset"</span>, .on_clicked = &amp;reset})[<span class="t">lv::label</span>({.text = <span class="s">"Reset"</span>})]];
+<span class="k">void</span> reset() { speed = <span class="n">0</span> * km / h; }
 
-<span class="k">auto</span> root = <span class="t">lv::mount</span>&lt;ui&gt;(display.screen());  <span class="c">// built in place; owns the widgets</span>
-<span class="k">auto</span> speedo = root-&gt;get&lt;<span class="s">"speedo"</span>&gt;();     <span class="c">// lv::view&lt;"arc"&gt;, typed by the id</span>
-speedo.set({.value = <span class="n">60</span>});</code></pre>
+<span class="k">constexpr</span> <span class="k">auto</span> ui = <span class="t">lv::column</span>(
+  {.flex_align = {<span class="s">&quot;center&quot;</span>, <span class="s">&quot;center&quot;</span>, <span class="s">&quot;center&quot;</span>}, .size = {<span class="n">320</span> * px, <span class="n">240</span> * px}},
+  <span class="t">lv::label</span>({.text = <span class="s">&quot;Speed&quot;</span>}),
+  <span class="t">lv::arc</span>(
+    {
+      .range = {<span class="n">0</span>, <span class="n">240</span>},
+      .size  = {<span class="n">120</span> * px, <span class="n">120</span> * px},
+      .value = <span class="t">lv::bind</span>(speed),
+    },
+    <span class="t">lv::label</span>({.align = <span class="s">&quot;center&quot;</span>, .text = <span class="t">lv::bind</span>(speed)})
+  ),
+  <span class="t">lv::button</span>({.on_clicked = &amp;reset}, <span class="t">lv::label</span>({.text = <span class="s">&quot;Reset&quot;</span>}))
+);</code></pre>
         </figure>
         <figure class="screen">
           <div class="frame">
-            <img src="media/slice.png" width="320" height="240" alt="The rendered screen: the label Speed, a blue dial at half of its range, and a Reset button, in a column on a white 320 by 240 display.">
+            <img src="docs/media/quick-start.png" width="320" height="240" alt="The rendered screen in Signal's dark look: the label Speed, a yellow-green dial at half of its range with 120 km/h in its middle, and a Reset button, on a 320 by 240 display.">
           </div>
-          <figcaption>tests/ref/slice.png, 320 x 240. The tree above right after <code>lv::mount</code>, as the test renders it. Every push compares it pixel for pixel, on both LVGL versions.</figcaption>
+          <figcaption>docs/media/quick-start.png, 320 x 240: the tree above, mounted with Signal's dark theme after <code>speed = 120 * km / h</code>. The quick start writes the picture with <code>lv::write_png</code>, and the test <code>quick_start_picture</code> compares it byte for byte on every pull request, with LVGL v9.6.0.</figcaption>
         </figure>
       </div>
     </div>
@@ -686,26 +691,22 @@ cmake --preset host-v10 &amp;&amp; cmake --build --preset host-v10 &amp;&amp; ct
       </div></li>
       <li><div>
         <h3>Write a screen</h3>
-        <p>Properties go in <code>({...})</code>, and the children follow them as arguments. Link the CMake target <code>cppreflectui::cppreflectui</code>.</p>
+        <p>The tree at the top of this page is a screen: properties go in <code>({...})</code>, and the children follow them as arguments. A program starts LVGL with an application, gets a screen from a display and mounts the tree on it. Link the CMake target <code>cppreflectui::cppreflectui</code>.</p>
+        <!-- snippet: examples/quick_start/main.cpp main -->
         <figure class="code">
           <figcaption><span>examples/quick_start/main.cpp</span><span>C++26</span></figcaption>
-<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">lv::state</span> speed{<span class="n">0</span> * km / h};
+<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">lv::frame</span>&lt;<span class="n">320</span>, <span class="n">240</span>&gt; frame;  <span class="c">// the display&#x27;s memory</span>
 
-<span class="k">void</span> reset() { speed = <span class="n">0</span> * km / h; }
+<span class="k">int</span> main() {
+  <span class="t">lv::application</span> app;  <span class="c">// LVGL starts; it stops when app goes out of scope</span>
+  <span class="t">lv::display</span> display{app, frame, <span class="t">lv::signal::dark</span>};  <span class="c">// no panel; Signal is the look</span>
 
-<span class="k">constexpr</span> <span class="k">auto</span> ui = <span class="t">lv::column</span>(
-  {.flex_align = {<span class="s">&quot;center&quot;</span>, <span class="s">&quot;center&quot;</span>, <span class="s">&quot;center&quot;</span>}, .size = {<span class="n">320</span> * px, <span class="n">240</span> * px}},
-  <span class="t">lv::label</span>({.text = <span class="s">&quot;Speed&quot;</span>}),
-  <span class="t">lv::arc</span>(
-    {
-      .range = {<span class="n">0</span>, <span class="n">240</span>},
-      .size  = {<span class="n">120</span> * px, <span class="n">120</span> * px},
-      .value = <span class="t">lv::bind</span>(speed),
-    },
-    <span class="t">lv::label</span>({.align = <span class="s">&quot;center&quot;</span>, .text = <span class="t">lv::bind</span>(speed)})
-  ),
-  <span class="t">lv::button</span>({.on_clicked = &amp;reset}, <span class="t">lv::label</span>({.text = <span class="s">&quot;Reset&quot;</span>}))
-);</code></pre>
+  <span class="k">auto</span> root = <span class="t">lv::mount</span>&lt;ui&gt;(display.screen());  <span class="c">// creates the widgets, and owns them</span>
+  <span class="k">if</span> (!root) <span class="k">return</span> <span class="n">1</span>;
+
+  speed = <span class="n">120</span> * km / h;  <span class="c">// the dial and the text follow</span>
+  <span class="k">return</span> <span class="t">lv::write_png</span>(display.screen(), <span class="s">&quot;quick_start.png&quot;</span>) ? <span class="n">0</span> : <span class="n">2</span>;
+}</code></pre>
         </figure>
       </div></li>
       <li><div>
