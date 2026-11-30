@@ -18,13 +18,12 @@
     {
       "id": "no-boilerplate-1",
       "quality": "no-boilerplate",
-      "rule": "Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one.",
+      "rule": "Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.",
       "why": "The compiler checks the whole tree against the widgets' properties, and `lv::mount` builds every widget and deletes them all when it ends.",
       "example": "examples/state/main.cpp tree",
       "check": null,
       "guide": "tree.md",
-      "evidence": null,
-      "revisit": "the call form of a tree, lv::column({...}, child, child), with the reformat of all examples: the sentence shows [...] children and changes with it, and the snippet follows its file"
+      "evidence": null
     },
     {
       "id": "no-boilerplate-2",

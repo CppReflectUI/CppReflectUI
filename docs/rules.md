@@ -12,7 +12,7 @@ Where two qualities pull apart, a rule says which one wins, and why.
 
 | Id | Rule |
 |---|---|
-| [`no-boilerplate-1`](#no-boilerplate-1) | Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one. |
+| [`no-boilerplate-1`](#no-boilerplate-1) | Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one. |
 | [`no-boilerplate-2`](#no-boilerplate-2) | Make a property follow a state with `lv::bind`, instead of a handler that copies the value into the widget. |
 | [`no-boilerplate-3`](#no-boilerplate-3) | Write a handler that only changes a state as a lambda in the tree: `.on_clicked = [] { ++cups; }`. |
 | [`no-boilerplate-4`](#no-boilerplate-4) | Show rows that change with `lv::each` over an `lv::list`, and change the list, never the widgets. |
@@ -67,7 +67,7 @@ Say what the screen is, and let CppReflectUI write the code that builds it, keep
 
 ### no-boilerplate-1
 
-**Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one.**
+**Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.**
 
 The compiler checks the whole tree against the widgets' properties, and `lv::mount` builds every widget and deletes them all when it ends.
 

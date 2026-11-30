@@ -9,14 +9,14 @@ TouchGFX has a Designer that writes code, and a Model, View and Presenter split.
 
 | TouchGFX | CppReflectUI |
 |---|---|
-| A screen made in Designer | A `constexpr` tree: `lv::column({...})[children]` |
+| A screen made in Designer | A `constexpr` tree: `lv::column({...}, children...)` |
 | `Box`, `Container` | `lv::box`, `lv::group`, `lv::column`, `lv::row` |
 | `Image` | `lv::image({.src = lv::image_file<a_png>})`. The compiler decodes the PNG |
 | `TextArea` and a text resource | `lv::label({.text = ...})` |
 | `Button` and an interaction | `lv::button({.on_clicked = &handler})` |
 | `Slider`, `Gauge`, `CircularProgress` | `lv::slider`, `lv::arc`, `lv::bar` and the other LVGL widgets |
 | The Model and its Presenter | An `lv::state`, and an `lv::computed` for a value made from states |
-| A `ScrollList` of a few dozen items | `lv::each(items, &item::id)[row template]` over an `lv::list`. See [Lists](lists.md) |
+| A `ScrollList` of a few dozen items | `lv::each(items, &item::id, row)`, a row template, over an `lv::list`. See [Lists](lists.md) |
 | A screen transition | A page is mounted by `lv::mount<tree>`, and animated with `lv::animate` |
 | An Animation or an easing equation | `lv::animate(widget, {...}, time, lv::ease::out_back)` |
 | A timer tick (`handleTickEvent`) | A coroutine: `co_await lv::sleep(20 * ms)` in an `lv::task` |

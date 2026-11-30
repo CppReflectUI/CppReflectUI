@@ -10,7 +10,7 @@ There is no second language, no code generator and no engine: the C++ compiler c
 
 | Qt Quick | CppReflectUI |
 |---|---|
-| A `.qml` file with an `Item` tree | A `constexpr` tree: `lv::column({...})[children]`. Properties go in `()`, children in `[]` |
+| A `.qml` file with an `Item` tree | A `constexpr` tree: `lv::column({...}, children...)`. Properties go in `{}`, children follow them as arguments |
 | `Column`, `Row` | `lv::column`, `lv::row`. `lv::group` is a plain box with no padding of its own |
 | `anchors.centerIn: parent`, `x`, `y` | `.align = "center"`, `.x`, `.y` with a unit: `.x = 12 * px` |
 | `Text { text: ... }` | `lv::label({.text = ...})` |
@@ -18,7 +18,7 @@ There is no second language, no code generator and no engine: the C++ compiler c
 | A property binding `text: speed` | `.text = lv::bind(speed)` |
 | A binding with an expression | `lv::computed`, bound the same way |
 | A `Q_PROPERTY` of a model object | An `lv::state`. It has a type, and a measure has a unit |
-| A `Repeater` over a model | `lv::each(tracks, &track::id)[row template]` over an `lv::list`. See [Lists](lists.md) |
+| A `Repeater` over a model | `lv::each(tracks, &track::id, row)`, a row template, over an `lv::list`. See [Lists](lists.md) |
 | `Timer { onTriggered: ... }` | A coroutine: `co_await lv::sleep(100 * ms)` in an `lv::task` |
 | `Connections { onSomething: ... }` | A coroutine that waits: `co_await button.next().clicked` |
 | `NumberAnimation`, `Behavior`, easing | `lv::animate(widget, {.value = {0, 100}}, 300 * ms, lv::ease::in_quad)` |

@@ -10,7 +10,7 @@ The printer demo of Slint is ported as an example: `examples/ports/slint/printer
 
 | Slint | CppReflectUI |
 |---|---|
-| `export component App inherits Window { ... }` | A `constexpr` tree: `lv::column({...})[children]` |
+| `export component App inherits Window { ... }` | A `constexpr` tree: `lv::column({...}, children...)` |
 | `VerticalLayout`, `HorizontalLayout` | `lv::column`, `lv::row` |
 | `Rectangle` | `lv::box`, or `lv::group` for a box with no padding of its own |
 | `Text { text: ...; }` | `lv::label({.text = ...})` |
@@ -26,7 +26,7 @@ The printer demo of Slint is ported as an example: `examples/ports/slint/printer
 | `@image-url("a.png")` | `lv::image_file<a_png>`, decoded by the compiler. A photo may stay a file: `lv::encoded_image` |
 | `Palette`, a global `Theme` | A theme, `lv::theme({...})`, and a W3C Design Tokens file |
 | A font in a `Text` | A `lv::typeface` that the compiler makes from a TrueType file |
-| `for item in model` | `lv::each(tracks, &track::id)[row template]` over an `lv::list`. See [Lists](lists.md) |
+| `for item in model` | `lv::each(tracks, &track::id, row)`, a row template, over an `lv::list`. See [Lists](lists.md) |
 | `@tr("...")` | Not there yet |
 | The Slint viewer and live preview | Screenshots: `lv::write_png`, and the agent tools |
 
