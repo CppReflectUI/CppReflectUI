@@ -583,6 +583,5 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
 .area summary::-webkit-details-marker { display: none; }
 .area summary::before { content: "\25B8"; color: var(--accent); }
 .area[open] summary::before { content: "\25BE"; }
-||||||| 526fda4f
 /* The hero's code never hides the end of a line: a long line wraps, at any width. */
 .hero .code pre { font-size: var(--hero-code-size); white-space: pre-wrap; overflow-wrap: anywhere; }
