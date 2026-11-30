@@ -240,7 +240,7 @@ void a_function_panel_only_stops_drawing(lv::application& app) {
   check(plain.visible());
 }
 
-// display_of finds the lvgl26 display a widget is on.
+// display_of finds the CppReflectUI display a widget is on.
 void display_of_a_widget(lv::display& display, lv::obj button) { check(&lv::display_of(button) == &display); }
 
 // A widget that is none breaks the precondition of display_of, also while a display exists. Run as a test of its own.

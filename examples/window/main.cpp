@@ -1,4 +1,4 @@
-// An application of examples/wasm in a desktop window. It needs SDL2: cmake -DLVGL26_BUILD_WINDOW_EXAMPLES=ON.
+// An application of examples/wasm in a desktop window. It needs SDL2: cmake -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON.
 // editor-check: skip, it needs SDL2, and includes app.hpp from the directory of the application it is built with
 //
 // The same application runs in the browser (examples/wasm/platform.cpp) and here: each platform
@@ -20,7 +20,7 @@ constinit lv::frame<app::width, app::height> frame;
 //! [main]
 int main() {
   lv::application app{lv::host};
-  platform::sdl_window window{app, "lvgl26", frame};
+  platform::sdl_window window{app, "CppReflectUI", frame};
   if (!window) return 1;
   lv::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
   lv::pointer mouse{display, window};       // the window's mouse feeds it

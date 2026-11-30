@@ -1,4 +1,4 @@
-# The Design Tokens Format: stable, draft, tools and what lvgl26 reads
+# The Design Tokens Format: stable, draft, tools and what CppReflectUI reads
 
 Research for the owner's request, written 2026-11-18, to plan token files that design tools can open.
 
@@ -29,7 +29,7 @@ His second constraint: every mistake, a typo or a wrong type, is a compile error
 - `$extends`, `$root`, `$deprecated`, `$description`, `$extensions` and `$ref` are already in the stable 2025.10.
 - A variant written as a group nested in the group it extends (`tile.print` extends `tile`) is the spec's own invalid circular example.
   A conforming variant is a sibling group.
-- No file of lvgl26 conforms to 2025.10 except a few lines in `tests/data/tokens.json`.
+- No file of CppReflectUI conforms to 2025.10 except a few lines in `tests/data/tokens.json`.
   All write colours as `"#rrggbb"` and dimensions as `"8px"`, the forms before 2025.10.
 - The official JSON Schema can run in CI today, but it skips values whose `$type` comes from a group.
   A small pre-pass fixes that.
@@ -215,13 +215,13 @@ Our reader would say: an extended group's `$type` must equal its target's, else 
 
 ### The other features
 
-| Feature | What the spec says | What it gives lvgl26 | State today |
+| Feature | What the spec says | What it gives CppReflectUI | State today |
 |---|---|---|---|
 | Group `$type` | Default for tokens below; a token's own type wins (5.2.2, 6.7.3) | One word less per entry | Read (`tokens.hpp` 189, 393) |
 | `$root` | A token named `$root` is a group's base value; alias `{color.accent.$root}` (6.2) | A base colour with variants under one name | Dropped silently (line 152) |
 | `$description` | Plain string; IDEs "MAY display the description as a tooltip" (5.2.1) | Hover text in the editor stubs, from `tools/editor/generate.py` | Ignored, which is allowed |
 | `$deprecated` | `true`, a string, or `false`; on tokens and groups (5.2.4, 6.3.1) | A marked token in the stubs, and a check in CI. GCC has no compile-time warning channel that a token read can use. | Ignored |
-| `$extensions` | Vendor key, "reverse domain name notation is recommended"; tools "MUST preserve" data they do not understand (5.2.3). Data should be "optional meta-data that is not crucial to understanding that token's value". | A home for lvgl26 hints such as the list of components. It is inside the format, if it holds only hints. | Skipped (`$` keys). `feat/look` writes `$extensions.lvgl26.components`, a key that is not a reverse domain. |
+| `$extensions` | Vendor key, "reverse domain name notation is recommended"; tools "MUST preserve" data they do not understand (5.2.3). Data should be "optional meta-data that is not crucial to understanding that token's value". | A home for CppReflectUI hints such as the list of components. It is inside the format, if it holds only hints. | Skipped (`$` keys). `feat/look` writes `$extensions.cppreflectui.components`, a key that is not a reverse domain. |
 | Aliases | `{group.token}`; a token's type is the resolved type (5.2.2) | Done | Read (`follow_alias`) |
 | JSON Pointer `$ref` | Stable: 6.6 says MAY, 7.1.2 says MUST. Draft: MUST. Token-level `$ref` and `$value`-level `$ref` (Example 32). | Property-level aliases, such as the red part of a colour | A `$ref` token is read as an empty group (line 156) |
 | Composite types | `shadow`, `border`, `typography`, `transition`, `gradient`, `strokeStyle` (9) | Done in part | Shadow keeps the first of a list and ignores `inset`; `fontWeight` takes two names |
@@ -400,7 +400,7 @@ The widgets example grows by about 120 values.
    Recommendation: stacked groups now; `$extends` as a later addition when a design tool that reads it is in use.
    Cost: no inheritance in the file, so design tools show `tile.print` as a partial group.
 6. **What is the key under `$extensions`?**
-   Options: `lvgl26`; a reverse domain such as `io.github.<owner>.lvgl26`.
+   Options: `cppreflectui`; a reverse domain such as `io.github.<owner>.cppreflectui`.
    Recommendation: a reverse domain, because the spec recommends it.
    Cost: a longer key in files.
 Data under it stays hints only.

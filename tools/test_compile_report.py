@@ -98,7 +98,7 @@ class Rewrite(unittest.TestCase):
 
     def test_time_option_per_system(self):
         with mock.patch.dict(os.environ, clear=False), mock.patch("os.access", return_value=True):
-            os.environ.pop("LVGL26_NO_TIME", None)
+            os.environ.pop("CPPREFLECTUI_NO_TIME", None)
             self.assertEqual(report.time_binary("Darwin"), "-l")
             self.assertEqual(report.time_binary("Linux"), "-v")
 
@@ -109,7 +109,7 @@ class Fallback(unittest.TestCase):
             self.assertIsNone(report.time_binary("Linux"))
 
     def test_the_environment_variable_forces_the_fallback(self):
-        with mock.patch("os.access", return_value=True), mock.patch.dict(os.environ, {"LVGL26_NO_TIME": "1"}):
+        with mock.patch("os.access", return_value=True), mock.patch.dict(os.environ, {"CPPREFLECTUI_NO_TIME": "1"}):
             self.assertIsNone(report.time_binary("Darwin"))
 
     def test_ru_maxrss_is_bytes_on_macos_and_kilobytes_on_linux(self):
@@ -177,7 +177,7 @@ class OnTheRealBuild(unittest.TestCase):
         self.assertIn(self.row({})["timer"], ("time-l", "time-v", "rusage"))
 
     def test_smoke_works_without_usr_bin_time(self):
-        row = self.row({"LVGL26_NO_TIME": "1"})
+        row = self.row({"CPPREFLECTUI_NO_TIME": "1"})
         self.assertEqual(row["timer"], "rusage")
         self.assertIsNone(row["instructions"])
 

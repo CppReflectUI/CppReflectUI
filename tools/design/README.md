@@ -1,6 +1,6 @@
 # Design scripts
 
-Scripts for the design work around lvgl26: looking at a screen design, inspecting a 3D model, and rendering a 3D showpiece. They are design aids. The library and its tests do not use them.
+Scripts for the design work around CppReflectUI: looking at a screen design, inspecting a 3D model, and rendering a 3D showpiece. They are design aids. The library and its tests do not use them.
 
 | Script | What it does |
 |---|---|

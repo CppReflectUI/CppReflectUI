@@ -62,35 +62,35 @@
  },
  "badenum": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "text_align": "centre"
    }
   }
  },
  "extunknown": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "colour": "red"
    }
   }
  },
  "extpad": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "pad_all": "50%"
    }
   }
  },
  "exttext": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "radius": "big"
    }
   }
  },
  "extpercent": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "width": "5x%"
    }
   }
@@ -143,6 +143,6 @@
   "layeralt": {"alte": {"bg_color": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1, 0, 0], "hex": "#ff0000"}}}},
   "layerkeyword": {"defaultx": {"bg_color": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1, 0, 0], "hex": "#ff0000"}}}},
   "enabledone": {"enabled": {"$type": "number", "$value": 1}},
-  "lonepercent": {"$extensions": {"io.github.filipsajdak.lvgl26": {"width": "%"}}},
+  "lonepercent": {"$extensions": {"io.github.cppreflectui": {"width": "%"}}},
   "layerfar": {"chekd": {"bg_color": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1, 0, 0], "hex": "#ff0000"}}}}
 }

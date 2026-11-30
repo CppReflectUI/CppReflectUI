@@ -1,26 +1,24 @@
 # Build a coffee machine in seven steps
 
-> **Draft, not published.** The site and the README carry no coffee tutorial until steps 1 to 7 follow the new design (`design/coffee/`). This text is the tutorial as it stood, for the rewrite. Its code blocks are not checked against the examples here, and steps 1 to 3 have moved on since.
+This tutorial builds the touch panel of a coffee machine, 480 x 320, in seven programs. Each step adds one idea, and the page shows only what changed. The design is the mock-up in [`design/coffee`](https://github.com/CppReflectUI/CppReflectUI/tree/main/design/coffee): every step has its layout from the first one, and grows richer.
 
-This tutorial builds the screen of a coffee machine, 480 x 320, in seven programs. Each step adds one idea, and the page shows only what changed.
+![The finished machine: the title CHOOSE A DRINK, the step dots 1 / 4 and a gear; four tiles with a photo, a name and a price, the espresso tile filled black with lime text and a tick; the button NEXT](media/coffee-7.png)
 
-![The finished machine: a title in Barlow, a list of drinks set to espresso, its price, and the buttons Next and Service](../media/coffee-7.png)
-
-Each step is a whole program in [`examples/coffee/`](https://github.com/filipsajdak/lvgl26/tree/main/examples/coffee). A test builds it, runs it without a window, and compares the picture it draws with the one on this page.
+Each step is a whole program in [`examples/coffee/`](https://github.com/CppReflectUI/CppReflectUI/tree/main/examples/coffee). A test builds it, runs it without a window, drives it with a finger where the step takes one, and compares the pictures it draws with the ones on this page, byte for byte.
 
 | Step | Folder | What it adds |
 |---|---|---|
 | 1 | `1-screen` | A screen of photo tiles as one tree, a state, and looks and fonts from your own token file |
 | 2 | `2-values` | Values that say what they are, set with steppers |
-| 3 | `3-pages` | A page per step, which slides in |
-| 4 | `4-time` | A task that brews, with a ring that fills |
-| 5 | `5-design` | A design system you can reuse, and fonts of your own |
+| 3 | `3-pages` | A page per screen, which slides in, and swipes |
+| 4 | `4-time` | A ring that fills while the machine brews, a hold that cancels, and a cup that lands |
+| 5 | `5-design` | Signal's colours by reference, a look that follows the mode, and icons |
 | 6 | `6-files` | The same program, split into files by screen |
-| 7 | `7-service` | A service page, and the program's settings |
+| 7 | `7-service` | A service page from the top, the display's mode, and the program's settings |
 
 ## 1. A screen
 
-The reader chooses a drink from four tiles. From this first step the screen has the layout of the mock-up in [`design/coffee`](https://github.com/filipsajdak/lvgl26/tree/main/design/coffee). The title is top left and the step top right; below come the content, and a footer with the button that goes on.
+The reader chooses a drink from four tiles. From this first step the screen has the layout of the mock-up in [`design/coffee`](https://github.com/CppReflectUI/CppReflectUI/tree/main/design/coffee). The title is top left and the step top right; below come the content, and a footer with the button that goes on.
 
 The drink is a state of an enum. For each drink, `lv::computed` makes a value from the state, whether it is the chosen one, and stores nothing.
 
@@ -209,7 +207,7 @@ A node names its look, and the token file says how it looks. The project names i
     "pad_right": {"$value": "{layout.margin}"},
     "text_color": {"$value": "{color.reading}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "column"
       }
@@ -219,7 +217,7 @@ A node names its look, and the token file says how it looks. The project names i
     "height": {"$value": "{layout.header-height}"},
     "pad_column": {"$value": "{layout.gap}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_cross_place": "center",
@@ -233,7 +231,7 @@ A node names its look, and the token file says how it looks. The project names i
   "dots": {
     "pad_column": {"$value": "{space.2}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_cross_place": "center",
@@ -259,7 +257,7 @@ A node names its look, and the token file says how it looks. The project names i
     "pad_row": {"$value": "{layout.gap}"},
     "pad_bottom": {"$value": "{layout.gap}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "column"
       }
@@ -269,7 +267,7 @@ A node names its look, and the token file says how it looks. The project names i
     "flex_grow": {"$type": "number", "$value": 1},
     "pad_column": {"$value": "{layout.gap}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row"
       }
@@ -296,7 +294,7 @@ A node names its look, and the token file says how it looks. The project names i
       "text_color": {"$value": "{color.on-active}"}
     },
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_cross_place": "center",
@@ -308,7 +306,7 @@ A node names its look, and the token file says how it looks. The project names i
   "tile-text": {
     "pad_row": {"$value": "{space.1}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "column"
       }
@@ -316,7 +314,7 @@ A node names its look, and the token file says how it looks. The project names i
   },
   "price-row": {
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_cross_place": "end"
@@ -330,7 +328,7 @@ A node names its look, and the token file says how it looks. The project names i
   "footer": {
     "height": {"$value": "{layout.footer-height}"},
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_flow": "row",
         "flex_main_place": "space_between",
@@ -354,7 +352,7 @@ A node names its look, and the token file says how it looks. The project names i
       "color_filter_opa": {"$type": "number", "$value": 0}
     },
     "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
+      "io.github.cppreflectui": {
         "layout": "flex",
         "flex_main_place": "center",
         "flex_cross_place": "center",
@@ -420,9 +418,9 @@ int geometry(lv::obj screen, lv::mounted<ui>& root) {
 }
 ```
 
-![Step 1: the title CHOOSE A DRINK and the step dots 1 / 4, four tiles with a photo, a name and a price, the espresso tile filled black with lime text, and the button NEXT](../media/coffee-1.png)
+![Step 1: the title CHOOSE A DRINK and the step dots 1 / 4, four tiles with a photo, a name and a price, the espresso tile filled black with lime text, and the button NEXT](media/coffee-1.png)
 
-See [The tree and its widgets](../tree.md), [State and bindings](../state.md), [Images](../images.md), [Looks](../looks.md) and [Fonts](../fonts.md).
+See [The tree and its widgets](tree.md), [State and bindings](state.md), [Images](images.md), [Looks](looks.md) and [Fonts](fonts.md).
 
 ## 2. Values that say what they are
 
@@ -624,9 +622,9 @@ constexpr auto your_cup = lv::group(
 
 A quantity bound with a format shows its number, and the label beside it says "mL". The program checks this screen against the token file too, and then a stronger cup: 14 g of beans, at 40 mL.
 
-![Step 2: the title YOUR CUP and the step dots 2 / 4; the strength 4 of 5, Strong, with four of five segments filled; the size 40 mL between - and +; the summary of the espresso with 14 g of beans and its price; BACK and BREW](../media/coffee-2.png)
+![Step 2: the title YOUR CUP and the step dots 2 / 4; the strength 4 of 5, Strong, with four of five segments filled; the size 40 mL between - and +; the summary of the espresso with 14 g of beans and its price; BACK and BREW](media/coffee-2.png)
 
-See [Values and units](../values.md) and [State and bindings](../state.md).
+See [Values and units](values.md) and [State and bindings](state.md).
 
 ## 3. Pages
 
@@ -645,359 +643,349 @@ void go() {
 }
 ```
 
-The footer's buttons take what they do as a handler: a function, or a lambda that captures nothing.
-
-<!-- snippet: examples/coffee/3-pages/main.cpp parts -->
-```cpp
-// The header: the title top left, and the step top right as dots and "n / 4".
-constexpr auto dot(bool on) {
-  return lv::group({.style = on ? lv::look<"dot dot-on"> : lv::look<"dot">});
-}
-
-constexpr auto header(const char* title, int step, const char* count) {
-  return lv::group(
-    {.id = "header", .style = lv::look<"header">},
-    lv::label({.id = "title", .text = title, .style = lv::look<"title"> | title_text}),
-    lv::group(
-      {.size = {lv::size_content, lv::size_content}, .style = lv::look<"dots">},
-      dot(step >= 1),
-      dot(step >= 2),
-      dot(step >= 3),
-      dot(step >= 4),
-      lv::label({.text = count, .style = lv::look<"step"> | caption_text})
-    )
-  );
-}
-
-// The footer: going back bottom left, going on bottom right.
-constexpr auto back(const char* text, lv::tree_handler auto go_to) {
-  return lv::button(
-    {.style = lv::look<"ghost">, .on_clicked = go_to},
-    lv::label({.text = text, .style = label_text})
-  );
-}
-
-constexpr auto primary(const char* text, lv::tree_handler auto go_to) {
-  return lv::button(
-    {.style = lv::look<"primary">, .on_clicked = go_to},
-    lv::label({.text = text, .style = label_text})
-  );
-}
-
-constexpr auto primary(const char* text) {
-  return lv::button({.style = lv::look<"primary">}, lv::label({.text = text, .style = label_text}));
-}
-
-// A screen with nothing to go back to keeps the place empty.
-constexpr auto no_back = lv::group({.size = {lv::size_content, lv::size_content}});
-
-constexpr auto footer(lv::tree_node auto back, lv::tree_node auto next) {
-  return lv::group({.id = "footer", .style = lv::look<"footer">}, back, next);
-}
-```
-
-`lv::shown` builds the page of the current screen. The new page slides in from the right while the old one slides out to the left, in the time and the curve of the token file. Only then is the old page deleted. Swipes come later, with the gesture feature.
+`lv::shown` builds the page of the current screen. Going on, the new page slides in from the right while the old one slides out to the left, in the time and the curve of the token file. Going back, to a screen earlier in the enum, `.enter_back` and `.leave_back` slide the other way. Only when the slide ends is the old page deleted.
 
 <!-- snippet: examples/coffee/3-pages/main.cpp pages -->
 ```cpp
-// The page of the current screen. A new page slides in from the right, and the old one slides out
-// to the left, in the time and the curve of the token file.
+// The page of the current screen. Going on, the new page slides in from the right and the old one
+// out to the left; going back, to an earlier screen of the enum, the other way. The time and the
+// curve are the token file's.
 constexpr auto width = tok.size.screen_width->raw();
 constexpr auto slide_in =
   lv::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto slide_out =
   lv::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto back_in =
+  lv::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto back_out =
+  lv::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
 
 constexpr auto ui = lv::group(
   lv::shown(
-    current, {.enter = slide_in, .leave = slide_out}, lv::is<screen::drinks>(drinks),
-    lv::is<screen::your_cup>(your_cup)
+    current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
+    lv::is<screen::drinks>(drinks), lv::is<screen::your_cup>(your_cup)
   )
 );
 ```
 
-![Step 3: half way through the slide, the drinks page leaving to the left and the cup page coming in from the right](../media/coffee-3.png)
+A swipe does what the footer's buttons do: left goes on, right goes back. The page takes a swipe with `.on_swiped`, and `.scroll_dir = "none"` makes sure a sideways drag is a swipe and not a scroll.
 
-See [Mounting and slots](../mounting.md).
+<!-- snippet: examples/coffee/3-pages/main.cpp swipe -->
+```cpp
+// A swipe right does what BACK does.
+void cup_swiped(lv::swipe way) {
+  if (way == lv::swipe::right) go<screen::drinks>();
+}
+```
+
+The test swipes with a finger, sample by sample, from points the tokens give, and checks that a swipe that starts on a tile does not choose it.
+
+![Step 3: half way through the slide, the drinks page leaving to the left and the cup page coming in from the right](media/coffee-3.png)
+
+See [Where a tree lives](mounting.md) and [Swipes and holds](gestures.md).
 
 ## 4. Time
 
-Brewing takes 25 seconds. A task counts them down and fills a ring, then goes to the last page. The brewing page starts it when it is built, with the ring as its owner, so Cancel ends it.
+BREW starts the brewing. A task fills the ring one second at a time over the drink's brew time and counts the seconds down; when it is done, the machine shows the finished cup. A hold of the ring for a second cancels: `lv::hold` gives `true` when the finger stayed for the whole time.
 
-<!-- snippet: examples/coffee/4-time/main.cpp brewing -->
+<!-- snippet: examples/coffee/4-time/main.cpp countdown -->
 ```cpp
-constexpr auto brew_time = 25 * s;    // the time the machine brews, a value of the program
-constexpr auto brew_span = 25 * sec;  // the same time, as LVGL counts it for the ring
-
-constinit lv::state left{brew_time};
-
-constexpr auto ring = lv::arc(
-  {
-    .id    = "ring",
-    .range = {0, 100},
-    .size  = {140 * px, 140 * px},
-    .value = 0,
-    .style = lv::look<"ring">,
-  },
-  lv::label({.align = "center", .text = lv::bind(left)})  // shows "25 s"
-);
-
-constexpr auto brewing =
-  lv::group({.style = lv::look<"screen">}, title("Brewing"), ring, go_to<step::cup>("Cancel"));
-
-// The ring fills while the seconds count down. Both end when the brewing page goes: Cancel
-// deletes the ring, which owns them.
-lv::task<> fill(lv::view<"arc"> view) {
-  co_await lv::animate(view, {.value = {0, 100}}, brew_span, *tok.motion.brew);
-}
-
-lv::task<> brew(lv::view<"arc"> view) {
-  lv::spawn(fill(view), view);
-  for (left = brew_time; left.get() > 0 * s; left -= 1 * s) co_await lv::sleep(1 * sec);
-  current = step::enjoy;
-}
-
-void start_brewing(lv::held<brewing> page) {
-  const auto view = page->get<"ring">();
-  lv::spawn(brew(view), view);
-}
-```
-
-The arm of the brewing page names the hook: `lv::is<step::brewing>(brewing, {.on_shown = &start_brewing})`. The ring eases in and out with a token of the token file, `motion.brew`, a cubic Bézier curve.
-
-![Step 4: the brewing page ten seconds in, the ring partly filled around "15 s", and the button Cancel](../media/coffee-4.png)
-
-See [Tasks](../tasks.md) and [Animation](../animation.md).
-
-## 5. A design system you can reuse
-
-Signal is the design system that comes with lvgl26, in `<lv/signal.hpp>`. Given to the display, it draws the screen, the buttons and the ring of the machine.
-
-<!-- snippet: examples/coffee/5-design/main.cpp main -->
-```cpp
-int main() {
-  lv::application app;
-  lv::display display{app, coffee::frame, lv::signal::day};
-  auto root = lv::mount<coffee::ui>(display.screen());
-  if (!root) return 1;
-```
-
-The token file loses the looks that Signal covers. It keeps what is the machine's own: the layout and spacing of a page, the title, the price and the sliders, which Signal does not draw. A page is an `lv::group`, which takes no theme style, so its spacing stays in the look.
-
-<!-- snippet: examples/coffee/5-design/tokens.json -->
-```json
-{
-  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "The design of step 5 of the coffee machine tutorial (docs/tutorial.md): Signal draws the screen, the buttons and the ring, so this file keeps only what is the machine's own. A look's entries are named for the style properties they set.",
-  "color": {
-    "$type": "color",
-    "roast": {"$value": {"hex": "#3b2418", "colorSpace": "srgb", "components": [0.2314, 0.1412, 0.0941]}},
-    "bean": {"$value": {"hex": "#6f4e37", "colorSpace": "srgb", "components": [0.4353, 0.3059, 0.2157]}},
-    "muted": {"$value": {"hex": "#8a7363", "colorSpace": "srgb", "components": [0.5412, 0.451, 0.3882]}},
-    "track": {"$value": {"hex": "#e3d5c8", "colorSpace": "srgb", "components": [0.8902, 0.8353, 0.7843]}}
-  },
-  "space": {
-    "$type": "dimension",
-    "page": {"$value": {"value": 16, "unit": "px"}},
-    "gap": {"$value": {"value": 12, "unit": "px"}}
-  },
-  "font": {
-    "text": {"$type": "fontFamily", "$value": "Barlow"}
-  },
-  "text": {
-    "$type": "typography",
-    "title": {"$value": {"fontFamily": "{font.text}", "fontSize": {"value": 24, "unit": "px"}, "fontWeight": 500, "letterSpacing": {"value": 0, "unit": "px"}, "lineHeight": 1.2}},
-    "body": {"$value": {"fontFamily": "{font.text}", "fontSize": {"value": 16, "unit": "px"}, "fontWeight": 500, "letterSpacing": {"value": 0, "unit": "px"}, "lineHeight": 1.3}}
-  },
-  "motion": {
-    "$type": "cubicBezier",
-    "$description": "The ring fills slowly at first and at the end, as a cup does.",
-    "brew": {"$value": [0.4, 0, 0.6, 1]}
-  },
-  "screen": {
-    "pad_all": {"$value": "{space.page}"},
-    "pad_row": {"$value": "{space.gap}"},
-    "$extensions": {
-      "io.github.filipsajdak.lvgl26": {
-        "layout": "flex",
-        "flex_flow": "column"
-      }
-    }
-  },
-  "title": {
-    "text_color": {"$value": "{color.bean}"}
-  },
-  "price": {
-    "text_color": {"$value": "{color.muted}"}
-  },
-  "slider": {
-    "bg_color": {"$value": "{color.track}"},
-    "bg_opa": {"$type": "number", "$value": 1},
-    "indicator": {
-      "bg_color": {"$value": "{color.bean}"}
-    },
-    "knob": {
-      "bg_color": {"$value": "{color.roast}"}
-    }
+// Each second moves the ring on for a second and counts one down; at the end the cup is ready.
+lv::task<> count_down(lv::view<"arc"> ring) {
+  const seconds total = brew_time(chosen.get());
+  for (left = total; left.get() > 0 * s; left -= 1 * s) {
+    const seconds gone = total - left.get();
+    co_await lv::animate(
+      ring, {.value = {filled(gone, total), filled(gone + 1 * s, total)}}, 1 * sec
+    );
   }
+  go<screen::enjoy>();
+}
+
+// A finger that stays on the ring for a second cancels; one that leaves sooner does not.
+lv::task<> hold_to_cancel(lv::view<"obj"> ring) {
+  while (!co_await lv::hold(ring, 1 * sec)) {
+  }
+  go<screen::your_cup>();
 }
 ```
 
-The titles and the text are set in the machine's own typeface, the typography tokens `text.title` and `text.body` in Barlow. The program draws each font from the TrueType file, in the compiler. A font is a style of its own, merged with a look where a label has one.
+Both tasks belong to the page's widgets, so leaving the page ends them. The brewing page takes no swipe: `.gesture_bubble = false` on it keeps the swipes of what lies in it.
 
-<!-- snippet: examples/coffee/5-design/main.cpp font -->
+![Step 4: the brewing page of a cappuccino with 20 of its 45 seconds left: the ring more than half full around "20", the stage EXTRACTING, the drink, its strength and size, and CANCEL](media/coffee-4.png)
+
+The finished cup lands: it fades in, grows and drops into place, with `lv::animate` on the photo's style. Steam rises over it in three wisps of one mask, tinted by its look, and after ten seconds the machine shows the drinks again.
+
+![Step 4: the finished cappuccino with steam over it, READY, its name, "180 mL · Medium · 3.10 €", "Back to the drinks in 10 s", and NEW DRINK](media/coffee-4-enjoy.png)
+
+See [Tasks](tasks.md), [Animation](animation.md) and [Swipes and holds](gestures.md).
+
+## 5. A design system
+
+The machine takes Signal's colours instead of copying them. Its token file names Signal's tokens, `"{color.surface}"`, and the program reads it over Signal's day file and over its dark file: two designs of one shape. A look with a colour is a mode look, `.look = lv::mode_look<"tile">`, which takes its colours from the design of the display's mode.
+
+<!-- snippet: examples/coffee/5-design/design.hpp -->
 ```cpp
-// The machine's own typeface, and the fonts of its titles and of its text, as styles to merge.
-constexpr unsigned char barlow_ttf[] = {
-#embed "fonts/Barlow-Medium.ttf"
+#pragma once
+
+// The design of the program: its token file, named once, read over Signal's day file and over its
+// dark file. The colours of the looks name Signal's ("{color.surface}"), so the token file holds
+// none, and each look that has a colour follows the mode (lv::mode_look). main.cpp and each
+// font_*.cpp include it; it holds no font file, so a file that includes it draws nothing.
+
+#include <lv/look.hpp>
+#include <lv/lv.hpp>
+#include <lv/mode_look.hpp>
+#include <lv/signal.hpp>
+
+namespace coffee {
+
+constexpr char tokens_json[] = {
+#embed "tokens.json"
+  , 0
 };
-constexpr auto type = lv::typeface({{"Barlow", 500, barlow_ttf}});
+constexpr auto tok      = lv::tokens_over<tokens_json, lv::signal::day_document>;
+constexpr auto tok_dark = lv::tokens_over<tokens_json, lv::signal::dark_document>;
 
-constexpr auto title_text = lv::style({.text_font = type(tok.text.title)});
-constexpr auto body_text  = lv::style({.text_font = type(tok.text.body)});
+struct day_design {};
+struct dark_design {};
+
+}  // namespace coffee
+
+// The looks read the day reading; a mode look reads both, in the order of the modes.
+template <>
+inline constexpr lv::design_of<decltype(coffee::tok)> lv::design<lv::override>{
+  .tokens = coffee::tok
+};
+template <>
+inline constexpr lv::design_of<decltype(coffee::tok)> lv::design<coffee::day_design>{
+  .tokens = coffee::tok
+};
+template <>
+inline constexpr lv::design_of<decltype(coffee::tok_dark)> lv::design<coffee::dark_design>{
+  .tokens = coffee::tok_dark
+};
+template <>
+inline constexpr lv::mode_designs_of<coffee::day_design, coffee::dark_design>
+  lv::mode_designs<lv::override>{};
 ```
 
-<!-- snippet: examples/coffee/5-design/main.cpp parts -->
-```cpp
-// A page's title, and a button that goes to another step.
-constexpr auto title(const char* text) {
-  return lv::label({.text = text, .style = lv::look<"title"> | title_text});
-}
+Design tools read the same pair through `tokens.resolver.json` beside the token file.
 
-template <step To>
-constexpr auto go_to(const char* text) {
-  return lv::button(
-    {.on_clicked = [] { current = To; }}, lv::label({.text = text, .style = body_text})
+The icons arrive: a tick on the chosen tile and before READY, a chevron on BACK, and minus and plus on the steppers. An icon is a character of Phosphor's font, drawn, like every font, in a file of its own.
+
+<!-- snippet: examples/coffee/5-design/main.cpp icons -->
+```cpp
+// A stepper: -, what is set, +. A button that can go no further is disabled.
+constexpr auto stepper(
+  const lv::dependency auto& at_least, const lv::dependency auto& at_most,
+  lv::tree_handler auto less, lv::tree_handler auto more, lv::tree_node auto shown
+) {
+  return lv::group(
+    {.style = lv::look<"stepper">},
+    lv::button(
+      {.disabled = lv::bind(at_least), .look = lv::mode_look<"square">, .on_clicked = less},
+      lv::icon<"minus">({.style = small_icons})
+    ),
+    shown,
+    lv::button(
+      {.disabled = lv::bind(at_most), .look = lv::mode_look<"square">, .on_clicked = more},
+      lv::icon<"plus">({.style = small_icons})
+    )
   );
 }
 ```
 
-The drop-down list keeps LVGL's font. A drawn font has no glyph for LVGL's symbols, so the arrow of the list would show as a box.
+![Step 5: the drinks in Signal's colours, the espresso tile filled black with a tick in its corner](media/coffee-5.png)
 
-![Step 5: the page of your cup in Signal's day theme: a white ground, the title and the text in Barlow, the brown sliders and a black button Brew](../media/coffee-5.png)
+![Step 5: the cup, with minus and plus as icons and BACK after a chevron](media/coffee-5-cup.png)
 
-See [Themes](../themes.md) and [Fonts](../fonts.md).
+See [Design tokens](tokens.md), [Looks](looks.md) and [Icons](icons.md).
 
 ## 6. Split into files
 
-The program of step 5 grows by screen, so it gets a file for each screen. Nothing else changes: the test of this step compares its picture with the picture of step 5.
+The program of step 5 becomes files: what several screens share, a file for each page, the parts, the design, and the shell that shows the pages.
 
 ```text
 6-files/
-  main.cpp                 starts the application and draws the pictures
-  shell.cpp, shell.hpp     shows the page of the current step
+  main.cpp                 the checks and the pictures, without a window
+  shell.cpp, shell.hpp     the frame and its pages
   state.hpp                what several screens share
-  screens/                 a file for each screen, with the states only it uses
-  parts/                   functions that return a piece of tree
-  design/                  the token file, the theme, the fonts and the files that draw them
-  platform/window.cpp      the same program in a window, the only file that knows SDL
+  screens/                 one page each: drinks, cup, brewing, enjoy
+  parts/                   the header, the footer, the photos
+  images/                  each photo, decoded once
+  design/                  the token file, its resolver, and one file for each font
+  platform/window.cpp      the same machine in a window
 ```
 
-Each screen defines its page. Its header declares only the page, so a screen's tree is compiled in its own file and nowhere else.
+A page is defined in its file and declared in its header. The shell names it in `lv::shown` without seeing its tree, so no page is compiled twice.
 
 <!-- snippet: examples/coffee/6-files/screens/drinks.cpp page -->
 ```cpp
 constinit const lv::page drinks_page = lv::page_of<drinks>;
 ```
 
-The shell names the pages as `lv::shown` named the trees in step 3. A page's hook is named with the page.
-
 <!-- snippet: examples/coffee/6-files/shell.cpp pages -->
 ```cpp
-// A page slides in from the right, and the old one slides out to the left.
-constexpr auto slide_in  = lv::transition({.x = {width * px, 0 * px}}, 250 * lv::ms, lv::ease::out);
-constexpr auto slide_out = lv::transition({.x = {0 * px, -width * px}}, 250 * lv::ms, lv::ease::in);
+// Going on, the new page slides in from the right and the old one out to the left; going back, to
+// an earlier screen of the enum, the other way. The time and the curve are the token file's.
+constexpr auto slide_in =
+  lv::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto slide_out =
+  lv::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto back_in =
+  lv::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto back_out =
+  lv::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
 
 constexpr auto ui = lv::group(
   lv::shown(
-    current, {.enter = slide_in, .leave = slide_out}, lv::is<step::drinks>(drinks_page),
-    lv::is<step::cup>(cup_page), lv::is<step::brewing>(brewing_page),
-    lv::is<step::enjoy>(enjoy_page)
+    current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
+    lv::is<screen::drinks>(drinks_page), lv::is<screen::your_cup>(cup_page),
+    lv::is<screen::brewing>(brewing_page), lv::is<screen::enjoy>(enjoy_page)
   )
 );
 ```
 
-<!-- snippet: examples/coffee/6-files/screens/brewing.cpp page -->
+Two pages show the photos of the drinks, so each photo is decoded once, in `images/image_<drink>_72.cpp`, and both name it with `lv::image_of`:
+
+<!-- snippet: examples/coffee/6-files/parts/photos.hpp photos -->
 ```cpp
-// The page's hook is named with the page, as an arm of lv::shown names it.
-constinit const lv::page brewing_page = lv::page_of<brewing, {.on_shown = &start_brewing}>;
-```
-
-Each font is drawn in a file of its own, `design/font_text_title.cpp` and `design/font_text_body.cpp`. `design/fonts.hpp` names them with `lv::font_of`, so a file that includes it draws nothing. The build stops, before the link, when a file names a font that no file draws.
-
-<!-- snippet: examples/coffee/6-files/design/fonts.hpp fonts -->
-```cpp
-inline constexpr auto title_text = lv::style({.text_font = lv::font_of<"text.title">});
-inline constexpr auto body_text  = lv::style({.text_font = lv::font_of<"text.body">});
-```
-
-<!-- snippet: examples/coffee/6-files/design/font_text_title.cpp font -->
-```cpp
-namespace {
-
-constexpr unsigned char barlow_ttf[] = {
-#embed "fonts/Barlow-Medium.ttf"
+constexpr decltype(lv::image_of<"espresso-72">) photos[] = {
+  lv::image_of<"espresso-72">,
+  lv::image_of<"lungo-72">,
+  lv::image_of<"cappuccino-72">,
+  lv::image_of<"latte-72">,
 };
-constexpr auto type = lv::typeface({{"Barlow", 500, barlow_ttf}});
-
-}  // namespace
-
-template <>
-const lv::drawn_font lv::font_object<"text.title"> = lv::draw<"text.title">(type);
 ```
 
-- The shell cannot see the size of a page of another file. So the pages take one block of LVGL's heap when the shell is mounted, where step 5 keeps them in the tree.
+The pictures are those of step 5, byte for byte.
 
-See [Mounting and slots](../mounting.md) and [Fonts](../fonts.md).
+See [Where a tree lives](mounting.md), [Images](images.md) and [Fonts](fonts.md).
 
 ## 7. A service page
 
-One more screen, in a file of its own. It holds the hardness of the water and counts down the cups to the next descaling. The cups made are shared with brewing, so they live in `state.hpp`.
+The service page lies above the drinks: the gear and a swipe down open it, and it comes down from the top with transitions of its own. Each row ends in its control. The rows scroll, and the last of them, Display, switches the display between day and dark.
 
 <!-- snippet: examples/coffee/7-service/screens/service.cpp service -->
 ```cpp
-enum class hardness { soft, medium, hard };
+// The brightness of the screen, in tenths, and whether the machine saves power when idle.
+constexpr lv::counter dimmest{1};
+constexpr lv::counter brightest{10};
 
-constinit lv::state water{hardness::medium};
+constinit lv::state bright{lv::counter{7}};
+constinit lv::state eco{true};
 
-// Harder water scales the machine sooner: the cups between two descalings, in the order of the
-// enum.
-constexpr int cups_between[] = {200, 100, 50};
+void darker() { bright = lv::counter{std::max(dimmest.value, bright.get().value - 1)}; }
+void brighter() { bright = lv::counter{std::min(brightest.value, bright.get().value + 1)}; }
 
-constinit lv::computed due{
-  [](lv::counter made, hardness h) {
-    return lv::counter{std::max(0, cups_between[std::to_underlying(h)] - made.value)};
-  },
-  cups,
-  water
-};
+// A row: the name of the setting, and its control at the end.
+constexpr auto row(const char* name, lv::tree_node auto control) {
+  return lv::group(
+    {.look = lv::mode_look<"row">}, lv::label({.text = name, .style = body_text}), control
+  );
+}
+
+// What a row says of its setting, and the chevron that opens its page.
+constexpr auto value_then_page(const char* strong, const char* rest) {
+  return lv::group(
+    {.size = {lv::size_content, lv::size_content}, .look = lv::mode_look<"row-value">},
+    lv::label({.text = strong, .look = lv::mode_look<"row-strong">, .style = fact_text}),
+    lv::label({.text = rest, .style = body_text}),
+    lv::group({.look = lv::mode_look<"go">}, lv::icon<"caret-right">({.style = small_icons}))
+  );
+}
+
+constexpr auto brightness_control = lv::group(
+  {.size = {lv::size_content, lv::size_content}, .style = lv::look<"mini">},
+  lv::button(
+    {.look = lv::mode_look<"flat-square">, .on_clicked = &darker},
+    lv::icon<"minus">({.style = small_icons})
+  ),
+  lv::bar(
+    {.range = {0, brightest.value}, .value = lv::bind(bright), .look = lv::mode_look<"track">}
+  ),
+  lv::button(
+    {.look = lv::mode_look<"flat-square">, .on_clicked = &brighter},
+    lv::icon<"plus">({.style = small_icons})
+  )
+);
+
+// The mode as two segments, DAY and DARK: the one of the display's mode is checked, as the chosen
+// tile is.
+template <lv::signal::mode M>
+constinit lv::computed in_mode{[](lv::signal::mode m) { return m == M; }, mode};
+
+template <lv::signal::mode M>
+constexpr auto segment(const char* text) {
+  return lv::button(
+    {.checked    = lv::bind(in_mode<M>),
+     .look       = lv::mode_look<"choice">,
+     .on_clicked = [] { mode = M; }},
+    lv::label({.text = text, .style = label_text})
+  );
+}
+
+constexpr auto mode_control = lv::group(
+  {.size = {lv::size_content, lv::size_content}, .style = lv::look<"choices">},
+  segment<lv::signal::mode::day>("DAY"), segment<lv::signal::mode::dark>("DARK")
+);
+
+// Five rows are more than the page holds: they scroll up and down, and a sideways drag is still a
+// swipe.
+constexpr auto rows = lv::group(
+  {.scroll_dir = "ver", .scrollbar_mode = "off", .style = lv::look<"rows">},
+  row("Descale", value_then_page("12 days", "left")),
+  row("Water hardness", value_then_page("3", "of 5")), row("Brightness", brightness_control),
+  row("Eco mode", lv::toggle({.checked = lv::bind(eco), .look = lv::mode_look<"switch">})),
+  row("Display", mode_control)
+);
+
+// A swipe right does what BACK does.
+void service_swiped(lv::swipe way) {
+  if (way == lv::swipe::right) go<screen::drinks>();
+}
+
+constexpr auto service = lv::group(
+  {.scroll_dir = "none", .look = lv::mode_look<"page">, .on_swiped = &service_swiped},
+  header("SERVICE"), rows, footer(back("BACK", &go<screen::drinks>), nothing)
+);
 ```
 
-The machine's softener lies outside the screen. An `lv::effect` sets it whenever the hardness changes.
+The mode is a state. The display follows it with Signal's day and dark themes, and every mode look follows with them:
 
-<!-- snippet: examples/coffee/7-service/screens/service.cpp effect -->
+<!-- snippet: examples/coffee/7-service/state.hpp mode -->
 ```cpp
-hardness softener = hardness::medium;  // what the machine's softener is set to: outside the screen
-
-// The softener follows the setting: once when the page is first shown, and after every change.
-constinit lv::effect tell_softener{[](hardness h) { softener = h; }, water};
+// Day or dark: the display follows it, and so does every look with a colour.
+inline constinit lv::state mode{lv::signal::mode::day};
 ```
 
-A program's settings are one file, `lvgl26.json`. The coffee machine's controller has no threads and no floating-point unit, so the file forbids both. A program that uses them stops at the line that does, with a message that names the setting.
+<!-- snippet: examples/coffee/7-service/main.cpp follow -->
+```cpp
+  lv::display display{app, frame, lv::signal::day};
+  display.follow(coffee::mode, {lv::signal::day, lv::signal::dark});
+```
 
-<!-- snippet: examples/coffee/7-service/lvgl26.json -->
+The program's settings are one file, `cppreflectui.json`. It keeps the image limit of step 4, and forbids what the machine does not need: threads and floating point.
+
+<!-- snippet: examples/coffee/7-service/cppreflectui.json -->
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/filipsajdak/lvgl26/main/docs/reference/lvgl26-settings.schema.json",
-  "allow": {"threads": false, "floating_point": false}
+  "$schema": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/cppreflectui-settings.schema.json",
+  "allow": {"threads": false, "floating_point": false},
+  "limits": {"compile_time_image": {"value": 20736, "unit": "px"}}
 }
 ```
 
-![Step 7: the service page twelve cups later: the hardness medium, "12 cups since descaling", "Descale in 88 cups", and the buttons Descaled and Done](../media/coffee-7-service.png)
+![Step 7: the service page: Descale, Water hardness, Brightness and Eco mode, each ending in its control, and BACK](media/coffee-7-service.png)
 
-See [Settings](../settings.md) and [State and bindings](../state.md).
+![Step 7: the rows scrolled to Display, DAY chosen](media/coffee-7-service-display.png)
+
+![Step 7: the same rows in the dark mode, DARK chosen](media/coffee-7-service-dark.png)
+
+See [Themes](themes.md), [Looks](looks.md) and [Settings](settings.md).
 
 ## What comes next
 
-- Run the machine in a window: build with `-DLVGL26_BUILD_WINDOW_EXAMPLES=ON` and start `coffee_7_window`.
-- The drop-down lists keep LVGL's font until a drawn font can hold LVGL's symbols. The [status page](https://filipsajdak.github.io/lvgl26/status.html) lists that gap, with what else is planned.
+- Run the machine in a window: build with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` and start `coffee_7_window`.
+- A page that follows the finger while it is dragged is planned; the [status page](https://cppreflectui.github.io/status.html) lists it, with what else is planned.

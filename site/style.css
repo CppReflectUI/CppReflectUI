@@ -1,4 +1,4 @@
-/* lvgl26 website. One stylesheet, no build step, no external resources. */
+/* CppReflectUI website. One stylesheet, no build step, no external resources. */
 
 :root {
   --bg: #f3f0e8;
@@ -517,7 +517,7 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
 
 /* ---- documentation pages (generated from docs/ by tools/docs.py) ------------------- */
 .doc { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2.5rem; padding-top: 2.5rem; padding-bottom: 4rem; }
-.doc-nav { font-size: 0.93rem; position: sticky; top: 4.5rem; align-self: start; }
+.doc-nav { --doc-nav-top: 4.5rem; --doc-nav-gap: 1rem; font-size: 0.93rem; position: sticky; top: var(--doc-nav-top); align-self: start; max-height: calc(100vh - var(--doc-nav-top) - var(--doc-nav-gap)); overflow-y: auto; overscroll-behavior: contain; }
 .doc-nav h2 { font: 700 0.75rem/1.4 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 1.4rem 0 0.4rem; }
 .doc-nav ul { list-style: none; margin: 0; padding: 0; }
 .doc-nav li { margin: 0.25rem 0; }
@@ -536,5 +536,5 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
 .doc-source { margin-top: 3rem; font-size: 0.88rem; color: var(--muted); }
 @media (max-width: 900px) {
   .doc { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-top: 1.5rem; }
-  .doc-nav { position: static; border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+  .doc-nav { position: static; max-height: none; overflow-y: visible; border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
 }

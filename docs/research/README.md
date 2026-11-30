@@ -1,6 +1,6 @@
 # Research notes
 
-These files hold what has already been looked up for lvgl26, with sources. Read the topic file before a web search. Add what you find to it in the same change.
+These files hold what has already been looked up for CppReflectUI, with sources. Read the topic file before a web search. Add what you find to it in the same change.
 
 ## Topics
 
@@ -12,26 +12,26 @@ These files hold what has already been looked up for lvgl26, with sources. Read 
 | [port-thermostat.md](port-thermostat.md) | The design of the port of Qt Quick's Thermostat demo: its licences, screens, state, files and tests, and the gaps to settle first. |
 | [port-media-player.md](port-media-player.md) | The design of a media player port: Qt Quick's Media Player demo or LVGL's music demo, the screens, state, files and tests, and the gaps to settle first. |
 | [tutorial-coffee.md](tutorial-coffee.md) | The design of the coffee machine tutorial: what the reader builds, its seven steps as built programs, the layout of a project split into files, its tests, what waits, and the questions for the owner. |
-| [tutorial-coffee-draft.md](tutorial-coffee-draft.md) | The coffee machine tutorial as it was published, taken off the site and the README until steps 1 to 7 follow the new design. The text for the rewrite. |
 | [device-ui.md](device-ui.md) | What drives the UI of each device class. Standards for process panels, medical alarms and charger prices. Touch target sizes. Text size by viewing distance. |
 | [instrument-cluster.md](instrument-cluster.md) | The information hierarchy of a cluster, glance limits, what the steering wheel hides, telltales, warning priority, tyre pressure, speedometer studies. |
 | [3d-and-effects.md](3d-and-effects.md) | 3D in LVGL, the plan for microcontrollers, generating 3D models, shadows and blur. |
-| [web-target.md](web-target.md) | Whether an lvgl26 application can run in a browser, and by which route. |
-| [targets-and-safety.md](targets-and-safety.md) | Where lvgl26 can run beyond a GCC host: a browser, Android, Android Automotive OS and iOS, each against the one compiler. Whether a product with a functional safety goal can use it, LVGL Safe, and what the site may say. |
+| [web-target.md](web-target.md) | Whether a CppReflectUI application can run in a browser, and by which route. |
+| [targets-and-safety.md](targets-and-safety.md) | Where CppReflectUI can run beyond a GCC host: a browser, Android, Android Automotive OS and iOS, each against the one compiler. Whether a product with a functional safety goal can use it, LVGL Safe, and what the site may say. |
 | [agent-docs.md](agent-docs.md) | How a library gives its documentation to AI coding agents: measurements, formats, what other projects ship. |
 | [documentation.md](documentation.md) | The documentation programme: the owner's decisions on structure, outline, rules and checks, the audit of every page, what the pilot found, and the plan of every page with its batch. |
 | [components.md](components.md) | Components: reusable behaviour and its lifetime, dynamic content on small devices, slots, parameters and invariants, in other frameworks and for our trees. |
 | [lists.md](lists.md) | Lists whose rows change: a fixed-capacity model, keyed rows, bindings to a row's fields, the selected row, the heap and code a row costs, and the API of recycling and sorted views. |
-| [ported-examples.md](ported-examples.md) | Which of LVGL's widget examples are ported, which can be today, and what each of the others needs from lvgl26, grouped by the missing form. |
+| [ported-examples.md](ported-examples.md) | Which of LVGL's widget examples are ported, which can be today, and what each of the others needs from CppReflectUI, grouped by the missing form. |
 | [node-storage.md](node-storage.md) | Run-time storage of structural nodes without heap: sized at compile time, placed by the caller, open to new kinds. When a shown tree switches, a style value that follows a state, and what a region for the whole program still needs. |
 | [shown-theme-format.md](shown-theme-format.md) | Design of four planned features: a node that shows one of several trees for a state, a look that changes at run time, text from several values in a fixed buffer, and handler arguments injected by reflection. Sketches compiled with GCC 16.2, decisions for the owner. |
 | [lsp.md](lsp.md) | Editor support for code that only GCC compiles: clangd and reflection, stub headers, completion inside a string, GCC's diagnostics, what agents can use. |
-| [install-and-export.md](install-and-export.md) | How a project takes lvgl26 (FetchContent, `find_package`, a starter), what an installed package must carry, the LVGL dependency and the options, with the choices for the owner. |
+| [naming.md](naming.md) | Why lvgl26 became CppReflectUI: what LVGL's licence says about its name, the candidates and who holds each, trademarks near the chosen name, and the namespace counts. |
+| [install-and-export.md](install-and-export.md) | How a project takes CppReflectUI (FetchContent, `find_package`, a starter), what an installed package must carry, the LVGL dependency and the options, with the choices for the owner. |
 | [fonts.md](fonts.md) | LVGL's font format, what its converter does, the TrueType a rasteriser needs, SDF and MSDF, and our spike that rasterises a TTF in the compiler. |
 | [image-formats.md](image-formats.md) | Web and embedded image formats: ratio, decoder size and RAM, what decodes line by line, and whether an own format is justified. |
 | [images.md](images.md) | What LVGL draws from read-only memory, its compression and decoders, what other frameworks choose at build time, and a rule for the compile-time path. |
-| [memory.md](memory.md) | Where lvgl26 duplicates or copies data that LVGL already holds, what each copy costs in bytes, and which copies can go without changing LVGL. |
-| [memory-region.md](memory-region.md) | Everything an lvgl26 program allocates, measured; how a program declares its whole memory as one typed layout reserved at the start, with LVGL's heap and task frames inside it; how to prove it asks for no more. |
+| [memory.md](memory.md) | Where CppReflectUI duplicates or copies data that LVGL already holds, what each copy costs in bytes, and which copies can go without changing LVGL. |
+| [memory-region.md](memory-region.md) | Everything a CppReflectUI program allocates, measured; how a program declares its whole memory as one typed layout reserved at the start, with LVGL's heap and task frames inside it; how to prove it asks for no more. |
 | [size-vs-c.md](size-vs-c.md) | Where the flash, RAM and heap of the Cortex-M4 slice go against the same screen in plain C, measured: the run-time set, contract records, LVGL's configuration, flash per widget, layout, themes, a size gate, and a ranked list of fixes. |
 | [web-emulator.md](web-emulator.md) | Whether a small own emulator can run the firmware in a browser instead of QEMU, with a survey of small emulators and measured size and speed. |
 | [dev-container.md](dev-container.md) | Which base image and install route give a dev container with GCC 16 on both architectures. |
@@ -39,20 +39,20 @@ These files hold what has already been looked up for lvgl26, with sources. Read 
 | [compile-time.md](compile-time.md) | What GCC 16.2 and plugins show about constant evaluation, where the compile time goes (the analyzer, the ports), and a ranked list of levers that cut it. |
 | [compile-diagnosis.md](compile-diagnosis.md) | Where the instructions of one file go, part by part: the scans every file repeats, a widget kind, a theme, a font. Fixes ranked by measured gain, and what is GCC's. |
 | [header-structure.md](header-structure.md) | What belongs in `<lv/lv.hpp>`: the cost of each header, what other libraries do, the split the owner decided, and the ways to name a missing header. |
-| [dependency-cves.md](dependency-cves.md) | Known vulnerabilities in what lvgl26 builds against, and whether our API makes them reachable. |
-| [rust-binding.md](rust-binding.md) | The official Rust binding of LVGL: how it is generated and owned, why it froze on LVGL 8.3.7, what users hit, and eleven lessons for lvgl26. |
+| [dependency-cves.md](dependency-cves.md) | Known vulnerabilities in what CppReflectUI builds against, and whether our API makes them reachable. |
+| [rust-binding.md](rust-binding.md) | The official Rust binding of LVGL: how it is generated and owned, why it froze on LVGL 8.3.7, what users hit, and eleven lessons for CppReflectUI. |
 | [less-boilerplate.md](less-boilerplate.md) | How a port names fewer design tokens and repeats less: looks by name, text by inheritance, trees from enums and annotated members, option lists, a strings file, sub-trees. Counted against Slint. |
-| [code-format.md](code-format.md) | How a tree of lvgl26 should look on the page: the owner's QML-like target, what clang-format can and cannot do, children as arguments, property order, a declarative file, and how to enforce a format. |
-| [lvgl-safe.md](lvgl-safe.md) | Whether lvgl26 can get a second back end over LVGL Safe: its licence, its API in full, a mapping of our widgets and features, a layout computed by the compiler, and three shapes for a safety product compared. |
-| [settings.md](settings.md) | Project settings in one JSON file: what Cargo, Qt, Zephyr, LVGL, libc++, MSVC and ETL do, the restrictions and what in lvgl26 needs each, how the compiler reads the file and what it costs, a mismatch between objects, and the setup skill. |
+| [code-format.md](code-format.md) | How a tree of CppReflectUI should look on the page: the owner's QML-like target, what clang-format can and cannot do, children as arguments, property order, a declarative file, and how to enforce a format. |
+| [lvgl-safe.md](lvgl-safe.md) | Whether CppReflectUI can get a second back end over LVGL Safe: its licence, its API in full, a mapping of our widgets and features, a layout computed by the compiler, and three shapes for a safety product compared. |
+| [settings.md](settings.md) | Project settings in one JSON file: what Cargo, Qt, Zephyr, LVGL, libc++, MSVC and ETL do, the restrictions and what in CppReflectUI needs each, how the compiler reads the file and what it costs, a mismatch between objects, and the setup skill. |
 | [dtcg.md](dtcg.md) | The Design Tokens Format 2025.10 against its draft of 2026-09-08, whether a percentage exists, what design tools read, `$extends` and variants, the resolver and colour modules, what our token files and reader do outside the standard, and a plan. |
 | [token-references.md](token-references.md) | A project token file that names another file's tokens (`{color.surface}` from Signal's day and dark files): what the Format and Resolver modules 2025.10 say, how the reader would resolve it at compile time, its fit with `lv::mode_look`, three API alternatives and the questions for the owner. |
 | [input-devices.md](input-devices.md) | Input devices as objects of `lv::`: what LVGL reads and when, why a short press is missed and how a queue keeps it, pointer first, then keypad, encoder and focus, and an SDL window. Measured on both LVGL versions, decisions for the owner. |
 | [design-sync.md](design-sync.md) | Whether a tool can read Signal's design system from Claude Design without a login, which routes exist, and four options to check or sync it: a recorded hash, a manual target, a scheduled job, a build step. |
-| [task-handles.md](task-handles.md) | A handle that controls the lifetime of a spawned task: what jthread, std::execution, Trio, Kotlin, Swift, tokio, Qt and Slint do, the options for lvgl26 with a measured probe, and a recommendation. |
-| [visibility.md](visibility.md) | Work that nobody sees: what LVGL does for hidden, scrolled, covered and off-screen widgets (measured on v9.6.0 and the v10 pin), what other toolkits pause, and a model for what lvgl26 pauses and what must go on. |
-| [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | Why GCC 16 crashes on lvgl26 with `-flto`: a structured binding pack (GCC bug 123970), not reflection. The three-line repro, trunk status, two workarounds, the slice with full LTO against C, and a comment to add to the bug. |
-| [gcc-constexpr-garbage.md](gcc-constexpr-garbage.md) | Why each font drawn in place adds 0.7 GB to the peak: garbage of constant evaluation that GCC collects only after a function definition. A reduced repro, the collection points in GCC's source, what it means for lvgl26, and a report the owner can file. |
+| [task-handles.md](task-handles.md) | A handle that controls the lifetime of a spawned task: what jthread, std::execution, Trio, Kotlin, Swift, tokio, Qt and Slint do, the options for CppReflectUI with a measured probe, and a recommendation. |
+| [visibility.md](visibility.md) | Work that nobody sees: what LVGL does for hidden, scrolled, covered and off-screen widgets (measured on v9.6.0 and the v10 pin), what other toolkits pause, and a model for what CppReflectUI pauses and what must go on. |
+| [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | Why GCC 16 crashes on CppReflectUI with `-flto`: a structured binding pack (GCC bug 123970), not reflection. The three-line repro, trunk status, two workarounds, the slice with full LTO against C, and a comment to add to the bug. |
+| [gcc-constexpr-garbage.md](gcc-constexpr-garbage.md) | Why each font drawn in place adds 0.7 GB to the peak: garbage of constant evaluation that GCC collects only after a function definition. A reduced repro, the collection points in GCC's source, what it means for CppReflectUI, and a report the owner can file. |
 
 ## How each claim is marked
 
@@ -69,7 +69,7 @@ A date after the mark says when it was checked.
 
 1. Read the topic file before a web search.
 2. Search only for what the notes do not answer, or for a `summary` or `recalled` claim that your work depends on.
-3. Add each new finding to its topic file: the claim, what it means for lvgl26, the link, the mark and the date.
+3. Add each new finding to its topic file: the claim, what it means for CppReflectUI, the link, the mark and the date.
 4. Raise a mark to `source` only after reading the source.
 5. Correct a wrong claim in place, with the date. Git keeps the history.
 6. A new topic gets a new file and a row in the table above.

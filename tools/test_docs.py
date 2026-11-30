@@ -86,7 +86,7 @@ class Outline(unittest.TestCase):
 
 class CompilerChecks(unittest.TestCase):
     def test_a_file_of_tests_fail_is_a_snippet(self):
-        self.assertIn("lv::each(tracks, &track::id)", FAIL)
+        self.assertIn("lv::each(tracks, &track::id, ", FAIL)
 
     def test_a_mistake_needs_its_message(self):
         section = f"<!-- snippet: tests/fail/each_plain_key.cpp -->\n```cpp\n{FAIL}```\n"
@@ -163,7 +163,7 @@ class Rules(unittest.TestCase):
 
 class Readme(unittest.TestCase):
     def test_a_cpp_block_without_a_snippet_line_fails(self):
-        found = docs.page_problems(docs.README, "# lvgl26\n\n```cpp\nint x;\n```\n", set())
+        found = docs.page_problems(docs.README, "# CppReflectUI\n\n```cpp\nint x;\n```\n", set())
         self.assertEqual(found, ["README.md: 1 C++ block(s) without a `<!-- snippet: -->` line: show a part of a built file"])
 
     def test_a_snippet_passes_and_a_stale_one_fails(self):
@@ -176,6 +176,19 @@ class Readme(unittest.TestCase):
     def test_it_is_checked_but_not_rendered(self):
         self.assertIn(docs.README, docs.checked())
         self.assertNotIn(docs.README, docs.pages())
+
+
+class Markers(unittest.TestCase):
+    def test_a_marker_without_a_code_block_fails(self):
+        text = "Intro.\n\n<!-- snippet: tests/fail/each_plain_key.cpp -->\n\nMore text.\n"
+        self.assertEqual(docs.snippet_problems(PAGE, text),
+                         ["docs/example-guide.md:3: the line `<!-- snippet: tests/fail/each_plain_key.cpp -->` "
+                          "has no code block on the next line, so the page shows no code"])
+
+    def test_a_marker_with_its_code_block_passes(self):
+        code = docs.source_of("tests/fail/each_plain_key.cpp", None)
+        text = f"<!-- snippet: tests/fail/each_plain_key.cpp -->\n```cpp\n{code}```\n"
+        self.assertEqual(docs.snippet_problems(PAGE, text), [])
 
 
 class OutlineList(unittest.TestCase):

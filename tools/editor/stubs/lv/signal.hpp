@@ -1,6 +1,6 @@
 #pragma once
 
-// Editor stub of lv/signal.hpp: Signal, the design system of lvgl26, as a ready theme.
+// Editor stub of lv/signal.hpp: Signal, the design system of CppReflectUI, as a ready theme.
 
 #include <lv/signal_tokens.hpp>
 #include <lv/theme.hpp>
@@ -13,11 +13,11 @@ namespace lv::signal {
 constexpr char dark_document[] = {0};
 /// Signal's token file of the day theme.
 constexpr char day_document[] = {0};
-/// Signal's files for a resolver document (lv::resolved_tokens), by the path lvgl26's CMake copies them to in
-/// the project's build tree: "lvgl26/signal/day.json".
-inline constexpr token_file_entry day_file = token_file<"lvgl26/signal/day.json", day_document>;
-/// Signal's dark file for a resolver document: "lvgl26/signal/dark.json".
-inline constexpr token_file_entry dark_file = token_file<"lvgl26/signal/dark.json", dark_document>;
+/// Signal's files for a resolver document (lv::resolved_tokens), by the path CppReflectUI's CMake copies them to in
+/// the project's build tree: "cppreflectui/signal/day.json".
+inline constexpr token_file_entry day_file = token_file<"cppreflectui/signal/day.json", day_document>;
+/// Signal's dark file for a resolver document: "cppreflectui/signal/dark.json".
+inline constexpr token_file_entry dark_file = token_file<"cppreflectui/signal/dark.json", dark_document>;
 
 /// The two looks of Signal as a state a display can follow: display.follow(mode, {day, dark}).
 enum class mode { day, dark };

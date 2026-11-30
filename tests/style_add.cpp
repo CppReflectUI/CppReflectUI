@@ -1,4 +1,4 @@
-// lv::detail::add_style: every style lvgl26 adds goes through it, and a full heap fails the add
+// lv::detail::add_style: every style CppReflectUI adds goes through it, and a full heap fails the add
 // instead of LVGL writing through a null pointer.
 
 #include <lv/lv.hpp>

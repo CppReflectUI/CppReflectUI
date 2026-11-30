@@ -9,6 +9,6 @@ struct track {
 };
 constinit lv::list<track, 4> tracks;
 constinit lv::state current{track_id{0}};
-constexpr auto ui = lv::column[
-    lv::each(tracks, &track::id, {.selected = lv::bind(current)})[lv::button({.checked = lv::bind(&track::done)})]];
+constexpr auto ui = lv::column(lv::each(tracks, &track::id, {.selected = lv::bind(current)},
+                                       lv::button({.checked = lv::bind(&track::done)})));
 void f(lv::obj screen) { lv::mount<ui>(screen); }

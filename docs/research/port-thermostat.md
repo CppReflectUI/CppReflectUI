@@ -1,6 +1,6 @@
 # Port design: a smart thermostat
 
-A design for the port of Qt Quick's Thermostat demo to lvgl26, written on 2026-11-22 before any code.
+A design for the port of Qt Quick's Thermostat demo to CppReflectUI, written on 2026-11-22 before any code.
 Marks follow [README.md](README.md). The port starts only once the property order (pull request 204) and the reformat of the examples are merged.
 
 ## The original
@@ -18,7 +18,7 @@ The port shows the layout the demo uses at 800 x 480, landscape: the bottom bar 
 
 ## Screens
 
-| Screen | What it shows | lvgl26 it uses | Gap |
+| Screen | What it shows | CppReflectUI it uses | Gap |
 |---|---|---|---|
 | Rooms | A card per room: icon, name, floor, temperature, humidity, an on switch | `lv::list` of rooms with `lv::each`, `lv::bind(&room::field)`, a look per card | None |
 | Thermostat Control | A dial for the set temperature of the chosen room, its mode, its power | An arc bound to a temperature state, a dropdown of rooms, a dropdown of modes (`lv::options_of`) | The mode buttons: one checked by a state of an enum (see the gaps below) |
@@ -54,7 +54,7 @@ examples/ports/qt/thermostat/
   design/             tokens.json, design.hpp (the token file and the looks), fonts.hpp, one file per font
   platform/window.cpp the only file that names SDL
   icons/              the PNG icons, with NOTICE.txt (CC-BY-4.0, Apache-2.0)
-  lvgl26.json         settings: no files, no threads
+  cppreflectui.json         settings: no files, no threads
   CMakeLists.txt, README.md (what differs, the licences)
 ```
 

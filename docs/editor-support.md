@@ -1,6 +1,6 @@
 # Editor support
 
-lvgl26 is C++26 with reflection, and only GCC 16 compiles it. clangd, the language server behind most editors, cannot parse it. One CMake line gives clangd stub headers to read instead: the same public API, written as plain C++.
+CppReflectUI is C++26 with reflection, and only GCC 16 compiles it. clangd, the language server behind most editors, cannot parse it. One CMake line gives clangd stub headers to read instead: the same public API, written as plain C++.
 
 With them your editor completes the members of `lv::arc({.`, shows what each one takes, and marks a wrong name in quotes while you type.
 
@@ -9,18 +9,18 @@ With them your editor completes the members of `lv::arc({.`, shows what each one
 Add one line to your `CMakeLists.txt`, after your targets:
 
 ```cmake
-FetchContent_MakeAvailable(lvgl26)
+FetchContent_MakeAvailable(cppreflectui)
 
 add_executable(app main.cpp)
-target_link_libraries(app PRIVATE lvgl26::lvgl26)
-lvgl26_editor_support()
+target_link_libraries(app PRIVATE cppreflectui::cppreflectui)
+cppreflectui_editor_support()
 ```
 
 Then run CMake once, and restart clangd in your editor. You need Python 3 for CMake, and clangd 21 or newer for the editor. Versions 21 and 23 are tested. With clangd 19, a file that includes mp-units shows errors from mp-units.
 
 The line does three things when CMake runs:
 
-- It writes the stub headers into `lvgl26-editor` in your build directory.
+- It writes the stub headers into `cppreflectui-editor` in your build directory.
 - It turns on `compile_commands.json`, which tells clangd how each file is compiled.
 - It writes a file `.clangd` into your source directory, which tells clangd to read the stubs.
 
@@ -40,18 +40,18 @@ GCC still builds your program from the real headers. The stubs are for the edito
 | A mark on an unknown widget or id | `lv::widget<"spinbocks">`, `root->get<"speedometer">()` |
 | Typed views | `root->get<"speedo">()` is an `lv::view<"arc">`, so `set({.` completes for an arc |
 | Design tokens | `tok.color.` lists the tokens of your file, each with its value |
-| Go to definition | It leads into the stub, which has the documentation, not into lvgl26's code |
-| A missing header | `lv::list<track, 8>` without `<lv/list.hpp>`: `lv::list is in <lv/list.hpp>: add #include <lv/list.hpp>`. For `lv::scaled_font`, `lv::typeface` and `lv::pointer_feed`, the quick fix `Include <lv/scaled_font.hpp> for symbol lv::scaled_font`, once clangd has indexed lvgl26 in the background ([Which header](which-header.md)) |
+| Go to definition | It leads into the stub, which has the documentation, not into CppReflectUI's code |
+| A missing header | `lv::list<track, 8>` without `<lv/list.hpp>`: `lv::list is in <lv/list.hpp>: add #include <lv/list.hpp>`. For `lv::scaled_font`, `lv::typeface` and `lv::pointer_feed`, the quick fix `Include <lv/scaled_font.hpp> for symbol lv::scaled_font`, once clangd has indexed CppReflectUI in the background ([Which header](which-header.md)) |
 
 Measured once on one machine, with clangd 23 and the quick start. Opening the file takes about two seconds until its first check. A completion list takes a tenth of a second, and a hover a few milliseconds.
 
 ## What does not work yet
 
 - **Completion inside quotes.** clangd offers nothing inside `"cen`. The hover on the member lists the names.
-- **lvgl26's own error text.** The editor's message for a wrong name is Clang's: "call to consteval function ... is not a constant expression". GCC prints the full message, with the list of names, when you build.
+- **CppReflectUI's own error text.** The editor's message for a wrong name is Clang's: "call to consteval function ... is not a constant expression". GCC prints the full message, with the list of names, when you build.
 - **Checks that need the values.** The editor does not see a missing arm of `lv::match`, an id that is used twice, or a number that does not fit. GCC does.
 - **The setting `rules.raw_style_values`.** The editor marks a plain value in a style even when your project allows it.
-- **CLion, Visual Studio and cpptools.** They do not use clangd by default. CLion 2026.2 says it reads reflection with GCC 16; that has not been tried with lvgl26.
+- **CLion, Visual Studio and cpptools.** They do not use clangd by default. CLion 2026.2 says it reads reflection with GCC 16; that has not been tried with CppReflectUI.
 - **Zed, Helix, Neovim and VS Code with the clangd extension** use clangd, so they read the `.clangd`. Only clangd itself is tested, not each editor.
 
 An editor that shows no mark is no proof that the code compiles. The build is.
@@ -63,7 +63,7 @@ The members of `lv::tokens<...>` come from your token file, so the stubs have a 
 A token file outside the source directory needs its name:
 
 ```cmake
-lvgl26_editor_support(TOKENS ${CMAKE_SOURCE_DIR}/../design/tokens.json)
+cppreflectui_editor_support(TOKENS ${CMAKE_SOURCE_DIR}/../design/tokens.json)
 ```
 
 A token of a length in pixels, a time, a number or a font weight holds its value in the stub too, so code that needs it while it compiles, such as `lv::frame<tok.size.width->raw(), tok.size.height->raw()>`, reads in the editor. A colour, a curve and the composite tokens hold no value there.
@@ -99,11 +99,11 @@ A colour with an alpha, `"#3366ff80"`, gets an `"alpha"` member, and its token s
 A bare number for a length, a percentage written as a dimension and a `"$type": "string"` have no form in the standard: the tool leaves them, and `tools/check_tokens.py` names them.
 
 While a project converts, `rules.tokens_legacy_values` in the [settings](settings.md) makes `lv::tokens` read the old forms again.
-It is off by default and goes in the next release.
+It is in 0.1.0, off by default, and a later release removes it.
 
 ## If you have a `.clangd` already
 
-CMake never changes a `.clangd` that exists. It writes what lvgl26 needs into `lvgl26-editor/clangd.example` in your build directory, and says so. Copy the `CompileFlags` part into your file.
+CMake never changes a `.clangd` that exists. It writes what CppReflectUI needs into `cppreflectui-editor/clangd.example` in your build directory, and says so. Copy the `CompileFlags` part into your file.
 
 ## Check that it works
 
@@ -119,7 +119,7 @@ If every `lv::` name is marked as an error, clangd reads the real headers. Check
 
 ## How it works
 
-- A reference file holds what reflection finds in LVGL: the widgets, their properties, the names of each enum. `tools/editor/generate.py` writes the stub structs from it. There is one file for each LVGL version that lvgl26 builds with.
+- A reference file holds what reflection finds in LVGL: the widgets, their properties, the names of each enum. `tools/editor/generate.py` writes the stub structs from it. There is one file for each LVGL version that CppReflectUI builds with.
 - The rest of the API is written by hand, in `tools/editor/stubs`. Tests keep it in step with the real headers.
 - The `.clangd` gives clangd a file overlay. It leads `<lv/...>` to the stubs, and each token file to a small marker that names its struct.
 - The `.clangd` also removes the options that only GCC knows, such as `-freflection`.

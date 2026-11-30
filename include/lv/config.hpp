@@ -4,7 +4,7 @@
 //
 // A project built with CMake names one JSON file, and every file of the program reads it:
 //
-//   lvgl26_settings(app lvgl26.json)
+//   cppreflectui_settings(app cppreflectui.json)
 //
 //   {
 //     "allow": {"threads": false, "files": false},
@@ -69,7 +69,7 @@ struct byte_count {
 };
 
 // What the program may use. Each is allowed by default; false forbids it, and a part of
-// lvgl26 that needs it is then a compile error that names the key.
+// CppReflectUI that needs it is then a compile error that names the key.
 struct allow_settings {
   [[=described{"Memory from the system heap while the program runs: new, malloc, a standard container that "
                "grows, the frame of a task. LVGL's own fixed pool is not the system heap."}]]

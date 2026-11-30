@@ -1,4 +1,4 @@
-// A program whose settings come from tests/settings/project.json, through lvgl26_settings().
+// A program whose settings come from tests/settings/project.json, through cppreflectui_settings().
 #include <lv/lv.hpp>
 
 #include "check.hpp"

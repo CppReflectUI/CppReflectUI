@@ -396,7 +396,7 @@ void c_code_and_watchers_share_the_value(lv::obj screen) {
   lv_observer_t* o = lv_subject_add_observer(s, &c_sees, nullptr);
   check(c_calls == 1 && c_value == 1);
 
-  // lvgl26 writes: the watchers and the C observer are told once each.
+  // CppReflectUI writes: the watchers and the C observer are told once each.
   n = lv::counter{2};
   check(runs == 2 && last == 2 && c_calls == 2 && c_value == 2);
   check(std::strcmp(label.get<"text">(), "n=2") == 0);
@@ -412,7 +412,7 @@ void c_code_and_watchers_share_the_value(lv::obj screen) {
   n = lv::counter{9};
   check(runs == 3 && c_calls == 3);
 
-  // The watchers of lvgl26 are told before C observers, whatever the order of adding.
+  // The watchers of CppReflectUI are told before C observers, whatever the order of adding.
   reset_log();
   lv::effect first{recorder{'e'}, n};
   check(first.start());
@@ -518,7 +518,7 @@ void an_effect_started_during_a_walk_runs_once() {
   check(late_runs == 2);
 }
 
-// Widgets and C observers: lvgl26's watchers are told first, whatever the order of adding.
+// Widgets and C observers: CppReflectUI's watchers are told first, whatever the order of adding.
 void watchers_are_told_before_c_observers() {
   lv::state n{lv::counter{0}};
   struct local {

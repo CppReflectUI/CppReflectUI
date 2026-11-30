@@ -1,4 +1,4 @@
-// A part of lvgl26 that needs floating point, in a project that does not allow it.
+// A part of CppReflectUI that needs floating point, in a project that does not allow it.
 #include <lv/config.hpp>
 #include <lv/runtime.hpp>
 

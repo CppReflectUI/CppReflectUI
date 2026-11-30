@@ -9,7 +9,7 @@ His standing goals apply too.
 Write less code with more meaning, give the compiler facts, size buffers at compile time, avoid run-time allocation, stay open-closed.
 
 This note designs the layer above the storage of one tree.
-[node-storage.md](https://github.com/filipsajdak/lvgl26/blob/docs/design-node-storage/docs/research/node-storage.md) (pull request 101, branch `docs/design-node-storage`) designs that storage.
+[node-storage.md](https://github.com/CppReflectUI/CppReflectUI/blob/docs/design-node-storage/docs/research/node-storage.md) (pull request 101, branch `docs/design-node-storage`) designs that storage.
 It recommends a non-movable `lv::mounted<Tree>` whose size is a constant, `lv::storage_size<Tree>`, placeable on the stack, as a global, or by placement new.
 Its section "A region for the whole program" leaves six questions open; this note answers them.
 [memory.md](memory.md) holds the per-call heap costs and the survey of other frameworks; they are not repeated here.
@@ -29,7 +29,7 @@ How the work was done.
 
 | Question | Answer | Evidence |
 |---|---|---|
-| 1. Who allocates in an lvgl26 program today? | In the measured program, only LVGL's heap: no `operator new`, no `malloc`. The hosted tools `lv::mcp` and `lv::encode_png` use the system heap. | Inventory, both targets; grep of `include/lv` |
+| 1. Who allocates in a CppReflectUI program today? | In the measured program, only LVGL's heap: no `operator new`, no `malloc`. The hosted tools `lv::mcp` and `lv::encode_png` use the system heap. | Inventory, both targets; grep of `include/lv` |
 | 1. When? | At start (6.1 KB on the M4), at mount, per list row, and on every frame that redraws something. A steady screen allocates nothing. | Inventory |
 | 2. Can widget memory be computed at compile time? | Not from the public API: every widget struct is an incomplete type there, on v9.6.0 and the v10 pin. A measured bound, checked by a test, is the way. | Reflection probe, bisection |
 | 3. How should a program declare its memory? | As one typed layout: `lv::memory<parts...>`, its size a constant, each part a type of its own, LVGL's heap one of them. | Sketch (b), (c) |
@@ -88,8 +88,8 @@ The host gives the same calls with larger blocks: `lv_init` 3272, the display 61
 | Who allocates | Bytes (Cortex-M4) | When | Size known at compile time? | Mark |
 |---|---|---|---|---|
 | `lv_init`: LVGL's globals, timer list, the first pool's records | 2104 | Start | Constant per LVGL version and configuration: measured once | `measured` |
-| The PNG decoder's registration (`LVGL26_PNG`) | 36, one call | Start | Constant | `measured`: the one difference between two builds, 2068 and 2104 |
-| The display, with LVGL's default theme (2532 of it) | 3988 | Start | The same; `LVGL26_NO_DEFAULT_THEME` removes the theme | `measured`; theme from `memory.md` |
+| The PNG decoder's registration (`CPPREFLECTUI_PNG`) | 36, one call | Start | Constant | `measured`: the one difference between two builds, 2068 and 2104 |
+| The display, with LVGL's default theme (2532 of it) | 3988 | Start | The same; `CPPREFLECTUI_NO_DEFAULT_THEME` removes the theme | `measured`; theme from `memory.md` |
 | The frame or band to draw into | 153600 or 6400 | A `constinit` object of the program | Yes: `sizeof(lv::frame<...>)` | `measured` |
 | Widgets: struct, `spec_attr`, child, style and event lists | About 200 to 250 per widget | Mount, and per list row | No: the structs are private. Bounded by measurement | `measured`; per kind in `memory.md` |
 | Text copies of constant labels | 16 or more per label | Mount | The text length is; the copy can go (`memory.md` row 1) | `source` |
@@ -103,7 +103,7 @@ The host gives the same calls with larger blocks: `lv_init` 3272, the display 61
 | `lv::list` model | 128 for 8 rows | A `constinit` object of the program | Yes | `measured` |
 | TinyTTF font object and glyph cache | 884, then 1296 kept and 5316 peak | First use, first draw, resize | The cache size is a setting of LVGL; the peak is measured | `measured` |
 | PNG decode (lodepng), no image cache | 164400 peak for 128 x 128 | Each draw of the picture | Width x height x 4, plus the inflate buffers: measured | `measured` |
-| `operator new`, `malloc` in lvgl26 | 0 | Never | | `measured`, with a probe that moved both counters |
+| `operator new`, `malloc` in CppReflectUI | 0 | Never | | `measured`, with a probe that moved both counters |
 | newlib's `malloc` | Linked into the slice | First `printf` (stdio's buffers) | Not ours: `findfp.o` refers to it | `source`, `slice.map` |
 | `lv::mcp::server`: requests and answers as `std::string` | Per request | While an agent is attached | No | `source`, `include/lv/mcp.hpp` says "Hosted: it allocates" |
 | `lv::encode_png`, `lv::write_png`: a `std::vector` of the encoded file | Per call | Tests and screenshots | No | `source`, `include/lv/png.hpp` |
@@ -112,7 +112,7 @@ The host gives the same calls with larger blocks: `lv_init` 3272, the display 61
 
 ### What the numbers say
 
-- Everything lvgl26 allocated in this program was inside LVGL's heap.
+- Everything CppReflectUI allocated in this program was inside LVGL's heap.
   So placing that one heap places the program's dynamic memory; the hosted tools stay outside.
 - A steady screen allocates nothing: ten frames without change made 0 calls.
 - A frame that redraws allocates and frees: 15 to 122 calls, nothing kept.
@@ -167,12 +167,12 @@ Details that bind the design.
   The same holds on both versions (`source`).
 - TLSF sizes its tables from `LV_MEM_SIZE`, and refuses a pool of `2^ceil(log2(LV_MEM_SIZE))` bytes or more.
   `source`, `lv_tlsf.c`
-- So the heap's size has one source, the CMake setting `LVGL26_LVGL_HEAP_BYTES`, and the layout reads `LV_MEM_SIZE` as a constant, as `display.hpp` reads `LV_DRAW_BUF_ALIGN`.
+- So the heap's size has one source, the CMake setting `CPPREFLECTUI_LVGL_HEAP_BYTES`, and the layout reads `LV_MEM_SIZE` as a constant, as `display.hpp` reads `LV_DRAW_BUF_ALIGN`.
   A part that states another size is a compile error.
 - `lv_mem_core_builtin.c` and `lv_tlsf.c` are identical in v9.6.0 and the v10 pin.
   `source`, `memory.md`
 - The hook is one C function with C linkage.
-  lvgl26 is header-only, so CMake adds a small C file to the `lvgl` target when the option is on.
+  CppReflectUI is header-only, so CMake adds a small C file to the `lvgl` target when the option is on.
   The function returns a pointer that `lv::application` sets before `lv_init`.
 
 ### Three alternatives
@@ -184,7 +184,7 @@ Each part is placed by placement new, at start or at mount.
 ```cpp
 [[gnu::section(".bss.ui")]] constinit lv::memory<
     lv::within<48 * KiB>,                              // the RAM the board gives the UI
-    lv::lvgl_heap,                                     // LVGL's own heap: LVGL26_LVGL_HEAP_BYTES
+    lv::lvgl_heap,                                     // LVGL's own heap: CPPREFLECTUI_LVGL_HEAP_BYTES
     lv::band<320, 240, 10>,                            // where LVGL draws
     lv::one_of<lv::page<home>, lv::page<settings>>,    // one screen at a time
     lv::tasks<4, 128>> memory;                         // four task frames of up to 128 bytes
@@ -367,11 +367,11 @@ So these stay in the one LVGL heap part, and the budget test covers them.
 | Claim | How it is checked | Can fail by | Mark |
 |---|---|---|---|
 | The system heap is not used | The Arm link map has no `_malloc_r` or `operator new`, or names only allowed referrers | stdio: the slice links `_malloc_r` through newlib's `findfp.o`, for `printf` | `source`, `slice.map` |
-| lvgl26 calls no `operator new` | A test replaces `operator new` and fails on any call | A container in user code | `measured`: 0 calls |
+| CppReflectUI calls no `operator new` | A test replaces `operator new` and fails on any call | A container in user code | `measured`: 0 calls |
 | LVGL's heap is the declared part | The pool's address lies in the layout (`lv_malloc` of a probe) | A build without the hook | `measured`: yes |
 | LVGL's heap stays inside its bound | `max_used` of `lv_mem_monitor` after a scripted walk, against the part; the nightly QEMU bisection for the true minimum | A heavier screen, a larger picture | `measured`: 10240 for the slice |
 | No growth over time | The heap after one cycle of every screen equals the heap after two | A leak, a cache that grows | `measured`: unmount returns to the start, except caches |
-| No allocation by lvgl26 after start | An LVGL hook cannot tell drawing from us, so it is not checked as a call count | | `measured`: drawing makes 15 to 122 calls per redraw |
+| No allocation by CppReflectUI after start | An LVGL hook cannot tell drawing from us, so it is not checked as a call count | | `measured`: drawing makes 15 to 122 calls per redraw |
 
 A hook that fails on any `lv_malloc` after `app.started()` would fail on every redraw.
 The sentence a port can honestly write is "reserves N bytes at start and never asks for more".
@@ -408,7 +408,7 @@ Why A over B and C.
 
 | # | Slice | What a port's walkthrough can say then |
 |---|---|---|
-| 1 | LVGL's heap as an object of the program. CMake sets `LV_MEM_POOL_INCLUDE` and `LV_MEM_POOL_ALLOC` and adds the hook file; `lv::application app{heap};` takes `constinit lv::lvgl_heap heap;`, sized by `LVGL26_LVGL_HEAP_BYTES`. `app.heap()` gains the peak. | "The panel's memory is 16 KB of LVGL heap and a 6.4 KB band, both declared in `main.cpp`; nothing else is allocated." |
+| 1 | LVGL's heap as an object of the program. CMake sets `LV_MEM_POOL_INCLUDE` and `LV_MEM_POOL_ALLOC` and adds the hook file; `lv::application app{heap};` takes `constinit lv::lvgl_heap heap;`, sized by `CPPREFLECTUI_LVGL_HEAP_BYTES`. `app.heap()` gains the peak. | "The panel's memory is 16 KB of LVGL heap and a 6.4 KB band, both declared in `main.cpp`; nothing else is allocated." |
 | 2 | The budget test: a scripted walk on the host checks the peak against the part; the nightly QEMU job bisects the smallest pool and fails above the part. A link check lists who refers to `_malloc_r`. | "It needs 10240 bytes at its worst, measured on a Cortex-M4 each night." |
 | 3 | `lv::memory<parts...>` with `within`, `lvgl_heap`, `object<T>`, `page<Tree>` and `one_of`, after node storage's slice 1. `memory.mount<ui>(...)`. Both compile errors, with tests in `tests/fail/`. | "This panel reserves `sizeof(memory)` bytes at start and never asks for more." |
 | 4 | The task pool part `lv::tasks<Count, Slot>`, the contract on the slot, a defined result for an awaited task without a frame, and the DWARF check of frame sizes. Smaller `lv::animate` frames first. | "Its four tasks live in 512 bytes the compiler reserved." |
@@ -459,7 +459,7 @@ Slice 1 needs nothing from node storage, and changes no existing program: withou
    Recommendation: `LV_MEM_POOL_ALLOC`.
    Cost: a small C file in the `lvgl` target, and an undocumented LVGL setting.
 3. Where does the heap's size come from?
-   Options: `LVGL26_LVGL_HEAP_BYTES` in CMake, read by the layout as `LV_MEM_SIZE`; a number in the layout that CMake must match.
+   Options: `CPPREFLECTUI_LVGL_HEAP_BYTES` in CMake, read by the layout as `LV_MEM_SIZE`; a number in the layout that CMake must match.
    Recommendation: CMake, because TLSF sizes its tables from it.
    Cost: the size of one part is not written in C++.
 4. What does "no allocation after start" promise?

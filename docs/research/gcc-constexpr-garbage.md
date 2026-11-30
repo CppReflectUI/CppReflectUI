@@ -2,7 +2,7 @@
 
 Each font drawn in place adds about 0.7 GB to the peak memory of a file ([compile-time.md](compile-time.md), "Peak memory of fonts drawn in place"). Nothing holds that memory: it is garbage of GCC's constant evaluator, in GCC's garbage-collected heap. GCC's C++ front end collects only after a function definition and at the end of the file, never after a variable at namespace scope. So the garbage of every font defined one after another stays until the next function definition, or until the end of the file. With `-fsyntax-only`, only the definition of a function template collects.
 
-This note gives a reduced repro without lvgl26, the collection points in GCC's source, what it means for lvgl26, and a text the owner can file. Researched on 2026-11-28 with Homebrew GCC 16.2.0 (aarch64-apple-darwin) against `main` at fcd7e7b, time-boxed to two hours. Marks follow [README.md](README.md).
+This note gives a reduced repro without CppReflectUI, the collection points in GCC's source, what it means for CppReflectUI, and a text the owner can file. Researched on 2026-11-28 with Homebrew GCC 16.2.0 (aarch64-apple-darwin) against `main` at fcd7e7b, time-boxed to two hours. Marks follow [README.md](README.md).
 
 ## What was measured
 
@@ -19,7 +19,7 @@ Peak resident memory from `/usr/bin/time -l` on a Mac. GC at every chance means 
 
 ## The reduced repro
 
-No lvgl26, no reflection, `-std=c++26` only. Forty variables at namespace scope, each the result of one constant evaluation that does float work on a heap array:
+No CppReflectUI, no reflection, `-std=c++26` only. Forty variables at namespace scope, each the result of one constant evaluation that does float work on a heap array:
 
 ```cpp
 // Each value<K> is one constant evaluation: float work on a heap array, one int kept.
@@ -65,17 +65,17 @@ All `measured` 2026-11-28. 10, 40 and 160 variables of file a: 103, 343 and 1,29
 
 So the garbage of a constant evaluation in the initializer of a namespace-scope variable stays until the next function definition, and under `-fsyntax-only` until the next function template.
 
-## What it means for lvgl26
+## What it means for CppReflectUI
 
 - A font drawn in place is one namespace-scope variable whose initializer runs about 200 nested evaluations (a glyph, a kerning row, the bitmap), each opening the TrueType file again. Their garbage is about 0.7 GB, and nothing collects it before the next font. `reasoned`, from the two tables.
 - One font per file (`lv::font_of`, [compile-time.md](compile-time.md)) bounds the peak, as it does today.
-- In one file, a function definition between two fonts drawn in place frees the first font's garbage in a real build (`-c`). The 0.7 GB of one font's own evaluation stays: no collection point exists inside a constant evaluation. lvgl26 cannot insert such a point from a header: the font is the user's variable. `reasoned`
+- In one file, a function definition between two fonts drawn in place frees the first font's garbage in a real build (`-c`). The 0.7 GB of one font's own evaluation stays: no collection point exists inside a constant evaluation. CppReflectUI cannot insert such a point from a header: the font is the user's variable. `reasoned`
 - A test of peak memory must compile with `-c`, not `-fsyntax-only`: `-fsyntax-only` removes most of GCC's collection points and measures a larger peak than a build has.
-- Less garbage for each step of the rasteriser (fewer float stores, integer coverage) would lower the 0.7 GB itself. That is lvgl26's lever and was not tried here.
+- Less garbage for each step of the rasteriser (fewer float stores, integer coverage) would lower the 0.7 GB itself. That is CppReflectUI's lever and was not tried here.
 
-## Can lvgl26 give GCC a collection point?
+## Can CppReflectUI give GCC a collection point?
 
-Looked for on 2026-11-28, one more hour: a collection point that lvgl26 makes for each font drawn in place, with nothing written by the user. All `measured` with `-c` and GC at every chance, on the reduced repro of 40 evaluations (346 MB without a collection point, 35 MB with a function definition after each).
+Looked for on 2026-11-28, one more hour: a collection point that CppReflectUI makes for each font drawn in place, with nothing written by the user. All `measured` with `-c` and GC at every chance, on the reduced repro of 40 evaluations (346 MB without a collection point, 35 MB with a function definition after each).
 
 | What the library could do | Peak | Why it does not collect |
 |---|---:|---|

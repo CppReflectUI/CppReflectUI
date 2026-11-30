@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/filipsajdak/lvgl26/main/docs/reference/lvgl26-settings.schema.json",
-  "title": "lvgl26 settings",
-  "description": "The settings file of a program built with lvgl26: lvgl26_settings(target lvgl26.json).",
+  "$id": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/cppreflectui-settings.schema.json",
+  "title": "CppReflectUI settings",
+  "description": "The settings file of a program built with CppReflectUI: cppreflectui_settings(target cppreflectui.json).",
   "type": "object",
   "additionalProperties": false,
   "properties": {

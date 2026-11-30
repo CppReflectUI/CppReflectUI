@@ -7,7 +7,7 @@ Marks follow [README.md](README.md). The owner's decisions it builds on are in [
 
 A coffee machine's screen at 480 x 320, landscape. The reader picks a drink, sets its strength and size, starts it, and watches it brew. A service page holds the machine's settings.
 
-| Page | What it shows | lvgl26 it teaches |
+| Page | What it shows | CppReflectUI it teaches |
 |---|---|---|
 | Drinks | Four drinks, the chosen one marked, its price | A state of an enum, `lv::options_of`, a list of constant records, `lv::bind` |
 | Your cup | Strength from 1 to 5, the size in millilitres, the beans it takes | Typed values: a struct of one member, an mp-units quantity, `lv::computed` |
@@ -63,15 +63,15 @@ coffee/
     fonts/            a copy of Barlow and its licence
   platform/
     window.cpp        the only file that knows SDL
-  lvgl26.json         project settings (step 7)
+  cppreflectui.json         project settings (step 7)
 ```
 
 - A screen is an `lv::page` of its own file, `lv::page_of<drinks>`, which `shell.cpp` names with `extern const lv::page drinks_page`. No size is written. A screen's header declares only its page.
 - The brewing task is spawned in the brewing page's `.on_shown`, with the page's root as owner, so it ends when the page goes. The hook is named with the page: `lv::page_of<brewing, {.on_shown = &start_brewing}>`.
 - The picture does not change between step 5 and step 6: the test of step 6 compares its picture with step 5's. The memory does. The shell cannot see the size of a page of another file, so the pages take one block of two slots from LVGL's heap at mount. Step 5 keeps them in the tree.
-- `main.cpp` draws without a window, as the steps before it do. `platform/window.cpp` is the same program in a window (`LVGL26_BUILD_WINDOW_EXAMPLES`, as the printer port). The pages are one object library, so the window compiles none of them again.
+- `main.cpp` draws without a window, as the steps before it do. `platform/window.cpp` is the same program in a window (`CPPREFLECTUI_BUILD_WINDOW_EXAMPLES`, as the printer port). The pages are one object library, so the window compiles none of them again.
 - The CMake rules of a split step are two functions in `examples/coffee/CMakeLists.txt`: `coffee_files` (the pages, the program, the window) and `coffee_picture`.
-- Step 7's `lvgl26.json` forbids threads and floating point. It cannot forbid allocation, which `lv::spawn` needs for a task's frame. Nor can it forbid files, which `lv::write_png` needs (`measured` 2026-11-25: a scratch copy that forbids files stops `main.cpp` at `lv::write_png`).
+- Step 7's `cppreflectui.json` forbids threads and floating point. It cannot forbid allocation, which `lv::spawn` needs for a task's frame. Nor can it forbid files, which `lv::write_png` needs (`measured` 2026-11-25: a scratch copy that forbids files stops `main.cpp` at `lv::write_png`).
 - Step 7's softener follows the water's hardness through an `lv::effect`. The service page starts it in its `.on_shown`; `start()` does nothing while the effect runs.
 - The titles and the text are in the reader's own typeface, the typography tokens `text.title` and `text.body` in Barlow (owner, 2026-11-25). Step 5 draws them in its one file. Step 6 moves each into `design/font_<name>.cpp`, and `design/fonts.hpp` names them with `lv::font_of`.
 - The body font is on each label and on the buttons' text, through the `go_to` part (owner, 2026-11-25, option A). It is not on the drop-down lists. A list keeps LVGL's font, so its arrow is drawn (see the gap below). A text part was not used: no public concept says what `.text` takes, a literal or a binding, and a part's parameters take a concept. So each label merges a named style, `.style = body_text`.
@@ -83,7 +83,7 @@ coffee/
 - A picture per step, written by the step's program and compared byte for byte with the one the page shows, as `quick_start_picture` does. Step 6 compares with step 5's picture.
 - Step 7 writes two pictures. `coffee-7.png` is the finished machine as it starts, the picture the README will show. `coffee-7-service.png` is its service page twelve cups later.
 - A compile-fail test per mistake the tutorial shows, with its whole message on the page.
-- `lvgl26_skip_analyzer(examples/coffee)`: the analyzer job is near its limit.
+- `cppreflectui_skip_analyzer(examples/coffee)`: the analyzer job is near its limit.
 
 ## What waits, and the form the tutorial uses today
 

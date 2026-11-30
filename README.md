@@ -1,7 +1,7 @@
-# lvgl26
+# CppReflectUI
 
-[![CI](https://github.com/filipsajdak/lvgl26/actions/workflows/ci.yml/badge.svg)](https://github.com/filipsajdak/lvgl26/actions/workflows/ci.yml)
-[![Licence: MIT](https://img.shields.io/github/license/filipsajdak/lvgl26)](LICENSE)
+[![CI](https://github.com/CppReflectUI/CppReflectUI/actions/workflows/ci.yml/badge.svg)](https://github.com/CppReflectUI/CppReflectUI/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/github/license/CppReflectUI/CppReflectUI)](LICENSE)
 
 A C++26 framework over [LVGL](https://github.com/lvgl/lvgl) for embedded user interfaces. A screen is a tree that the compiler checks, and widgets follow typed state.
 
@@ -32,13 +32,19 @@ constexpr auto ui = lv::column(
 
 The dial and its label follow `speed`, and the button's handler `reset` sets it. This is the [quick start](docs/quick-start.md): a test runs it and compares its picture with the one above, byte for byte.
 
-## Why lvgl26
+## Why CppReflectUI
 
 - **Mistakes are compile errors that say how to fix them.** A width without a unit, a misspelled LVGL value, an id that does not exist: each stops the build with a message. More than <!-- number: compile_fail.more_than -->400<!-- /number --> [compile-fail tests](tests/fail) pin those messages.
-- **A screen takes no heap of lvgl26's own.** The compiler builds the tree and sizes what it keeps. Styles, looks and constant texts stay in read-only memory. Bindings and tasks take their memory from LVGL's own pool, measured every night on a Cortex-M4 ([Targets](docs/targets.md)). The setting `"allow": {"allocation": false}` stops the build at each part that would use the system heap ([Settings](docs/settings.md)).
+- **A screen takes no heap of CppReflectUI's own.** The compiler builds the tree and sizes what it keeps. Styles, looks and constant texts stay in read-only memory. Bindings and tasks take their memory from LVGL's own pool, measured every night on a Cortex-M4 ([Targets](docs/targets.md)). The setting `"allow": {"allocation": false}` stops the build at each part that would use the system heap ([Settings](docs/settings.md)).
 - **Made for AI agents as much as for people.** A [Claude Code skill](skills/write-ui/SKILL.md) tells an agent how to write a screen. A program can serve its screen to an agent over MCP: a [tree dump, screenshots and patches by id](examples/agent/mcp_host.cpp).
 
 Compile time is measured per feature, every night: [the compile cost](docs/research/compile-time.md).
+
+## Build a coffee machine in seven steps
+
+![The finished coffee machine: the title CHOOSE A DRINK, the step dots and a gear, four tiles with a photo, a name and a price, the espresso tile filled black with a tick, and the button NEXT](docs/media/coffee-7.png)
+
+[Build a coffee machine in seven steps](docs/tutorial.md). The tutorial grows the touch panel of a coffee machine from one screen into a whole program: typed values, pages and swipes, a brewing ring with a hold that cancels, Signal's colours by reference with a day and a dark mode, icons, files by screen, and a service page. Each step is a program in [examples/coffee](examples/coffee) that a test builds, drives with a finger and compares with the picture on the page, byte for byte, as it does for the picture above.
 
 ## State and bindings
 
@@ -151,7 +157,7 @@ A display can follow a state: `display.follow(mode, {lv::signal::day, lv::signal
 
 ## A design system: Signal
 
-Signal comes with lvgl26: design tokens, themes and typefaces. Its theme styles every widget, so a screen needs no colour of its own.
+Signal comes with CppReflectUI: design tokens, themes and typefaces. Its theme styles every widget, so a screen needs no colour of its own.
 
 <!-- snippet: examples/signal_type/main.cpp readme -->
 ```cpp
@@ -181,7 +187,7 @@ constexpr auto ui = lv::column(
 
 ![The screen in Signal: the title LIVING ROOM, the reading 21.5 degrees in large condensed digits, a line of text and a lime button that says HOLD](docs/media/theme-signal-type.png)
 
-The display takes the theme: `lv::display display{app, frame, lv::signal::dark_with_type};`. The compiler draws the two fonts from Signal's TrueType files into read-only memory. A program of many files links them once, through the library `lvgl26::signal_type`.
+The display takes the theme: `lv::display display{app, frame, lv::signal::dark_with_type};`. The compiler draws the two fonts from Signal's TrueType files into read-only memory. A program of many files links them once, through the library `cppreflectui::signal_type`.
 
 [Themes](docs/themes.md) has the rest, and how to make a theme of your own.
 
@@ -209,14 +215,14 @@ A page's file ends with `constinit const lv::page home_page = lv::page_of<ui>;`.
 ## More
 
 - [The documentation](docs/README.md): every feature has a page, from the tree and its widgets to fonts, images, input and settings.
-- [What works today](https://filipsajdak.github.io/lvgl26/#features), and the [status page](https://filipsajdak.github.io/lvgl26/status.html) with what is planned.
+- [What works today](https://cppreflectui.github.io/#features), and the [status page](https://cppreflectui.github.io/status.html) with what is planned.
 - Coming from [Qt Quick](docs/from-qt.md), [Slint](docs/from-slint.md) or [TouchGFX](docs/from-touchgfx.md); the [examples](examples/README.md) hold the ports.
 
 ## Requirements
 
 - GCC 16.2 or newer (`-std=c++26 -freflection`).
 - CMake 3.30 or newer, and Ninja.
-- No precompiled header that holds lvgl26's headers. With GCC 16.2 a precompiled header silently drops the precondition checks of templates ([GCC bug 128909](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=128909)).
+- No precompiled header that holds CppReflectUI's headers. With GCC 16.2 a precompiled header silently drops the precondition checks of templates ([GCC bug 128909](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=128909)).
 
 ## Build and test
 
@@ -235,18 +241,24 @@ One UI framework, from a low-cost microcontroller up. The library builds with `-
 The repository is also a Claude Code plugin. Its skill `write-ui` tells an agent which page to read for each feature, which header a name needs, and what to do with an error. Its research notes give an agent what is known about LVGL, C++26 and device UIs, with sources.
 
 ```text
-/plugin marketplace add filipsajdak/lvgl26
-/plugin install lvgl26@lvgl26
+/plugin marketplace add CppReflectUI/CppReflectUI
+/plugin install cppreflectui@cppreflectui
 ```
 
 ## In your editor
 
-clangd cannot parse reflection, so lvgl26 gives it stub headers of the public API. Add `lvgl26_editor_support()` to your `CMakeLists.txt`, and your editor completes the members of `lv::arc({.` and marks a wrong name. [Editor support](docs/editor-support.md) says what works.
+clangd cannot parse reflection, so CppReflectUI gives it stub headers of the public API. Add `cppreflectui_editor_support()` to your `CMakeLists.txt`, and your editor completes the members of `lv::arc({.` and marks a wrong name. [Editor support](docs/editor-support.md) says what works.
 
 ## Website
 
-The site, <https://filipsajdak.github.io/lvgl26/>, is the plain HTML and CSS in `site/`, published on every push to `main`. `cd site && python3 -m http.server` previews it, and `python3 tools/check_site.py` checks every link. Update `site/status.html` with every feature.
+The site, <https://cppreflectui.github.io/>, is the plain HTML and CSS in `site/`, published on every push to `main`. `cd site && python3 -m http.server` previews it, and `python3 tools/check_site.py` checks every link. Update `site/status.html` with every feature.
+
+## Feedback
+
+CppReflectUI 0.1.0 is a public preview. Tell us what you built, what worked, and what got in your way: [open a feedback issue](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=feedback.yml), or [report a bug](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=bug.yml) with the smallest code that shows it. Your feedback decides what comes next.
 
 ## Licence
 
 MIT, as is LVGL: no royalty per device, and no licence per developer seat. [NOTICE.md](NOTICE.md) lists the borrowed parts and their licences.
+
+CppReflectUI was called lvgl26 until version 0.2.0. It builds on LVGL and is an independent project, not affiliated with or endorsed by LVGL.

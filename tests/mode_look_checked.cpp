@@ -5,6 +5,7 @@
 #include <lv/lv.hpp>
 #include <lv/mode_look.hpp>
 #include <lv/signal.hpp>
+#include <lv/signal_motion.hpp>
 
 #include "check.hpp"
 
@@ -80,11 +81,22 @@ bool is_plain_look(lv_obj_t* o, lv_color_t reading) {
   return !lv_obj_has_state(o, LV_STATE_CHECKED) && l.bg_opa == LV_OPA_TRANSP && same(l.text, reading);
 }
 
-// Time for the transitions of LVGL's theme to end: a button's background follows its state 70 ms late and over
-// 80 ms more, its text at once.
+// Half way through a change, both the background and the text are between their two ends: neither moves alone.
+bool both_on_the_way(lv_obj_t* o, look from, look to) {
+  const look l = shown(o);
+  const bool bg_moving = l.bg_opa != from.bg_opa && l.bg_opa != to.bg_opa;
+  const bool text_moving = !same(l.text, from.text) && !same(l.text, to.text);
+  return bg_moving && text_moving;
+}
+
+// Signal moves a button's background and text to a new state together, in its press time.
+constexpr int press_ms = static_cast<int>(lv::signal::motion.duration.press->raw());
+constexpr int tick_ms = 10;
+constexpr int done_ms = press_ms + tick_ms;
+
 void wait(int ms) {
-  for (int i = 0; i < ms / 10; ++i) {
-    lv_tick_inc(10);
+  for (int i = 0; i < ms / tick_ms; ++i) {
+    lv_tick_inc(tick_ms);
     lv_timer_handler();
   }
 }
@@ -106,25 +118,29 @@ int main() {
   if (!w) return 1;
   lv_obj_t* day = w->get<"day">().raw();
   lv_obj_t* dark = w->get<"dark">().raw();
-  wait(500);
+  wait(done_ms);
   check(is_checked_look(day, rgb(0xd98a3d), rgb(0xffffff)));
   check(is_plain_look(dark, rgb(0x202020)));
+  const look dark_before = shown(dark), day_before = shown(day);
 
-  // The state changes in code: dark is checked and shows the dark mode's checked layer.
+  // The state changes in code: dark is checked at once, and both segments move their background and text
+  // together, ending in the dark mode's layers after Signal's press time.
   current = mode::dark;
-  check(lv_obj_has_state(dark, LV_STATE_CHECKED) && !lv_obj_has_state(day, LV_STATE_CHECKED));  // at once
-  check(same(shown(dark).text, rgb(0x101010)));  // the text at once; the background after the theme's transition
-  wait(500);
+  check(lv_obj_has_state(dark, LV_STATE_CHECKED) && !lv_obj_has_state(day, LV_STATE_CHECKED));
+  wait(press_ms / 2);
+  check(both_on_the_way(dark, dark_before, {rgb(0xe0a050), LV_OPA_COVER, rgb(0x101010)}));
+  check(both_on_the_way(day, day_before, {rgb(0xd4ff3a), LV_OPA_TRANSP, rgb(0xf0f0f0)}));
+  wait(done_ms);
   check(is_checked_look(dark, rgb(0xe0a050), rgb(0x101010)));
   check(is_plain_look(day, rgb(0xf0f0f0)));
 
   // And back, by a tap on a segment, as the user does it.
   tap(day);
-  wait(500);
+  wait(done_ms);
   check(is_checked_look(day, rgb(0xd98a3d), rgb(0xffffff)));
   check(is_plain_look(dark, rgb(0x202020)));
   tap(dark);
-  wait(500);
+  wait(done_ms);
   check(is_checked_look(dark, rgb(0xe0a050), rgb(0x101010)));
   check(is_plain_look(day, rgb(0xf0f0f0)));
 

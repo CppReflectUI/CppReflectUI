@@ -1,0 +1,26 @@
+name: Bug
+description: Something does not compile that should, or does not work as the docs say.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest code that shows it
+      render: cpp
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened
+      description: Paste the compiler message as it is, or describe the screen.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: CppReflectUI commit or tag, GCC version, LVGL version (v9.6.0 or the v10 pin), and the target.
+    validations:
+      required: true

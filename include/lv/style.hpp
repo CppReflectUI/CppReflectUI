@@ -672,7 +672,7 @@ consteval std::array<lv_style_const_prop_t, 3> start_props() {
     p[1].prop = LV_STYLE_HEIGHT;
     p[1].value = p[0].value;
   } else {
-    // LVGL built with LV_USE_FLEX 0 has no LV_LAYOUT_FLEX and no flex flow: lvgl26 compiles there and refuses only
+    // LVGL built with LV_USE_FLEX 0 has no LV_LAYOUT_FLEX and no flex flow: CppReflectUI compiles there and refuses only
     // lv::row and lv::column.
     using later = std::integral_constant<start, S>;
     constexpr auto layout = enumerator_called<later>(^^lv_layout_t, "LV_LAYOUT_FLEX");

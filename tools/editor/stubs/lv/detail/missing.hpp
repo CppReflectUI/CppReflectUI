@@ -3,7 +3,7 @@
 // Editor stub of lv/detail/missing.hpp: the templates and functions of the opt-in headers,
 // declared in the core, so that clangd names the header in the diagnostic of a file that uses
 // one without it. A function's fallback returns stub::anything, so that the deleted call is the one
-// error on its line. As in lvgl26, each opt-in stub specializes `included` and declares its
+// error on its line. As in CppReflectUI, each opt-in stub specializes `included` and declares its
 // template as a specialization that requires it.
 
 #include <lv/detail/embedded.hpp>

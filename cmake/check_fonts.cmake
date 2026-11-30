@@ -4,22 +4,22 @@
 # (include/lv/image.hpp, lv::image_of). Without it the link says it, with the mangled name of a
 # variable template.
 #
-# Every executable that links lvgl26 gets the check with no line of its own, as the includes do
+# Every executable that links CppReflectUI gets the check with no line of its own, as the includes do
 # (cmake/check_includes.cmake): the files of the executable and of the libraries it links, and the
 # files they include with quotes. A library that draws fonts says which, in the property
-# LVGL26_FONTS of its target (the names of the typography tokens); one that defines pictures, in
-# LVGL26_IMAGES. LVGL26_CHECK_FONTS=OFF and LVGL26_CHECK_IMAGES=OFF turn each check off;
-# lvgl26_check_fonts(target) checks one target, also with both options off.
+# CPPREFLECTUI_FONTS of its target (the names of the typography tokens); one that defines pictures, in
+# CPPREFLECTUI_IMAGES. CPPREFLECTUI_CHECK_FONTS=OFF and CPPREFLECTUI_CHECK_IMAGES=OFF turn each check off;
+# cppreflectui_check_fonts(target) checks one target, also with both options off.
 
-option(LVGL26_CHECK_FONTS "Check at build time that every font that a program names has a file that draws it" ON)
-option(LVGL26_CHECK_IMAGES "Check at build time that every picture that a program names has a file that defines it" ON)
+option(CPPREFLECTUI_CHECK_FONTS "Check at build time that every font that a program names has a file that draws it" ON)
+option(CPPREFLECTUI_CHECK_IMAGES "Check at build time that every picture that a program names has a file that defines it" ON)
 
-cmake_path(ABSOLUTE_PATH CMAKE_CURRENT_LIST_DIR NORMALIZE OUTPUT_VARIABLE lvgl26_fonts_cmake_dir)
-set(LVGL26_CHECK_FONTS_SCRIPT ${lvgl26_fonts_cmake_dir}/../tools/check_fonts.py CACHE INTERNAL "")
+cmake_path(ABSOLUTE_PATH CMAKE_CURRENT_LIST_DIR NORMALIZE OUTPUT_VARIABLE cppreflectui_fonts_cmake_dir)
+set(CPPREFLECTUI_CHECK_FONTS_SCRIPT ${cppreflectui_fonts_cmake_dir}/../tools/check_fonts.py CACHE INTERNAL "")
 
 # The source files, the drawn fonts and the defined pictures of `target` and of every target it links,
 # in `files`, `fonts` and `images`.
-function(lvgl26_fonts_inputs target files fonts images)
+function(cppreflectui_fonts_inputs target files fonts images)
   set(all_files)
   set(all_fonts)
   set(all_images)
@@ -37,16 +37,16 @@ function(lvgl26_fonts_inputs target files fonts images)
     endif()
     get_target_property(imported ${current} IMPORTED)
     get_target_property(type ${current} TYPE)
-    get_target_property(drawn ${current} LVGL26_FONTS)
+    get_target_property(drawn ${current} CPPREFLECTUI_FONTS)
     if(drawn)
       list(APPEND all_fonts ${drawn})
     endif()
-    get_target_property(pictures ${current} LVGL26_IMAGES)
+    get_target_property(pictures ${current} CPPREFLECTUI_IMAGES)
     if(pictures)
       list(APPEND all_images ${pictures})
     endif()
     if(NOT imported AND type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|OBJECT_LIBRARY)$")
-      lvgl26_sources_to_check(${current} own)
+      cppreflectui_sources_to_check(${current} own)
       list(APPEND all_files ${own})
     endif()
     set(links)
@@ -72,20 +72,20 @@ function(lvgl26_fonts_inputs target files fonts images)
   set(${images} ${all_images} PARENT_SCOPE)
 endfunction()
 
-function(lvgl26_check_fonts target)
+function(cppreflectui_check_fonts target)
   if(NOT Python3_Interpreter_FOUND)
     find_package(Python3 COMPONENTS Interpreter QUIET)
   endif()
   if(NOT Python3_Interpreter_FOUND)
-    message(STATUS "lvgl26: no Python, so the fonts of ${target} are not checked")
+    message(STATUS "CppReflectUI: no Python, so the fonts of ${target} are not checked")
     return()
   endif()
-  get_target_property(done ${target} LVGL26_FONTS_CHECKED)
+  get_target_property(done ${target} CPPREFLECTUI_FONTS_CHECKED)
   if(done)
     return()
   endif()
-  set_target_properties(${target} PROPERTIES LVGL26_FONTS_CHECKED ON)
-  lvgl26_fonts_inputs(${target} files fonts images)
+  set_target_properties(${target} PROPERTIES CPPREFLECTUI_FONTS_CHECKED ON)
+  cppreflectui_fonts_inputs(${target} files fonts images)
   if(NOT files)
     return()
   endif()
@@ -96,31 +96,31 @@ function(lvgl26_check_fonts target)
   foreach(image IN LISTS images)
     list(APPEND defined --defined-image ${image})
   endforeach()
-  # With both options off, a call of lvgl26_check_fonts(target) checks both kinds.
-  if(LVGL26_CHECK_FONTS AND NOT LVGL26_CHECK_IMAGES)
+  # With both options off, a call of cppreflectui_check_fonts(target) checks both kinds.
+  if(CPPREFLECTUI_CHECK_FONTS AND NOT CPPREFLECTUI_CHECK_IMAGES)
     list(APPEND defined --no-images)
-  elseif(LVGL26_CHECK_IMAGES AND NOT LVGL26_CHECK_FONTS)
+  elseif(CPPREFLECTUI_CHECK_IMAGES AND NOT CPPREFLECTUI_CHECK_FONTS)
     list(APPEND defined --no-fonts)
   endif()
-  lvgl26_include_directories(${target} include_flags)
-  set(stamp ${CMAKE_BINARY_DIR}/lvgl26_fonts/${target}.stamp)
+  cppreflectui_include_directories(${target} include_flags)
+  set(stamp ${CMAKE_BINARY_DIR}/cppreflectui_fonts/${target}.stamp)
   add_custom_command(
     OUTPUT ${stamp}
-    COMMAND Python3::Interpreter ${LVGL26_CHECK_FONTS_SCRIPT} ${defined} --build ${stamp} ${stamp}.d ${include_flags} ${files}
-    DEPENDS ${files} ${LVGL26_CHECK_FONTS_SCRIPT}
+    COMMAND Python3::Interpreter ${CPPREFLECTUI_CHECK_FONTS_SCRIPT} ${defined} --build ${stamp} ${stamp}.d ${include_flags} ${files}
+    DEPENDS ${files} ${CPPREFLECTUI_CHECK_FONTS_SCRIPT}
     DEPFILE ${stamp}.d
-    COMMENT "lvgl26: checking the fonts and pictures of ${target}"
+    COMMENT "CppReflectUI: checking the fonts and pictures of ${target}"
     VERBATIM)
-  add_custom_target(${target}_lvgl26_fonts DEPENDS ${stamp})
+  add_custom_target(${target}_cppreflectui_fonts DEPENDS ${stamp})
   # As the includes: with Ninja only the link waits for the check.
   if(CMAKE_GENERATOR MATCHES "Ninja")
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${stamp})
   else()
-    add_dependencies(${target} ${target}_lvgl26_fonts)
+    add_dependencies(${target} ${target}_cppreflectui_fonts)
   endif()
 endfunction()
 
-function(lvgl26_check_fonts_in directory)
+function(cppreflectui_check_fonts_in directory)
   get_property(targets DIRECTORY ${directory} PROPERTY BUILDSYSTEM_TARGETS)
   foreach(target IN LISTS targets)
     get_target_property(type ${target} TYPE)
@@ -128,22 +128,22 @@ function(lvgl26_check_fonts_in directory)
     if(imported OR NOT type STREQUAL "EXECUTABLE")
       continue()
     endif()
-    lvgl26_links_lvgl26(${target} links)
+    cppreflectui_links_cppreflectui(${target} links)
     if(links)
-      lvgl26_check_fonts(${target})
+      cppreflectui_check_fonts(${target})
     endif()
   endforeach()
   get_property(children DIRECTORY ${directory} PROPERTY SUBDIRECTORIES)
   foreach(child IN LISTS children)
-    lvgl26_check_fonts_in(${child})
+    cppreflectui_check_fonts_in(${child})
   endforeach()
 endfunction()
 
-function(lvgl26_check_all_fonts)
-  lvgl26_check_fonts_in(${CMAKE_SOURCE_DIR})
+function(cppreflectui_check_all_fonts)
+  cppreflectui_check_fonts_in(${CMAKE_SOURCE_DIR})
 endfunction()
 
-if(LVGL26_CHECK_FONTS OR LVGL26_CHECK_IMAGES)
+if(CPPREFLECTUI_CHECK_FONTS OR CPPREFLECTUI_CHECK_IMAGES)
   find_package(Python3 COMPONENTS Interpreter QUIET)
-  cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL lvgl26_check_all_fonts)
+  cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL cppreflectui_check_all_fonts)
 endif()

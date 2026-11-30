@@ -2,7 +2,7 @@
 
 The printer panel is a port of the printer demo of Slint
 (<https://github.com/slint-ui/slint>, `demos/printerdemo`, commit f3c4537 of 2026-11-15).
-The code is written for lvgl26. What follows is taken from the original.
+The code is written for CppReflectUI. What follows is taken from the original.
 
 | What | From | Licence |
 |---|---|---|

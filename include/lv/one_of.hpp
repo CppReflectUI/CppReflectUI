@@ -417,7 +417,7 @@ class one_of<Trees...> {
   one_of& operator=(const one_of&) = delete;
 
   // Ends the tree that is there, then builds the widgets of T under `parent`, in the slot's
-  // memory. A failure leaves the slot empty, with the error. lvgl26 allocates nothing.
+  // memory. A failure leaves the slot empty, with the error. CppReflectUI allocates nothing.
   template <const auto& T>
     requires tree_node<decltype(T)>
   std::expected<void, mount_error> mount(obj parent)

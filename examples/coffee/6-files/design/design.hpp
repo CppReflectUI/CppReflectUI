@@ -19,6 +19,9 @@ constexpr char tokens_json[] = {
 constexpr auto tok      = lv::tokens_over<tokens_json, lv::signal::day_document>;
 constexpr auto tok_dark = lv::tokens_over<tokens_json, lv::signal::dark_document>;
 
+// Signal's values that the code reads: the same in both modes.
+constexpr const auto& sig = lv::signal::day_tokens;
+
 struct day_design {};
 struct dark_design {};
 

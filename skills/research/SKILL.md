@@ -4,9 +4,9 @@ description: Use before any web search or research about LVGL (releases, v10 cha
 version: 0.1.0
 ---
 
-# Research already done for lvgl26
+# Research already done for CppReflectUI
 
-The notes are in the lvgl26 repository, not in this file. Read them from there, so that this skill never goes stale.
+The notes are in the CppReflectUI repository, not in this file. Read them from there, so that this skill never goes stale.
 
 ## Steps
 
@@ -30,10 +30,10 @@ The notes are in the lvgl26 repository, not in this file. Read them from there, 
 ## What the marks mean
 
 - `source`: someone read the primary source. Rely on it.
-- `measured`: a measurement made for lvgl26. The note says how.
+- `measured`: a measurement made for CppReflectUI. The note says how.
 - `summary`: a search engine's summary of the page. Say so when you pass it on.
 - `recalled`: from memory, with no source. Verify it before anything depends on it.
 
 ## After a new search
 
-Inside the lvgl26 repository, add the finding to its topic file in the same change. Write the claim, what it means for lvgl26, the link, the mark and the date. Outside that repository, tell the person what you found and that the notes do not have it yet.
+Inside the CppReflectUI repository, add the finding to its topic file in the same change. Write the claim, what it means for CppReflectUI, the link, the mark and the date. Outside that repository, tell the person what you found and that the notes do not have it yet.

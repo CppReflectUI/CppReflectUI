@@ -14,7 +14,7 @@ namespace lv::mcp {
 
 /// How the server names itself, and what it may do. The texts must outlive the server.
 struct options {
-  std::string_view name = "lvgl26";
+  std::string_view name = "cppreflectui";
   std::string_view version = "0.0.1";
   /// The directory screenshot may make files in. Empty: it writes no files.
   std::string_view screenshot_directory = {};

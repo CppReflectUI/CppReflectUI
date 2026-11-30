@@ -34,7 +34,7 @@ It builds on `docs/research/task-handles.md`. Decided there: `lv::run<fn>` pause
 
 ### How it was measured
 
-- A probe in plain C against the C API, with no lvgl26. It was built twice, against LVGL v9.6.0 and against the v10 pin, with GCC 16.2 on an arm64 host.
+- A probe in plain C against the C API, with no CppReflectUI. It was built twice, against LVGL v9.6.0 and against the v10 pin, with GCC 16.2 on an arm64 host.
 - 24 animated widgets of 70 by 70 pixels on a 480 by 320 display, in partial render mode with a 480 by 40 buffer. A flush callback counts calls and pixels.
 - Three kinds of widget: an arc moved by an `lv_anim` with a 1 second period, and a label whose text a timer sets every 100 ms.
   The third is a label bound to a subject that a timer changes every 100 ms.
@@ -95,7 +95,7 @@ Arcs, instructions in millions for one simulated second, and what the display fl
 - The flush side is worse on a device. Covered and opacity-0 widgets flush 4 M pixels a second, which is 8 MB a second at 16 bits and has to cross a bus. `reasoned`
 - Nothing here was run on a target. The ARM nightly could carry the probe (see the check below).
 
-## What lvgl26 adds on top
+## What CppReflectUI adds on top
 
 - **`lv::animate`** starts an `lv_anim` and keeps its pointer (`running`) while it runs. A pause is possible with `lv_anim_pause(running)`. It is the same animation as the arcs: its cost when hidden is the 570 instructions a call above. `source` (`include/lv/animate.hpp`)
 - **Bindings** follow a state through a `detail::watch_node` and set a property of the widget. They do not look at visibility, so a bound label of a hidden widget gets its text set: the 4,000 instructions a set that the label rows show. `source` (`CLAUDE.md`, `include/lv/detail/watch.hpp`), `measured` for LVGL's side
@@ -154,18 +154,18 @@ Sources:
 - **What "visible" means.** A browser may report "visible" for a window that is fully covered, and its `IntersectionObserver` can say "covered" only conservatively. LVGL's `lv_obj_is_visible` also ignores a cover.
 
 The closest design to the owner's question is Flutter's `TickerMode`: a switch that flows down a subtree and turns animations off, with a way to keep some.
-The model below uses the same shape at the unit lvgl26 already owns, the display and the mounted tree.
+The model below uses the same shape at the unit CppReflectUI already owns, the display and the mounted tree.
 
-## The model for lvgl26
+## The model for CppReflectUI
 
 ### Levels of "not visible"
 
-| Level | LVGL knows it | How lvgl26 would learn it | Cost of learning | What pauses |
+| Level | LVGL knows it | How CppReflectUI would learn it | Cost of learning | What pauses |
 |---|---|---|---|---|
 | 1. The display or window is hidden | No: it keeps rendering | The platform writes `display.set_visible(false)` (decided) | An event, no cost between changes | Everything below, for every tree of the display |
-| 2. The screen is not the active one | Yes: `SCREEN_LOADED` and `SCREEN_UNLOADED`; no invalidation | A callback on the screen events, once for each display | One LVGL event descriptor for each display | Drawing already; tasks and bindings of its trees if lvgl26 follows it (below) |
+| 2. The screen is not the active one | Yes: `SCREEN_LOADED` and `SCREEN_UNLOADED`; no invalidation | A callback on the screen events, once for each display | One LVGL event descriptor for each display | Drawing already; tasks and bindings of its trees if CppReflectUI follows it (below) |
 | 3. A page of `lv::shown` that is not the current arm | Not applicable: it is not built | It does not exist, so nothing to learn | None | Nothing to pause: its tasks ended and start again when it is shown |
-| 4. A widget hidden by its flag or an ancestor's | The flag, with no event | Through lvgl26's own setters only; a flag set through the C API is unseen. Or a pull with `lv_obj_is_visible` | 115 to 555 instructions a pull | Drawing already |
+| 4. A widget hidden by its flag or an ancestor's | The flag, with no event | Through CppReflectUI's own setters only; a flag set through the C API is unseen. Or a pull with `lv_obj_is_visible` | 115 to 555 instructions a pull | Drawing already |
 | 5. A widget outside the visible area (scrolled, clipped) | Geometry, with no event but `SCROLL` | A pull only | 706 to 711 instructions a pull | Drawing already |
 | 6. A widget fully covered or at opacity 0 | No: it renders and flushes | A program that knows what it covers | None | Nothing, unless the program says so |
 
@@ -176,13 +176,13 @@ What the measurements say about the levels:
   Tracking them would cost more than it saves.
 - **Level 1 is the large one, and only the platform knows it.** 438 M a second against 1 to 15 M.
 - **Level 6 is the real waste after level 1.** It costs 10% to 17% of the visible cost and 100% of the flush. LVGL has no event for it, and neither has a browser.
-- **Level 2 is nearly level 1.** A screen that is not active already costs 0.84 M. What lvgl26 can add is pausing the tasks of its trees, which would be useful for a program of several screens.
+- **Level 2 is nearly level 1.** A screen that is not active already costs 0.84 M. What CppReflectUI can add is pausing the tasks of its trees, which would be useful for a program of several screens.
 
 ### What pauses
 
 | What | Pauses when | How | Saved |
 |---|---|---|---|
-| Drawing | Levels 2 to 5: by LVGL. Level 1: by lvgl26, by the setting `hidden_display` | `stop_marking` (the default): `lv_display_enable_invalidation(disp, false)` while hidden, and an invalidation of the screen on show. `hide_screen`: the screen object's hidden flag | 96.6% of the visible cost for arcs with `stop_marking`; 99.8% with `hide_screen` |
+| Drawing | Levels 2 to 5: by LVGL. Level 1: by CppReflectUI, by the setting `hidden_display` | `stop_marking` (the default): `lv_display_enable_invalidation(disp, false)` while hidden, and an invalidation of the screen on show. `hide_screen`: the screen object's hidden flag | 96.6% of the visible cost for arcs with `stop_marking`; 99.8% with `hide_screen` |
 | `lv::run<fn>` tasks | The display is hidden (decided) | The gate in `resume_task`, "wakes once, at once" | The coroutine steps |
 | `lv::run<fn, lv::always>` | Never | | |
 | `lv::animate` of a paused task | With its task | An animation follows its task, see below | |
@@ -303,7 +303,7 @@ Decided: two settings in the project settings.
 
 - **Where.** `docs/research/settings.md` was not on `main` or on any remote branch on 2026-11-19.
   The place and the names are proposals to align with it.
-  A section for behaviour in `lvgl26.json`, read into `lv::config` as `CLAUDE.md` asks:
+  A section for behaviour in `cppreflectui.json`, read into `lv::config` as `CLAUDE.md` asks:
 
 ```json
 {
@@ -332,7 +332,7 @@ A hidden widget costs nothing only if a test says so, or the saving will regress
   Assert that the loop's counter did not move and the `always` task's did.
   Assert that the label's text is the latest on show.
   It needs no instruction counter, so it runs under every preset. `reasoned`
-- **A run-time probe for the nightly metrics job.** The probe is 150 lines of C against LVGL's C API, with no lvgl26.
+- **A run-time probe for the nightly metrics job.** The probe is 150 lines of C against LVGL's C API, with no CppReflectUI.
   Where it lives: `tools/probes/visibility.cpp`, built by CMake against the LVGL of each preset, and not part of the library. Its first form was thrown away with this note.
   What it reports: one JSON row for each pin, kind and scenario, with `exec_cb` calls, flushes, pixels and instructions a second.
   The nightly metrics job can carry it. Another agent is designing that job, and its note is not on `main`, with a threshold on the ratio of hidden to visible: today 0.2% for a hidden widget and 3.4% for invalidation off. The ratio is stable to 0.3%, so a regression of 10% in the hidden cost shows. `reasoned`
@@ -357,10 +357,10 @@ Level 6 costs 10% to 17% of the visible cost and all the flush.
 |---|---|---|
 | Invalidation off | 15.0 M | Nothing of a widget |
 | Hide the screen object | 1.09 M, and one redraw when hiding | The screen's flag, which the program may also set |
-| Invalidation off and lvgl26's animations paused | 0.24 M | The pointers of running animations |
+| Invalidation off and CppReflectUI's animations paused | 0.24 M | The pointers of running animations |
 
 **Decided: a setting, `hidden_display`.** The default is `"stop_marking"` (invalidation off): one call, and it touches no widget state.
-`"hide_screen"` is the other value. It is 14 times cheaper for animations that lvgl26 does not own, and it costs one redraw when hiding and one when showing.
+`"hide_screen"` is the other value. It is 14 times cheaper for animations that CppReflectUI does not own, and it costs one redraw when hiding and one when showing.
 
 ### 3. Pausing animations
 
@@ -376,7 +376,7 @@ Measure it before building: the 4,000 instructions a set are small beside the wa
 
 ## Not confirmed
 
-- Nothing here ran on a Cortex-M4 or with lvgl26. The probe used LVGL's C API. The numbers for `lv::animate`, bindings and tasks are reasoned from it.
+- Nothing here ran on a Cortex-M4 or with CppReflectUI. The probe used LVGL's C API. The numbers for `lv::animate`, bindings and tasks are reasoned from it.
 - Why `lv_display_enable_invalidation(false)` leaves 15 M a second for arcs while hidden labels cost 1.0 M. The probe did not look into `lv_arc_set_value`.
 - `lv_obj_is_visible` was measured on v9.6.0 only.
 - The first full redraw on show was not timed. LVGL redraws what was invalidated, and an invalidation of the whole screen on show would cost one full frame.

@@ -1,4 +1,4 @@
-// A measurement, not part of the application: counts how many times a coroutine of lvgl26 is
+// A measurement, not part of the application: counts how many times a coroutine of CppReflectUI is
 // resumed. Every resume goes through lv::detail::resume_task (include/lv/task.hpp). Compile
 // platform.cpp with -finstrument-functions and link this file in; the page then shows the count.
 #include <lv/lv.hpp>

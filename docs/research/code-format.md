@@ -1,4 +1,4 @@
-# Code format: how a tree of lvgl26 should look on the page
+# Code format: how a tree of CppReflectUI should look on the page
 
 Research for the owner's request of 2026-11-20: make UI code read like formatted QML, and consider changing the syntax for it.
 Every mark is dated 2026-11-20.
@@ -82,7 +82,7 @@ What C++ can have of this:
 - No closing punctuation: no. A designated initializer needs `{}`, and a call needs `()`. The best layout puts each closer on its own line, so it reads as an end marker.
 - Free property order: not with designated initializers (section 3).
 
-Flutter is the closest relative: its children are arguments, and the trailing comma marks a list that is split. Dart's formatter now writes the comma itself; clang-format leaves it to us. That is what this note proposes for lvgl26.
+Flutter is the closest relative: its children are arguments, and the trailing comma marks a list that is split. Dart's formatter now writes the comma itself; clang-format leaves it to us. That is what this note proposes for CppReflectUI.
 
 ## 2. Formatting alone, with today's syntax
 
@@ -433,7 +433,7 @@ The owner asked on 2026-11-20 whether properties can follow the order a person r
 | Can C++ take designators in any order? | Not in C++26. P3405R0, "Out-of-order designated initializers" (2024), proposes it; it was not found adopted | `summary` |
 | Can the generated struct have another order? | Yes. The order is one sort in `props.hpp`; a prototype sorts by group, then by name, and the lists example compiles | `measured` |
 | What does it cost the compiler? | Nothing measurable on the Mac: 47.72 G against 47.73 G for the lists example. The nightly probes were not run | `measured` |
-| Can a wrong order get a better message? | Not from lvgl26. GCC rejects the list before any of our code runs, and names one field | `measured` |
+| Can a wrong order get a better message? | Not from CppReflectUI. GCC rejects the list before any of our code runs, and names one field | `measured` |
 | How much code moves? | 195 of 1407 property lists in examples, tests and docs, by a script | `measured` |
 
 ### What C++ and the compilers say

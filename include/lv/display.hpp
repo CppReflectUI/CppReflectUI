@@ -417,12 +417,12 @@ class display {
 
 namespace detail {
 
-// What lvgl26 itself follows of a display, such as a task that pauses while it is hidden.
+// What CppReflectUI itself follows of a display, such as a task that pauses while it is hidden.
 struct display_access {
   static watch_list& visible_watchers(display& d) noexcept { return d.visible_watchers_; }
 };
 
-// The lvgl26 display that `raw` belongs to, or null for a display made through the C API.
+// The CppReflectUI display that `raw` belongs to, or null for a display made through the C API.
 inline display* display_of_raw(lv_display_t* raw) noexcept {
   return raw == nullptr ? nullptr : static_cast<display*>(lv_display_get_driver_data(raw));
 }

@@ -10,7 +10,7 @@ A part is a function that returns a piece of tree: a spin box, a card, a heading
 | `lv::event_handler` | Anything callable with an `lv::event` or with nothing, also a lambda that captures one pointer | `lv::event_handler auto clicked`, in code that runs: `view.on<>()` |
 | `lv::dependency` | An `lv::state` or an `lv::computed`: what a widget can follow | `const lv::dependency auto& count`, or the template argument `template <lv::dependency auto& Count>` |
 | `lv::state_value` | What a state can hold: a bool, an enum, a quantity, a named value, a colour, a pointer | `template <lv::state_value T>` |
-| `lv::tree_node` | A node of a tree: what `lv::button({...})[...]` makes, or a part returns | `lv::tree_node auto content` |
+| `lv::tree_node` | A node of a tree: what `lv::button({...}, child)` makes, or a part returns | `lv::tree_node auto content` |
 | `lv::view_value` | A view of a widget: `lv::obj`, `lv::view<"label">` | `lv::view_value auto widget` |
 | `lv::style_value` | The type of `.style`: what `lv::style({...})` makes | `lv::style_value auto extra` |
 | `lv::font_value` | What `.text_font` takes: a font from `lv::typeface`, `lv::raw(font)`, or `lv::bind(scaled)` | `const lv::font_value auto& font` |
