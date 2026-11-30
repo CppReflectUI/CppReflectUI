@@ -9,7 +9,28 @@ Both are in `#include <lv/gesture.hpp>`, and the pointer is in `#include <lv/poi
 A page that takes a swipe with a handler, and a task that waits for one:
 
 <!-- snippet: tests/gesture.cpp page -->
+```cpp
+constexpr auto ui = lv::column(
+    {.id = "page", .scroll_dir = "none", .size = {320 * px, 240 * px}, .on_swiped = &on_swipe},
+    lv::button({.id = "ring", .size = {100 * px, 40 * px}}),
+    lv::box({.id = "scroller", .scroll_dir = "ver", .size = {300 * px, 100 * px}},
+            lv::box({.id = "tall", .size = {300 * px, 400 * px}})),
+    lv::box({.id = "quiet", .align = "bottom_right", .gesture_bubble = false, .size = {80 * px, 20 * px}}));
+```
+
 <!-- snippet: tests/gesture.cpp waits -->
+```cpp
+int waited = 0;
+lv::swipe waited_for = lv::swipe::left;
+lv::task<> wait_for_a_swipe(lv::obj page) {
+  waited_for = co_await lv::swiped(page);
+  ++waited;
+}
+lv::task<> wait_for_left_or_right(lv::obj page) {
+  waited_for = co_await lv::swiped<lv::swipe::left, lv::swipe::right>(page);
+  ++waited;
+}
+```
 
 `.on_swiped = &on_swipe` is called with the direction, `lv::swipe::left`, `right`, `up` or `down`: the way the finger moved. `co_await lv::swiped(page)` gives the same value. The filter `lv::swiped<lv::swipe::left, lv::swipe::right>(page)` ignores the other directions and goes on waiting. As an arm of `lv::first` it is `lv::swiped(page).then([](lv::swipe d) { ... })`.
 
@@ -23,6 +44,13 @@ A page that takes a swipe with a handler, and a task that waits for one:
 ## Hold
 
 <!-- snippet: tests/gesture.cpp hold -->
+```cpp
+lv::state<lv::percent> progress{lv::percent{0}};
+int hold_result = -1;  // -1: not done, 0: false, 1: true
+lv::task<> hold_the_ring(lv::obj ring, lv::duration time) {
+  hold_result = co_await lv::hold(ring, time, progress) ? 1 : 0;
+}
+```
 
 `co_await lv::hold(ring, 1 * sec, progress)` gives `true` when the finger stayed on the widget for the whole time, and `false` when it was lifted before, or the drag became a scroll. While it stays, `progress` goes from 0 to 100; when it leaves, it goes back to 0. A bar or an arc follows the state through `lv::computed`. If the finger is down when the wait begins, the time runs from then. The state must outlive the wait.
 
