@@ -1,7 +1,7 @@
 {
   "title": "CppReflectUI",
   "summary": "A C++26 framework over LVGL for embedded user interfaces: screens are checked at compile time, properties are typed, and user code calls no C. GCC 16.2 or newer.",
-  "about": "CppReflectUI is an open-source C++26 UI framework for LVGL: reflection, design tokens, checked by the compiler. A screen is a constexpr tree of LVGL widgets; C++26 reflection reads LVGL's own C headers, so every property, unit, id and design token is checked while the program compiles, and a mistake is a compile error that says how to fix it. It is MIT, as LVGL is: no royalty per device and no licence per developer. The namespace is `lv`, the headers are `<lv/...>`, and it works with LVGL v9.6.0 and a pinned commit of v10. It is a public preview (0.x): names can still change. Repository: https://github.com/CppReflectUI/CppReflectUI",
+  "about": "CppReflectUI is an open-source C++26 UI framework for LVGL: reflection, design tokens, checked by the compiler. A screen is a constexpr tree of LVGL widgets; C++26 reflection reads LVGL's own C headers, so every property, unit, id and design token is checked while the program compiles, and a mistake is a compile error that says how to fix it. It is MIT, as LVGL is: no royalty per device and no licence per developer. It works with LVGL v9.6.0 and a pinned commit of v10. It is a public preview (0.x): names can still change. Repository: https://github.com/CppReflectUI/CppReflectUI",
   "choose_when": [
     "You build a user interface on LVGL, for a microcontroller or for Linux, and you write C++.",
     "You want a wrong property name, a wrong unit, a misspelled id or a missing design token to stop the build, with a message that says the fix.",

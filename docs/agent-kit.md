@@ -38,7 +38,13 @@ The example draws into memory and has no window; screenshots are drawn on reques
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | build/host-v96/tests/mcp_host
 ```
 
-To give the program to an agent, register it as an MCP server with the stdio transport. In Claude Code that is `claude mcp add`, with the path of the program as its command.
+To give the program to an agent, register it as an MCP server with the stdio transport. In Claude Code the form is `claude mcp add [options] <name> -- <command> [args...]`: everything after `--` is passed to the server as it is. For the example host, built by the tests:
+
+```sh
+claude mcp add cppreflectui-host -- /path/to/build/host-v96/tests/mcp_host
+```
+
+Use the absolute path of your program. `claude mcp list` shows the servers, and `claude mcp remove cppreflectui-host` removes one. The host reads requests on stdin, so a screenshot comes back as an image; to let the agent write files, pass the session file and the directory as arguments, as the example does ([Claude Code's MCP page](https://code.claude.com/docs/en/mcp)). Another agent registers the same program in its own configuration: the transport is stdio and the command is the program.
 
 ## A session, run as a test
 
