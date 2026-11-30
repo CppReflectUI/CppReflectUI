@@ -97,7 +97,7 @@ add_executable(quick_start main.cpp)
 target_link_libraries(quick_start PRIVATE cppreflectui::cppreflectui)
 ```
 
-`CPPREFLECTUI_UNITS` makes CppReflectUI fetch [mp-units](https://github.com/mpusz/mp-units), the library behind `120 * km / h`. Pin a commit of CppReflectUI instead of `main` for a product.
+`CPPREFLECTUI_UNITS` makes CppReflectUI fetch [mp-units](https://github.com/mpusz/mp-units), the library behind `120 * km / h`. Pin a release tag or a commit of CppReflectUI instead of `main` for a product.
 
 Then:
 

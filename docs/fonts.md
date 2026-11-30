@@ -53,6 +53,10 @@ The tokens of this example are [examples/fonts/tokens.json](../examples/fonts/to
 A font holds the characters from the space to the tilde, and only what you name when you name any. A price with a euro sign, or a line with a middle dot, needs more than that, and naming them alone would leave out the letters. `lv::ascii_plus<"...">` is the default characters and the ones you add:
 
 <!-- snippet: tests/font.cpp extra -->
+```cpp
+constexpr auto price_type = lv::typeface({{"Montserrat", 400, barlow_ttf, lv::ascii_plus<"€·">}});
+constexpr auto price = price_type(tok.text.body);  // the default characters, and the euro sign and the middle dot
+```
 
 - It goes where the characters go: the fourth value of a typeface entry, or `lv::font<ttf>(size, lv::ascii_plus<"€·">)`. The split form takes the same typeface.
 - Each extra character costs what one of the 95 costs: about 0.75 G instructions of the compiler and about 120 bytes of flash at 16 px (measured with Barlow Medium). Two extra characters make a font 2.4 percent slower to build and 240 bytes larger.

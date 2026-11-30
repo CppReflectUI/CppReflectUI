@@ -186,7 +186,7 @@ Signal's gesture limits are LVGL's own defaults, in a header of their own, and a
 lv::pointer mouse{display, lv::signal::gesture};
 ```
 
-`gesture.swipe_distance` is 50 px, `gesture.swipe_speed` 3 px in each read of 33 ms, `gesture.scroll_limit` 10 px and `gesture.long_press` 400 ms. They are written from the gesture section of the design file into `include/lv/signal/gesture.json` by `tools/signal_tokens.py`. The design file is the repository's copy: nothing is written back to Claude Design, so a change of these values there needs the owner's yes. See [Swipes and holds](gestures.md).
+`gesture.swipe_distance` is 50 px, `gesture.swipe_speed` 3 px in each read of 33 ms, `gesture.scroll_limit` 10 px and `gesture.long_press` 400 ms. They are written from the gesture section of the design file into `include/lv/signal/gesture.json` by `tools/signal_tokens.py`. The design file is the repository's copy of Signal in Claude Design: the skill `skills/sync-signal` compares the two, and writes a change back only with the owner's yes. See [Swipes and holds](gestures.md).
 
 ## Make your own
 
@@ -339,7 +339,7 @@ constexpr auto service = lv::column(
   mode = lv::signal::mode::dark;  // every widget of the display changes in place
 ```
 
-- It changes what a **theme** gives: the screen, boxes, buttons, arcs, bars and the text they inherit. A node's own `.style`, with a token written in it, is constant and does not follow, and neither does a look from the project's tokens: they stay as they are. Take the colors of a screen from the theme if the screen is to follow.
+- It changes what a **theme** gives: the screen, boxes, buttons, arcs, bars and the text they inherit. A node's own `.style`, with a token written in it, is constant and does not follow, and neither does a plain look: they stay as they are. Take the colors of a screen from the theme if the screen is to follow, or give its looks a token file for each mode with `lv::mode_look` ([Looks](looks.md#a-look-that-follows-the-mode)).
 - The styles of the new theme take the place of the old ones where they stand in each widget's list, so a look or a node's style that was added after the theme still wins over it. Nothing is allocated or freed by a switch, in either direction, once LVGL has drawn the screen once (its own first change of a drawn screen makes a few things of its own).
 - The themes must have one shape: the same widgets and parts in the same order. Themes made by one description, as Signal's `day` and `dark` are, have. Themes of another shape end the program in `follow` with a contract violation, since adding and removing styles would allocate and move the theme's styles after the others.
 - The display restyles the active screen and LVGL's three layers. A screen that is not loaded keeps the theme it was made with until it is built again.
@@ -370,4 +370,4 @@ The option is off by default.
 - A shorthand (`pad_all`, `pad_hor`, `margin_ver`, `size`) is held as the properties it stands for. One rule decides when a style says a property twice, in a theme, in `lv::on`, in a node's `.style` and in a look alike: a long form (`pad_left`) beats a shorthand that covers it, and a narrower shorthand (`pad_hor`) beats a wider one (`pad_all`), in whatever order they are written.
 - A widget gets the styles of its own kind only. A slider does not get those of `bar`.
 - A member styles one part or one state. A part in a state is a selector in `style`: see above.
-- A display takes its theme when it is made. It cannot change it later.
+- A display takes its theme when it is made. It changes it only by following a state (above), to a theme of the same shape.

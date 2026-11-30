@@ -4,6 +4,8 @@
 
 #include <lv/encoded_image.hpp>
 #include <lv/font.hpp>
+#include <lv/gesture.hpp>
+#include <lv/icons.hpp>
 #include <lv/image.hpp>
 #include <lv/list.hpp>
 #include <lv/look.hpp>

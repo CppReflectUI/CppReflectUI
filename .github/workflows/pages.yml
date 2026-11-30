@@ -60,6 +60,37 @@ jobs:
           python3 tools/wasm/site-demos.py /tmp/wasm-demos
       - name: Check links and assets
         run: python3 tools/check_site.py
+      # The site's address is https://cppreflectui.github.io/, which GitHub serves from the
+      # organisation's repository CppReflectUI.github.io. That repository holds only the built
+      # site: each run adds one commit with it, pushed with a deploy key that may write there
+      # and nowhere else (the secret SITE_DEPLOY_KEY). Without the secret the step says so and
+      # the site stays at this repository's own Pages address.
+      - name: Publish to CppReflectUI.github.io
+        if: github.ref == 'refs/heads/main'
+        env:
+          SITE_DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+        run: |
+          if [ -z "$SITE_DEPLOY_KEY" ]; then
+            echo "::warning::No SITE_DEPLOY_KEY: the site was not published to CppReflectUI.github.io."
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SITE_DEPLOY_KEY" > ~/.ssh/site_key
+          chmod 600 ~/.ssh/site_key
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/site_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 git@github.com:CppReflectUI/CppReflectUI.github.io.git /tmp/out
+          git -C /tmp/out checkout -B main
+          rsync -a --delete --exclude .git site/ /tmp/out/
+          touch /tmp/out/.nojekyll
+          git -C /tmp/out add -A
+          if git -C /tmp/out diff --cached --quiet; then
+            echo "The published site is unchanged."
+            exit 0
+          fi
+          git -C /tmp/out -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "site: built from CppReflectUI/CppReflectUI@${GITHUB_SHA}"
+          git -C /tmp/out push origin main
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site

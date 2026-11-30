@@ -18,13 +18,12 @@
     {
       "id": "no-boilerplate-1",
       "quality": "no-boilerplate",
-      "rule": "Write a screen as one constant tree, `constexpr auto ui = lv::column[...]`, and mount it; never create its widgets one by one.",
+      "rule": "Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.",
       "why": "The compiler checks the whole tree against the widgets' properties, and `lv::mount` builds every widget and deletes them all when it ends.",
       "example": "examples/state/main.cpp tree",
       "check": null,
       "guide": "tree.md",
-      "evidence": null,
-      "revisit": "the call form of a tree, lv::column({...}, child, child), with the reformat of all examples: the sentence shows [...] children and changes with it, and the snippet follows its file"
+      "evidence": null
     },
     {
       "id": "no-boilerplate-2",
@@ -145,7 +144,7 @@
       "rule": "Start work that belongs to a part of the screen with `lv::spawn(task, owner)`, so that it ends when the owner is deleted.",
       "why": "A task that outlives its widgets keeps its frame and its timers, and goes on working for a screen that nobody sees.",
       "example": null,
-      "example_note": "No example yet: the Tasks guide will add one.",
+      "example_note": "No snippet yet: step 4 of the tutorial (`examples/coffee/4-time/main.cpp`) and the bounce scene (`examples/bounce/scene.hpp`) spawn their tasks with an owner.",
       "check": null,
       "guide": "tasks.md",
       "evidence": {"source": "docs/research/memory-region.md", "date": "2026-11-18", "finding": "A task's frame is one block of LVGL's heap. Each sleep adds a timer of 36 bytes, each watched widget 16 bytes and a delete handler of about 24."},
@@ -155,13 +154,13 @@
       "id": "fast-run-5",
       "quality": "fast-run",
       "rule": "Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `lv::style({...})` built in the call.",
-      "why": "One `set` takes about 3.5 KB of stack on a Cortex-M4, and a style built inside the call adds about 2.6 KB more.",
+      "why": "One `set` takes about 2.6 KB of stack on a Cortex-M4 (2,600 bytes in the nightly probe of 2026-11-30), and a style built inside the call adds to it.",
       "example": null,
-      "example_note": "No example yet: the `set` of the mounting example sits next to test code. A clean one comes with the Views and ids guide.",
+      "example_note": "No snippet yet: the `set` of the mounting example sits next to test code.",
       "check": null,
       "guide": "run-fast.md",
-      "evidence": {"source": "docs/research/memory.md", "date": "2026-11-19", "finding": "One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes.", "probe": "set_stack"},
-      "wins_over": "a style written inline where it is used: on a Cortex-M4 the 2.6 KB of stack decide."
+      "evidence": {"source": "docs/research/memory.md", "date": "2026-11-19", "finding": "One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. Since 24994e3c (2026-11-29) a handler is carried alone and `set_value` takes 2,600 bytes; the inline style was not measured again.", "probe": "set_stack"},
+      "wins_over": "a style written inline where it is used: on a Cortex-M4 the stack decides."
     },
     {
       "id": "fast-run-6",
@@ -193,7 +192,7 @@
       "rule": "When nobody sees the screen, say so with `display.hide()`: a display that is not visible draws nothing until it is shown again.",
       "why": "LVGL keeps drawing into a frame that nobody sees, and only the program knows that the window is hidden or the panel is off.",
       "example": null,
-      "example_note": "No example yet: the window platform hides its display; the guide Application and loop will show it.",
+      "example_note": "No snippet yet: the window platform hides its display (`examples/window/behaviour.cpp`).",
       "check": null,
       "guide": "application.md",
       "evidence": {"source": "docs/research/visibility.md", "date": "2026-11-19", "finding": "24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With nothing marked for redraw, as on a hidden display, they took 15 M.", "probe": "visibility_invalidation_off"}
@@ -236,7 +235,7 @@
       "rule": "Animate the smallest widget that shows the motion, and let the animation end when the motion is over.",
       "why": "Every frame of an animation redraws the area of the widget it moves, for as long as it runs.",
       "example": null,
-      "example_note": "No example yet: the Animation guide will add one.",
+      "example_note": "No snippet yet: the ball of the bounce scene (`examples/bounce/scene.hpp`) is one small widget, and each fall and rise is an animation that ends.",
       "check": null,
       "guide": "animation.md",
       "evidence": {"source": "docs/research/visibility.md", "date": "2026-11-19", "finding": "24 arcs of 70 by 70 pixels, animated without end on a 480 by 320 display, took 438 M instructions a second.", "probe": "visibility_visible"},
@@ -418,8 +417,7 @@
       "quality": "expressive",
       "rule": "Write a sequence in time, such as wait for a click, pause, then animate, as one `lv::task` coroutine, not as callbacks and timers.",
       "why": "The steps read in the order they happen, and the task ends with its owner.",
-      "example": null,
-      "example_note": "No example yet: the Tasks guide will add one.",
+      "example": "examples/bounce/scene.hpp bounce",
       "check": null,
       "guide": "tasks.md",
       "evidence": null
@@ -476,7 +474,7 @@
       "rule": "Put one screen in each file with the states only it uses, and give shared state, parts, design, platform and `main` places of their own.",
       "why": "`main` only starts the application, and only the platform's file names the platform. A change then rebuilds one screen, and a reader finds each thing where the layout puts it.",
       "example": null,
-      "example_note": "No example yet: a small program laid out by screen comes with the guide An application that grows.",
+      "example_note": "No snippet yet: step 6 of the tutorial (`examples/coffee/6-files`) is laid out by screen.",
       "check": null,
       "check_planned": "a layout check, switched on in CMake like the include check, for a file with two screens, a screen that includes another screen's header, a font drawn outside `design/` and a platform name outside `platform/`.",
       "guide": "growing.md",
