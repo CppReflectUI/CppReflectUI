@@ -19,6 +19,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<lv/encoded_image.hpp>` | `lv::encoded_image` |
 | `<lv/font.hpp>` | `lv::ascii_plus`, `lv::face_file`, `lv::font`, `lv::latin1`, `lv::latin1_plus`, `lv::typeface` |
 | `<lv/gesture.hpp>` | `lv::hold`, `lv::swiped` |
+| `<lv/icons.hpp>` | `lv::glyph`, `lv::glyphs`, `lv::icon` |
 | `<lv/image.hpp>` | `lv::decoded_image`, `lv::image_file`, `lv::image_object`, `lv::image_of`, `lv::mask_file` |
 | `<lv/list.hpp>` | `lv::each`, `lv::list`, `lv::list_error`, `lv::row_view` |
 | `<lv/look.hpp>` | `lv::design`, `lv::design_of`, `lv::draw`, `lv::drawn_font`, `lv::font_object`, `lv::font_of`, `lv::look`, `lv::look_of` |
@@ -34,11 +35,12 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<lv/list.hpp>` | `lv::bind(&row::field)`: a field of a row |
 <!-- headers: end -->
 
-These are not in `<lv/all.hpp>`, because they are a platform, a design system or a tool, and each is included by itself:
+These are not in `<lv/all.hpp>`, because they are a platform, a design system, a tool or a large file, and each is included by itself:
 
 | Header | What it is |
 |---|---|
 | `<lv/signal.hpp>`, `<lv/signal_type.hpp>`, `<lv/signal_fonts.hpp>`, `<lv/signal_lamps.hpp>`, `<lv/signal_motion.hpp>`, `<lv/signal_gesture.hpp>` | Signal, the design system of the examples: its themes, its fonts (drawn in each file, or linked once from `cppreflectui::signal_type`), its lamp colours, its durations and easings, its gesture limits |
+| `<lv/icons_font.hpp>` | The file of the icon font, `lv::icons::phosphor_bold_ttf`: a font file of 490 KB, which only the file that draws the font includes |
 | `<lv/host.hpp>` | The operating system's clock |
 | `<lv/ui_scheduler.hpp>` | Work posted from other threads |
 | `<lv/mcp.hpp>` | The agent kit's server |
