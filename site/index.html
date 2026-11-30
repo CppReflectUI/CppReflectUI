@@ -101,6 +101,50 @@
 
 <!-- ======================================================================= -->
 
+<section class="band tint" id="tutorial">
+  <div class="wrap">
+    <div class="head">
+      <div class="no">Tutorial</div>
+      <div>
+        <h2>From a mock-up to the device.</h2>
+        <p>The tutorial builds the touch panel of a coffee machine, 480 x 320, from a designer's mock-up. Each of its seven steps is a whole program, and a test compares the picture it draws.</p>
+      </div>
+    </div>
+
+    <div class="two center">
+      <figure class="screen">
+        <div class="frame">
+          <img src="media/coffee-mockup-drinks.png" width="480" height="320" alt="The mock-up's screen Choose a drink: four tiles with a photo, a name and a price; Espresso is chosen, in black with a yellow-green tick; a Next button bottom right.">
+        </div>
+        <figcaption>The mock-up: <code>design/coffee/mockup.html</code>, the screen Choose a drink in Signal's day theme, as Chrome renders it.</figcaption>
+      </figure>
+      <figure class="screen">
+        <div class="frame">
+          <img src="docs/media/coffee-7.png" width="480" height="320" alt="The same screen drawn by CppReflectUI: four tiles with a photo, a name and a price; Espresso is chosen, in black with a yellow-green tick; a Next button bottom right.">
+        </div>
+        <figcaption>The program: <code>docs/media/coffee-7.png</code>, drawn by <code>examples/coffee/7-service</code> with LVGL. A test compares it with the picture the program writes, on LVGL v9.6.0.</figcaption>
+      </figure>
+    </div>
+
+    <ol class="seven">
+      <li><b>A screen</b><span>the tree of the drinks, in one file</span></li>
+      <li><b>Values</b><span>strength and size as typed values</span></li>
+      <li><b>Pages</b><span>one page for each step, with <code>lv::shown</code></span></li>
+      <li><b>Time</b><span>brewing as a task, with progress</span></li>
+      <li><b>A design system</b><span>Signal's tokens and the machine's own</span></li>
+      <li><b>Files</b><span>the program split by screen</span></li>
+      <li><b>Service</b><span>a page of settings, and Day or Dark</span></li>
+    </ol>
+
+    <div class="actions">
+      <a class="btn primary" href="docs/tutorial.html">Build the coffee machine</a>
+      <a class="btn" href="https://github.com/CppReflectUI/CppReflectUI/tree/main/design/coffee">The mock-up and its rules</a>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+
 <section class="band" id="ports">
   <div class="wrap">
     <div class="head">
