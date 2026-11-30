@@ -1,6 +1,6 @@
 # Port LVGL's own examples
 
-LVGL ships its examples in C, and lvgl26 rewrites them.
+LVGL ships its examples in C, and CppReflectUI rewrites them.
 A test compares each port with the C original pixel for pixel, so a port cannot drift from what LVGL draws.
 
 ## One port
@@ -55,7 +55,7 @@ That is 85 of 299 examples, and 81 of the 163 widget examples.
 
 ## A skipped example is a finding
 
-Each skipped example is a gap in lvgl26 that stopped a port.
+Each skipped example is a gap in CppReflectUI that stopped a port.
 The port is left out, and no workaround is used.
 The table "Not ported yet" in [examples/README.md](../examples/README.md) says what each one needs.
 
@@ -66,7 +66,7 @@ For you, a finding is a warning.
 If your UI uses the same feature, expect the same gap.
 Look in the table before you start a port, and write your own gaps down, as the examples do.
 
-Every widget folder of LVGL v9.6.0 has been tried. [ported-examples.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/ported-examples.md) says what each example that waits needs.
+Every widget folder of LVGL v9.6.0 has been tried. [ported-examples.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/ported-examples.md) says what each example that waits needs.
 
 ## Rules for a port
 

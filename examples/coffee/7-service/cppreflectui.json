@@ -1,0 +1,5 @@
+{
+  "$schema": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/cppreflectui-settings.schema.json",
+  "allow": {"threads": false, "floating_point": false},
+  "limits": {"compile_time_image": {"value": 20736, "unit": "px"}}
+}

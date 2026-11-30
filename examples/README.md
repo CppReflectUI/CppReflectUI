@@ -1,6 +1,6 @@
 # Examples
 
-Existing UIs rewritten with lvgl26. Every port has a test, and every port is built
+Existing UIs rewritten with CppReflectUI. Every port has a test, and every port is built
 with all the quality presets.
 
 | Group | Ported | Of | How a port is checked |
@@ -15,7 +15,7 @@ with all the quality presets.
 ## Not ported yet
 
 [docs/research/ported-examples.md](../docs/research/ported-examples.md) lists each widget example that is not ported, and what it needs.
-Of LVGL v9.6.0's 163 widget examples, 81 are ported. The other 82 wait for a form that lvgl26 does not have yet:
+Of LVGL v9.6.0's 163 widget examples, 81 are ported. The other 82 wait for a form that CppReflectUI does not have yet:
 
 | What it needs | Examples |
 |---|---|
@@ -29,7 +29,7 @@ Of LVGL v9.6.0's 163 widget examples, 81 are ported. The other 82 wait for a for
 
 ## Findings
 
-Each finding is a gap in lvgl26 that stopped a port. The port is left out and no workaround is used.
+Each finding is a gap in CppReflectUI that stopped a port. The port is left out and no workaround is used.
 
 A table has one `cell_value` in its props, so the C original's several `lv_table_set_cell_value` calls have no form:
 
@@ -60,7 +60,7 @@ A group in the screen's place has no gap, and the pictures differ.
   repository and no asset is copied from them.
 
 Found while porting the treadmill panel of Qt Design Studio ([examples/ports/qt/treadmill](ports/qt/treadmill/README.md)).
-Each is a gap in lvgl26, and the port leaves the feature out or says how it differs.
+Each is a gap in CppReflectUI, and the port leaves the feature out or says how it differs.
 
 The opacity of a widget cannot be animated, because LVGL has no setter for it (`lv_obj_set_style_opa` is a style).
 The original fades its splash screen and its logos in and out:

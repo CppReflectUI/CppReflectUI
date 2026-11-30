@@ -1,8 +1,8 @@
-# Project settings: lvgl26_settings() names the one settings file of a program.
+# Project settings: cppreflectui_settings() names the one settings file of a program.
 #
 #   add_executable(app main.cpp)
-#   target_link_libraries(app PRIVATE lvgl26::lvgl26)
-#   lvgl26_settings(app lvgl26.json)
+#   target_link_libraries(app PRIVATE cppreflectui::cppreflectui)
+#   cppreflectui_settings(app cppreflectui.json)
 #
 # The file says what the program may use (allow), how strict the library is (rules) and
 # what the compiler may do (limits); include/lv/config.hpp describes it, and
@@ -16,31 +16,31 @@
 # fails for a hash that is not the program's. Where that step does not run, the symbol
 # stays undefined and the link fails.
 
-set(LVGL26_SETTINGS_ROOT "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "Where lvgl26's CMake files are")
+set(CPPREFLECTUI_SETTINGS_ROOT "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "Where CppReflectUI's CMake files are")
 
 # Writes the settings header for `file` into `directory`, and sets `hash_out` to the hash of
 # the file's text. `name` is the name the messages give the file.
-function(lvgl26_settings_header file name directory hash_out)
+function(cppreflectui_settings_header file name directory hash_out)
   if(NOT EXISTS "${file}")
-    message(FATAL_ERROR "lvgl26_settings: there is no file ${file}")
+    message(FATAL_ERROR "cppreflectui_settings: there is no file ${file}")
   endif()
-  configure_file("${file}" "${directory}/lvgl26.json" COPYONLY)
+  configure_file("${file}" "${directory}/cppreflectui.json" COPYONLY)
   file(SHA256 "${file}" full)
   string(SUBSTRING "${full}" 0 16 hash)
-  set(LVGL26_SETTINGS_NAME "${name}")
-  set(LVGL26_SETTINGS_HASH "${hash}")
-  configure_file("${LVGL26_SETTINGS_ROOT}/settings.hpp.in" "${directory}/settings.hpp" @ONLY)
-  configure_file("${LVGL26_SETTINGS_ROOT}/settings.cpp.in" "${directory}/lvgl26_settings.cpp" @ONLY)
+  set(CPPREFLECTUI_SETTINGS_NAME "${name}")
+  set(CPPREFLECTUI_SETTINGS_HASH "${hash}")
+  configure_file("${CPPREFLECTUI_SETTINGS_ROOT}/settings.hpp.in" "${directory}/settings.hpp" @ONLY)
+  configure_file("${CPPREFLECTUI_SETTINGS_ROOT}/settings.cpp.in" "${directory}/cppreflectui_settings.cpp" @ONLY)
   set(${hash_out} "${hash}" PARENT_SCOPE)
 endfunction()
 
 # The include of the settings header, for the C++ files of a target.
-function(lvgl26_settings_include target header)
+function(cppreflectui_settings_include target header)
   target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include \"${header}\">")
 endfunction()
 
 # The library targets of this project that `target` links, directly or through others.
-function(lvgl26_settings_libraries target result)
+function(cppreflectui_settings_libraries target result)
   set(seen "")
   set(todo "${target}")
   while(todo)
@@ -61,39 +61,39 @@ function(lvgl26_settings_libraries target result)
   set(${result} "${seen}" PARENT_SCOPE)
 endfunction()
 
-# Whether `target` is a library that this project compiles and that uses lvgl26: it reads the
+# Whether `target` is a library that this project compiles and that uses CppReflectUI: it reads the
 # settings, so it is compiled with the program's.
-function(lvgl26_settings_cxx_library target result)
+function(cppreflectui_settings_cxx_library target result)
   set(${result} FALSE PARENT_SCOPE)
   get_target_property(type ${target} TYPE)
   get_target_property(imported ${target} IMPORTED)
   if(imported OR NOT type MATCHES "^(STATIC|SHARED|OBJECT|MODULE)_LIBRARY$")
     return()
   endif()
-  lvgl26_settings_libraries(${target} links)
-  if("lvgl26" IN_LIST links)
+  cppreflectui_settings_libraries(${target} links)
+  if("cppreflectui" IN_LIST links)
     set(${result} TRUE PARENT_SCOPE)
   endif()
 endfunction()
 
-# Runs at the end of the directory that called lvgl26_settings(): by then the program's
+# Runs at the end of the directory that called cppreflectui_settings(): by then the program's
 # libraries are known. Compiles them with the same settings, and checks the objects before
 # the link.
-function(lvgl26_settings_finish target header hash name)
-  lvgl26_settings_libraries(${target} libraries)
+function(cppreflectui_settings_finish target header hash name)
+  cppreflectui_settings_libraries(${target} libraries)
   set(archives "")
   foreach(library IN LISTS libraries)
-    lvgl26_settings_cxx_library(${library} ours)
+    cppreflectui_settings_cxx_library(${library} ours)
     if(ours)
-      get_target_property(other ${library} LVGL26_SETTINGS_HASH)
+      get_target_property(other ${library} CPPREFLECTUI_SETTINGS_HASH)
       if(other AND NOT other STREQUAL hash)
-        get_target_property(other_name ${library} LVGL26_SETTINGS_FILE)
-        message(FATAL_ERROR "lvgl26_settings: the library ${library} is part of two programs with different "
+        get_target_property(other_name ${library} CPPREFLECTUI_SETTINGS_FILE)
+        message(FATAL_ERROR "cppreflectui_settings: the library ${library} is part of two programs with different "
                             "settings files, ${other_name} and ${name}. A library has the settings of its program.")
       endif()
       if(NOT other)
-        set_target_properties(${library} PROPERTIES LVGL26_SETTINGS_HASH "${hash}" LVGL26_SETTINGS_FILE "${name}")
-        lvgl26_settings_include(${library} "${header}")
+        set_target_properties(${library} PROPERTIES CPPREFLECTUI_SETTINGS_HASH "${hash}" CPPREFLECTUI_SETTINGS_FILE "${name}")
+        cppreflectui_settings_include(${library} "${header}")
       endif()
     endif()
     get_target_property(type ${library} TYPE)
@@ -108,28 +108,28 @@ function(lvgl26_settings_finish target header hash name)
   if(CMAKE_NM)
     add_custom_command(TARGET ${target} PRE_LINK
       COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DHASH=${hash}" "-DNAME=${name}" "-DLIST=${list_file}"
-              -P "${LVGL26_SETTINGS_ROOT}/settings_scan.cmake"
+              -P "${CPPREFLECTUI_SETTINGS_ROOT}/settings_scan.cmake"
       COMMENT "Checking that every object of ${target} has the settings of ${name}"
       VERBATIM)
   endif()
 endfunction()
 
 # Names the settings file of the program `target`. A program has one.
-function(lvgl26_settings target file)
+function(cppreflectui_settings target file)
   if(NOT TARGET ${target})
-    message(FATAL_ERROR "lvgl26_settings: ${target} is not a target. Call it after add_executable(${target} ...).")
+    message(FATAL_ERROR "cppreflectui_settings: ${target} is not a target. Call it after add_executable(${target} ...).")
   endif()
-  get_target_property(known ${target} LVGL26_SETTINGS_FILE)
+  get_target_property(known ${target} CPPREFLECTUI_SETTINGS_FILE)
   if(known)
-    message(FATAL_ERROR "lvgl26_settings: ${target} has a settings file already, ${known}. A program has one.")
+    message(FATAL_ERROR "cppreflectui_settings: ${target} has a settings file already, ${known}. A program has one.")
   endif()
   get_filename_component(path "${file}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-  set(directory "${CMAKE_CURRENT_BINARY_DIR}/lvgl26-settings/${target}")
-  lvgl26_settings_header("${path}" "${file}" "${directory}" hash)
+  set(directory "${CMAKE_CURRENT_BINARY_DIR}/cppreflectui-settings/${target}")
+  cppreflectui_settings_header("${path}" "${file}" "${directory}" hash)
   set(header "${directory}/settings.hpp")
-  set_target_properties(${target} PROPERTIES LVGL26_SETTINGS_HASH "${hash}" LVGL26_SETTINGS_FILE "${file}")
-  lvgl26_settings_include(${target} "${header}")
-  target_sources(${target} PRIVATE "${directory}/lvgl26_settings.cpp")
+  set_target_properties(${target} PROPERTIES CPPREFLECTUI_SETTINGS_HASH "${hash}" CPPREFLECTUI_SETTINGS_FILE "${file}")
+  cppreflectui_settings_include(${target} "${header}")
+  target_sources(${target} PRIVATE "${directory}/cppreflectui_settings.cpp")
   cmake_language(EVAL CODE
-    "cmake_language(DEFER CALL lvgl26_settings_finish [[${target}]] [[${header}]] [[${hash}]] [[${file}]])")
+    "cmake_language(DEFER CALL cppreflectui_settings_finish [[${target}]] [[${header}]] [[${hash}]] [[${file}]])")
 endfunction()

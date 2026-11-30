@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Design: lvgl26</title>
-<meta name="description" content="From mood board to firmware: Signal, a design system for a family of eight devices, and how its tokens become lvgl26 screens.">
+<title>Design: CppReflectUI</title>
+<meta name="description" content="From mood board to firmware: Signal, a design system for a family of eight devices, and how its tokens become CppReflectUI screens.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23b83a0a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -38,7 +38,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="mark" href="index.html">lvgl26 <span>namespace lv</span></a>
+    <a class="mark" href="index.html">CppReflectUI <span>namespace lv</span></a>
     <nav aria-label="Main">
       <ul>
         <li><a href="index.html">Overview</a></li>
@@ -46,7 +46,7 @@
         <li><a href="agents.html">Agents</a></li>
         <li><a href="design.html" aria-current="page">Design</a></li>
         <li><a href="status.html">Status</a></li>
-        <li><a href="https://github.com/filipsajdak/lvgl26">GitHub</a></li>
+        <li><a href="https://github.com/CppReflectUI/CppReflectUI">GitHub</a></li>
       </ul>
     </nav>
   </div>
@@ -58,7 +58,7 @@
   <div class="wrap">
     <p class="eyebrow">From mood board to firmware</p>
     <h1>One design system, eight devices.</h1>
-    <p class="lead">A product is designed before it is programmed. This page follows one family of devices from its first mood boards to screens that run on a microcontroller, with lvgl26 reading the design system's tokens at compile time.</p>
+    <p class="lead">A product is designed before it is programmed. This page follows one family of devices from its first mood boards to screens that run on a microcontroller, with CppReflectUI reading the design system's tokens at compile time.</p>
   </div>
 </section>
 
@@ -70,7 +70,7 @@
       <li><strong>Mood boards.</strong> <a href="https://claude.ai/artifact/HMU1LoCH93FYscNZC6QjLh">Three directions</a> for the whole family. One was chosen: Signal.</li>
       <li><strong>Design system.</strong> <a href="https://claude.ai/artifact/V4K9Xu1TByNBo9iXnDuG6P">Signal</a>: its tokens and rules, shown below, in a dark theme and a day theme for screens read in sunlight. Done.</li>
       <li><strong>Screens.</strong> The key screens of all eight devices, drawn with Signal. In progress.</li>
-      <li><strong>Firmware.</strong> The same tokens, read by lvgl26 at compile time; the screens as compile-time trees; sizes measured on a Cortex-M4. In progress: the kitchen appliance, a coffee machine, runs on Signal&rsquo;s tokens in the <a href="docs/tutorial.html">tutorial</a>.</li>
+      <li><strong>Firmware.</strong> The same tokens, read by CppReflectUI at compile time; the screens as compile-time trees; sizes measured on a Cortex-M4. In progress: the kitchen appliance, a coffee machine, runs on Signal&rsquo;s tokens in the <a href="docs/tutorial.html">tutorial</a>.</li>
     </ol>
     <p class="cap">The devices: smart thermostat, smartwatch, kitchen appliance, e-bike display, machine panel, EV charger, medical device, vehicle instrument cluster.</p>
   </div>
@@ -79,9 +79,9 @@
 <section class="band why">
   <div class="wrap">
     <h2>Why a standard design system</h2>
-    <p>Most UI frameworks keep a look in code: a stylesheet, a theme class, a file of constants. The design tool keeps its own copy, and someone carries the values across by hand or with a generator, and the two drift apart. lvgl26 does neither. The design system is one file in the <a href="https://www.designtokens.org/tr/2025.10/format/">Design Tokens Format 2025.10</a>, the standard of the W3C Design Tokens Community Group, which design tools read and write. The compiler reads that same file.</p>
+    <p>Most UI frameworks keep a look in code: a stylesheet, a theme class, a file of constants. The design tool keeps its own copy, and someone carries the values across by hand or with a generator, and the two drift apart. CppReflectUI does neither. The design system is one file in the <a href="https://www.designtokens.org/tr/2025.10/format/">Design Tokens Format 2025.10</a>, the standard of the W3C Design Tokens Community Group, which design tools read and write. The compiler reads that same file.</p>
     <ul>
-      <li><strong>A token is a typed name.</strong> The file is embedded in the program, and lvgl26 reads it while it compiles into a struct: <code>tok.space._4</code> is a length, <code>tok.color.active</code> a colour.</li>
+      <li><strong>A token is a typed name.</strong> The file is embedded in the program, and CppReflectUI reads it while it compiles into a struct: <code>tok.space._4</code> is a length, <code>tok.color.active</code> a colour.</li>
       <li><strong>An element names its look.</strong> <code>lv::look&lt;"tile"&gt;</code> is a group of the file, and the file says how a tile looks. A theme, such as Signal&rsquo;s day and dark themes, is built from the same tokens.</li>
       <li><strong>Modes and shared systems are files too.</strong> Day and dark are two files of one shape, and <code>lv::mode_look</code> follows the mode the display shows. A product&rsquo;s file can name Signal&rsquo;s tokens instead of copying them (<code>lv::tokens_over</code>), or a standard resolver document can list the files (<code>lv::resolved_tokens</code>).</li>
     </ul>
@@ -105,7 +105,7 @@
         <thead><tr><th>Cost</th><th>What it means</th></tr></thead>
         <tbody>
           <tr><td>Compile time</td><td>Reading a token costs the compiler about 80 million instructions; the 29 tokens of one Signal theme cost about 3.3 billion, measured on 2026-11-19. A file with several hundred tokens is felt in every file that reads it.</td></tr>
-          <tr><td>Gaps in the standard</td><td>The format has no percentage and no LVGL value by name. lvgl26 keeps those in the group&rsquo;s <code>$extensions</code>, which design tools carry but do not show.</td></tr>
+          <tr><td>Gaps in the standard</td><td>The format has no percentage and no LVGL value by name. CppReflectUI keeps those in the group&rsquo;s <code>$extensions</code>, which design tools carry but do not show.</td></tr>
           <tr><td>Longer files</td><td>The standard&rsquo;s object forms (<code>{"value": 8, "unit": "px"}</code>) are about a quarter longer than short strings.</td></tr>
           <tr><td>Uneven tool support</td><td>Tools read the 2025.10 format to different degrees. Terrazzo reads resolver documents; Style Dictionary does not yet.</td></tr>
           <tr><td>A new compiler</td><td>Reading a file while compiling needs C++26 reflection: GCC 16.2 or newer, and stub headers for editors whose parser does not know reflection yet.</td></tr>
@@ -178,8 +178,8 @@
     <h2>The files</h2>
     <p>The design system is in the repository, under the MIT licence like everything else:</p>
     <ul>
-      <li><a href="https://github.com/filipsajdak/lvgl26/blob/main/design/signal/README.md">design/signal/README.md</a>: the rules, written so that a person or an AI agent can design a new screen with them.</li>
-      <li><a href="https://github.com/filipsajdak/lvgl26/blob/main/design/signal/tokens.design.json">design/signal/tokens.design.json</a>: the tokens as the design tool keeps them. <code>tools/signal_tokens.py</code> writes from it the files lvgl26 reads, in <code>include/lv/signal/</code>.</li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/design/signal/README.md">design/signal/README.md</a>: the rules, written so that a person or an AI agent can design a new screen with them.</li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/design/signal/tokens.design.json">design/signal/tokens.design.json</a>: the tokens as the design tool keeps them. <code>tools/signal_tokens.py</code> writes from it the files CppReflectUI reads, in <code>include/lv/signal/</code>.</li>
     </ul>
   </div>
 </section>
@@ -188,15 +188,15 @@
 
 <footer class="foot">
   <div class="wrap">
-    <p>lvgl26 is open source under the MIT licence. It builds on <a href="https://github.com/lvgl/lvgl">LVGL</a>, which is also MIT. This site uses no trackers, no cookies and no third-party resources.</p>
+    <p>CppReflectUI is open source under the MIT licence. It builds on <a href="https://github.com/lvgl/lvgl">LVGL</a>, which is also MIT, and is an independent project, not affiliated with or endorsed by LVGL. This site uses no trackers, no cookies and no third-party resources.</p>
     <ul>
       <li><a href="index.html">Overview</a></li>
       <li><a href="docs/index.html">Docs</a></li>
       <li><a href="agents.html">Agents</a></li>
         <li><a href="design.html">Design</a></li>
       <li><a href="status.html">Status</a></li>
-      <li><a href="https://github.com/filipsajdak/lvgl26">GitHub</a></li>
-      <li><a href="https://github.com/filipsajdak/lvgl26/blob/main/LICENSE">MIT licence</a></li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI">GitHub</a></li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/LICENSE">MIT licence</a></li>
     </ul>
   </div>
 </footer>

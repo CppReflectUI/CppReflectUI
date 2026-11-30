@@ -1,14 +1,14 @@
 # Coming from Qt Quick
 
 You write QML or use Qt Quick for MCUs, and want the same kind of screen in C++.
-This page maps what you know to what lvgl26 has today.
+This page maps what you know to what CppReflectUI has today.
 
 A screen is a tree again, but it is one `constexpr` C++ value, not a document that a runtime reads.
 There is no second language, no code generator and no engine: the C++ compiler checks the screen.
 
 ## Concepts
 
-| Qt Quick | lvgl26 |
+| Qt Quick | CppReflectUI |
 |---|---|
 | A `.qml` file with an `Item` tree | A `constexpr` tree: `lv::column({...})[children]`. Properties go in `()`, children in `[]` |
 | `Column`, `Row` | `lv::column`, `lv::row`. `lv::group` is a plain box with no padding of its own |
@@ -36,7 +36,7 @@ There is no second language, no code generator and no engine: the C++ compiler c
 - **Units in the type.** `120 * km / h` is not `120 * px`, and a speed in metres per second that does not fit an integer is refused.
 - **Errors at build time.** A wrong property, a misspelled enumerator name or a missing unit stops the build, where QML shows a warning at run time.
 - **No runtime.** A tree is built from constants, so the device holds no QML engine and no parser.
-- **One licence.** lvgl26 and LVGL are MIT. Nothing in the build is sold.
+- **One licence.** CppReflectUI and LVGL are MIT. Nothing in the build is sold.
 
 ## Things that are the same
 
@@ -67,8 +67,8 @@ The [walkthrough of the printer panel](port-slint-printer.md) ports a Slint demo
 | Reusable parts | C++ functions now, or wait for components with state and slots | Write functions, and pass the state in as an argument. A part that takes children has no counterpart yet |
 | Lists | Fixed children, `lv::each` over an `lv::list`, or wait for a list that recycles its rows | `lv::each` for a list of up to a few dozen rows that changes. A long scrolling list that recycles its rows is a gap: decide before you start |
 | Translations | One language, one build for each language, or a switch at run time | `qsTr` has no counterpart. Keep the texts of a build in one header. A switch at run time is a gap |
-| Fonts, sizes and glyphs | Compile-time fonts with `lv::typeface`, or `lv::scaled_font` for a size known at run time | List the sizes the design uses, and the characters it shows. Each size costs compile time and flash: see [Fonts](fonts.md). `lv::scaled_font` needs `LVGL26_TTF` |
-| Images | Compile-time pictures with `lv::image_file`, or files decoded on the device with `lv::encoded_image` | Icons and small art at compile time. Photos stay files, and a decoder is a CMake option: `LVGL26_PNG` or `LVGL26_JPEG`. Convert SVG to PNG at the size shown |
+| Fonts, sizes and glyphs | Compile-time fonts with `lv::typeface`, or `lv::scaled_font` for a size known at run time | List the sizes the design uses, and the characters it shows. Each size costs compile time and flash: see [Fonts](fonts.md). `lv::scaled_font` needs `CPPREFLECTUI_TTF` |
+| Images | Compile-time pictures with `lv::image_file`, or files decoded on the device with `lv::encoded_image` | Icons and small art at compile time. Photos stay files, and a decoder is a CMake option: `CPPREFLECTUI_PNG` or `CPPREFLECTUI_JPEG`. Convert SVG to PNG at the size shown |
 | Memory budget | Measure with `app.heap()` after each mount | Measure on the target, and keep headroom. `app.heap()` reads zero when LVGL uses another allocator. A label or a button takes about 200 bytes of heap on a Cortex-M4 |
 | Page switching | Mount a page when shown and delete it when it goes, or mount all pages and hide them | Mount and delete: a page that is not shown has no widgets. A `Loader` that unloads its item does the same |
 | Themes | One theme, or several that switch at run time | One theme. A theme cannot change at run time yet |

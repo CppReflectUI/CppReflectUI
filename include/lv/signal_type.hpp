@@ -12,7 +12,7 @@
 // `label`. The compiler draws the two fonts in every file that includes this header:
 // about 7 seconds, and 13 KB of flash. That is why it is a header of its own:
 // lv/signal.hpp alone draws no font. A program of many files links the fonts once instead:
-// lv/signal_fonts.hpp and the library lvgl26::signal_type.
+// lv/signal_fonts.hpp and the library cppreflectui::signal_type.
 //
 // The larger styles are yours to make, once each, where you use them:
 //

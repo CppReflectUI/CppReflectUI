@@ -1,4 +1,4 @@
-# Toolchain for the lvgl26-template: dev container and image options
+# Toolchain for the cppreflectui-template: dev container and image options
 
 All claims dated 2026-11-16. Marks: source, measured, summary, recalled.
 
@@ -36,13 +36,13 @@ All claims dated 2026-11-16. Marks: source, measured, summary, recalled.
 
 ## Recommendation
 
-Prebuilt image `ghcr.io/<org>/lvgl26-toolchain:<tag>` = the existing CI Dockerfile (FROM gcc:16 + apt), built on `ubuntu-24.04` (amd64) and `ubuntu-24.04-arm` (arm64) in a matrix, merged into one manifest list. The dev container references it by `image:`. CI and users then share one image.
+Prebuilt image `ghcr.io/<org>/cppreflectui-toolchain:<tag>` = the existing CI Dockerfile (FROM gcc:16 + apt), built on `ubuntu-24.04` (amd64) and `ubuntu-24.04-arm` (arm64) in a matrix, merged into one manifest list. The dev container references it by `image:`. CI and users then share one image.
 
 ## Not confirmed
 
 - Real pull time, and the build time of either arch on a runner.
 - The whole test suite in the image. Only the smoke and `l2_tree` tests ran, in the sid image on arm64.
-- Homebrew gcc 16.2 on macOS building lvgl26.
+- Homebrew gcc 16.2 on macOS building CppReflectUI.
 - Cost and limits of `ubuntu-24.04-arm` for a private template repo (public only, per summary).
 
 ## Measured on 2026-11-17
@@ -60,7 +60,7 @@ Every image compiled a `-std=c++26 -freflection` program that reads a member nam
 | `debian:sid-slim` with `g++-16`, make, cmake, ninja only | 646 MB | 159 MB | 16.2.0 (Debian 16.2.0-4) | measured |
 
 - The official `gcc:16` image holds Go and Fortran. `libgo` alone is about 105 MB. Dropping them is most of the saving.
-- The Debian sid image builds lvgl26 and runs its smoke test. The build ran 510 steps in the container.
+- The Debian sid image builds CppReflectUI and runs its smoke test. The build ran 510 steps in the container.
 - Alpine edge has GCC 15.2.0 only, in `main` and in `testing`, so Alpine would need our own GCC 16 build on musl. Not tried.
 - Ubuntu 26.04 has `g++-16` as a snapshot, `16-20260322-1ubuntu1`, which is older than GCC 16.1.
 - Debian sid had `g++-16` at 16.2.0-4, cmake 4.4.5, ninja 1.13.2 and ccache 4.14.3 on 2026-11-16 (source: `apt-cache policy` in `debian:sid-slim`).
@@ -80,4 +80,4 @@ Source: the chisel-releases repository, branch `ubuntu-26.04`, and the Chisel do
 
 The template uses the Debian sid image: `.github/ci-image/toolchain/Dockerfile`.
 It pins the base by digest and apt reads the Debian snapshot of the same moment.
-`toolchain-image.yml` builds it for amd64 and arm64 on native runners and publishes `ghcr.io/<owner>/lvgl26-toolchain`.
+`toolchain-image.yml` builds it for amd64 and arm64 on native runners and publishes `ghcr.io/<owner>/cppreflectui-toolchain`.

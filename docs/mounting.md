@@ -1,6 +1,6 @@
 # Where a tree lives
 
-`lv::mount` builds the widgets of a tree and returns an `lv::mounted` that owns them. The object also holds what the tree's nodes keep while the widgets exist. The compiler knows its size, so lvgl26 allocates nothing for it: the object lives where the program puts it.
+`lv::mount` builds the widgets of a tree and returns an `lv::mounted` that owns them. The object also holds what the tree's nodes keep while the widgets exist. The compiler knows its size, so CppReflectUI allocates nothing for it: the object lives where the program puts it.
 
 An `lv::mounted` is never copied or moved. LVGL's handler on the root widget points at it, and so may what the nodes keep. It is built in the variable that receives it, and it carries its own failure.
 
@@ -19,7 +19,7 @@ An `lv::mounted` is never copied or moved. LVGL's handler on the root widget poi
 
 What a `set` costs in stack on a Cortex-M4: 3.5 KB for plain properties (`set({.value = 60})`), the same with a named style or a look, since the call holds a reference to it, and about 6.1 KB with a style written inline as `lv::style({...})`, which is built in the call. The budget of 4 KB that a nightly check keeps covers the first two. On a small stack, name the style or use a look.
 
-A mount is also refused with `lv::mount_error::out_of_memory` when LVGL's heap has less room in one piece than the longest list of styles a widget can have: 1008 bytes on a 64-bit target, 504 on a 32-bit one. LVGL v9.6.0 and the v10 pin grow a widget's list of styles without checking the allocation (lvgl/lvgl#11014), so lvgl26 makes sure, before each style it adds, that the list could grow to its longest. A version of LVGL with the fix of lvgl/lvgl#11015 reports the failure itself; lvgl26 then uses LVGL's answer and checks nothing beforehand.
+A mount is also refused with `lv::mount_error::out_of_memory` when LVGL's heap has less room in one piece than the longest list of styles a widget can have: 1008 bytes on a 64-bit target, 504 on a 32-bit one. LVGL v9.6.0 and the v10 pin grow a widget's list of styles without checking the allocation (lvgl/lvgl#11014), so CppReflectUI makes sure, before each style it adds, that the list could grow to its longest. A version of LVGL with the fix of lvgl/lvgl#11015 reports the failure itself; CppReflectUI then uses LVGL's answer and checks nothing beforehand.
 
 A function may return `lv::mount<ui>(parent)`, and a struct may hold one as a member initialised from it: the result is built in place. A named `lv::mounted` cannot be returned, and a `std::vector` cannot hold one.
 
@@ -43,7 +43,7 @@ constinit lv::mounted<dialog> asked;    // a window that opens and closes
 
 ## A window that opens and closes
 
-`unmount()` deletes the widgets and ends what the nodes keep. The global is then not mounted, as before its first `mount(parent)`, and can be mounted again in the same memory. lvgl26 allocates nothing for that: after a second mount, LVGL's heap is what it was after the first.
+`unmount()` deletes the widgets and ends what the nodes keep. The global is then not mounted, as before its first `mount(parent)`, and can be mounted again in the same memory. CppReflectUI allocates nothing for that: after a second mount, LVGL's heap is what it was after the first.
 
 <!-- snippet: examples/mounting/main.cpp window -->
 ```cpp
@@ -101,7 +101,7 @@ constexpr auto ui = lv::row({.size = {320 * px, 240 * px}}, menu, content);
 - A change to a value that comes before the one shown, in the order the enum declares them, goes back: `.enter_back` and `.leave_back` slide the new page in from the left and the old one out to the right. Left out, they are `.enter` and `.leave`. The direction is the order of the enumerators, whatever the distance, so `current = page::home;` from any later page slides back.
 - A page that moves in its own way takes `.enter` and `.leave` in its arm, `lv::is<page::about>(about, {.enter = from_top, .leave = to_top})`: they beat the ones of `lv::shown` whatever the direction, and the pages beside it keep theirs. `.enter_back` and `.leave_back` of an arm are for a page that comes in another way when the change goes back; left out they are the arm's `.enter` and `.leave`.
 - `.on_shown` runs each time a page is built. `.on_front` runs each time it comes to the front.
-- A switch waits for the start of the display's next refresh, and lvgl26 allocates nothing for it. `lv::settle()` switches at once.
+- A switch waits for the start of the display's next refresh, and CppReflectUI allocates nothing for it. `lv::settle()` switches at once.
 
 A page of another file is declared where the tree is, `extern const lv::page home_page;`. Its own file defines it: `constinit const lv::page home_page = lv::page_of<ui>;`.
 
@@ -116,7 +116,7 @@ Nobody writes a size. The pages of other files take one block of LVGL's heap at 
 constinit lv::one_of<saving, failed> status;  // a window that shows one of two dialogs
 ```
 
-`status.mount<failed>(parent)` ends the tree that is there first, then builds `failed` in the same memory. lvgl26 allocates nothing for it, so switching many times ends at the heap it started from. A failed mount leaves the slot empty, with its error. A tree that is not one of the slot's is a compile error that lists them.
+`status.mount<failed>(parent)` ends the tree that is there first, then builds `failed` in the same memory. CppReflectUI allocates nothing for it, so switching many times ends at the heap it started from. A failed mount leaves the slot empty, with its error. A tree that is not one of the slot's is a compile error that lists them.
 
 <!-- snippet: examples/mounting/main.cpp slot-use -->
 ```cpp

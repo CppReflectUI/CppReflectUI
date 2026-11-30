@@ -1,6 +1,6 @@
 // A template or a function of an opt-in header, used with lv/lv.hpp alone: the diagnostic names
 // the header. Read by Clang with the editor stubs only (the test editor_missing_header); GCC gives
-// the same text with lvgl26's own headers (tests/fail/missing_header_*.cpp).
+// the same text with CppReflectUI's own headers (tests/fail/missing_header_*.cpp).
 #include <lv/lv.hpp>
 
 namespace missing_header {

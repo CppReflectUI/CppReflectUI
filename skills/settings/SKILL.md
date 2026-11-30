@@ -1,12 +1,12 @@
 ---
 name: settings
-description: Use when a developer sets up an lvgl26 program, ports it to a new target, or asks what lvgl26 lets them switch off or forbid (heap allocation, threads, files, floating point), how strict it is about plain values, or how large a picture the compiler may decode. Interviews them about the program and its rules, proposes a whole settings file (lvgl26.json) and the CMake line that names it, and adjusts it with them.
+description: Use when a developer sets up a CppReflectUI program, ports it to a new target, or asks what CppReflectUI lets them switch off or forbid (heap allocation, threads, files, floating point), how strict it is about plain values, or how large a picture the compiler may decode. Interviews them about the program and its rules, proposes a whole settings file (cppreflectui.json) and the CMake line that names it, and adjusts it with them.
 version: 0.1.0
 ---
 
-# Setting up an lvgl26 program
+# Setting up a CppReflectUI program
 
-lvgl26 reads one settings file per program, `lvgl26.json`, named in CMake with `lvgl26_settings(app lvgl26.json)`.
+CppReflectUI reads one settings file per program, `cppreflectui.json`, named in CMake with `cppreflectui_settings(app cppreflectui.json)`.
 The keys, their defaults and what each means are in [docs/reference/settings.json](../../docs/reference/settings.json), written by the library itself.
 Read that file first; this skill holds no copy of it.
 The page for people is [docs/settings.md](../../docs/settings.md).
@@ -23,8 +23,8 @@ Ask about the program, propose a whole file, and let them change it.
 3. Ask what the program does beyond its screen: does it write files or screenshots, run work on other threads, load screens from documents at run time, or talk to an agent?
 4. Propose the whole file, starting from the preset that fits, with one reason per setting:
    [desktop](../../examples/settings/presets/desktop.json), [microcontroller](../../examples/settings/presets/microcontroller.json), [browser](../../examples/settings/presets/browser.json).
-5. Let the developer adjust it, then write `lvgl26.json` beside their `CMakeLists.txt` and add the `lvgl26_settings` line after the program's `target_link_libraries`.
-6. Build. A part of lvgl26 that the file forbids is a compile error that names the key, for example `allow.threads`; show it, and ask whether to allow the feature or to drop the part.
+5. Let the developer adjust it, then write `cppreflectui.json` beside their `CMakeLists.txt` and add the `cppreflectui_settings` line after the program's `target_link_libraries`.
+6. Build. A part of CppReflectUI that the file forbids is a compile error that names the key, for example `allow.threads`; show it, and ask whether to allow the feature or to drop the part.
 
 ## What each answer means
 

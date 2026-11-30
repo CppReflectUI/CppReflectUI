@@ -9,10 +9,10 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import page_numbers as nb  # noqa: E402
 
-NUMBERS = {"arm_m4": {"lvgl26": {"date": "2026-11-27", "text": 279364, "heap_task": 128}, "c_baseline": None}}
+NUMBERS = {"arm_m4": {"cppreflectui": {"date": "2026-11-27", "text": 279364, "heap_task": 128}, "c_baseline": None}}
 
 # What tools/arm-run.sh printed, as the log of the job shows it: each line after a prefix.
-LOG = """arm\tBuild\t2026-11-27T23:09:14.95Z lvgl26 on Cortex-M4
+LOG = """arm\tBuild\t2026-11-27T23:09:14.95Z CppReflectUI on Cortex-M4
 arm\tBuild\t2026-11-27T23:09:14.95Z screen: 988 bytes of LVGL's heap
 arm\tBuild\t2026-11-27T23:09:14.95Z task:   128 bytes of LVGL's heap
 arm\tBuild\t2026-11-27T23:09:14.95Z    text\t   data\t    bss\t    dec\t    hex\tfilename
@@ -35,11 +35,11 @@ class Count(unittest.TestCase):
 
 class Values(unittest.TestCase):
     def test_bytes_have_a_comma_for_thousands(self):
-        self.assertEqual(nb.value_of("arm_m4.lvgl26.text", NUMBERS, 383), "279,364")
-        self.assertEqual(nb.value_of("arm_m4.lvgl26.heap_task", NUMBERS, 383), "128")
+        self.assertEqual(nb.value_of("arm_m4.cppreflectui.text", NUMBERS, 383), "279,364")
+        self.assertEqual(nb.value_of("arm_m4.cppreflectui.heap_task", NUMBERS, 383), "128")
 
     def test_a_date_is_written_as_it_is(self):
-        self.assertEqual(nb.value_of("arm_m4.lvgl26.date", NUMBERS, 383), "2026-11-27")
+        self.assertEqual(nb.value_of("arm_m4.cppreflectui.date", NUMBERS, 383), "2026-11-27")
 
     def test_the_count_is_rounded(self):
         self.assertEqual(nb.value_of("compile_fail.more_than", NUMBERS, 383), "350")
@@ -50,18 +50,18 @@ class Values(unittest.TestCase):
 
     def test_an_unknown_key_has_no_value(self):
         with self.assertRaisesRegex(KeyError, "no such number"):
-            nb.value_of("arm_m4.lvgl26.rodata", NUMBERS, 383)
+            nb.value_of("arm_m4.cppreflectui.rodata", NUMBERS, 383)
 
     def test_a_group_is_no_number(self):
         with self.assertRaisesRegex(KeyError, "a group"):
-            nb.value_of("arm_m4.lvgl26", NUMBERS, 383)
+            nb.value_of("arm_m4.cppreflectui", NUMBERS, 383)
 
 
 class Render(unittest.TestCase):
     def test_a_stale_number_is_written_again(self):
-        text = "Code: <!-- number: arm_m4.lvgl26.text -->269 KB<!-- /number -->."
+        text = "Code: <!-- number: arm_m4.cppreflectui.text -->269 KB<!-- /number -->."
         self.assertEqual(nb.render(text, NUMBERS, 383),
-                         ("Code: <!-- number: arm_m4.lvgl26.text -->279,364<!-- /number -->.", []))
+                         ("Code: <!-- number: arm_m4.cppreflectui.text -->279,364<!-- /number -->.", []))
 
     def test_text_outside_the_markers_stays(self):
         text = "More than <!-- number: compile_fail.more_than -->340<!-- /number --> tests, 298 of them old."

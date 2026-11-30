@@ -6,7 +6,7 @@ The marks are in [the README](README.md).
 
 ## Why it matters
 
-The compiler does the work of lvgl26: fonts, themes, trees and reflection scans run in constant evaluation.
+The compiler does the work of CppReflectUI: fonts, themes, trees and reflection scans run in constant evaluation.
 The analyzer job of the CI grew from 15 to 37 minutes over four pull requests, and one run of 56 minutes lost its runner.
 
 | Fact | Mark |
@@ -86,7 +86,7 @@ python3 tools/compile_report.py build/host-v96 tests/smoke.cpp tests/CMakeFiles/
 - The tool asks `g++ -###` for the `cc1plus` command and runs that, so the instruction count is the compiler's. The field `mode` is `driver` when no `cc1plus` line was found.
 - The times come from `-ftime-report` with `-fdiagnostics-add-output=sarif:file=...`, which writes no file next to the source.
 - `--table` sorts by `constexpr_s`. `--jobs N` runs N files at once. `--ops` adds `ops_between`, the range from bisecting `-fconstexpr-ops-limit`, and is slow.
-- Without `/usr/bin/time` (the CI image has none) the tool uses `wait4` resource usage for peak memory, which covers that child alone. `LVGL26_NO_TIME=1` forces this.
+- Without `/usr/bin/time` (the CI image has none) the tool uses `wait4` resource usage for peak memory, which covers that child alone. `CPPREFLECTUI_NO_TIME=1` forces this.
 - The exit status is 1 when a compile fails, and `error` holds the first error line.
 
 | Field | Meaning |
@@ -119,7 +119,7 @@ The Linux format of `/usr/bin/time -v` is parsed from a sample written by hand, 
 
 | # | Lever | Expected win | Risk | Mark |
 |---|---|---|---|---|
-| 1 | Keep `-fanalyzer` off the ports, and off whatever else the tests of the library do not need. | About 1570 s of CPU for the two ports. | Less analyzer coverage of ports. | `measured`, done in [#93](https://github.com/filipsajdak/lvgl26/pull/93) |
+| 1 | Keep `-fanalyzer` off the ports, and off whatever else the tests of the library do not need. | About 1570 s of CPU for the two ports. | Less analyzer coverage of ports. | `measured`, done in [#93](https://github.com/CppReflectUI/CppReflectUI/pull/93) |
 | 2 | Analyzer settings: `-fanalyzer-call-summaries`, `--param analyzer-supernode-explosion-factor` below 5, `analyzer-max-enodes-per-program-point` below 8. | Unknown. | Fewer paths, so a missed bug, and `-Wanalyzer-too-complex`. | `source` [analyzer.opt](https://raw.githubusercontent.com/gcc-mirror/gcc/master/gcc/analyzer/analyzer.opt) for the defaults, `summary` for the effect |
 | 3 | GCC bug 110112: big read-only static arrays took 66 s under the analyzer against under 1 s without. Our font data has that shape. A fix landed in 2023. | Possibly most of the 68 s. | Needs a test: strip the array, time again. | `summary` [thread](https://inbox.sourceware.org/gcc-bugs/bug-110112-4-TL0zfgdDFF@http.gcc.gnu.org%2Fbugzilla%2F/t) |
 | 4 | A ninja job pool for the heavy files: `JOB_POOLS heavy=2` and `JOB_POOL_COMPILE`. | Keeps four 3 GB files from running together. Memory insurance, not speed. | Needs a list of the heavy files. | `source` [CMake](https://cmake.org/cmake/help/latest/prop_gbl/JOB_POOLS.html) |
@@ -171,13 +171,13 @@ Measured on a Mac with `/usr/bin/time -l`, `-fsyntax-only`, the flags of coffee 
 | 8 pictures of 72 and 144 px, no font | 1.05 GB | 110 G |
 | the whole step-4 file (three runs) | 4.85 to 5.95 GB | 712 to 770 G |
 
-- Each font drawn in place adds about 0.7 GB to the peak, and it stays until the compile ends. Collecting at every chance frees none of it. (Corrected 2026-11-28 in [gcc-constexpr-garbage.md](gcc-constexpr-garbage.md): it is garbage of the constant evaluator, which GCC collects only after a function definition; `-fsyntax-only` has no collection point between the fonts, so "reachable" below does not hold. With `-c`, one function definition between two fonts brings the peak of two down to that of one.) `-fmem-report` shows 363 MB of GC memory in use at the end with one font and 376 MB with nine, so it is gone by the end. The cause is likely a GCC cache of the font's nested evaluations (one variable template for each glyph and each kerning row, each opening the TrueType file again), not data that lvgl26 keeps. Which structure of GCC holds it is `unmeasured`.
+- Each font drawn in place adds about 0.7 GB to the peak, and it stays until the compile ends. Collecting at every chance frees none of it. (Corrected 2026-11-28 in [gcc-constexpr-garbage.md](gcc-constexpr-garbage.md): it is garbage of the constant evaluator, which GCC collects only after a function definition; `-fsyntax-only` has no collection point between the fonts, so "reachable" below does not hold. With `-c`, one function definition between two fonts brings the peak of two down to that of one.) `-fmem-report` shows 363 MB of GC memory in use at the end with one font and 376 MB with nine, so it is gone by the end. The cause is likely a GCC cache of the font's nested evaluations (one variable template for each glyph and each kerning row, each opening the TrueType file again), not data that CppReflectUI keeps. Which structure of GCC holds it is `unmeasured`.
 - A header cannot release it. One font per file (`lv::font_of`) bounds the peak of each file.
 - Step 3 measured the same as step 4 (4.9 to 6.0 GB): both draw ten fonts in place.
 
 ## The nightly measure
 
-`nightly.yml` measures the compile cost of eight files every night, so that a change that made lvgl26 dearer shows within a day.
+`nightly.yml` measures the compile cost of eight files every night, so that a change that made CppReflectUI dearer shows within a day.
 `tools/metrics/probes.json` lists them. A new probe is one line there. `measured` 2026-11-20 on GitHub's hosted runners.
 
 - **The number is Valgrind's instruction count, `Ir`, of one `cc1plus` (callgrind).** The hosted runners have no hardware counter, and a peak-memory reading varies by 40 percent. `measured`

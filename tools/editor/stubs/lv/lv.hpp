@@ -1,6 +1,6 @@
 #pragma once
 
-// Editor stub of lv/lv.hpp. These headers declare the public API of lvgl26 as plain
+// Editor stub of lv/lv.hpp. These headers declare the public API of CppReflectUI as plain
 // C++, so that clangd can complete, document and check code that only GCC 16 builds.
 // tools/editor/generate.py copies them next to the generated ones.
 

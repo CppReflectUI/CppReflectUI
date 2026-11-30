@@ -1,9 +1,9 @@
-// Prints the settings of lvgl26 as data, read by reflection from lv::config: every section and
+// Prints the settings of CppReflectUI as data, read by reflection from lv::config: every section and
 // key of a settings file, its type, its default and its description. With `schema`, prints a
 // JSON Schema of the file instead, for editors that complete and check it.
 //
 //   lv_settings_reference > docs/reference/settings.json
-//   lv_settings_reference schema > docs/reference/lvgl26-settings.schema.json
+//   lv_settings_reference schema > docs/reference/cppreflectui-settings.schema.json
 //
 // The tests `settings_reference` and `settings_schema` fail when a committed file differs.
 #include <lv/lv.hpp>
@@ -80,7 +80,7 @@ consteval std::string reference_section(const S& defaults, std::string_view inde
 template <class C = lv::config>
 consteval std::string reference() {
   constexpr C defaults{};
-  std::string out = "{\n  \"file\": \"lvgl26.json\",\n  \"sections\": [\n";
+  std::string out = "{\n  \"file\": \"cppreflectui.json\",\n  \"sections\": [\n";
   template for (constexpr auto section : members_of<C>()) {
     out += "    {\"key\": " + quoted(std::meta::identifier_of(section)) + ",\n     \"description\": " +
            quoted(description_of<section>()) + ",\n     \"settings\": [\n" + reference_section(defaults.[:section:], "       ") +
@@ -119,9 +119,9 @@ consteval std::string schema() {
   constexpr C defaults{};
   std::string out =
       "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-      "  \"$id\": \"https://raw.githubusercontent.com/filipsajdak/lvgl26/main/docs/reference/lvgl26-settings.schema.json\",\n"
-      "  \"title\": \"lvgl26 settings\",\n"
-      "  \"description\": \"The settings file of a program built with lvgl26: lvgl26_settings(target lvgl26.json).\",\n"
+      "  \"$id\": \"https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/cppreflectui-settings.schema.json\",\n"
+      "  \"title\": \"CppReflectUI settings\",\n"
+      "  \"description\": \"The settings file of a program built with CppReflectUI: cppreflectui_settings(target cppreflectui.json).\",\n"
       "  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"properties\": {\n"
       "    \"$schema\": {\"type\": \"string\"},\n";
   template for (constexpr auto section : members_of<C>()) {

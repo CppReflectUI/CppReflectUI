@@ -21,11 +21,11 @@ How the work was done.
 | Question | Answer |
 |---|---|
 | What is a setting? | A restriction, which only forbids, or a variant, which changes what is generated. |
-| Where does it live? | In `lvgl26.json` in the project, read by CMake and embedded by the compiler. |
+| Where does it live? | In `cppreflectui.json` in the project, read by CMake and embedded by the compiler. |
 | How does the compiler find it? | CMake copies it into the build tree, writes a header beside the copy, and force-includes that header in every C++ file. |
 | What does reading it cost? | 0.04 G instructions in a file that uses no setting, if the force-included header stays thin. |
 | Can two files disagree? | Not inside one CMake build, and a pre-link scan of objects catches a library built elsewhere. |
-| What do the four restrictions cover? | lvgl26's own API, found by grep; the user's own code is out of reach of a compile error. |
+| What do the four restrictions cover? | CppReflectUI's own API, found by grep; the user's own code is out of reach of a compile error. |
 | Is a check of the linked program worth it? | Yes, as a second level after the stack budget, which needs the same step. |
 | Where are settings described? | As annotations on the members of `lv::config`, printed by reflection to `docs/reference/` with a JSON Schema. |
 | What does the skill do? | It asks what the program is and where it runs, proposes a file, and lets the developer adjust it. |
@@ -48,7 +48,7 @@ How the work was done.
 | Zephyr | `KCONFIG_WARNING_AS_ERROR` exists because "a silently ignored configuration setting is likely to be a mistake". | same | `source` |
 | LVGL | `lv_conf_template.h` of the v10 pin has 2,599 lines and 210 `LV_USE_` lines; its `Kconfig` has 482 `config` entries. | `build/host-v10/_deps/lvgl-src` | `source` |
 | LVGL | `lv_conf_internal.h` gives each option a default: `#ifndef LV_MEM_SIZE`, then `CONFIG_LV_MEM_SIZE` from Kconfig, then 65536. | same, `include/lvgl/config/lv_conf_internal.h` | `source` |
-| LVGL | lvgl26 sets `LV_CONF_SKIP` and passes LVGL's options as compile definitions from CMake. | `cmake/lvgl.cmake` | `source` |
+| LVGL | CppReflectUI sets `LV_CONF_SKIP` and passes LVGL's options as compile definitions from CMake. | `cmake/lvgl.cmake` | `source` |
 | libc++ | Hardening modes are encoded into ABI tags "to allow translation units built with different hardening modes to interact with each other without causing ODR violations". | [Hardening](https://libcxx.llvm.org/Hardening.html) | `source` |
 | libc++ | The tags separate the builds' symbols; they do not report a mismatch. | same | `source` |
 | MSVC | `#pragma detect_mismatch("name", "value")` makes the linker fail with LNK2038 when two objects carry the same name with different values. | [detect_mismatch](https://learn.microsoft.com/en-us/cpp/preprocessor/detect-mismatch) | `source` |
@@ -93,12 +93,12 @@ Decided 2026-11-19, in an interview.
 | 3 | A restriction only forbids and costs a compile-fail test; a variant changes what is generated, stays rare, and needs a measured reason. |
 | 4 | Everything is on by default, and a project switches off to shrink; optional parts of LVGL that cost code or heap stay off. |
 | 5 | Settings hold for the whole program; two files compiled with different settings are a build error. |
-| 6 | A stack limit, later: a compile error at the call, and a build step over GCC's stack report, `lvgl26_stack_budget(target bytes)`. |
+| 6 | A stack limit, later: a compile error at the call, and a build step over GCC's stack report, `cppreflectui_stack_budget(target bytes)`. |
 | 7 | The first restrictions: no dynamic allocation, no threads, no files or standard streams, no floating point at run time. |
 | 8 | The spelling is `"allow": {"allocation": false, ...}`; a message reads "lv: lv::ui_scheduler needs threads, and this project does not allow them (allow.threads)." |
-| 9 | One JSON file, such as `lvgl26.json`, read by CMake (`lvgl26_settings(target lvgl26.json)`) and embedded by the compiler. |
+| 9 | One JSON file, such as `cppreflectui.json`, read by CMake (`cppreflectui_settings(target cppreflectui.json)`) and embedded by the compiler. |
 | 10 | LVGL's own options join the same file later, with a compile-time check that LVGL was built to match. |
-| 11 | A skill first, which interviews the developer and proposes a file; a wizard built with lvgl26 later, driven through the MCP server. |
+| 11 | A skill first, which interviews the developer and proposes a file; a wizard built with CppReflectUI later, driven through the MCP server. |
 | 12 | The first pull request is a thin slice: this note, the four restrictions, the settings as data, the first skill. |
 | 13 | Bindings in `set()` are the first variant, observed, not built here. |
 
@@ -110,34 +110,34 @@ The owner decided 2, 3, 4 and 5; the team lead decided 1, 6 and 7 on this note's
 | # | Choice | Decision |
 |---|---|---|
 | 14 | 1, thin or eager | The thin force-included header with a lazy read. The real thin header is measured on an empty file, `smoke` and `large_tree`, and `large_tree` must not get dearer. |
-| 15 | 2, file and C++ form | "Using both is an error; one or the other". A project with `lvgl26.json` may not also specialize `lv::cfg`: a compile error that names the file. The C++ form stays for a build without CMake and for the library's tests. |
+| 15 | 2, file and C++ form | "Using both is an error; one or the other". A project with `cppreflectui.json` may not also specialize `lv::cfg`: a compile error that names the file. The C++ form stays for a build without CMake and for the library's tests. |
 | 16 | 3, the strict settings | "A section of their own, rules": `"rules": {"raw_style_values": true}`, with `raw_integer_state` beside it, strict by default. `allow` keeps one meaning: everything permitted by default. `compile_time_image_pixels` goes to `limits`. |
 | 17 | 4, what allocation is | "The system heap only; LVGL's fixed pool is allowed". `"allocation": false` forbids `new`, `malloc` and growing standard containers. Tasks are an error under it until the fixed task region exists, a known limit in the docs and the status page. |
 | 18 | 5, units | "A value and a unit, as design tokens do": `{"value": 4, "unit": "KiB"}`. A unit typo is a compile error that lists the units, and the schema lists them too. A fraction that gives no whole number is refused. |
 | 19 | 6, the mismatch check | Both the pre-link object scan and the undefined reference. |
-| 20 | 7, files and LVGL | `allow.files` covers lvgl26's own API now, and LVGL's file drivers when its options join the file. |
+| 20 | 7, files and LVGL | `allow.files` covers CppReflectUI's own API now, and LVGL's file drivers when its options join the file. |
 
 ## The design
 
 ### The file
 
-The file is `lvgl26.json` in the project's source directory, by convention.
-The project names it once: `lvgl26_settings(app lvgl26.json)`.
+The file is `cppreflectui.json` in the project's source directory, by convention.
+The project names it once: `cppreflectui_settings(app cppreflectui.json)`.
 
 ```json
 {
-  "$schema": "https://filipsajdak.github.io/lvgl26/reference/lvgl26-settings.schema.json",
+  "$schema": "https://cppreflectui.github.io/reference/cppreflectui-settings.schema.json",
   "allow": {"allocation": false, "threads": false, "files": false, "floating_point": false},
   "limits": {"compile_time_image_pixels": 16384}
 }
 ```
 
-What `lvgl26_settings(target file)` does.
+What `cppreflectui_settings(target file)` does.
 
-1. It copies the file into `${CMAKE_BINARY_DIR}/lvgl26-settings/lvgl26.json` with `configure_file(COPYONLY)`, so CMake runs again when it changes.
-2. It writes `lvgl26-settings/settings.hpp` beside the copy: the `#embed` of its neighbour, and the specialization that names it.
+1. It copies the file into `${CMAKE_BINARY_DIR}/cppreflectui-settings/cppreflectui.json` with `configure_file(COPYONLY)`, so CMake runs again when it changes.
+2. It writes `cppreflectui-settings/settings.hpp` beside the copy: the `#embed` of its neighbour, and the specialization that names it.
    The rule "a header embeds only a file that lies next to it" holds.
-3. It force-includes that header (`-include`) in every C++ file of every target that links `lvgl26::lvgl26`, through the interface target.
+3. It force-includes that header (`-include`) in every C++ file of every target that links `cppreflectui::cppreflectui`, through the interface target.
    So every file of the build sees the same settings, and no file can forget them.
 4. A second call with a different file is a configure error: "a program has one settings file".
 5. The target named in the call is the program the later checks run on: the stack budget, the symbol scan.
@@ -146,11 +146,11 @@ The generated header, as prototyped:
 
 ```cpp
 #include <lv/config.hpp>
-constexpr char lvgl26_settings_json[] = {
-#embed "lvgl26.json"
+constexpr char cppreflectui_settings_json[] = {
+#embed "cppreflectui.json"
     , 0};
 template <>
-inline constexpr const char* lv::settings_file<lv::override> = lvgl26_settings_json;
+inline constexpr const char* lv::settings_file<lv::override> = cppreflectui_settings_json;
 ```
 
 It also carries the file's hash as text, for two reasons.
@@ -166,13 +166,13 @@ It can arise when a library compiled elsewhere is linked in.
 
 | Mark | Result | Mark |
 |---|---|---|
-| Each object references `lvgl26_settings_<hash>` from a `[[gnu::used]]` inline function; the program defines only its own hash. | Apple's linker: "Undefined symbols ... `_lvgl26_settings_bbbb`". | `measured` |
-| The same, GNU ld 16.2 for Arm, without `--gc-sections`. | "undefined reference to `lvgl26_settings_bbbb`". | `measured` |
+| Each object references `cppreflectui_settings_<hash>` from a `[[gnu::used]]` inline function; the program defines only its own hash. | Apple's linker: "Undefined symbols ... `_cppreflectui_settings_bbbb`". | `measured` |
+| The same, GNU ld 16.2 for Arm, without `--gc-sections`. | "undefined reference to `cppreflectui_settings_bbbb`". | `measured` |
 | The same, GNU ld with `--gc-sections`. | No error: the referencing section is discarded first. | `measured` |
 | `[[gnu::retain]]` to keep that section. | arm-none-eabi GCC 16.2 ignores it, "'retain' attribute ignored", for a reason not known. | `measured` |
-| `nm` of each object and archive before the link. | Every object shows `U lvgl26_settings_<hash>`. | `measured` |
+| `nm` of each object and archive before the link. | Every object shows `U cppreflectui_settings_<hash>`. | `measured` |
 
-Recommendation: a pre-link step in `lvgl26_settings` that runs `nm` over the program's objects and archives.
+Recommendation: a pre-link step in `cppreflectui_settings` that runs `nm` over the program's objects and archives.
 It fails when it finds a hash other than the program's.
 It gives a build error on every linker, with a message that names both files.
 The undefined reference stays as a fallback where no CMake step runs.
@@ -210,7 +210,7 @@ The C++ form stays for a build without the file and for the library's tests: `lv
 
 Both at once is a compile error without the eager cost.
 The header that CMake writes specializes `lv::cfg<lv::override>` with the defaults, on one line whose comment says what to do.
-A second specialization is then a redefinition, and GCC shows that line: "lv: the settings of this project are in lvgl26.json; use the file or a specialization of lv::cfg, not both" (`measured`, `fail/settings_both_forms.cpp`).
+A second specialization is then a redefinition, and GCC shows that line: "lv: the settings of this project are in cppreflectui.json; use the file or a specialization of lv::cfg, not both" (`measured`, `fail/settings_both_forms.cpp`).
 The settings themselves come from the file, read on first use by `detail::project<O>`; the specialization only takes the place.
 
 ### Numbers with units
@@ -229,7 +229,7 @@ The slice links no `operator new`, no `__aeabi_` floating-point helper, and noth
 It links newlib's `_malloc_r`, called only from `__smakebuf_r`, the buffer of `printf` in the example's own `main` (`measured`).
 Its FPU is not enabled (`-mcpu=cortex-m4 -mthumb`), so floating point would show as helper calls (`source`, `cmake/arm/toolchain.cmake`).
 
-| Restriction | What needs it in lvgl26 | A template? | Where the check goes |
+| Restriction | What needs it in CppReflectUI | A template? | Where the check goes |
 |---|---|---|---|
 | `allow.threads` | `lv::ui_scheduler` (`std::mutex`, `new` of posted work) | No | A `static_assert` in `ui_scheduler.hpp`: fires when the header is included. |
 | `allow.threads` | `lv/host.hpp` includes `<thread>` for `sleep_for` only | No | Not a thread: allowed. |
@@ -268,7 +268,7 @@ Another agent is changing the binding code now; the rows may move.
 
 What a compile error can and cannot cover.
 
-- It covers lvgl26's own API, each entry point above.
+- It covers CppReflectUI's own API, each entry point above.
 - It cannot cover the user's own `malloc`, `std::thread` or `fopen`: the compiler has no hook into the user's code.
 - A scan of the linked program covers both, as `tools/arm-run.sh` already fails on the exception run-time.
   It needs the post-link step that the stack budget needs too, so it comes after it.
@@ -291,7 +291,7 @@ struct allowances {
 A program like `tools/reference/reference.cpp` prints two files by reflection.
 
 - `docs/reference/settings.json`: every key, its type, its default, its description, its kind (restriction or variant), and what needs it.
-- `docs/reference/lvgl26-settings.schema.json`: a JSON Schema with `additionalProperties: false`, so an editor completes keys and flags a typo.
+- `docs/reference/cppreflectui-settings.schema.json`: a JSON Schema with `additionalProperties: false`, so an editor completes keys and flags a typo.
 
 A test like `reference_data` fails when either file is stale.
 The annotation must be a structural type: GCC 16.2 refuses `std::string_view` there (`CLAUDE.md`), so it holds a fixed string.
@@ -328,7 +328,7 @@ The conversation, in the order the owner asked for.
    A coding standard such as MISRA usually answers several at once.
 3. "Does the program read files, run threads, load screens at run time, or talk to an agent?"
 4. The agent proposes a whole file, with a reason per line, starting from the preset that fits.
-5. The developer adjusts; the agent writes `lvgl26.json` and the `lvgl26_settings` line, then builds.
+5. The developer adjusts; the agent writes `cppreflectui.json` and the `cppreflectui_settings` line, then builds.
    A compile error from a restriction is shown with the key that caused it.
 
 What it reads: the generated `docs/reference/settings.json` and the docs page, by relative link, never a copy.
@@ -382,7 +382,7 @@ They are decided: see "The design checkpoint" above.
 6. **The mismatch check**: the pre-link scan in CMake, or the undefined reference alone.
    Recommendation: the scan, with the reference as a fallback.
 7. **`allow.files` and LVGL's file drivers**: the tests turn on `LV_USE_FS_STDIO`.
-   Recommendation: the restriction covers lvgl26's API now, and LVGL's drivers when its options join the file.
+   Recommendation: the restriction covers CppReflectUI's API now, and LVGL's drivers when its options join the file.
 
 ## Not confirmed
 

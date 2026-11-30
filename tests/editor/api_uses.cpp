@@ -1,4 +1,4 @@
-// Every public name of lvgl26, used once. Two compilers read this file: GCC with the
+// Every public name of CppReflectUI, used once. Two compilers read this file: GCC with the
 // real headers, as part of the build, and Clang with the editor stubs of
 // tools/editor/stubs (the test editor_api_uses). A name that the stubs lack, or
 // declare with another shape, fails the second one.
@@ -75,7 +75,7 @@ static_assert(small_pictures.compile_time_image.value == 64 * 64);
 constexpr lv::described setting_text{"A setting of a project."};
 static_assert(setting_text.text[0] == 'A');
 constexpr char settings_doc[] = "{}";
-constexpr lv::settings_text settings_doc_text{settings_doc, sizeof settings_doc - 1, "lvgl26.json"};
+constexpr lv::settings_text settings_doc_text{settings_doc, sizeof settings_doc - 1, "cppreflectui.json"};
 static_assert(settings_doc_text.size == 2);
 
 // ---- units ------------------------------------------------------------------------

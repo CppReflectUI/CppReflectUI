@@ -90,10 +90,10 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 | Cost | What we know | Where it comes from |
 |---|---|---|
 | Processor time | not measured yet | not measured yet |
-| RAM | A view is one pointer. An `lv::weak` adds a handler on its widget, which LVGL keeps on its heap. | [owned.hpp](https://github.com/filipsajdak/lvgl26/blob/main/include/lv/owned.hpp), from the code |
+| RAM | A view is one pointer. An `lv::weak` adds a handler on its widget, which LVGL keeps on its heap. | [owned.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/lv/owned.hpp), from the code |
 | ROM | not measured yet | not measured yet |
-| Stack | One `set` stays within a budget of 4 KB of stack on a Cortex-M4, checked every night. | [stack_budget.py](https://github.com/filipsajdak/lvgl26/blob/main/tools/stack_budget.py), the budget |
-| Compile time | An id costs nothing measurable: ten labels took 55.8 G instructions, with and without an id each. | [compile-diagnosis.md](https://github.com/filipsajdak/lvgl26/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
+| Stack | One `set` stays within a budget of 4 KB of stack on a Cortex-M4, checked every night. | [stack_budget.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/stack_budget.py), the budget |
+| Compile time | An id costs nothing measurable: ten labels took 55.8 G instructions, with and without an id each. | [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
 
 ## Rules
 
@@ -107,8 +107,8 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 - The widgets that `lv::for_each` repeats have no id, so they are not reached by `get`.
 - A widget of a row of `lv::each` is reached through `lv::row_view` ([Lists](lists.md)).
 
-What is planned is on the [status page](https://filipsajdak.github.io/lvgl26/status.html).
+What is planned is on the [status page](https://cppreflectui.github.io/status.html).
 
 ## Names
 
-`<lv/lv.hpp>` declares `lv::view`, `lv::owned`, `lv::weak` and `lv::mounted`, as [headers.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/headers.json) lists them. The getters and setters each widget has are in the reference data: [lvgl-v9.6.0.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<lv/lv.hpp>` declares `lv::view`, `lv::owned`, `lv::weak` and `lv::mounted`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. The getters and setters each widget has are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).

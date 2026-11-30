@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that a file includes the header of each name of lvgl26 it uses.
+"""Checks that a file includes the header of each name of CppReflectUI it uses.
 
     python3 tools/check_includes.py [-I dir ...] main.cpp parts.hpp ...
     python3 tools/check_includes.py --exact examples/lists/main.cpp
@@ -64,7 +64,7 @@ def code_of(text: str) -> str:
 
 
 def our_includes(header: str) -> set[str]:
-    """The headers of lvgl26 that `header` includes, directly or not."""
+    """The headers of CppReflectUI that `header` includes, directly or not."""
     seen: set[str] = set()
     todo = [header]
     while todo:
@@ -92,7 +92,7 @@ def load_table() -> tuple[dict[str, list[str]], set[str]]:
 
 
 def provided(path: pathlib.Path, seen: set[pathlib.Path] | None = None, include_dirs: list[pathlib.Path] = ()) -> set[str]:
-    """Every header of lvgl26 that `path` makes available, through any include.
+    """Every header of CppReflectUI that `path` makes available, through any include.
 
     A header of the program is followed beside the file that includes it and through the include
     directories of the target (tools/include_graph.py).

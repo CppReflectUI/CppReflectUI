@@ -523,7 +523,7 @@ consteval std::meta::info number_getter_of(std::meta::info setter) {
 //     LVGL animates the change only once the widget has been drawn, and tells that by a
 //     field that is not public.
 //   - The setter takes a bool and has no getter: a widget state such as `checked`, which
-//     LVGL writes back to the subject when the user changes it. lvgl26 finds the getter
+//     LVGL writes back to the subject when the user changes it. CppReflectUI finds the getter
 //     by name and has none to find.
 consteval bool keeps_lvgl_binder(std::meta::info setter, std::meta::info native) {
   if (native == std::meta::info{}) return false;

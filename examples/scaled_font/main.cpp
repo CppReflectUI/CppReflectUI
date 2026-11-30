@@ -1,5 +1,5 @@
 // A font whose size changes while the program runs. docs/fonts.md shows this file.
-// It needs LVGL's TinyTTF: set(LVGL26_TTF ON) in CMake.
+// It needs LVGL's TinyTTF: set(CPPREFLECTUI_TTF ON) in CMake.
 
 #include <lv/lv.hpp>
 #include <lv/scaled_font.hpp>

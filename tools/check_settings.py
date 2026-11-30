@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the settings files of the repository against docs/reference/lvgl26-settings.schema.json,
+"""Checks the settings files of the repository against docs/reference/cppreflectui-settings.schema.json,
 and the keys that the setup skill names against docs/reference/settings.json.
 
     python3 tools/check_settings.py
@@ -12,7 +12,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCHEMA = ROOT / "docs/reference/lvgl26-settings.schema.json"
+SCHEMA = ROOT / "docs/reference/cppreflectui-settings.schema.json"
 REFERENCE = ROOT / "docs/reference/settings.json"
 SKILL = ROOT / "skills/settings/SKILL.md"
 FILES = sorted([*ROOT.glob("examples/settings/presets/*.json"), *ROOT.glob("tests/settings/*.json")])

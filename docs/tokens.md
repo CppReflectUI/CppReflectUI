@@ -77,7 +77,7 @@ Design tools read the pair through a resolver document of the Design Tokens Form
 }
 ```
 
-The paths of a resolver are relative to it, so a project names Signal's files where its build finds lvgl26's headers.
+The paths of a resolver are relative to it, so a project names Signal's files where its build finds CppReflectUI's headers.
 
 ## Read a resolver document
 
@@ -92,7 +92,7 @@ constexpr char tokens_resolver_json[] = {
 #embed "signal_over.resolver.json"
     , 0};
 
-// The resolver names Signal's files as "lvgl26/signal/day.json" and "lvgl26/signal/dark.json".
+// The resolver names Signal's files as "cppreflectui/signal/day.json" and "cppreflectui/signal/dark.json".
 constexpr lv::token_files signal_files{lv::token_file<"signal_over.json", tokens_json>, lv::signal::day_file,
                                        lv::signal::dark_file};
 
@@ -103,7 +103,7 @@ constexpr auto signal_dark = lv::resolved_tokens<tokens_resolver_json, signal_fi
 - The result is `lv::tokens_over` of the resolver's last file over the files before it, the later file looked in first: the resolver's rule that a later file wins on the same path. It has the type and the value `lv::tokens_over` gives for the same files.
 - A modifier without a context in the braces takes the resolver's `default`. A context the modifier does not have, a missing context without a default, a file the resolver names that `lv::token_files` does not hold, and `"context"` written for `"contexts"` are compile errors that say what to write. A name in the braces that is no modifier of the resolver is GCC's own error: it cannot convert the braces to the resolver's inputs.
 - A source of a set or a context is a file, `{"$ref": "tokens.json"}`; tokens written inside the resolver are not read yet. One reading holds at most five files: the project's and four it refers to.
-- `lv::signal::day_file` and `lv::signal::dark_file` are Signal's files by the paths `lvgl26/signal/day.json` and `lvgl26/signal/dark.json`. lvgl26's CMake copies the two files to `lvgl26/signal/` in the build directory of the project when it configures, whether lvgl26 is fetched with FetchContent, added with `add_subdirectory`, or built on its own. A design tool opens the resolver with the copies beside it; `tools/check_tokens.py` and the editor stubs find Signal's files of the lvgl26 checkout for a path under `lvgl26/signal/`. lvgl26 has no install rules yet: a project that uses an installed copy copies `include/lv/signal/day.json` and `dark.json` to the same place itself.
+- `lv::signal::day_file` and `lv::signal::dark_file` are Signal's files by the paths `cppreflectui/signal/day.json` and `cppreflectui/signal/dark.json`. CppReflectUI's CMake copies the two files to `cppreflectui/signal/` in the build directory of the project when it configures, whether CppReflectUI is fetched with FetchContent, added with `add_subdirectory`, or built on its own. A design tool opens the resolver with the copies beside it; `tools/check_tokens.py` and the editor stubs find Signal's files of the CppReflectUI checkout for a path under `cppreflectui/signal/`. CppReflectUI has no install rules yet: a project that uses an installed copy copies `include/lv/signal/day.json` and `dark.json` to the same place itself.
 
 ## Styles take tokens
 

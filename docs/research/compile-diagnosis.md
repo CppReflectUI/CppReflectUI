@@ -1,6 +1,6 @@
 # Compile time: where it goes, and what to fix
 
-Why one file of lvgl26 costs GCC 16.2 so much, measured part by part, with the fixes ranked by what they save.
+Why one file of CppReflectUI costs GCC 16.2 so much, measured part by part, with the fixes ranked by what they save.
 Measured on 2026-11-19; every mark below has that date, except in "GCC built from source", which was measured on 2026-11-20.
 The marks are in [the README](README.md).
 [compile-time.md](compile-time.md) holds the tools and the earlier levers; this note does not repeat them.
@@ -164,7 +164,7 @@ A draft pull request ran the `host-v96` tests four ways, twice each. The second 
 
 ## Causes, ranked
 
-Each gain was measured on the probe or file named, against `perf/lazy-api`. "Ours" means lvgl26 can change it.
+Each gain was measured on the probe or file named, against `perf/lazy-api`. "Ours" means CppReflectUI can change it.
 
 | # | Cause | Evidence | Fix | Gain | Whose |
 |---|---|---|---|---|---|
@@ -737,7 +737,7 @@ The library half makes `char_traits<char>::compare` and `length` ask the built-i
 This is an experiment, not a patch for review.
 A first version of the front-end half gave wrong answers on `#embed` data, and GCC's tests did not notice: see "GCC's tests".
 GCC keeps `#embed` and long initializers as one `RAW_DATA_CST` element of many bytes, and the first version zero-filled its span.
-The version below reads it, and lvgl26's reference data, which searches LVGL's embedded headers, is identical.
+The version below reads it, and CppReflectUI's reference data, which searches LVGL's embedded headers, is identical.
 
 <details><summary>B, front-end half, against <code>releases/gcc-16.2.0</code></summary>
 
@@ -993,7 +993,7 @@ index bd755f7368..c48da4bc89 100644
 | 16.2, C for all, an upper bound | 29 k | 913 k | 53.57 G, −1.0 % | 54.74 G | `measured` |
 
 - The patch keeps a call cacheable when it reaches only `substitute`, `extract` or a `reflect_*` function. A repeated call then costs 30 k instead of 904 k.
-- For our code it gives nothing: lvgl26 already stores each scan in a variable template and reads the table, as the earlier finding advised.
+- For our code it gives nothing: CppReflectUI already stores each scan in a variable template and reads the table, as the earlier finding advised.
 - Even caching every metafunction, which is wrong, saves 1 % of one label. The other 99 % are first calls.
 - Trunk only renamed the flag, from `metafns_called` to `state_dependent` (`a502b86d14`, 2026-08-01). Its comment still says "until we figure out which exact metafunctions need this". `source`
 - `substitute` and `extract` are only arguably pure. A substitution can instantiate, and whether that succeeds may depend on what is complete where the call happens.
@@ -1151,7 +1151,7 @@ index ae4442f385..556a5de715 100644
 | 16.2 with A and B's library half only | 42.09 G, −22.2 % | 43.21 G | `measured` |
 
 - A and B's library half overlap: both remove the length loop of `identifier_of`. Together they give 22 %, not 32 %.
-- The output did not change. lvgl26's reference data, printed by `tools/reference/reference.cpp`, is byte-identical between 16.2 and 16.2 with everything. It also equals the committed `docs/reference/lvgl-v9.6.0.json`.
+- The output did not change. CppReflectUI's reference data, printed by `tools/reference/reference.cpp`, is byte-identical between 16.2 and 16.2 with everything. It also equals the committed `docs/reference/lvgl-v9.6.0.json`.
 
 ### GCC's tests
 
@@ -1171,7 +1171,7 @@ index ae4442f385..556a5de715 100644
 - A build with tree checking, and the full testsuite. Only the directories above ran.
 - B, C and D on trunk. Only A was carried to trunk.
 - Files other than the one-label file: `signal.hpp`, `look.cpp`, the fonts. D is likely to matter there.
-- The editor stubs and the compile-fail tests of lvgl26 under the patched compilers.
+- The editor stubs and the compile-fail tests of CppReflectUI under the patched compilers.
 
 ## What was reported to GCC
 
@@ -1189,7 +1189,7 @@ So each report holds a reproducer and numbers. An experiment's diff is attached 
 | [128870](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=128870) | "taking address of an immediate function" at random with `-fdeclone-ctor-dtor` | Open; others confirmed it on MinGW |
 | [128871](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=128871) | The frame of `std::noop_coroutine` holds functions of the wrong type | Open |
 
-Candidate C, the cache of metafunction calls, was not reported: it gains lvgl26 at most 1 %.
+Candidate C, the cache of metafunction calls, was not reported: it gains CppReflectUI at most 1 %.
 
 Related reports found on the way: [106889](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=106889), `__builtin_strlen` in constant evaluation, and [127894](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=127894), the evaluator's overhead on array scans. `source` 2026-11-20
 
@@ -1226,7 +1226,7 @@ A font is drawn where `type(tok.text.title)` is evaluated, so every file that na
 - The header that the pages read must not `#embed` the font files. At `-O0` each page then still writes both files into its object, 80 KB each time, though it draws nothing (route 1 behind the typeface, first version: `__TEXT,__const` 1,146,907 bytes). `measured`
 - One file for all eight fonts costs 404 to 410 G. One file per font costs 74 to 78 G each: about 30 G of headers and tokens, plus the font. That is more work in total, but a shorter build on several cores. `measured`
 - A look takes its font from the design's typeface (`font_of<D, T>` in `look.hpp`). With the drawn fonts in the typeface, a file whose look has a typography entry went from 105.8 G to 49.7 G, and GCC folded the look's font to the object in the other file. `measured`
-- No code of lvgl26 reads a font's value in constant evaluation (no `line_height`, no `dsc`). Only its address matters. `measured`
+- No code of CppReflectUI reads a font's value in constant evaluation (no `line_height`, no `dsc`). Only its address matters. `measured`
 
 #### Route 1 behind `lv::typeface`: the user's code
 
@@ -1274,7 +1274,7 @@ constexpr auto title_font = type(tok.text.title);
 
 #### Signal
 
-`lv/signal_type.hpp` costs every file that includes it about 159 G, because it draws Signal's fonts. lvgl26 is a header-only target (`INTERFACE`), so no file of its own can draw them. The proposal is a compiled target, `lvgl26::signal_type`, with one source file that draws Signal's fonts. `lv/signal_type.hpp` would declare them, and a program that uses it would link the target. This was not prototyped.
+`lv/signal_type.hpp` costs every file that includes it about 159 G, because it draws Signal's fonts. CppReflectUI is a header-only target (`INTERFACE`), so no file of its own can draw them. The proposal is a compiled target, `cppreflectui::signal_type`, with one source file that draws Signal's fonts. `lv/signal_type.hpp` would declare them, and a program that uses it would link the target. This was not prototyped.
 
 ### B. A theme that stores only what it sets
 
@@ -1345,7 +1345,7 @@ Decided 2026-11-20, over the proposals above.
 | # | Decision |
 |---|---|
 | A1 | Fonts drawn once are built: route 1 behind `lv::typeface`, with `lv::drawn_font` and `typeface::draw`. |
-| A2 | Signal's fonts become a compiled target, `lvgl26::signal_type`, as a second step after A1 works for user code. It is the first compiled part of lvgl26, so it is prototyped and measured first. |
+| A2 | Signal's fonts become a compiled target, `cppreflectui::signal_type`, as a second step after A1 works for user code. It is the first compiled part of CppReflectUI, so it is prototyped and measured first. |
 | A3 | The form that examples, the printer port and the docs show is one source file per font (74 to 78 G each, built in parallel), not one file that draws them all. |
 | B1 | A theme has one slot, `style`. States and parts are `lv::on` layers. |
 | B2 | A node keeps its 16 slots. |
@@ -1359,7 +1359,7 @@ Two thirds of the cost of an unset member comes from `lv::arg` having constructo
 
 ### Recommendation
 
-- A: route 1 behind `lv::typeface`. It adds `lv::drawn_font` and `typeface::draw`, and the typeface takes a list of drawn fonts. The printer gets `fonts.cpp`. Signal gets `lvgl26::signal_type` as its own step after that.
+- A: route 1 behind `lv::typeface`. It adds `lv::drawn_font` and `typeface::draw`, and the typeface takes a list of drawn fonts. The printer gets `fonts.cpp`. Signal gets `cppreflectui::signal_type` as its own step after that.
 - B: one slot (`style`) in a theme, with every state and part as `lv::on`. A theme then costs 0.6 G instead of 8.3 G, and a file with Signal 24 % less.
 - C: a spike after A and B.
 
@@ -1375,7 +1375,7 @@ Decided by the owner on 2026-11-20: the code that builds the messages of a bad t
 | Together | | 16.9 M of 6,027 M (+0.28 percent) |
 
 - The parts cost at parse time: nothing runs for a token that is well-formed, and no text is built. A shorter rewrite of the same code cost the same, so the amount of code is the cost.
-- The scan that finds where a settings file stops being JSON (`include/lv/detail/json_fault.hpp`) costs nothing: only the header that `lvgl26_settings()` writes includes it, and `settings.hpp` declares it.
+- The scan that finds where a settings file stops being JSON (`include/lv/detail/json_fault.hpp`) costs nothing: only the header that `cppreflectui_settings()` writes includes it, and `settings.hpp` declares it.
 - The next nightly run on `main` after the merge shows `include_lv` 17 M higher, once. The history needs nothing for it: a rise of 0.28 percent is inside the 0.5 percent threshold, so the night is `same` and the baseline does not move. The 17 M stay counted against the baseline, as every change inside the threshold does: a later change of 0.22 percent or more in `include_lv` crosses it, and a night that crosses it names the commits since the baseline.
 
 ### The messages of a bound state, a bare value and a state of the wrong type

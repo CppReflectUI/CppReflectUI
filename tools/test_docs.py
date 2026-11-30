@@ -163,7 +163,7 @@ class Rules(unittest.TestCase):
 
 class Readme(unittest.TestCase):
     def test_a_cpp_block_without_a_snippet_line_fails(self):
-        found = docs.page_problems(docs.README, "# lvgl26\n\n```cpp\nint x;\n```\n", set())
+        found = docs.page_problems(docs.README, "# CppReflectUI\n\n```cpp\nint x;\n```\n", set())
         self.assertEqual(found, ["README.md: 1 C++ block(s) without a `<!-- snippet: -->` line: show a part of a built file"])
 
     def test_a_snippet_passes_and_a_stale_one_fails(self):

@@ -1,6 +1,6 @@
 # Input devices without the C API
 
-Research and design for a type of lvgl26 that feeds LVGL's input, written 2026-11-19.
+Research and design for a type of CppReflectUI that feeds LVGL's input, written 2026-11-19.
 
 Marks follow `docs/research/README.md`.
 Every mark is dated 2026-11-19 unless its row says otherwise.
@@ -10,7 +10,7 @@ Every mark is dated 2026-11-19 unless its row says otherwise.
 
 The question comes from the WebAssembly spike (branch `spike/wasm-native`).
 Its `examples/wasm/platform.cpp` calls `lv_indev_create`, `lv_indev_set_type` and `lv_indev_set_read_cb` for a pointer.
-lvgl26 has no type for an input device, so a program that owns its display has to call LVGL's C API.
+CppReflectUI has no type for an input device, so a program that owns its display has to call LVGL's C API.
 The window examples have the same gap: `examples/ports/slint/printer/window.cpp` calls `lv_sdl_mouse_create`.
 The status page plans the row "A window display without C": an SDL window and a mouse as objects of `lv::`.
 
@@ -34,14 +34,14 @@ All rows are `source`, read in both versions; they agree unless a row says other
 |---|---|---|
 | Four kinds: pointer (mouse, touch), keypad, button (a hardware button at a point of the screen), encoder | `include/lvgl/indev/lv_indev.h`, `lv_indev_type_t` | A pointer first; the others later, without changing the pointer |
 | One read callback fills `lv_indev_data_t`: a point, a key, a button id, an encoder step count, a state and `continue_reading` | same, `lv_indev_data_t` | One read function per kind of sample |
-| `lv_indev_create` allocates the device in a linked list and creates its read timer with the period `LV_DEF_REFR_PERIOD`, 33 by default | `src/indev/lv_indev.c`, `lv_indev_create` | LVGL allocates, once per device; lvgl26 allocates nothing |
+| `lv_indev_create` allocates the device in a linked list and creates its read timer with the period `LV_DEF_REFR_PERIOD`, 33 by default | `src/indev/lv_indev.c`, `lv_indev_create` | LVGL allocates, once per device; CppReflectUI allocates nothing |
 | A new device is tied to the default display | same | The type takes the display, and calls `lv_indev_set_display` |
 | The read loop calls the callback again while `continue_reading` is true, except in event mode | same, `lv_indev_read` | A queue of samples can be drained in one read |
 | Each sample of a pointer runs the whole pointer processing: press, move, release, click | same, `indev_pointer_proc` | A press and a release in one read make a click; measured |
 | In event mode the timer is paused, and `lv_indev_read` is called by the program; the timer resumes during a press, for long presses | same, `lv_indev_set_mode`, `indev_proc_press` | A second way to feed; not needed with the queue |
 | `lv_timer_ready` makes a timer run at the next `lv_timer_handler` | `include/lvgl/misc/lv_timer.h` | A sample can be read at the next step, not up to 33 ms later |
 | A screen animation blocks all input (`disp->prev_scr`) | `lv_indev_read` | Samples wait in the queue meanwhile; the queue needs a size |
-| A keypad or an encoder moves the focus of the device's group; it has no effect without one | `lv_indev_set_group`, `lv_group_t` | A keypad needs a group; lvgl26 has none today |
+| A keypad or an encoder moves the focus of the device's group; it has no effect without one | `lv_indev_set_group`, `lv_group_t` | A keypad needs a group; CppReflectUI has none today |
 | The test driver holds a press for 50 ms: `lv_test_mouse_click_at` waits between press and release | `src/debugging/test/lv_test_indev.c` | LVGL's own tests work around the same limit |
 | The SDL driver makes its own device and reads SDL's events in its own timer: `lv_sdl_mouse_create` | `src/drivers/sdl/` | An SDL window can either wrap LVGL's driver or feed our queue |
 
@@ -77,7 +77,7 @@ The input device is the counterpart of `lv::display`.
 - It is tied to one display, given in the constructor.
 - The platform feeds it typed values; the device turns them into LVGL's samples.
 - Nothing is lost between two reads, and nothing waits for the timer when it need not.
-- lvgl26 allocates nothing: the queue is part of the object, its size a template argument.
+- CppReflectUI allocates nothing: the queue is part of the object, its size a template argument.
 - Mistakes are compile errors: a feed of the wrong shape, a temporary, a keypad without a group.
 
 ## A. How the platform feeds a device
@@ -122,7 +122,7 @@ Recommended: T1, with one detail template for the queue and the read function th
 
 ## D. Focus for keypad and encoder
 
-A keypad or an encoder does nothing without a group, and lvgl26 has no group today.
+A keypad or an encoder does nothing without a group, and CppReflectUI has no group today.
 
 | | G1 The display makes a default group | G2 A type `lv::focus` the program declares | G3 The keypad makes its own group |
 |---|---|---|---|
@@ -142,7 +142,7 @@ LVGL's SDL driver makes its own display and its own mouse.
 | | W1 Wrap LVGL's driver | W2 Our own SDL adapter feeding `lv::pointer` |
 |---|---|---|
 | Use site | `lv::sdl_window window{app, 320, 240}`, with its mouse inside | `lv::sdl_window window{app, frame}` and `lv::pointer mouse{window.display()}` fed from SDL's events |
-| Code of ours | Small: a constructor and a destructor, behind an option `LVGL26_SDL` found by reflection | An event loop of ours, and a texture upload |
+| Code of ours | Small: a constructor and a destructor, behind an option `CPPREFLECTUI_SDL` found by reflection | An event loop of ours, and a texture upload |
 | The display | LVGL's own, not an `lv::display` | An `lv::display` like every other |
 | Short presses | As LVGL's driver handles them | Through the queue |
 
@@ -177,7 +177,7 @@ An SDL window, wrapping LVGL's driver (W1):
 
 ```cpp
 lv::application app{lv::host};
-lv::sdl_window window{app, 800, 480};             // LVGL's window and its mouse; needs LVGL26_SDL
+lv::sdl_window window{app, 800, 480};             // LVGL's window and its mouse; needs CPPREFLECTUI_SDL
 auto root = lv::mount<printer::ui>(window.screen());
 return app.run();
 ```
@@ -211,7 +211,7 @@ void touch_interrupt() { panel_queue.feed(gt911.at(), gt911.state()); }
    Cost: one group on LVGL's heap per display that has a keypad.
 5. How does a window get its mouse?
    Options: W1 wrap LVGL's SDL driver; W2 our own adapter feeding `lv::pointer`.
-   Recommendation: W1 first, behind `LVGL26_SDL`.
+   Recommendation: W1 first, behind `CPPREFLECTUI_SDL`.
    Cost: the window's display is LVGL's, not an `lv::display`, until W2.
 6. What happens when the queue is full?
    Options: drop the oldest; merge moves and refuse the rest; a contract violation.

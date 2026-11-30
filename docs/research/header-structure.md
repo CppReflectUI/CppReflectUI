@@ -148,7 +148,7 @@ The owner chose the check at build time, the editor and the page, and the fallba
 
 | What | Result | Mark |
 |---|---|---|
-| The check found with no line of the program's own | A call deferred to the top directory (`cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} ...)`) finds every target that links lvgl26, also one made before lvgl26 was added and one that links it through an interface library | `measured` with `add_subdirectory` and `FetchContent`, Ninja and Unix Makefiles |
+| The check found with no line of the program's own | A call deferred to the top directory (`cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} ...)`) finds every target that links CppReflectUI, also one made before CppReflectUI was added and one that links it through an interface library | `measured` with `add_subdirectory` and `FetchContent`, Ninja and Unix Makefiles |
 | What it says | `app/parts.hpp:4: lv::list needs #include <lv/list.hpp>`, for a name in a header of the program that a source includes with quotes | `measured` |
 | What it checks again | Nothing when nothing changed (`ninja: no work to do`); one file when the file or a header it includes changed, through a depfile | `measured` |
 | What it costs | 518 files of the repository: 28 s of CPU when all are checked, against 2160 s for the build; about 34 ms a file, nearly all of it Python starting. With Ninja the files compile while they are checked and only the link waits, so a full build took 425 s with it and 427 s without, within the noise | `measured`, one run each |

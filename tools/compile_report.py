@@ -5,7 +5,7 @@ Runs the real cc1plus (found with `g++ -###`), because the driver's own instruct
 count is wrong for this. Times come from the SARIF time report of GCC 16
 (-ftime-report with -fdiagnostics-add-output=sarif:file=...), peak memory and
 instructions retired from /usr/bin/time (setuid-free fallback: wait4 resource usage, no instructions;
-LVGL26_NO_TIME=1 forces it). See docs/research/compile-time.md.
+CPPREFLECTUI_NO_TIME=1 forces it). See docs/research/compile-time.md.
 """
 
 import argparse
@@ -28,7 +28,7 @@ OPS_MESSAGE = "operation count"
 BYTES_PER_MB = 1024 * 1024
 KB_PER_MB = 1024
 TIME_BINARY = "/usr/bin/time"
-NO_TIME_VARIABLE = "LVGL26_NO_TIME"
+NO_TIME_VARIABLE = "CPPREFLECTUI_NO_TIME"
 
 DROP_WITH_VALUE = ("-o", "-MF", "-MT", "-MQ")
 DROP_ALONE = ("-c", "-MD", "-MMD", "-MP")

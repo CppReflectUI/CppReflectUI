@@ -1,6 +1,6 @@
-# lvgl26 documentation
+# CppReflectUI documentation
 
-lvgl26 is a C++26 framework over LVGL for embedded user interfaces. The compiler checks a screen before it runs, and your code calls no C.
+CppReflectUI is a C++26 framework over LVGL for embedded user interfaces. The compiler checks a screen before it runs, and your code calls no C.
 
 ## The pages
 
@@ -12,7 +12,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 |---|---|
 | [Quick start](quick-start.md) | A speedometer screen in ten minutes: a tree, a typed value, a picture |
 | [Which header](which-header.md) | The header of every name, and what to do when the build says one is missing |
-| [Writing good lvgl26 code](rules.md) | The rules every page teaches, each with an id, its example, its check and its measurement |
+| [Writing good CppReflectUI code](rules.md) | The rules every page teaches, each with an id, its example, its check and its measurement |
 
 ### Core ideas
 
@@ -72,15 +72,15 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 
 | Page | What it gives you |
 |---|---|
-| [Coming from Qt Quick](from-qt.md), [Slint](from-slint.md), [TouchGFX](from-touchgfx.md) | What you know, mapped to lvgl26; the steps of a port; the decisions you must make; what is not there yet |
+| [Coming from Qt Quick](from-qt.md), [Slint](from-slint.md), [TouchGFX](from-touchgfx.md) | What you know, mapped to CppReflectUI; the steps of a port; the decisions you must make; what is not there yet |
 | [Port walkthrough: the Slint printer panel](port-slint-printer.md) | A whole application ported: the result, how it is organised, what differs, what it costs, and the choices made |
 | [Port LVGL's own examples](port-lvgl-examples.md) | How an example is ported and compared with the C original, pixel for pixel; what a skipped example means |
 
 ## For AI agents
 
-- [llms.txt](https://filipsajdak.github.io/lvgl26/llms.txt) lists the pages, and `llms-full.txt` next to it holds them all in one file.
+- [llms.txt](https://cppreflectui.github.io/llms.txt) lists the pages, and `llms-full.txt` next to it holds them all in one file.
 - Every page is also published as Markdown: replace `.html` with `.md` in its address.
-- Read [Writing good lvgl26 code](rules.md) before writing code. Cite a rule by its id.
+- Read [Writing good CppReflectUI code](rules.md) before writing code. Cite a rule by its id.
 - The repository is a Claude Code plugin. Its skills point to these pages.
 
 ## Writing a page
@@ -109,10 +109,10 @@ Then come these sections, in this order. A section that does not apply holds one
 | What the compiler checks | A few files of `tests/fail/`, each with its message; the other mistakes by the name of their test | Each file shown has its message, tied to its test; no other code |
 | What it costs | A table with the rows Processor time, RAM, ROM, Stack and Compile time | Each row links its source, or says "not measured yet" in both cells |
 | Rules | The rules of the feature, as a block `<!-- rules: id id ... -->` and `<!-- rules: end -->` | The ids exist, the lines are those `sync` writes, and every rule that names the page as its guide is listed |
-| Limits | What the feature cannot do today. Planned work is named on the status page only | Links the [status page](https://filipsajdak.github.io/lvgl26/status.html) |
+| Limits | What the feature cannot do today. Planned work is named on the status page only | Links the [status page](https://cppreflectui.github.io/status.html) |
 | Names | The names of the header, and where every property and enumerator is listed | Links `docs/reference/` |
 
-The check also fails when the line `Header:` lacks an opt-in header that a name in the page's examples needs. [headers.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/headers.json) says which header declares each name.
+The check also fails when the line `Header:` lacks an opt-in header that a name in the page's examples needs. [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) says which header declares each name.
 
 A page follows the outline once `docs.json` lists it under `outline`; from then on the check holds it there.
 
@@ -127,7 +127,7 @@ A page follows the outline once `docs.json` lists it under `outline`; from then 
 
 ### The rules
 
-The rules are data: [docs/reference/rules.json](https://github.com/filipsajdak/lvgl26/blob/main/docs/reference/rules.json). `python3 tools/rules.py --page docs/rules.md` writes the page from it, and the test `rules_page` fails when the page is stale.
+The rules are data: [docs/reference/rules.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/rules.json). `python3 tools/rules.py --page docs/rules.md` writes the page from it, and the test `rules_page` fails when the page is stale.
 
 - An id is a quality and a number, such as `fast-build-2`. It never changes, and a removed rule leaves its number unused.
 - A rule is one sentence. Its example is a part of a built file, or it says why there is none.

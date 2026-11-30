@@ -1,6 +1,6 @@
 # Themes
 
-A theme gives every widget of a kind its look, so a screen needs no styles of its own. Signal comes with lvgl26, and you make your own from a token file.
+A theme gives every widget of a kind its look, so a screen needs no styles of its own. Signal comes with CppReflectUI, and you make your own from a token file.
 
 `lv::theme` is in its own header: `#include <lv/theme.hpp>`; Signal's themes are in `<lv/signal.hpp>` (see [Which header](which-header.md)).
 
@@ -100,8 +100,8 @@ constexpr auto ui = lv::column(
 A program of several files draws no Signal font in any of them. Link the library and include the other header:
 
 ```cmake
-set(LVGL26_SIGNAL_TYPE ON)           # before lvgl26 is added; the tests turn it on
-target_link_libraries(app PRIVATE lvgl26::signal_type)
+set(CPPREFLECTUI_SIGNAL_TYPE ON)           # before CppReflectUI is added; the tests turn it on
+target_link_libraries(app PRIVATE cppreflectui::signal_type)
 ```
 
 ```cpp
@@ -357,7 +357,7 @@ constexpr auto service = lv::column(
 LVGL builds its default theme when the first display is made. It takes 2532 bytes of heap on a Cortex-M4.
 LVGL's simple and mono themes would take its place, so the option turns off all three.
 A theme that sets every look you need makes them dead weight.
-Turn it off in CMake, before lvgl26 is added: `set(LVGL26_NO_DEFAULT_THEME ON)`.
+Turn it off in CMake, before CppReflectUI is added: `set(CPPREFLECTUI_NO_DEFAULT_THEME ON)`.
 A widget then has only the look your theme gives it, and a display without a theme shows LVGL's bare styles.
 Check each widget you use: a kind that your theme leaves out looks plain.
 The option is off by default.

@@ -1,10 +1,10 @@
 {
-  "comment": "The numbers that README.md, site/ and docs/ show, measured or counted. tools/page_numbers.py writes them into the pages between <!-- number: key --> and <!-- /number -->, and fails when a page differs. arm_m4 is read from the log of the nightly job `arm`: `python3 tools/page_numbers.py refresh` takes the latest night on main whose job passed. lvgl26 is examples/mcu/slice.cpp; c_baseline is the same screen written in plain LVGL C, null until it is measured. Bytes are arm-none-eabi-size of the ELF (text, data, bss) and the growth of LVGL's heap the program prints. The count of compile-fail tests is not kept here: the tool counts the tests that tests/CMakeLists.txt registers.",
+  "comment": "The numbers that README.md, site/ and docs/ show, measured or counted. tools/page_numbers.py writes them into the pages between <!-- number: key --> and <!-- /number -->, and fails when a page differs. arm_m4 is read from the log of the nightly job `arm`: `python3 tools/page_numbers.py refresh` takes the latest night on main whose job passed. CppReflectUI is examples/mcu/slice.cpp; c_baseline is the same screen written in plain LVGL C, null until it is measured. Bytes are arm-none-eabi-size of the ELF (text, data, bss) and the growth of LVGL's heap the program prints. The count of compile-fail tests is not kept here: the tool counts the tests that tests/CMakeLists.txt registers.",
   "arm_m4": {
-    "lvgl26": {
+    "cppreflectui": {
       "date": "2026-11-28",
       "commit": "34a61ac",
-      "run": "https://github.com/filipsajdak/lvgl26/actions/runs/46097808034",
+      "run": "https://github.com/CppReflectUI/CppReflectUI/actions/runs/46097808034",
       "text": 279364,
       "data": 4224,
       "bss": 73016,

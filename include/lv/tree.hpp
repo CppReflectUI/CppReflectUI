@@ -397,7 +397,7 @@ constexpr const auto& descend(const Node& n) {
 //
 // The storage of a tree is one plain object made from these, sized by the compiler: a
 // member s<k> for child number k of each widget that has storage below it. lv::mounted
-// holds it, so lvgl26 allocates nothing for it. It is value-initialised before the
+// holds it, so CppReflectUI allocates nothing for it. It is value-initialised before the
 // widgets are built, and destroyed while they all still exist: a storage destructor lets
 // go of what the node holds, and never deletes a widget.
 
@@ -781,7 +781,7 @@ class mounted {
 
   // Builds the widgets of `Tree` under `parent`, in this object's own memory: when it was
   // never mounted, after unmount(), after a failed mount, or after the parent deleted the
-  // widgets. lvgl26 allocates nothing for it.
+  // widgets. CppReflectUI allocates nothing for it.
   std::expected<void, mount_error> mount(obj parent)
     pre(parent.raw() != nullptr)
     pre(!built_)

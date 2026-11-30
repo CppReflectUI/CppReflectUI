@@ -1,6 +1,6 @@
 ---
 name: sync-signal
-description: Use when asked to sync, check or update Signal, the lvgl26 design system, against the design system in Claude Design: to see whether the repository's copy of the design file has drifted, to bring a new version of the design into the repository, or to write a repository change (a letter spacing, a colour) back to the design tool. It compares the two files field by field, reports the differences in both directions before it changes anything, and records what it holds.
+description: Use when asked to sync, check or update Signal, the CppReflectUI design system, against the design system in Claude Design: to see whether the repository's copy of the design file has drifted, to bring a new version of the design into the repository, or to write a repository change (a letter spacing, a colour) back to the design tool. It compares the two files field by field, reports the differences in both directions before it changes anything, and records what it holds.
 version: 0.1.0
 ---
 

@@ -28,7 +28,7 @@ build/host-v96/examples/ports/slint/printer/printer_shot <directory>   # one PNG
 `printer_shot` needs no display. A window needs SDL2:
 
 ```sh
-cmake --preset host-v96 -DLVGL26_BUILD_WINDOW_EXAMPLES=ON && cmake --build --preset host-v96 --target printer
+cmake --preset host-v96 -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON && cmake --build --preset host-v96 --target printer
 ```
 
 The test `ports_printer` shows every page and compares it with a reference picture in `tests/ref/`.
@@ -71,7 +71,7 @@ The time is the processor time of the compiler. The memory is its peak.
 
 ## What differs from the original
 
-- The gradients are vertical or horizontal. The original's tiles run at 135 degrees, and its color button has four stops. lvgl26's styles take two colors and a direction.
+- The gradients are vertical or horizontal. The original's tiles run at 135 degrees, and its color button has four stops. CppReflectUI's styles take two colors and a direction.
 - Only the Gradient theme is ported. The original has three more, switched from the side bar.
 - The side bar has no theme menu, and the settings page has no translations. Pause does nothing, as in the original.
 - Every sub-page slides. In the original source only the Print page animates its position.

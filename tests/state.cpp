@@ -209,7 +209,7 @@ void choices_follow_a_state(lv::obj screen) {
   lv_obj_delete(dropdown.raw());
 }
 
-// mp-units has a `deg` of its own, so lvgl26's is written lv::deg in this file.
+// mp-units has a `deg` of its own, so CppReflectUI's is written lv::deg in this file.
 // An angle follows a state of its own kind: tenths of a degree for an image, whole
 // degrees for an arc. (A state of lv::angle on the image's rotation does not
 // compile: see tests/fail/bind_angle_to_decidegrees.cpp.)

@@ -1,6 +1,6 @@
 #pragma once
 
-// An application worth clicking, written with lvgl26 only. The same source runs on the host
+// An application worth clicking, written with CppReflectUI only. The same source runs on the host
 // and in the browser: platform.cpp gives it a display, a clock and a pointer.
 //
 // A dial that moves with the two buttons, a slider and a switch that write to states, a
@@ -60,7 +60,7 @@ inline constexpr auto switches = lv::row(
 
 inline constexpr auto ui = lv::column(
   {.flex_align = {"center", "center", "center"}, .size = {width * px, height * px}},
-  lv::label({.text = "lvgl26 in the browser"}), dial_view, stepper, switches
+  lv::label({.text = "CppReflectUI in the browser"}), dial_view, stepper, switches
 );
 
 // The task that makes the screen live without input.
