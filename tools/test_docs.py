@@ -178,6 +178,19 @@ class Readme(unittest.TestCase):
         self.assertNotIn(docs.README, docs.pages())
 
 
+class Markers(unittest.TestCase):
+    def test_a_marker_without_a_code_block_fails(self):
+        text = "Intro.\n\n<!-- snippet: tests/fail/each_plain_key.cpp -->\n\nMore text.\n"
+        self.assertEqual(docs.snippet_problems(PAGE, text),
+                         ["docs/example-guide.md:3: the line `<!-- snippet: tests/fail/each_plain_key.cpp -->` "
+                          "has no code block on the next line, so the page shows no code"])
+
+    def test_a_marker_with_its_code_block_passes(self):
+        code = docs.source_of("tests/fail/each_plain_key.cpp", None)
+        text = f"<!-- snippet: tests/fail/each_plain_key.cpp -->\n```cpp\n{code}```\n"
+        self.assertEqual(docs.snippet_problems(PAGE, text), [])
+
+
 class OutlineList(unittest.TestCase):
     def test_a_name_that_is_no_page_fails(self):
         self.assertEqual(docs.outline_name_problems({"lists.md", "list.md"}),
