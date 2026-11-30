@@ -4,7 +4,7 @@ name: docs
 # This run checks it: the snippets against their files, then the rendered site.
 on:
   pull_request:
-    paths: ['README.md', 'CLAUDE.md', 'examples/README.md', 'tools/check_readme.py', 'tools/test_check_readme.py',
+    paths: ['README.md', 'CLAUDE.md', 'CHANGELOG.md', 'CMakeLists.txt', 'examples/README.md', 'tools/check_readme.py', 'tools/test_check_readme.py',
             'docs/**', 'site/**', 'examples/quick_start/**', 'tools/docs.py', 'tools/docs_page.html',
             'tools/rules.py', 'tools/check_includes.py', 'tools/test_docs.py', 'tools/test_rules.py',
             'tools/check_site.py', 'tools/test_check_site.py', 'tools/site_meta.py', 'tools/cost_page.py', 'tools/cost_history.py', 'tools/metrics/probes.json',

@@ -15,6 +15,7 @@ Uses the standard library only. Exits with 1 and a list of problems if any.
 
 import json
 import pathlib
+import re
 import sys
 import xml.etree.ElementTree as ElementTree
 from html.parser import HTMLParser
@@ -223,6 +224,42 @@ def agent_index_problems() -> list[str]:
     return [] if "## When to choose it" in text else [f"{site_meta.AGENT_INDEX} does not say when to choose it"]
 
 
+ROOT = SITE.parent
+RELEASE = re.compile(r"<!-- release -->(.*?)<!-- /release -->", re.S)
+RELEASE_PAGE = "index.html"
+
+
+def released() -> tuple[str, str | None]:
+    """The version of CMakeLists.txt, and the date of its heading in CHANGELOG.md (None if it has none)."""
+    cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+    version = re.search(r"^project\(\w+ VERSION (\d+\.\d+\.\d+)", cmake, re.M).group(1)
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    heading = re.search(rf"^## {re.escape(version)} - (\d{{4}}-\d\d-\d\d)\b", changelog, re.M)
+    return version, heading.group(1) if heading else None
+
+
+def release_line(version: str, date: str) -> str:
+    """What the overview shows between <!-- release --> and <!-- /release -->."""
+    repository = site_meta.REPOSITORY
+    return (f'Version {version}, released {date}. <a href="{repository}/blob/main/CHANGELOG.md">What changed</a> '
+            f'&middot; <a href="{repository}/releases/tag/v{version}">The release</a>')
+
+
+def release_problems(text: str, page) -> list[str]:
+    """The release line and the JSON-LD's version are the version of CMakeLists.txt."""
+    version, date = released()
+    if date is None:
+        return [f"CHANGELOG.md has no heading '## {version} - YYYY-MM-DD' for the version of CMakeLists.txt"]
+    shown = RELEASE.findall(text)
+    expected = release_line(version, date)
+    problems = [] if shown == [expected] else [f"{RELEASE_PAGE}: the release line is not: {expected}"]
+    versions = {n.get("version") for t in page.data for n in nodes(json.loads(t))
+                if n.get("@type") == "SoftwareSourceCode"}
+    if versions != {version}:
+        problems.append(f"{RELEASE_PAGE}: the JSON-LD's version is {versions or 'missing'}, not {version}")
+    return problems
+
+
 def main():
     # Every page, also the generated ones in subfolders, by its path inside the site.
     pages = {p.relative_to(SITE).as_posix(): read(p) for p in sorted(SITE.rglob("*.html"))}
@@ -235,6 +272,7 @@ def main():
         problems += reference_problems(name, page, pages)
         problems += description_problems(name, page)
     problems += crawler_problems(pages) + agent_index_problems()
+    problems += release_problems((SITE / RELEASE_PAGE).read_text(encoding="utf-8"), pages[RELEASE_PAGE])
 
     problems += page_numbers.all_page_problems()
 

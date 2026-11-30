@@ -132,5 +132,29 @@ class Crawlers(unittest.TestCase):
         self.assertIn("robots.txt does not name the sitemap", found)
 
 
+
+class Release(unittest.TestCase):
+    def setUp(self):
+        self.version, self.date = check_site.released()
+        self.data = '{"@type": "SoftwareSourceCode", "version": "%s"}'
+
+    def problems(self, line, version=None):
+        found = page(f'<script type="application/ld+json">{self.data % (version or self.version)}</script>')
+        return check_site.release_problems(f"<p><!-- release -->{line}<!-- /release --></p>", found)
+
+    def test_the_version_of_cmake_has_a_dated_heading(self):
+        self.assertRegex(self.date or "", r"^\d{4}-\d\d-\d\d$")
+
+    def test_the_line_of_the_version_passes(self):
+        self.assertEqual(self.problems(check_site.release_line(self.version, self.date)), [])
+
+    def test_a_line_of_another_version_fails(self):
+        self.assertTrue(self.problems(check_site.release_line("9.9.9", self.date)))
+
+    def test_json_ld_of_another_version_fails(self):
+        found = self.problems(check_site.release_line(self.version, self.date), "9.9.9")
+        self.assertTrue(any("JSON-LD's version" in p for p in found))
+
+
 if __name__ == "__main__":
     unittest.main()

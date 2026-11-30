@@ -33,6 +33,10 @@
   --thumb: 250px;
   --spec-key: 7.5rem;
   --montage-cols: 3;
+
+  /* The release line under the eyebrow of the overview. */
+  --release-size: 0.875rem;
+  --release-gap: 1.1rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -148,6 +152,7 @@ code, pre, kbd { font-family: var(--mono); }
   font: 500 0.8rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.1em;
   color: var(--accent); margin-bottom: 1.1rem;
 }
+.release { font-size: var(--release-size); color: var(--muted); margin: 0 0 var(--release-gap); }
 .lede { font-size: clamp(1.1rem, 1.9vw, 1.3rem); line-height: 1.5; color: var(--muted); margin-top: 1.4rem; max-width: 36rem; }
 .lede strong { color: var(--ink); font-weight: 600; }
 .lede.second { font-size: clamp(1rem, 1.6vw, 1.12rem); margin-top: 0.9rem; }
