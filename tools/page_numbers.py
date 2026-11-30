@@ -116,10 +116,17 @@ def all_page_problems(fix: bool = False) -> list[str]:
     return page_problems(pages(), numbers, compile_fail_count(), fix)
 
 
+SIZE_LINE = r"(\d+)\s+(\d+)\s+(\d+)\s+\d+\s+[0-9a-f]+\s+\S*\b{}\s*$"
+
+
 def parse_arm(log: str, elf: str = "slice.elf") -> dict:
-    """Bytes of the ELF and of LVGL's heap, from what tools/arm-run.sh printed (also inside a CI log)."""
-    heap = dict(HEAP.findall(log))
-    size = re.search(r"(\d+)\s+(\d+)\s+(\d+)\s+\d+\s+[0-9a-f]+\s+\S*\b" + re.escape(elf) + r"\s*$", log, re.M)
+    """Bytes of the ELF and of LVGL's heap, from what tools/arm-run.sh printed (also inside a CI log).
+    The script runs the slice and then the plain C program, each printing its heap before its size
+    line, so the heap is read between the size line of the ELF and the size line before it."""
+    size = re.search(SIZE_LINE.format(re.escape(elf)), log, re.M)
+    before = [m.end() for m in re.finditer(SIZE_LINE.format(r"\S+\.elf"), log, re.M)
+              if size is not None and m.end() <= size.start()]
+    heap = dict(HEAP.findall(log[before[-1] if before else 0:size.start()])) if size is not None else {}
     if size is None or set(heap) != {"screen", "task"}:
         raise ValueError(f"no size line of {elf} or no heap lines of the screen and the task in the log")
     text, data, bss = (int(n) for n in size.groups())

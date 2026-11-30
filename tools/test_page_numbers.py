@@ -100,6 +100,16 @@ class ArmLog(unittest.TestCase):
         self.assertEqual(nb.parse_arm(LOG), {"text": 279364, "data": 4224, "bss": 73016,
                                              "heap_screen": 988, "heap_task": 128})
 
+    def test_each_program_has_the_heap_printed_before_its_own_size(self):
+        # tools/arm-run.sh runs the slice, then the plain C program: the heap lines of the C program
+        # come last in the log, and are not the slice's.
+        both = LOG + LOG.replace("CppReflectUI on", "plain LVGL C on").replace("988", "964").replace(
+            "128 bytes", "36 bytes").replace("279364\t   4224", "244288\t    184").replace("slice.elf", "slice_c.elf")
+        self.assertEqual(nb.parse_arm(both)["heap_screen"], 988)
+        self.assertEqual(nb.parse_arm(both)["heap_task"], 128)
+        self.assertEqual(nb.parse_arm(both, "slice_c.elf"), {"text": 244288, "data": 184, "bss": 73016,
+                                                              "heap_screen": 964, "heap_task": 36})
+
     def test_another_elf_is_named(self):
         with self.assertRaisesRegex(ValueError, "baseline.elf"):
             nb.parse_arm(LOG, "baseline.elf")
