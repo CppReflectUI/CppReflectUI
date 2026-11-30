@@ -14,6 +14,13 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Which header](which-header.md) | The header of every name, and what to do when the build says one is missing |
 | [Writing good CppReflectUI code](rules.md) | The rules every page teaches, each with an id, its example, its check and its measurement |
 
+### With agents
+
+| Page | What it gives you |
+|---|---|
+| [Building UIs with agents](agents.md) | The plugin and any agent, the loop, the coffee machine as a case study, and a port step by step |
+| [Agent kit](agent-kit.md) | The MCP server inside the program, run-time JSON documents, the tree dump, and the rules of the screenshot tool |
+
 ### Core ideas
 
 | Page | What it gives you |
