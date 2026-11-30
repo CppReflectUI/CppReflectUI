@@ -14,9 +14,16 @@ The text between them belongs to this tool. The keys are:
 
 - `compile_fail.more_than`: the compile-fail tests that tests/CMakeLists.txt registers, rounded down
   to a multiple of COUNT_STEP and below the count, so that "more than N" holds.
-- `arm_m4.<program>.<field>`: a field of tools/metrics/numbers.json. A number of bytes is written
-  with a comma for thousands. A program that is null there is not measured yet, and a page that
-  names it fails the check.
+- `count.<what>`: counted in the repository each time, never stored (COUNTED): `test_sources` (the
+  C++ files at the top of tests/), `reference_pictures` (tests/ref/*.png), `cost_probes` (the
+  compile probes of tools/metrics/probes.json), `presets_push` and `presets_nightly` (the presets of
+  CMakePresets.json that .github/workflows/ci.yml and nightly.yml name).
+- `migration.<toolkit>.works` and `migration.<toolkit>.concepts`: the concepts of a toolkit in
+  docs/migration/coverage.json that work, and all of them, as tools/migration_matrix.py counts them.
+- Any other key is a field of tools/metrics/numbers.json: `arm_m4.<program>.<field>` from the
+  nightly job `arm`, and measured numbers that name their source beside them (`set_stack.bytes`).
+  A number of bytes is written with a comma for thousands. A field that is null there is not
+  measured yet, and a page that names it fails the check.
 
 The pages are README.md, the Markdown of docs/ (not docs/research/) and the HTML of site/ (not the
 generated site/docs/). Uses the standard library only, and gh for `refresh`.
@@ -33,6 +40,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 NUMBERS = ROOT / "tools" / "metrics" / "numbers.json"
 sys.path.insert(0, str(ROOT / "tools"))
 import rules  # noqa: E402  (its parser of tests/CMakeLists.txt finds every compile-fail test)
+import migration_matrix  # noqa: E402  (counts the concepts of a toolkit as Status shows them)
 
 # A new compile-fail test comes with nearly every new message, many a week. With the exact count on
 # the pages, each of those pull requests would change four pages and collide with the others; with a
@@ -59,6 +67,54 @@ def more_than(count: int) -> int:
     return (count - 1) // COUNT_STEP * COUNT_STEP
 
 
+def preset_names(root: pathlib.Path) -> list[str]:
+    presets = json.loads((root / "CMakePresets.json").read_text(encoding="utf-8"))["configurePresets"]
+    return [p["name"] for p in presets if not p.get("hidden")]
+
+
+def presets_of(root: pathlib.Path, workflow: str) -> int:
+    """The presets a workflow names outside its comments. A name counts whole: host-v96 is not host-v96-asan."""
+    lines = (root / ".github" / "workflows" / workflow).read_text(encoding="utf-8").splitlines()
+    text = "\n".join(line.split(" #")[0] for line in lines if not line.lstrip().startswith("#"))
+    return sum(1 for name in preset_names(root) if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text))
+
+
+def compile_probes(root: pathlib.Path) -> int:
+    probes = json.loads((root / "tools" / "metrics" / "probes.json").read_text(encoding="utf-8"))["probes"]
+    return sum(1 for p in probes if p["kind"] == "compile")
+
+
+COUNTED = {
+    "count.test_sources": lambda root: len(list((root / "tests").glob("*.cpp"))),
+    "count.reference_pictures": lambda root: len([f for f in (root / "tests" / "ref").glob("*.png") if not f.stem.endswith("_err")]),
+    "count.cost_probes": compile_probes,
+    "count.presets_push": lambda root: presets_of(root, "ci.yml"),
+    "count.presets_nightly": lambda root: presets_of(root, "nightly.yml"),
+}
+
+
+def migration_count(key: str, root: pathlib.Path) -> int:
+    """`migration.<toolkit>.works` or `.concepts`, from docs/migration/coverage.json."""
+    _, toolkit, what = key.split(".")
+    data = json.loads((root / "docs" / "migration" / "coverage.json").read_text(encoding="utf-8"))
+    framework = next((f for f in data["frameworks"] if f["id"] == toolkit), None)
+    if framework is None or what not in ("works", "concepts"):
+        raise KeyError(f"{key}: no such number")
+    works, concepts = migration_matrix.counts(framework)
+    return works if what == "works" else concepts
+
+
+def counted(key: str, root: pathlib.Path = ROOT) -> int | None:
+    """The number of a counted key, or None for a key that is not counted."""
+    if key in COUNTED:
+        return COUNTED[key](root)
+    if key.startswith("count."):
+        raise KeyError(f"{key}: no such number")
+    if key.startswith("migration.") and key.count(".") == 2:
+        return migration_count(key, root)
+    return None
+
+
 def shown(value) -> str:
     return f"{value:,}" if isinstance(value, int) else str(value)
 
@@ -67,6 +123,8 @@ def value_of(key: str, numbers: dict, count: int) -> str:
     """The text a page shows for `key`. Raises KeyError with the reason for a key with no value."""
     if key == "compile_fail.more_than":
         return shown(more_than(count))
+    if (number := counted(key)) is not None:
+        return shown(number)
     node = numbers
     for part in key.split("."):
         if node is None:
