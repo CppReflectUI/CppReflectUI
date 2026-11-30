@@ -13,7 +13,7 @@ this module follows both, and says which includes it could not resolve:
     include_graph.files_of(sources, include_dirs)  ->  (files, unresolved)
 
 `unresolved` holds `(file, line, name)` for each quoted include that no directory has. A file
-of lvgl26 (`<lv/...>`), of LVGL and of the standard library is not the program's and is left
+of CppReflectUI (`<lv/...>`), of LVGL and of the standard library is not the program's and is left
 out without a word; an angle include is followed only where an include directory has it.
 `warn(unresolved)` prints them, one line each, so that a check never reads a missing file as an
 empty one. Uses the standard library only.

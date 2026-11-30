@@ -37,8 +37,8 @@ class CNames(unittest.TestCase):
     def test_a_marked_block_may_name_them(self):
         self.assertEqual(cr.c_name_problems("<!-- c-api: shown -->\n```cpp\nlv_obj_create(p);\n```\n"), [])
 
-    def test_names_of_lvgl26_are_no_c_names(self):
-        self.assertEqual(cr.c_name_problems("lvgl26_editor_support() and lv::state"), [])
+    def test_names_of_cppreflectui_are_no_c_names(self):
+        self.assertEqual(cr.c_name_problems("cppreflectui_editor_support() and lv::state"), [])
 
 
 class Links(unittest.TestCase):

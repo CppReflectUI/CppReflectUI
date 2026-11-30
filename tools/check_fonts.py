@@ -16,7 +16,7 @@ The files are the sources of one program and the files they include, beside the 
 them or through an include directory (-I dir, as the target has them: tools/include_graph.py). An
 include that no directory resolves is a warning on stderr, never read as a file without fonts. Comments and
 strings are not read, so a name in a comment or in a text is no use. --defined NAME says that a
-library that the program links draws that font (the property LVGL26_FONTS of a target): `text.title`, or
+library that the program links draws that font (the property CPPREFLECTUI_FONTS of a target): `text.title`, or
 `text.title@lv::signal::type_design` for a font of another design.
 
 A picture is the same: lv::image_of<"espresso-72"> names an object that one file defines
@@ -26,8 +26,8 @@ A picture is the same: lv::image_of<"espresso-72"> names an object that one file
     template <> const lv::decoded_image lv::image_object<"espresso-72"> = *lv::image_file<espresso_72_png>;
 
 --defined-image NAME says that a library that the program links defines that picture (the property
-LVGL26_IMAGES of a target). --no-fonts and --no-images leave one kind out (LVGL26_CHECK_FONTS,
-LVGL26_CHECK_IMAGES).
+CPPREFLECTUI_IMAGES of a target). --no-fonts and --no-images leave one kind out (CPPREFLECTUI_CHECK_FONTS,
+CPPREFLECTUI_CHECK_IMAGES).
 
 --build STAMP DEPFILE [-I dir ...] sources... is the form a build runs (cmake/check_fonts.cmake): it writes
 STAMP when all is well, and DEPFILE, so that the check runs again only when a file changes.

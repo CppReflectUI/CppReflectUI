@@ -448,7 +448,7 @@ void agent_changes_the_screen(lv::obj screen, const std::string& dir) {
   check(!std::filesystem::exists("agent_kit_never.png") && entries() == files);
   check(has(careful.handle(call("17", "screenshot", "{}")), R"("type":"image")"));
   check(has(careful.handle(R"({"jsonrpc":"2.0","id":1,"method":"initialize"})"),
-            R"("serverInfo":{"name":"lvgl26","version":"0.0.1"})"));
+            R"("serverInfo":{"name":"cppreflectui","version":"0.0.1"})"));
 }
 
 // A client of the 2026-07-28 revision: no handshake, every request says who asks.
@@ -473,7 +473,7 @@ void requests_with_their_own_metadata(lv::obj screen) {
   check(result["resultType"].string() == "complete");
   check(result["supportedVersions"].size() == 1 && result["supportedVersions"].at(0).string() == "2026-07-28");
   check(result["capabilities"]["tools"].is(lv::json::kind::object));
-  check(result["_meta"]["io.modelcontextprotocol/serverInfo"]["name"].string() == "lvgl26");
+  check(result["_meta"]["io.modelcontextprotocol/serverInfo"]["name"].string() == "cppreflectui");
   check(result["instructions"].is(lv::json::kind::string));
   check(result["ttlMs"].text() == "0" && result["cacheScope"].string() == "public");
 
@@ -488,7 +488,7 @@ void requests_with_their_own_metadata(lv::obj screen) {
   check(loaded["result"]["content"].at(0)["text"].string() == "loaded");
   check(loaded_text ==
         R"({"jsonrpc":"2.0","id":"r","result":{"resultType":"complete","_meta":)"
-        R"({"io.modelcontextprotocol/serverInfo":{"name":"lvgl26","version":"0.0.1"}},)"
+        R"({"io.modelcontextprotocol/serverInfo":{"name":"cppreflectui","version":"0.0.1"}},)"
         R"("content":[{"type":"text","text":"loaded"}],"isError":false}})");
 
   // This revision has no handshake and no ping, and an unknown method is unknown.

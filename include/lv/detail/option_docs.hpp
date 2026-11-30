@@ -9,7 +9,7 @@
 // with '\n' separated options"; tests/options_docs.cpp reads that comment from the headers
 // and fails when the names and the comments disagree. The reading is in a test, not here,
 // because a header that embeds and searches LVGL's headers is paid for by every file that
-// includes lvgl26, measured at 0.2% of the compile time of tests/large_tree.cpp.
+// includes CppReflectUI, measured at 0.2% of the compile time of tests/large_tree.cpp.
 //
 // A list is only another way to write the one text that LVGL takes, so a setter that takes
 // the name without the meaning gets a list that is joined and passed as the text it would

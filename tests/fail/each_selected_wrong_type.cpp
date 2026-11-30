@@ -11,4 +11,4 @@ struct track {
 };
 constinit lv::list<track, 4> tracks;
 constinit lv::state current{page{0}};
-constexpr auto ui = lv::column[lv::each(tracks, &track::id, {.selected = lv::bind(current)})[lv::label()]];
+constexpr auto ui = lv::column(lv::each(tracks, &track::id, {.selected = lv::bind(current)}, lv::label()));

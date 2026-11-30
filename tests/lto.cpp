@@ -1,4 +1,4 @@
-// lvgl26 compiles with -flto (set for this file in tests/CMakeLists.txt). GCC 16 cannot write a structured
+// CppReflectUI compiles with -flto (set for this file in tests/CMakeLists.txt). GCC 16 cannot write a structured
 // binding pack into an LTO stream (GCC bug 123970), so the run-time code of the library uses none: a tree with a
 // style, a handler and a run-time set covers the three places that had one (apply_member, set_style_value).
 #include <lv/lv.hpp>

@@ -1,4 +1,4 @@
-// A part of lvgl26 that needs files, in a project that does not allow it.
+// A part of CppReflectUI that needs files, in a project that does not allow it.
 #include <lv/config.hpp>
 
 template <>

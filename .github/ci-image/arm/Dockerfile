@@ -39,4 +39,4 @@ RUN apt-get update \
 COPY --from=build /opt/arm /opt/arm
 ENV PATH="/opt/arm/bin:${PATH}"
 # Where cmake/arm/toolchain.cmake finds newlib and libstdc++.
-ENV LVGL26_ARM_SYSROOT=/opt/arm/arm-none-eabi
+ENV CPPREFLECTUI_ARM_SYSROOT=/opt/arm/arm-none-eabi

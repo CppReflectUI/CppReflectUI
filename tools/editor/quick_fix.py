@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Checks clangd's quick fix for a missing lvgl26 header, as an editor sees it.
+"""Checks clangd's quick fix for a missing CppReflectUI header, as an editor sees it.
 
     python3 tools/editor/quick_fix.py --clangd clangd --project DIR --file main.cpp --start theme.cpp
         --expect "Include <lv/scaled_font.hpp> for symbol lv::scaled_font" [--timeout 1200]
 
 It starts clangd with its background index in DIR (a project configured with
-lvgl26_editor_support(), so that DIR/.clangd leads to the stubs), opens START, waits until
-the index of lvgl26 is built, opens FILE and looks for a diagnostic whose quick fixes include EXPECT.
+cppreflectui_editor_support(), so that DIR/.clangd leads to the stubs), opens START, waits until
+the index of CppReflectUI is built, opens FILE and looks for a diagnostic whose quick fixes include EXPECT.
 It prints how long the index took. The test editor_quick_fix runs it every night.
 """
 
@@ -128,9 +128,9 @@ def check(options: argparse.Namespace) -> int:
 
 
 def main(arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Checks clangd's quick fix for a missing lvgl26 header.")
+    parser = argparse.ArgumentParser(description="Checks clangd's quick fix for a missing CppReflectUI header.")
     parser.add_argument("--clangd", required=True)
-    parser.add_argument("--project", type=pathlib.Path, required=True, help="a project with lvgl26_editor_support()")
+    parser.add_argument("--project", type=pathlib.Path, required=True, help="a project with cppreflectui_editor_support()")
     parser.add_argument("--file", required=True, help="the file, relative to the project")
     parser.add_argument("--start", required=True, help="another file of the project, opened to start the index")
     parser.add_argument("--expect", required=True, help="the title of the quick fix")

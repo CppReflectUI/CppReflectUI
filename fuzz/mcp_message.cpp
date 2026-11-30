@@ -46,7 +46,7 @@ std::string read_file(const char* path) {
 // The two directories of a run. They go when the run ends.
 struct places {
   std::filesystem::path base = std::filesystem::temp_directory_path() /
-                               ("lvgl26-mcp-fuzz-" + std::to_string(std::random_device{}()));
+                               ("cppreflectui-mcp-fuzz-" + std::to_string(std::random_device{}()));
   std::filesystem::path shots = base / "shots";
   std::filesystem::path outside = base / "outside";
 

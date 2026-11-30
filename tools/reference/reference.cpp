@@ -1,4 +1,4 @@
-// Prints the reference of lvgl26 as JSON: every widget with its properties and
+// Prints the reference of CppReflectUI as JSON: every widget with its properties and
 // events, what each takes, the names of each enumerator, and the members of a style.
 //
 // It is the data behind editor completion, the agents' tools and the reference pages.

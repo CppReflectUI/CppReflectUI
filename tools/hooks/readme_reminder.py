@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 
-REMINDER = "lvgl26: syntax or feature change - check README.md and site/index.html"
+REMINDER = "CppReflectUI: syntax or feature change - check README.md and site/index.html"
 WATCHED = ("include/lv/", "examples/", "docs/docs.json")
 # git, with what its configuration could make it run turned off.
 GIT = ("git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "--no-optional-locks")

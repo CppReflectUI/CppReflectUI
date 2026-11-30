@@ -94,7 +94,7 @@ class Fonts(unittest.TestCase):
         self.assertEqual(found, [])
         self.assertIn('main.cpp:1: warning: check_fonts.py could not find the include "design/design.hpp"', err.getvalue())
 
-    def test_the_files_of_lvgl26_and_the_library_are_not_warned_about(self):
+    def test_the_files_of_cppreflectui_and_the_library_are_not_warned_about(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             program({"main.cpp": "#include <lv/lv.hpp>\n#include <vector>\n"})

@@ -1,6 +1,6 @@
 # Port walkthrough: the Slint printer panel
 
-A touch panel for a printer, ported from a Slint demo to lvgl26 with the same screens and the same behaviour.
+A touch panel for a printer, ported from a Slint demo to CppReflectUI with the same screens and the same behaviour.
 This page shows the result, how the port is organised, what differs from the original, and which choices were made.
 
 ![The home page of the printer panel: a side bar, four colored actions (Print, Scan, Copy, USB) and the printing queue](media/printer-home.png)
@@ -24,7 +24,7 @@ The original keeps all four in the home page and moves each off screen with its 
 Only the Print page animates that move, so the other three appear at once.
 
 The port has the same screens and the same behaviour.
-It is about 1300 lines of C++, with its screenshot tool and window, and a token file of about 470 lines.
+It is about 1800 lines of C++, with its screenshot tool and window, and a token file of about 470 lines.
 The test `ports_printer` shows every page on each push and compares it with a reference picture.
 The two pictures above are written by the test `ports_printer_shot`, which runs the port's own screenshot tool.
 On LVGL v9.6.0, the tests `ports_printer_picture_home` and `ports_printer_picture_copy` fail when a picture here differs from what the port draws.
@@ -492,7 +492,7 @@ lv::task<> rise(lv::obj a, lv::obj b, lv::obj c, lv::obj d) {
 | What | Why |
 |---|---|
 | Gradients run vertically or horizontally. The original's tiles run at 135 degrees, and its color button has four stops. | A style takes two colors and a direction. |
-| Only the Gradient theme is ported, and the side bar has no theme menu. The original has three more themes. | A theme cannot change at run time yet. |
+| Only the Gradient theme is ported, and the side bar has no theme menu. The original has three more themes. | The port was written before a display could follow a state: `display.follow` now switches themes in place ([Themes](themes.md#a-display-that-follows-a-state)), and the other themes are not ported yet. |
 | The settings page has no translations. | `@tr` has no counterpart yet. |
 | Every sub-page slides in. In the original source only the Print page animates its position. | One `lv::shown` serves all four sub-pages. |
 | The ink tubes have no line at the surface of the ink. | The port does not draw it. |
@@ -522,7 +522,7 @@ Several jobs at once multiply the memory.
 ## What it costs
 
 The first column is the port at commit `747c741`, before it used `lv::list` and `lv::each`.
-The second is the port at commit `d0df2dd`, as this page shows it.
+The second is the port at commit `d0df2dd`, as it was then.
 Both were measured on 2026-11-17 on one machine in one sitting, with LVGL v9.6.0 and GCC 16.2, with the same test and the same four jobs in the queue.
 Nothing else was compiling during the compile measurements.
 
@@ -577,9 +577,9 @@ These numbers are in `docs/research/memory.md`.
 | Where state lives | In `job_options<Kind>` for Copy, Scan and USB, in the page's file for one page, or in `state.hpp` when pages share it | State inside a component made with the page | Components with state are planned. A page's state keeps its value while the page is away |
 | The queue | An `lv::list` of jobs, shown by `lv::each` | Mount a card for each job again on a change | A change touches the widgets of its own job |
 | Fonts | Made in the file that uses them, with `lv::typeface` | One file that makes every size | A page pays compile time only for the sizes it shows, and a size is one font in memory |
-| Icons | PNG files decoded by the compiler, tinted by a token | SVG on the device, or one picture for each color | The device needs no decoder, and one picture serves every color |
+| Icons | PNG files decoded by the compiler, tinted by a token | SVG on the device, one picture for each color, an icon font ([Icons](icons.md)), or an A8 mask that a style tints (`lv::mask_file`) | The device needs no decoder, and one picture serves every color |
 | Photos | `lv::encoded_image`: the JPEG stays a file | `lv::image_file`: decoded by the compiler | A photo of 314 x 362 pixels is far above the compiler's limit of 16384 pixels |
-| Themes | One theme, Gradient | All four themes | A theme cannot change at run time yet |
+| Themes | One theme, Gradient | All four themes | The port was written before a display could follow a state: `display.follow` now switches themes in place ([Themes](themes.md#a-display-that-follows-a-state)), and the other themes are not ported yet |
 
 The icons were SVG files in the original and are PNG files in the port.
 The one icon with its color in the picture is the arrow in `images/down.png`.

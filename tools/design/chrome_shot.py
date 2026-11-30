@@ -37,7 +37,7 @@ def parse_size(text: str) -> tuple[int, int]:
 def shot(url: str, out: str, size: tuple[int, int], *, webgl: bool = False,
          transparent: bool = False, wait_ms: int = 0) -> None:
     """Writes a PNG of `url` at `size`. `webgl` renders with SwiftShader."""
-    profile = tempfile.mkdtemp(prefix="lvgl26-shot-")
+    profile = tempfile.mkdtemp(prefix="cppreflectui-shot-")
     args = [chrome(), "--headless=new", "--hide-scrollbars", f"--user-data-dir={profile}",
             f"--window-size={size[0]},{size[1]}", f"--screenshot={out}"]
     args += ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] if webgl else ["--disable-gpu"]

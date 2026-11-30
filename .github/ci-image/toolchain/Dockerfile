@@ -1,4 +1,4 @@
-# The toolchain for a project that uses lvgl26: GCC 16.2, CMake, Ninja, ccache and git on
+# The toolchain for a project that uses CppReflectUI: GCC 16.2, CMake, Ninja, ccache and git on
 # Debian sid, for amd64 and arm64. It is the image of the template repository and of its
 # dev container. toolchain-image.yml builds it for both architectures.
 #
@@ -8,8 +8,8 @@
 FROM debian:sid-slim@sha256:07a3205e8583fdff12d2b05bd030f50437e9fd340ee616df0c05dc77af75767b
 
 # Links the package on ghcr.io to this repository, so that the workflow may push to it.
-LABEL org.opencontainers.image.source="https://github.com/filipsajdak/lvgl26" \
-      org.opencontainers.image.description="GCC 16.2, CMake, Ninja, ccache and git for projects that use lvgl26"
+LABEL org.opencontainers.image.source="https://github.com/CppReflectUI/CppReflectUI" \
+      org.opencontainers.image.description="GCC 16.2, CMake, Ninja, ccache and git for projects that use CppReflectUI"
 
 ARG SNAPSHOT=20261104T212339Z
 

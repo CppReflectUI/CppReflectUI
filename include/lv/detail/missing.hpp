@@ -1,6 +1,6 @@
 #pragma once
 
-// The templates and functions of lvgl26's opt-in headers, declared in the core so that a program
+// The templates and functions of CppReflectUI's opt-in headers, declared in the core so that a program
 // that uses one without its header gets a compile error that names the header
 // (docs/which-header.md):
 //

@@ -1,4 +1,4 @@
-// The setters that lvgl26 takes a list of options for, found by name (lv/detail/option_docs.hpp),
+// The setters that CppReflectUI takes a list of options for, found by name (lv/detail/option_docs.hpp),
 // must be those that LVGL's doc comments call "'\n' separated options". The comments are read
 // here, from the headers of the widgets, and not by the library: see the header for the cost.
 

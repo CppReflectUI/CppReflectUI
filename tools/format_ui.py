@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Formats the UI code of lvgl26: clang-format with the .clang-format of the repository, and a pass after it.
+"""Formats the UI code of CppReflectUI: clang-format with the .clang-format of the repository, and a pass after it.
 
     python3 tools/format_ui.py examples/lists/main.cpp     rewrite the file
     python3 tools/format_ui.py --check examples            list the files that would change; exit 1 if any

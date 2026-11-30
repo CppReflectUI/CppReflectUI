@@ -1,5 +1,5 @@
 // What a display costs when nobody sees it: 24 animated arcs on a 480 by 320 display, for some
-// simulated seconds, against LVGL's C API with no lvgl26 (docs/research/visibility.md).
+// simulated seconds, against LVGL's C API with no CppReflectUI (docs/research/visibility.md).
 //
 //   visibility_probe SCENARIO SECONDS
 //

@@ -1,4 +1,4 @@
-# The format of the UI code of lvgl26 (docs/research/code-format.md). Used for examples/ by
+# The format of the UI code of CppReflectUI (docs/research/code-format.md). Used for examples/ by
 # tools/format_ui.py, which runs clang-format and then a pass that keeps `.style = {` on one line.
 # A property list that ends with a comma is laid out one property per line; without the comma
 # it stays on one line while it fits.

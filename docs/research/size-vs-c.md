@@ -1,4 +1,4 @@
-# Size: lvgl26 against the same screen in plain C
+# Size: CppReflectUI against the same screen in plain C
 
 Can the C++ version of a screen be smaller than the C version? This note measures where the flash, RAM and heap of the Cortex-M4 slice go, against `tools/arm_slice_c.c`, and ranks what would close the gap. Research of 2026-11-28. Marks follow [README.md](README.md). Every `measured` row is dated 2026-11-28.
 
@@ -15,13 +15,13 @@ How the work was done.
 
 | Question | Answer | Mark |
 |---|---|---|
-| Is lvgl26 smaller than C today? | No. 283,724 against 244,472 bytes of flash: +39,252. | `measured` |
+| Is CppReflectUI smaller than C today? | No. 283,724 against 244,472 bytes of flash: +39,252. | `measured` |
 | After the four accepted fixes? | +2,736 (`set<"value">`, contracts quick_enforce at +364 over none, `-ffile-prefix-map`). | `measured` |
 | With everything, full LTO included? | +1,972 with checks off, +2,672 with checks on: within 1.2 % of C. It matches C; it does not beat it. | `measured` |
 | What is left? | The mount unrolled in `main` (3,232 bytes against C's calls), the task, watch and subject run time (~1.3 KB). | `measured` (nm), split `estimate` |
-| Where does lvgl26 beat C? | Heap per widget against C as usually written: 453 against 468 bytes per label and arc, 476 against 564 with styles. A constant theme against LVGL's default theme: 63.5 KB less flash, 2.5 KB less heap. | `measured` |
+| Where does CppReflectUI beat C? | Heap per widget against C as usually written: 453 against 468 bytes per label and arc, 476 against 564 with styles. A constant theme against LVGL's default theme: 63.5 KB less flash, 2.5 KB less heap. | `measured` |
 | Does it beat careful C? | No. C with static text and a shared style is within 10 bytes per widget pair. C with `LV_USE_THEME_DEFAULT 0` and a hand-written constant theme would match the theme numbers. | `measured`, theme `estimate` |
-| The largest single lever? | LVGL's configuration, not lvgl26: the default theme off is −70 KB in both programs, unused draw formats −44 KB. lvgl26 knows from the tree what a program uses. | `measured` |
+| The largest single lever? | LVGL's configuration, not CppReflectUI: the default theme off is −70 KB in both programs, unused draw formats −44 KB. CppReflectUI knows from the tree what a program uses. | `measured` |
 
 ## 1. The run-time set links every setter
 
@@ -93,9 +93,9 @@ The fix, measured: the link option `-Wl,--defsym=_ZSt9terminatev=abort`. `std::t
 
 ## 3. LVGL configured from the tree
 
-Both programs link the same LVGL, so a smaller configuration helps both. lvgl26 can write the configuration from what the tree uses, which a C project writes by hand. Built with the accepted fixes on the lvgl26 side.
+Both programs link the same LVGL, so a smaller configuration helps both. CppReflectUI can write the configuration from what the tree uses, which a C project writes by hand. Built with the accepted fixes on the CppReflectUI side.
 
-| LVGL configuration | lvgl26 flash | C flash | Gap | Heap screen lvgl26 / C | Mark |
+| LVGL configuration | CppReflectUI flash | C flash | Gap | Heap screen CppReflectUI / C | Mark |
 |---|---|---|---|---|---|
 | Default | 247,208 | 244,472 | +2,736 | 988 / 964 | `measured` |
 | `LV_USE_THEME_DEFAULT 0` (and simple, mono) | 177,428 | 174,520 | +2,908 | 912 / 900 | `measured` |
@@ -105,17 +105,17 @@ Both programs link the same LVGL, so a smaller configuration helps both. lvgl26 
 
 - The default theme alone is 70 KB of flash. It checks the class of every widget it styles, so it links the classes, and with them the code, of widgets the program never makes (chart, scale, textarea, table). `measured` (map)
 - The widget and draw-format lists are the ceiling of a configuration written by reflection: −117 KB in both programs. The draw formats were chosen by hand; a program that draws an image or a layer in ARGB8888 needs that format back. `measured`, the choice `estimate`
-- `LV_USE_FLEX 0` fails in lvgl26: `include/lv/style.hpp:661` names `LV_LAYOUT_FLEX` and `LV_FLEX_FLOW_*` without a guard. `measured`
+- `LV_USE_FLEX 0` fails in CppReflectUI: `include/lv/style.hpp:661` names `LV_LAYOUT_FLEX` and `LV_FLEX_FLOW_*` without a guard. `measured`
 
 This matches C with the same hand work; it does not beat it.
 
 ## 4. Flash for each widget
 
-Slope over N extra label and arc pairs, built the same way in both programs. All lvgl26 rows use the generic `set` of the base slice; the slope is the same either way.
+Slope over N extra label and arc pairs, built the same way in both programs. All CppReflectUI rows use the generic `set` of the base slice; the slope is the same either way.
 
 | Program | Flash N = 0 / 4 / 16 | Flash per pair | Heap per pair | Mark |
 |---|---|---|---|---|
-| lvgl26 | 283,724 / 285,096 / 287,356 | 188 | 453 | `measured` |
+| CppReflectUI | 283,724 / 285,096 / 287,356 | 188 | 453 | `measured` |
 | C, `lv_label_set_text` | 244,472 / 244,692 / 245,380 | 57 | 468 | `measured` |
 | C, from a table of descriptors (appendix A9) | 244,868 at 4, 245,812 at 16 | 79 | 456 | `measured` |
 
@@ -136,26 +136,26 @@ C, 16 pairs, a flex column against the same children placed with `lv_obj_set_pos
 
 - Absolute positions are slower and take more heap in LVGL: `lv_obj_set_pos` writes two local style properties on each child (+21 bytes each), and the layout pass still runs for the sizes of the content and the scroll extent.
 - The only gain is flex's 3,008 bytes of flash, when no widget uses flex. A layout computed by the compiler would have to set positions through constant styles to save heap, and it would still pay LVGL's layout pass.
-- lvgl26 itself was not timed. Its column is a flex column, so it runs the first row.
+- CppReflectUI itself was not timed. Its column is a flex column, so it runs the first row.
 
 ## 6. Text, task frames, watchers
 
-| Item | lvgl26 | C as usually written | C, careful | Mark |
+| Item | CppReflectUI | C as usually written | C, careful | Mark |
 |---|---|---|---|---|
 | Constant label text | Static: `lv_label_set_text_static` (`static_text_of`, `props.hpp`) | `lv_label_set_text` copies it: 964 heap | `_static`: 952 heap (−12 per label) | `source`, `measured` |
 | The repeating task | A coroutine frame from LVGL's heap: 128 | `lv_timer`: 36 | | `measured` |
 | A value that follows a state | A watch node: +72 heap (section 1, bound dial) | `lv_arc_bind_value` allocates an observer | | `measured`; C side not measured |
 
-- lvgl26's lower heap per widget pair in section 4 is the static text: careful C has 456 against lvgl26's 453.
+- CppReflectUI's lower heap per widget pair in section 4 is the static text: careful C has 456 against CppReflectUI's 453.
 - A coroutine frame cannot be sized by the compiler ([memory.md](memory.md), [memory-region.md](memory-region.md)), so the +92 bytes of the task stay. A task that only repeats could be a timer node of the tree instead. `estimate`
 
 ## 7. Constant styles and themes
 
-Styled pair: four style properties on every widget (background colour, padding, radius, text colour). lvgl26 uses one constant `lv::style`; C uses `lv_obj_set_style_*`, or one shared `lv_style_t`.
+Styled pair: four style properties on every widget (background colour, padding, radius, text colour). CppReflectUI uses one constant `lv::style`; C uses `lv_obj_set_style_*`, or one shared `lv_style_t`.
 
 | Program | Flash N = 0 / 16 | Heap N = 0 / 16 | Per pair flash / heap | Mark |
 |---|---|---|---|---|
-| lvgl26, one constant style | 283,848 / 287,864 | 1,020 / 8,636 | 251 / 476 | `measured` |
+| CppReflectUI, one constant style | 283,848 / 287,864 | 1,020 / 8,636 | 251 / 476 | `measured` |
 | C, local styles | 244,848 / 247,084 | 1,116 / 10,140 | 140 / 564 | `measured` |
 | C, one shared `lv_style_t` | 244,592 / 245,868 | 1,032 / 8,836 | 80 / 488 | `measured` |
 
@@ -163,13 +163,13 @@ Themes, with the accepted fixes:
 
 | Display theme | Flash | Heap screen | Theme heap | Mark |
 |---|---|---|---|---|
-| lvgl26, LVGL's default theme | 247,208 | 988 | 2,532 | `measured`, theme heap from [memory.md](memory.md) |
-| lvgl26, Signal (constant) on top of the default theme | 248,620 | 1,048 | 2,532 | `measured` |
-| lvgl26, Signal, `LV_USE_THEME_DEFAULT 0` | 180,944 | 952 | none from LVGL | `measured` |
+| CppReflectUI, LVGL's default theme | 247,208 | 988 | 2,532 | `measured`, theme heap from [memory.md](memory.md) |
+| CppReflectUI, Signal (constant) on top of the default theme | 248,620 | 1,048 | 2,532 | `measured` |
+| CppReflectUI, Signal, `LV_USE_THEME_DEFAULT 0` | 180,944 | 952 | none from LVGL | `measured` |
 | C, LVGL's default theme | 244,472 | 964 | 2,532 | `measured` |
 
 - With the default theme the theme adds about 21 bytes of heap to each widget (the C program at 16 pairs: 8,436 against 7,680 with the theme off, 36 widgets). `measured`
-- lvgl26 with Signal is 63,528 bytes smaller than C with LVGL's default theme, and saves the 2,532 bytes of theme heap. A C program can match that with a hand-written constant theme (`LV_STYLE_CONST_INIT`); few do. So this beats C as usually written and matches careful C. `measured`, the C theme `estimate`
+- CppReflectUI with Signal is 63,528 bytes smaller than C with LVGL's default theme, and saves the 2,532 bytes of theme heap. A C program can match that with a hand-written constant theme (`LV_STYLE_CONST_INIT`); few do. So this beats C as usually written and matches careful C. `measured`, the C theme `estimate`
 
 ## 8. A size gate in the nightly Arm job
 
@@ -178,7 +178,7 @@ The nightly job already sends one measurement of the Arm build, the stack of one
 | Probe | Read from | Limit | Why |
 |---|---|---|---|
 | `slice_flash`, `slice_ram` | `arm-none-eabi-size` of `slice.elf` | Bytes, not percent: warn at +256, block at +1,024 | Size is deterministic, so a percent of 250 KB (625 bytes at 0.25 %) is too loose |
-| `slice_over_c` | Flash of `slice.elf` minus `slice_c.elf`, the same build | Block above the recorded gap +512 | Keeps an LVGL or toolchain change out of lvgl26's account |
+| `slice_over_c` | Flash of `slice.elf` minus `slice_c.elf`, the same build | Block above the recorded gap +512 | Keeps an LVGL or toolchain change out of CppReflectUI's account |
 | `slice_heap_screen`, `slice_heap_task` | What the program prints | Exact: any rise warns | Heap does not move without a change of ours or of LVGL |
 | `contract_records` | Count of `.Lcontract_violation` in the map | Warn on a rise | A new check in a template multiplies (section 2) |
 
@@ -194,14 +194,14 @@ Gains are for the slice with LVGL v9.6.0, measured against the row before unless
 | 1 | A run-time set that links only what it sets (`set<"value">` now; form D) | −34,024 | −3,600 | 0 | M: API and docs | Low | Closes 87 % of the gap | `measured` |
 | 2 | Contracts: quick_enforce and `terminate` = `abort` in the Arm toolchain file | −2,492 after 1 (−21,124 without 1) | −432 after 1 (−4,032) | 0 | S | Low: any `terminate` stops at once, as it must without exceptions | Checks on for +364 over none | `measured` |
 | 3 | Write LVGL's configuration from the tree: themes, widgets, draw formats | −117 KB in both programs | −100 (data −80, bss −20) | −2,532 theme, −21 per widget | L: reflection over the tree, plus what LVGL needs inside | Medium: a draw format turned off is a blank widget, not an error | Matches C with a hand-tuned `lv_conf.h` | `measured` ceiling |
-| 4 | Signal or a project theme with `LVGL26_NO_DEFAULT_THEME` by default on the Arm preset | −66,264 against the default theme | 0 | −2,532 | S | Widgets the theme does not cover lose LVGL's look | Beats C as usually written; matches careful C | `measured` |
+| 4 | Signal or a project theme with `CPPREFLECTUI_NO_DEFAULT_THEME` by default on the Arm preset | −66,264 against the default theme | 0 | −2,532 | S | Widgets the theme does not cover lose LVGL's look | Beats C as usually written; matches careful C | `measured` |
 | 5 | Full LTO, with the structured-binding pack workaround of [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | −12,108 after 1 and 2 | −80 | 0 | S once the workaround is in | Low | Gap +1,972 (checks off), +2,672 (checks on) | `measured` |
 | 6 | Mount code: pass scalars, not copies of `lv::arg` | ~−130 per widget pair | 0 | 0 | M | Low | Toward C's 57 bytes per pair | `estimate` |
 | 7 | `-ffile-prefix-map=<source>=.` | −272 without 1; 0 after 1 (the paths go with the records) | 0 | 0 | S | None; removes the home path from the firmware | Reproducible builds | `measured` |
 | 8 | Guard flex in `style.hpp` so `LV_USE_FLEX 0` builds | −3,008 for a program with no flex | 0 | 0 | S | Low | Matches C | `measured` (C) |
 | 9 | The size gate of section 8 | none | none | none | M | None | Keeps the gap from coming back | |
 
-The best case measured, 1 + 2 + 5 + 7 with patch B: lvgl26 235,100 against C with full LTO 232,428, +2,672 (1.1 %), checks on. With the minimal configuration of 3 both drop by more than 110 KB and the gap stays +2,652. Of the remaining gap, about 2.8 KB is the mount in `main` (3,232 bytes, inlined) and about 1.3 KB the task, watch and subject run time. `measured` (nm), split `estimate`. lvgl26 beats C on heap per widget and on themes as C is usually written; on flash it ends about 1 % above C, not under it.
+The best case measured, 1 + 2 + 5 + 7 with patch B: CppReflectUI 235,100 against C with full LTO 232,428, +2,672 (1.1 %), checks on. With the minimal configuration of 3 both drop by more than 110 KB and the gap stays +2,652. Of the remaining gap, about 2.8 KB is the mount in `main` (3,232 bytes, inlined) and about 1.3 KB the task, watch and subject run time. `measured` (nm), split `estimate`. CppReflectUI beats C on heap per widget and on themes as C is usually written; on flash it ends about 1 % above C, not under it.
 
 ## Appendix: the scratch variants
 
@@ -215,8 +215,8 @@ The flag variants changed no file. They added to `CMAKE_<LANG>_FLAGS_MINSIZEREL`
 | file paths | `-ffile-prefix-map=<worktree>=.` (C and C++) |
 | LTO of LVGL and C | `-flto` (C), link `-flto -Os`, `CMAKE_AR=arm-none-eabi-gcc-ar`, `CMAKE_RANLIB=arm-none-eabi-gcc-ranlib` |
 | full LTO | the same plus `-flto` (C++), with `patch-no-sb-pack.diff` of [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) applied |
-| no default theme | `-DLVGL26_NO_DEFAULT_THEME=ON` |
-| minimal widgets | `-DLVGL26_LVGL_DEFINITIONS=` `LV_USE_<W>=0` for animimg, arclabel, bar, button, buttonmatrix, calendar, canvas, chart, checkbox, dropdown, imagebutton, keyboard, led, line, list, menu, msgbox, roller, scale, slider, span, spinbox, spinner, switch, textarea, table, tabview, tileview, win, 3dtexture; `LV_USE_GRID=0` |
+| no default theme | `-DCPPREFLECTUI_NO_DEFAULT_THEME=ON` |
+| minimal widgets | `-DCPPREFLECTUI_LVGL_DEFINITIONS=` `LV_USE_<W>=0` for animimg, arclabel, bar, button, buttonmatrix, calendar, canvas, chart, checkbox, dropdown, imagebutton, keyboard, led, line, list, menu, msgbox, roller, scale, slider, span, spinbox, spinner, switch, textarea, table, tabview, tileview, win, 3dtexture; `LV_USE_GRID=0` |
 | minimal draw | and `LV_DRAW_SW_SUPPORT_<F>=0` for RGB565_SWAPPED, RGB565A8, RGB888, XRGB8888, ARGB8888_PREMULTIPLIED, L8, AL88, A8, I1 |
 
 The slope and styled variants come from a generator: N pairs of `lv::label({.text = "Item i"})` and `lv::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = i})`, and the same calls in C. A5 and A6 show N = 4 with styles.

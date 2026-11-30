@@ -110,7 +110,7 @@
    "$value": "{text.label}"
   },
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "layout": "flex",
     "flex_flow": "column",
     "flex_main_place": "center",
@@ -282,7 +282,7 @@
    "$value": {"value": 20, "unit": "px"}
   },
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "width": "50%",
     "height": "25%"
    }
@@ -310,14 +310,14 @@
  },
  "flex-ext": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "flex_flow": "row",
     "layout": "flex"
    }
   },
   "checked": {
    "$extensions": {
-    "io.github.filipsajdak.lvgl26": {
+    "io.github.cppreflectui": {
      "text_align": "right"
     }
    }
@@ -373,14 +373,14 @@
  },
  "flow-only": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "flex_flow": "column"
    }
   }
  },
  "flow-no-layout": {
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "flex_flow": "column",
     "layout": "none"
    }
@@ -397,7 +397,7 @@
  "main-flow": {
   "main": {
    "$extensions": {
-    "io.github.filipsajdak.lvgl26": {
+    "io.github.cppreflectui": {
      "flex_flow": "column"
     }
    }
@@ -411,7 +411,7 @@
    }
   }
  },
-  "pct99": {"$extensions": {"io.github.filipsajdak.lvgl26": {"width": "99%"}}},
+  "pct99": {"$extensions": {"io.github.cppreflectui": {"width": "99%"}}},
   "alpha-border": {"border_color": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [0.1686, 0.498, 1], "alpha": 0.502, "hex": "#2b7fff"}}},
   "alt-layer": {"alt": {"bg_color": {"$type": "color", "$value": {"colorSpace": "srgb", "components": [1, 0, 0], "hex": "#ff0000"}}}},
   "lit-first": {"default": {"radius": {"$type": "dimension", "$value": {"value": 9, "unit": "px"}}}, "radius": {"$type": "dimension", "$value": {"value": 4, "unit": "px"}}}

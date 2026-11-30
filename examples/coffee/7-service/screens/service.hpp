@@ -1,7 +1,7 @@
 #pragma once
 
-// The page of the machine's settings: the hardness of the water, and when to descale.
-// Its file defines it, and the shell shows it.
+// The service page: the machine's settings, each a row that ends in its control.
+// Its file defines it, and the shell shows it from the top.
 
 #include <lv/shown.hpp>
 

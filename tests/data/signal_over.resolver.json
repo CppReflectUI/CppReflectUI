@@ -1,18 +1,18 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "version": "2025.10",
-  "description": "tests/resolved_tokens.cpp: a project file over Signal's day or dark file, by the paths lvgl26's CMake copies them to.",
+  "description": "tests/resolved_tokens.cpp: a project file over Signal's day or dark file, by the paths CppReflectUI's CMake copies them to.",
   "modifiers": {
     "mode": {
       "contexts": {
         "day": [
           {
-            "$ref": "lvgl26/signal/day.json"
+            "$ref": "cppreflectui/signal/day.json"
           }
         ],
         "dark": [
           {
-            "$ref": "lvgl26/signal/dark.json"
+            "$ref": "cppreflectui/signal/dark.json"
           }
         ]
       },

@@ -151,7 +151,7 @@ So the test, not the look, is the open point.
 | A translated text is found by `strcmp` over all tags of the pack, at every change | same, `get_translation` | `source` |
 | `lv_label_set_translation_tag` duplicates the tag on the heap and copies the text into the label | `lv_label.c` | `source` |
 | Slint's `@tr("...")` marks a text for gettext; translations come from `.po` files, at run time or bundled at build | Slint documentation | `recalled` |
-| DTCG has no type for an enumerator or a percentage; lvgl26 reads `"$type": "string"`, which DTCG does not define | `include/lv/tokens.hpp`, `token_type_of` | `source` |
+| DTCG has no type for an enumerator or a percentage; CppReflectUI reads `"$type": "string"`, which DTCG does not define | `include/lv/tokens.hpp`, `token_type_of` | `source` |
 
 ## Lever 1: named looks carry everything visual
 
@@ -235,7 +235,7 @@ Every layout setting is a style property in LVGL, so decision 25 already covers 
 
 - Fixed sizes, padding, gaps, flex flow and alignment move into looks.
 - Percent sizes cannot: a DTCG dimension has no percent.
-  They stay in the tree, or lvgl26 reads `"100%"` as an extension.
+  They stay in the tree, or CppReflectUI reads `"100%"` as an extension.
 - Positions computed from other sizes (`(page_width - column_width) * px`) stay in the tree: a token file cannot compute.
 - `lv::group` sets a size of 100 percent as a local style, which beats a look.
   Its default must give way to a look.
@@ -716,7 +716,7 @@ They overlap: lever 1 includes the words that inherited text saves.
    Recommendation: the first.
    Cost: computed sizes become numbers in the token file.
 6. How does a token file name an enumerator, such as `"center"` or `"flex"`?
-   Options: `"$type": "string"`, which lvgl26 reads and DTCG lacks; keep enumerators in the tree.
+   Options: `"$type": "string"`, which CppReflectUI reads and DTCG lacks; keep enumerators in the tree.
    Recommendation: `"string"`, checked against the property's enum at compile time.
    Cost: a token file that other DTCG tools may warn about.
 7. Does a look that sets `bg_color` without `bg_opa` get an opaque background?
@@ -758,7 +758,7 @@ Decided 2026-11-18, in an interview over the list above.
 | 3 | A variant is several looks in one string, and a later one wins: `"tile tile.print"`. |
 | 4 | Text style reaches a label by LVGL's inheritance from the look of its parent. |
 | 5 | A look may carry fixed sizes, padding and flex settings. Positions and percentages stay in the tree. |
-| 6 | An enumerator in the token file is a string, which lvgl26 reads and checks. |
+| 6 | An enumerator in the token file is a string, which CppReflectUI reads and checks. |
 | 7 | A look that sets `bg_color` does not set `bg_opa` by itself. |
 | 8 | Repetition is `lv::for_each<E>(part)` and `lv::for_each_field<T>(part)`. |
 | 9 | A caption is an annotation on the member, and its value is a key of the strings file. |
@@ -832,8 +832,8 @@ The sources are `docs/research/dtcg.md` (pull request 114) and an interview.
 
 - A group nested in a look is a part or a state, and nothing else: any other name is a compile error with a "did you mean" and the lists of parts and states. A variant is a sibling group (`tile-print` beside `tile`), because Format 6.4.4 calls a group that extends its own parent circular, and a name holds no dot (5.1.1). That removes the edge where a variant named `alt`, `knob` or `focused` was silently a layer.
 - `lv::look<"tile tile-print">` stacks looks, a later one wins; `lv::look_of<"tile", Page>` is `tile-print`.
-- `$extends` is wanted and belongs to the token reader, in the work that implements 2025.10 fully. Until then the reader marks a group that has it (`lvgl26_extends` member), and a look of it is a compile error.
-- The token file holds no custom `$type`. An LVGL value by name and a percentage are in the group's `$extensions` under `io.github.filipsajdak.lvgl26` (Format 5.2.3: reverse domain notation, tools keep it). The reader makes a struct of the strings (`lvgl26_vendor` member); a value that is not a string is a reader error. A string token and a percentage `$value` in a look are compile errors that point there.
+- `$extends` is wanted and belongs to the token reader, in the work that implements 2025.10 fully. Until then the reader marks a group that has it (`cppreflectui_extends` member), and a look of it is a compile error.
+- The token file holds no custom `$type`. An LVGL value by name and a percentage are in the group's `$extensions` under `io.github.cppreflectui` (Format 5.2.3: reverse domain notation, tools keep it). The reader makes a struct of the strings (`cppreflectui_vendor` member); a value that is not a string is a reader error. A string token and a percentage `$value` in a look are compile errors that point there.
 - A color written `#rrggbbaa` is a `token<rgba_color>` and sets the opacity beside its property (`bg_color` with `bg_opa`; `image_recolor` with `image_recolor_opa`); an opaque color sets none, and an explicit opacity entry wins. This reverses decision 7 for a color that carries alpha. Colors as objects are left to the reader work.
 - `lv::look_of` and the look paths with a dash: the compiler spells `-` as `_`, so a message lists `tile_print`.
 - Percentages in the standard: see `docs/research/dtcg.md`; no percentage is refused or documented as final.

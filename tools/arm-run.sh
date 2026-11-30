@@ -7,7 +7,7 @@ set -eu
 cd "$(dirname "$0")/.."
 # GCC bug 128870 fails at random with -Os unless -fno-declone-ctor-dtor: 20 compiles of its
 # reproducer must all pass (the flag is in cmake/arm/toolchain.cmake).
-sysroot="${LVGL26_ARM_SYSROOT:-build/_tools/arm/arm-none-eabi}"
+sysroot="${CPPREFLECTUI_ARM_SYSROOT:-build/_tools/arm/arm-none-eabi}"
 seq 20 | xargs -P 4 -I{} arm-none-eabi-g++ -std=gnu++26 -Os -mcpu=cortex-m4 -mthumb -fno-exceptions -fno-rtti \
     -fno-declone-ctor-dtor -isystem "${sysroot}/include/c++/16.2.0" \
     -isystem "${sysroot}/include/c++/16.2.0/arm-none-eabi" -isystem "${sysroot}/include" \

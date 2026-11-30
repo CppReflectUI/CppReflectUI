@@ -2,7 +2,7 @@
 
 // Signal's typefaces, drawn once in a library instead of in every file.
 //
-//   #include <lv/signal_fonts.hpp>     // and link lvgl26::signal_type
+//   #include <lv/signal_fonts.hpp>     // and link cppreflectui::signal_type
 //
 //   lv::display display{app, frame, lv::signal::dark_with_type};
 //   lv::label({.text = "21.5", .style = {.text_font = lv::font_of<"text.numeral-m", lv::signal::type_design>}})
@@ -11,7 +11,7 @@
 // `day_with_type`, `body_font`, `label_font`, `type_tokens`. The difference is where the
 // compiler draws them. lv/signal_type.hpp draws two fonts in each file that includes it (about
 // 168 G instructions of compile time). This header draws none: a font is the address of an
-// object that the library `lvgl26::signal_type` defines, one file for each of the eight text
+// object that the library `cppreflectui::signal_type` defines, one file for each of the eight text
 // tokens (lib/signal_type). Include this header or lv/signal_type.hpp in a program, not both.
 //
 // The library's fonts are the full text from the space to the tilde for `title`, `label`,

@@ -60,7 +60,6 @@ struct designs_listed {
 template <class... Designs>
 struct designs_listed<mode_designs_of<Designs...>> {
   static constexpr bool named = true;
-  static constexpr std::size_t count = sizeof...(Designs);
 };
 
 template <class Modes>

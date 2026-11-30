@@ -1,4 +1,4 @@
-// lvgl26 compiles with LVGL's flex left out (LV_USE_FLEX 0, set for this file in tests/CMakeLists.txt): a tree,
+// CppReflectUI compiles with LVGL's flex left out (LV_USE_FLEX 0, set for this file in tests/CMakeLists.txt): a tree,
 // a style, a look-free screen and a run-time set build; only lv::row and lv::column need flex
 // (tests/fail/no_flex_row.cpp).
 #include <lv/lv.hpp>

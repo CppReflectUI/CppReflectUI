@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
   {
     lv::mcp::server<"obj", "label", "button", "arc", "bar", "slider", "switch", "checkbox"> agent{
       display.screen(),
-      {.name = "lvgl26 example host", .screenshot_directory = argc > 2 ? argv[2] : ""}
+      {.name = "CppReflectUI example host", .screenshot_directory = argc > 2 ? argv[2] : ""}
     };
     agent.serve(in, stdout);
   }

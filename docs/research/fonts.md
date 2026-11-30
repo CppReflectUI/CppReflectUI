@@ -328,7 +328,7 @@ It loses quality at small sizes: no hinting, and thin strokes need a finer field
 
 It fits where one asset must serve many or animated sizes, rotation, outlines or glow, and a GPU samples textures.
 
-For lvgl26 that means a GPU draw unit, not the `lv_font_fmt_txt` route.
+For CppReflectUI that means a GPU draw unit, not the `lv_font_fmt_txt` route.
 
 The only MCU precedent found is Slint, with single-channel SDF, as a flash saving for many sizes.
 

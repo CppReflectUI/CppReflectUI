@@ -4,7 +4,7 @@ A look is a named group of the project's design tokens, used as a style: `.style
 
 `lv::look` is in its own header: `#include <lv/look.hpp>` (see [Which header](which-header.md)).
 
-The compiler finds the group in the token file, matches each entry to the style property of the same name, and builds a constant style in flash. A look costs no run time and no heap from lvgl26: LVGL keeps a pointer to the constant, as it does for every style of lvgl26.
+The compiler finds the group in the token file, matches each entry to the style property of the same name, and builds a constant style in flash. A look costs no run time and no heap from CppReflectUI: LVGL keeps a pointer to the constant, as it does for every style of CppReflectUI.
 
 ![A printer's home screen: the title Printer, three tiles in blue, green and red that say Print, Scan and Copy, and the line Ready to print in green](media/looks.png)
 
@@ -170,7 +170,7 @@ The token file holds one group for each look. Its entries are named for the styl
    "$value": "{text.body}"
   },
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "layout": "flex",
     "flex_flow": "column"
    }
@@ -194,7 +194,7 @@ The token file holds one group for each look. Its entries are named for the styl
    "$value": {"value": 104, "unit": "px"}
   },
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "layout": "flex",
     "flex_flow": "row"
    }
@@ -234,7 +234,7 @@ The token file holds one group for each look. Its entries are named for the styl
    }
   },
   "$extensions": {
-   "io.github.filipsajdak.lvgl26": {
+   "io.github.cppreflectui": {
     "bg_grad_dir": "ver",
     "layout": "flex",
     "flex_flow": "column",
@@ -309,12 +309,12 @@ An LVGL value by name (`flex_flow`, `text_align`, `layout`) and a size in percen
   "pad_column": {"$type": "dimension", "$value": {"value": 12, "unit": "px"}},
   "width": {"$type": "dimension", "$value": {"value": 288, "unit": "px"}},
   "$extensions": {
-    "io.github.filipsajdak.lvgl26": {"layout": "flex", "flex_flow": "row", "width": "100%"}
+    "io.github.cppreflectui": {"layout": "flex", "flex_flow": "row", "width": "100%"}
   }
 }
 ```
 
-The `$value` of `width` is what a design tool shows, and what a tree without lvgl26 would use: the percentage in `$extensions` wins in a look. The key is one named constant (`vendor_key` in `include/lv/tokens.hpp`). An unknown name or value there is a compile error that lists what is valid. A percentage is accepted for `width`, `height`, `min_*`, `max_*`, `x`, `y`, `transform_width`, `transform_height`, `translate_x` and `translate_y`, the properties for which LVGL takes one. A string token (`"$type": "string"`) is no standard type for a style property and is a compile error that points here. A percentage as a dimension `$value` is one too. For percentages in the standard, see the research note `docs/research/dtcg.md`.
+The `$value` of `width` is what a design tool shows, and what a tree without CppReflectUI would use: the percentage in `$extensions` wins in a look. The key is one named constant (`vendor_key` in `include/lv/tokens.hpp`). An unknown name or value there is a compile error that lists what is valid. A percentage is accepted for `width`, `height`, `min_*`, `max_*`, `x`, `y`, `transform_width`, `transform_height`, `translate_x` and `translate_y`, the properties for which LVGL takes one. A string token (`"$type": "string"`) is no standard type for a style property and is a compile error that points here. A percentage as a dimension `$value` is one too. For percentages in the standard, see the research note `docs/research/dtcg.md`.
 
 ## Parts and states are layers
 

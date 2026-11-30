@@ -159,7 +159,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # clangd in a project with editor support: its background index of lvgl26 offers the quick fix
+  # clangd in a project with editor support: its background index of CppReflectUI offers the quick fix
   # that adds a missing header (tests/editor/quick_fix_test.cmake). The time of the index goes to
   # the run's summary.
   image-editor:

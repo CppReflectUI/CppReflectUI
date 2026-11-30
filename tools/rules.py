@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The rules of good lvgl26 code: docs/reference/rules.json, and the page written from it.
+"""The rules of good CppReflectUI code: docs/reference/rules.json, and the page written from it.
 
     python3 tools/rules.py --page docs/rules.md         writes the page from the data
     python3 tools/rules.py --check-page docs/rules.md   fails when the data is wrong or the page stale
@@ -40,17 +40,17 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "docs" / "reference" / "rules.json"
 DOCS = ROOT / "docs"
 TESTS = ROOT / "tests"
-PAGE_TITLE = "Writing good lvgl26 code"
-REPOSITORY = "https://github.com/filipsajdak/lvgl26/blob/main/"
+PAGE_TITLE = "Writing good CppReflectUI code"
+REPOSITORY = "https://github.com/CppReflectUI/CppReflectUI/blob/main/"
 FIELDS = {"id", "quality", "rule", "why", "example", "check", "guide", "evidence"}
 OPTIONAL = {"example_note", "wins_over", "probe_needed", "revisit", "check_planned"}
 CHECKERS = {"compiler", "build", "tool"}
 MEASURED = {"fast-run", "fast-build"}  # their rules rest on a measurement, or say there is none
 PROBED = "fast-run"  # its rules rest on a nightly probe, or name the probe they need
 PROBES = ROOT / "tools" / "metrics" / "probes.json"
-COMPILE_FAIL = re.compile(r'^lvgl26_compile_fail\((\w+) "((?:\\.|[^"\\])*)"\)', re.M)
-WHOLE_MESSAGE = re.compile(r'^lvgl26_compile_fail_message\((\w+) (\w+) "((?:\\.|[^"\\])*)"\)', re.M)
-CMAKE_SET = re.compile(r'^set\(LVGL26_(FORM|PLACEHOLDER)_(\w+) "((?:\\.|[^"\\])*)"\)', re.M)
+COMPILE_FAIL = re.compile(r'^cppreflectui_compile_fail\((\w+) "((?:\\.|[^"\\])*)"\)', re.M)
+WHOLE_MESSAGE = re.compile(r'^cppreflectui_compile_fail_message\((\w+) (\w+) "((?:\\.|[^"\\])*)"\)', re.M)
+CMAKE_SET = re.compile(r'^set\(CPPREFLECTUI_(FORM|PLACEHOLDER)_(\w+) "((?:\\.|[^"\\])*)"\)', re.M)
 CMAKE_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "$": "$", "\\": "\\", '"': '"'}
 ADD_TEST = re.compile(r"add_test\(NAME (\w+)")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -79,7 +79,7 @@ def message_forms() -> dict[tuple[str, str], str]:
 
 
 def whole_pins() -> dict[str, str]:
-    """Each test of lvgl26_compile_fail_message, with the regular expression that its whole line matches,
+    """Each test of cppreflectui_compile_fail_message, with the regular expression that its whole line matches,
     from `error: ` on: the forms of cmake/compile_fail.cmake start with it."""
     forms = message_forms()
     found = {}
@@ -300,7 +300,7 @@ def index_table(data: dict) -> list[str]:
 
 
 INTRO = [
-    "The rules that make lvgl26 code short, fast to run, fast to compile, checked by the compiler, clear and easy to grow.",
+    "The rules that make CppReflectUI code short, fast to run, fast to compile, checked by the compiler, clear and easy to grow.",
     "",
     "<!-- Written by tools/rules.py from docs/reference/rules.json. Change the data, then run: python3 tools/rules.py --page docs/rules.md -->",
     "",

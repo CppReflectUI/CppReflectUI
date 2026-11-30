@@ -1,7 +1,7 @@
 #pragma once
 
 // Editor stub of lv/config.hpp: the project-wide settings. A project with a settings file,
-// lvgl26.json, sets them there; a build without one specializes lv::cfg:
+// cppreflectui.json, sets them there; a build without one specializes lv::cfg:
 //
 //   template <>
 //   inline constexpr lv::config lv::cfg<lv::override>{.rules = {.raw_style_values = true}};
@@ -82,7 +82,7 @@ struct settings_text {
   const char* name;
 };
 
-/// The settings file of the project: written by lvgl26_settings() in CMake.
+/// The settings file of the project: written by cppreflectui_settings() in CMake.
 template <class = override>
 inline constexpr settings_text settings_file{nullptr, 0, nullptr};
 

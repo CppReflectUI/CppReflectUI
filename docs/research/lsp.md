@@ -1,4 +1,4 @@
-# Editor support (LSP) for lvgl26: what is feasible
+# Editor support (LSP) for CppReflectUI: what is feasible
 
 Researched on 2026-11-16. Marks follow `docs/research/README.md`: `source`, `measured`, `summary`, `recalled`.
 
@@ -23,7 +23,7 @@ The machine was under heavy load (load average over 100), so times are CPU user 
 | Upstream Clang lists expansion statements (P1306) as "Clang 23 (Partial)". | [Clang C++ status](https://clang.llvm.org/cxx_status.html) | `source` |
 | Clang 23.1.5 ignores `-freflection` ("argument unused") and has no `<meta>` header. | spike: `clang++ -std=c++26 -freflection` | `measured` |
 | Clang 23.1.5 rejects `pre(...)` on a declaration. It accepts `#embed`, a string as template argument, a `consteval` constructor and a simple `template for`. | spike: `c1.cpp`, `c2.cpp`, `c3.cpp` | `measured` |
-| clangd 23.1.5 on a real lvgl26 file stops at the first error in the headers. No call of `lv::column` resolves after that. | spike: `clangd --check=small.cpp` | `measured` |
+| clangd 23.1.5 on a real CppReflectUI file stops at the first error in the headers. No call of `lv::column` resolves after that. | spike: `clangd --check=small.cpp` | `measured` |
 | The Bloomberg fork implements P2996 and calls itself experimental; crashes are expected; not for production. | [clang-p2996](https://github.com/bloomberg/clang-p2996) | `summary` |
 | A clangd can be built from the fork. An open issue (April 2026) reports that code compiles while clangd crashes on it. No maintainer reply. | [issue 275](https://github.com/bloomberg/clang-p2996/issues/275) | `source` |
 | An earlier clangd crash on a spliced expansion statement was closed in April 2025. | [issue 104](https://github.com/bloomberg/clang-p2996/issues?q=clangd) | `summary` |
@@ -188,7 +188,7 @@ What follows for a check-on-save loop:
 | A plugin can also ship an MCP server (`.mcp.json`) and a `PostToolUse` hook on `Write|Edit`. | [plugin components](https://code.claude.com/docs/en/plugins/components.md) | `source` |
 | Generic bridges expose a language server's hover, completion and diagnostics as MCP tools. | [lsp-mcp](https://github.com/tritlo/lsp-mcp) | `summary` |
 | Svelte and Next.js ship an MCP tool that checks code or explains compile errors. | `docs/research/agent-docs.md` | `source` |
-| lvgl26 has an MCP server in `include/lv/mcp.hpp`. It drives a running UI: `load_document`, `apply_patch`, `dump_tree`, `screenshot`. | repository | `source` |
+| CppReflectUI has an MCP server in `include/lv/mcp.hpp`. It drives a running UI: `load_document`, `apply_patch`, `dump_tree`, `screenshot`. | repository | `source` |
 | That server runs inside the application. A code checker is a different process; it should be a separate tool. | repository | `source` |
 | No generated reference data (widgets, properties, value names as JSON) exists in the repository yet. | repository | `source` |
 

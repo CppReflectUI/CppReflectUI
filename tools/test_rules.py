@@ -120,12 +120,12 @@ class Checks(unittest.TestCase):
         self.assertIsNone(rules.message_problem("unknown_widget", shown, rules.all_pins()))
 
     def test_a_pinned_part_is_read_from_its_line(self):
-        line = 'lvgl26_compile_fail(each_two_rows "lv::each takes one row \\\\(template\\\\)")'
+        line = 'cppreflectui_compile_fail(each_two_rows "lv::each takes one row \\\\(template\\\\)")'
         [(name, quoted)] = rules.COMPILE_FAIL.findall(line)
         self.assertEqual((name, rules.cmake_text(quoted)), ("each_two_rows", r"lv::each takes one row \(template\)"))
 
     def test_a_whole_message_is_read_from_its_line(self):
-        line = 'lvgl26_compile_fail_message(each_two_rows static_assert "lv: one row template (\\"a\\").")'
+        line = 'cppreflectui_compile_fail_message(each_two_rows static_assert "lv: one row template (\\"a\\").")'
         [(name, form, quoted)] = rules.WHOLE_MESSAGE.findall(line)
         self.assertEqual((name, form, rules.cmake_text(quoted)), ("each_two_rows", "static_assert", 'lv: one row template ("a").'))
 

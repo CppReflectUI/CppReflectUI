@@ -26,7 +26,7 @@ This was measured with a synthetic job of 15 million loop rounds.
 
 The budget a file needs is therefore the cost of its largest single evaluation, not the sum of its work.
 
-## What lvgl26 files need
+## What CppReflectUI files need
 
 The smallest limit at which a file compiles, found by bisection with `-fsyntax-only`. Each result is a range: the file fails at the first number and compiles at the second.
 
@@ -59,11 +59,11 @@ A constant evaluation that never ends, for example a loop with a mistake, runs u
 |---|---|---|---|
 | 33.5 million (GCC's default) | 4.7 s | 137 MB | `measured` |
 | 100 million | 15.7 s | 288 MB | `measured` |
-| 1 billion (what lvgl26 sets) | 545 s, of which 63 s was system time | 2.8 GB | `measured` |
+| 1 billion (what CppReflectUI sets) | 545 s, of which 63 s was system time | 2.8 GB | `measured` |
 
 - Memory grew with the number of operations, at about 2.8 bytes for each, in this loop.
 - At the same rate, 20 billion operations would need about 56 GB. That is an extrapolation, not a measurement, and it exceeds most machines.
-- The limit is an interface option of `lvgl26`, so every user of the library pays this risk for a need that only fonts have.
+- The limit is an interface option of `cppreflectui`, so every user of the library pays this risk for a need that only fonts have.
 - A high limit also hides a regression. A tree that becomes a hundred times more expensive still compiles.
 
 ## How to need less

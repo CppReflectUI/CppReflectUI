@@ -43,7 +43,7 @@ So the standard's model for "the project's tokens over Signal's" is a resolver d
 
 Earlier notes: `dtcg.md` ("The resolver, and what `#embed` allows") already found that the compiler cannot open a file a resolver names, and listed three ways: a bundled document, a file map, inline sources. Decision 8 there chose one file per mode now and the resolver later. This note is the first concrete case for that later step.
 
-## How lvgl26 reads one document today
+## How CppReflectUI reads one document today
 
 - `lv::tokens<Doc, O>` (`include/lv/tokens.hpp`) parses one embedded array: `token_root<Doc>()` is the root object, and every alias is resolved against that root (`follow_alias(root, alias, depth)` walks the dotted path from it, takes `$type` from the groups on the way, follows a chain of at most 8 aliases and names a circle). `source`
 - The struct of the tokens is generated from the same document (`token_group_t<Doc, Offset, Inherited>`), and a member's C++ type comes from the resolved type (`token_member_type`: a colour with alpha is `token<rgba_color>`). So the type of a member that is an alias depends on its target. `source`
@@ -68,7 +68,7 @@ With references, `lv::design<day>` and `lv::design<dark>` are the same project f
 ## Design tools and our checks
 
 - A design tool that opens `tokens.json` alone shows the references unresolved. Tokens Studio and Penpot load several files as sets; Terrazzo reads a resolver document; Figma imports one file per mode (`dtcg.md`, "Tool support"). So the list of files belongs in a form tools read: a resolver document beside the token file is the standard's own. `source` from `dtcg.md`, `reasoned`
-- `tools/check_tokens.py` and `tools/editor/token_stubs.py` need the same list. If a resolver document is the source of the list, both read it; otherwise CMake passes the list (as `lvgl26_editor_support` passes token files today, `cmake/editor.cmake`). `source`, `reasoned`
+- `tools/check_tokens.py` and `tools/editor/token_stubs.py` need the same list. If a resolver document is the source of the list, both read it; otherwise CMake passes the list (as `cppreflectui_editor_support` passes token files today, `cmake/editor.cmake`). `source`, `reasoned`
 
 ## API alternatives
 

@@ -2,7 +2,7 @@
 
 The treadmill panel is a port of the example `TreadmillMcuDemo` of Qt Design Studio
 (<https://git.qt.io/public-demos/qtdesign-studio>, `examples/TreadmillMcuDemo`, commit 0c1ccf18 of 2026-05-08).
-The code is written for lvgl26. What follows is taken from the original.
+The code is written for CppReflectUI. What follows is taken from the original.
 
 | What | From | Licence |
 |---|---|---|
