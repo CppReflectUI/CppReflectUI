@@ -94,7 +94,7 @@ def row(item: dict, data: dict) -> str:
 def section(data: dict) -> str:
     """The roadmap band of the status page."""
     sizes = ", ".join(f"{k} {v}" for k, v in data["sizes"].items())
-    parts = [START, '<section class="band" id="roadmap">', '  <div class="wrap">', '    <div class="head">',
+    parts = [START, '<section class="band tint" id="roadmap">', '  <div class="wrap">', '    <div class="head">',
              '      <div class="no">Roadmap</div>', '      <div>', '        <h2>What comes next.</h2>',
              f'        <p>By milestone, with what each item unblocks and its size: {html.escape(sizes)}. '
              'A size is an estimate of the work, not a price. "Fund or build this" opens an issue with the item '
