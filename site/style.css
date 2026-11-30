@@ -156,7 +156,7 @@ code, pre, kbd { font-family: var(--mono); }
   background-position: center top;
 }
 .hero .wrap { padding-top: clamp(2.5rem, 7vw, 5.5rem); padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 2.5rem 3rem; align-items: center; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 2.5rem 3rem; align-items: center; }
 .hero-grid > * { min-width: 0; }
 .hero.plain .hero-grid { grid-template-columns: minmax(0, 1fr); max-width: 52rem; }
 
@@ -583,3 +583,6 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
 .area summary::-webkit-details-marker { display: none; }
 .area summary::before { content: "\25B8"; color: var(--accent); }
 .area[open] summary::before { content: "\25BE"; }
+||||||| 526fda4f
+/* The hero's code never hides the end of a line: a long line wraps, at any width. */
+.hero .code pre { font-size: var(--hero-code-size); white-space: pre-wrap; overflow-wrap: anywhere; }
