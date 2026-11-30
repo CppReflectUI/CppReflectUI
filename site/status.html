@@ -438,7 +438,7 @@
       <table>
         <thead><tr><th>Check</th><th>Count</th><th>Detail</th></tr></thead>
         <tbody>
-          <tr><th scope="row">More presets</th><td class="num">3</td><td><span class="path">host-v10-asan</span> and <span class="path">host-v96-tsan</span> on every test; <span class="path">arm-m4</span>, the slice in QEMU, with its contracts kept on and a test that a violated precondition stops it.</td></tr>
+          <tr><th scope="row">Build presets</th><td class="num"><!-- number: count.presets_nightly -->4<!-- /number --></td><td><span class="path">host-v10-asan</span> and <span class="path">host-v96-tsan</span> run every test; <span class="path">arm-m4</span> builds the slice and runs it in QEMU, with its contracts kept on and a test that a violated precondition stops it; <span class="path">host-v96</span> builds the probes and the editor checks.</td></tr>
           <tr><th scope="row">Fuzzing</th><td class="num">30 min</td><td>The JSON reader with libFuzzer. The targets of runtime documents, MCP messages and MCP streams use AFL++ and run by hand (<code>fuzz/afl.sh</code>); their corpora are replayed on every pull request.</td></tr>
           <tr><th scope="row">Compile cost</th><td class="num">15</td><td>Probe files whose compile Valgrind counts, plus three run-time probes and the stack of one <code>set</code>. See <a href="metrics.html">the trend</a>.</td></tr>
           <tr><th scope="row">Mutation testing</th><td class="num">-</td><td>The lines of <code>include/lv</code> changed since the last clean night, with <code>tools/mutation.py</code>. A survivor opens an issue.</td></tr>
