@@ -82,6 +82,12 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Port walkthrough: the Slint printer panel](port-slint-printer.md) | A whole application ported: the result, how it is organised, what differs, what it costs, and the choices made |
 | [Port LVGL's own examples](port-lvgl-examples.md) | How an example is ported and compared with the C original, pixel for pixel; what a skipped example means |
 
+### Contributing and funding
+
+| Page | What it gives you |
+|---|---|
+| [Contributing and funding](contributing.md) | How to fund an item of the roadmap, sponsor the work, ask for support, or contribute; the roadmap with a size for each item |
+
 ## For AI agents
 
 - [llms.txt](https://cppreflectui.github.io/llms.txt) lists the pages, and `llms-full.txt` next to it holds them all in one file.

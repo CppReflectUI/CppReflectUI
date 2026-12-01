@@ -49,6 +49,9 @@
   /* The questions on the overview. */
   --faq-pad: 0.9rem;
   --faq-measure: 72ch;
+
+  /* The areas of the status page, each a <details> of its features. */
+  --area-pad: 1rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -573,5 +576,15 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
 .faq summary { cursor: pointer; font-weight: 600; }
 .faq p { color: var(--muted); margin: var(--faq-pad) 0 0; max-width: var(--faq-measure); }
 
+/* The features of the status page, one <details> per area of the documentation. */
+.area { border-top: 1px solid var(--line-strong); padding: var(--area-pad) 0; }
+.area:last-of-type { border-bottom: 1px solid var(--line-strong); }
+.area summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--area-pad); }
+.area summary h3 { display: inline; }
+.area summary span { color: var(--muted); font-size: 0.95rem; }
+.area[open] summary { margin-bottom: var(--area-pad); }
+.area summary::-webkit-details-marker { display: none; }
+.area summary::before { content: "\25B8"; color: var(--accent); }
+.area[open] summary::before { content: "\25BE"; }
 /* The hero's code never hides the end of a line: a long line wraps, at any width. */
 .hero .code pre { font-size: var(--hero-code-size); white-space: pre-wrap; overflow-wrap: anywhere; }

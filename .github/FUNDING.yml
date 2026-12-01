@@ -1,0 +1,3 @@
+# The funding channels of the repository page. "Sponsor" links the issue template for funding
+# a roadmap item, support and partnerships (docs/contributing.md says how each works).
+custom: ["https://github.com/CppReflectUI/CppReflectUI/issues/new?template=partnership.yml"]
