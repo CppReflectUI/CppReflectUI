@@ -47,6 +47,16 @@ What the evidence says about how an open-source library should hand its document
 | LVGL | A 115,021-character llms.txt with "undefined" entries; no AGENTS.md in the repository. | [LVGL](https://lvgl.io/docs/open/llms.txt) | `source` |
 | Tailwind | Closed the llms.txt pull request; ships none. | [PR 2388](https://github.com/tailwindlabs/tailwindcss.com/pull/2388) | `summary` |
 
+## Registering a local MCP server in Claude Code (2026-11-30)
+
+| Finding | Link | Mark |
+|---|---|---|
+| The form is "claude mcp add [options] <name> -- <command> [args...]". "the `--` (double dash) separates Claude's own options, such as `--transport`, `--env`, and `--scope`, from the command and arguments that run the server." "Everything after `--` is passed to the server untouched." | [Claude Code MCP](https://code.claude.com/docs/en/mcp) | `source` 2026-11-30 |
+| An example with a stdio server: "claude mcp add --env AIRTABLE_API_KEY=YOUR_KEY --transport stdio airtable -- npx -y airtable-mcp-server". `--env` needs another option between it and the name. | same | `source` 2026-11-30 |
+| "claude mcp list" lists the servers, and "claude mcp remove notion" removes one. | same | `source` 2026-11-30 |
+| The scopes are local (the default), project (the file `.mcp.json`) and user. Only the first 40,000 characters of the page were read verbatim; the scopes come from the summary of the rest. | same | `summary` 2026-11-30 |
+| Not read: how the working directory of a stdio server is set. | same | not found |
+
 ## What it means for us
 
 1. Do first: ship the Markdown docs with the library, and a short marked block for the user's AGENTS.md. The block holds a compressed index and "read these before writing code". Rests on Vercel and nextjs.org/evals.

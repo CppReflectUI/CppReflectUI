@@ -767,7 +767,15 @@ cppreflectui_compile_fail_message(token_ref_group constexpr "lv: design tokens: 
 cppreflectui_compile_fail_message(token_ref_shadowed constexpr "lv: design tokens: the token 'color.surface' is in this file and in signal_like, the file it refers to, and the settings forbid that (allow.shadowed_tokens is false). Rename the token, or allow it: this file's token then wins for every alias")
 cppreflectui_compile_fail(token_ref_too_many "lv::tokens_over: a token file refers to at most four files. Name fewer, or merge two of them.")
 cppreflectui_compile_fail_message(resolver_missing_file constexpr "lv::resolved_tokens: the resolver names the file 'day.json', and lv::token_files holds no file of that name. It holds 'tokens.json', 'days.json'. Add lv::token_file<\"day.json\", <its array>>")
-cppreflectui_compile_fail_message(resolver_unknown_context constexpr "lv::resolved_tokens: the modifier 'mode' has no context 'night'. Its contexts are 'day'")
+cppreflectui_compile_fail_message(resolver_unknown_context constexpr "lv::resolved_tokens: the modifier 'mode' has no context 'night'. Its contexts are 'day', 'dusk'")
+cppreflectui_compile_fail_message(resolver_not_json constexpr "lv::resolved_tokens: the resolver document is not a JSON object")
+cppreflectui_compile_fail_message(resolver_bad_ref constexpr "lv::resolved_tokens: resolutionOrder names 'day.json'. It names a set or a modifier of this document: \"#/sets/<name>\" or \"#/modifiers/<name>\"")
+cppreflectui_compile_fail_message(resolver_ref_nothing constexpr "lv::resolved_tokens: resolutionOrder names '#/sets/none', which this document does not hold")
+cppreflectui_compile_fail_message(resolver_modifier_empty constexpr "lv::resolved_tokens: the modifier 'mode' has no \"contexts\" object")
+cppreflectui_compile_fail_message(resolver_no_file constexpr "lv::resolved_tokens: the resolver's resolutionOrder names no file")
+cppreflectui_compile_fail_message(resolver_inline_tokens constexpr "lv::resolved_tokens: a source of a set or a context is {\"$ref\": \"<file>.json\"}: tokens written in the resolver itself are not read yet")
+cppreflectui_compile_fail_message(resolver_source_ref constexpr "lv::resolved_tokens: a source of a set or a context is {\"$ref\": \"<file>.json\"}: tokens written in the resolver itself are not read yet")
+cppreflectui_compile_fail_message(resolver_long_context constexpr "lv::resolved_tokens: the name of a context has at most 31 characters")
 # GCC's own message: an input names a modifier that the resolver does not have. It comes before our code runs.
 cppreflectui_compile_fail(resolver_unknown_modifier "could not convert '{\"day\"}' from '<brace-enclosed initializer list>' to 'lv::detail::resolver_inputs_of<resolver, true>::type'")
 cppreflectui_compile_fail_message(resolver_missing_input constexpr "lv::resolved_tokens: the modifier 'mode' has no default, and no context is given: write {.mode = \"<context>\"}")
@@ -1215,6 +1223,8 @@ if(Python3_FOUND)
   add_test(NAME docs_check COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/docs.py check)
   # The outline of a guide, its messages tied to compile-fail tests, and its rules.
   add_test(NAME docs_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_docs.py)
+  # What the site checks: what a page loads, what it says about itself to crawlers, its sitemap.
+  add_test(NAME site_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_site.py)
   # The README follows the code: no old form, no C name, its links, and the facts it repeats.
   add_test(NAME readme_check COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_readme.py)
   add_test(NAME readme_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_readme.py)
@@ -1284,6 +1294,11 @@ if(Python3_FOUND)
   add_test(NAME migration_matrix COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/migration_matrix.py --check)
   add_test(NAME migration_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_migration_matrix.py)
   add_test(NAME design_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_design_tools.py)
+  # The roadmap of the status page and of docs/contributing.md is written from docs/roadmap.json.
+  add_test(NAME roadmap_page COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/roadmap.py --check)
+  add_test(NAME roadmap_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_roadmap.py)
+  # The sign-off of every commit of a pull request (tools/check_dco.py, run by .github/workflows/dco.yml).
+  add_test(NAME dco_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_dco.py)
   # Every component group of the looks example's token file is named by an lv::look in its source:
   # a group that nothing uses (a typo, a look that went unused) fails the test and is listed.
   add_test(NAME look_groups_example

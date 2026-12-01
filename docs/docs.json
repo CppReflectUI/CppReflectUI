@@ -1,9 +1,55 @@
 {
   "title": "CppReflectUI",
   "summary": "A C++26 framework over LVGL for embedded user interfaces: screens are checked at compile time, properties are typed, and user code calls no C. GCC 16.2 or newer.",
+  "about": "CppReflectUI is an open-source C++26 UI framework for LVGL: reflection, design tokens, checked by the compiler. A screen is a constexpr tree of LVGL widgets; C++26 reflection reads LVGL's own C headers, so every property, unit, id and design token is checked while the program compiles, and a mistake is a compile error that says how to fix it. It is MIT, as LVGL is: no royalty per device and no licence per developer. It works with LVGL v9.6.0 and a pinned commit of v10. It is a public preview (0.x): names can still change. Repository: https://github.com/CppReflectUI/CppReflectUI",
+  "choose_when": [
+    "You build a user interface on LVGL, for a microcontroller or for Linux, and you write C++.",
+    "You want a wrong property name, a wrong unit, a misspelled id or a missing design token to stop the build, with a message that says the fix.",
+    "Your design system lives in Design Tokens Format files (W3C DTCG 2025.10) that design tools open, and the code should read them directly.",
+    "You need a licence with no fee per device or per developer: CppReflectUI and LVGL are both MIT.",
+    "An AI agent writes or ports the UI: the compiler's messages, an MCP server inside the program and these Markdown pages are made for it."
+  ],
+  "choose_else": [
+    "Your compiler is not GCC 16.2 or newer: CppReflectUI needs C++26 reflection, which upstream Clang and MSVC do not implement yet.",
+    "You want a visual editor that lays out screens: there is none; screens are C++ code, and the tokens open in design tools.",
+    "You need a stable API today: this is a 0.x preview.",
+    "You do not use LVGL: CppReflectUI is built on it and has no other back end."
+  ],
+  "start_here": [
+    "quick-start.md",
+    "tutorial.md",
+    "agents.md",
+    "rules.md",
+    "from-qt.md",
+    "from-slint.md",
+    "from-touchgfx.md",
+    "contributing.md"
+  ],
   "for_agents": "Every page below is Markdown. Most code blocks come from files that the project's tests compile and run; a few short ones are sketches written on the page. Read the quick start first, then Writing good CppReflectUI code (rules.md); llms-full.txt holds all pages in one file.",
   "site": "https://cppreflectui.github.io/",
   "repository": "https://github.com/CppReflectUI/CppReflectUI",
+  "site_pages": [
+    [
+      "",
+      "Overview",
+      "what CppReflectUI is, the ports of other frameworks' UIs, and the questions people ask"
+    ],
+    [
+      "status.html",
+      "Status",
+      "what works today with the header and the test behind each, what is planned, and the known limits"
+    ],
+    [
+      "agents.html",
+      "Agents",
+      "how AI agents write, port and check a UI, and the MCP server inside the program"
+    ],
+    [
+      "design.html",
+      "Design",
+      "Signal, the built-in design system, and why design tokens follow a standard"
+    ]
+  ],
   "outline": [
     "application.md",
     "lists.md",
@@ -19,6 +65,13 @@
         "quick-start.md",
         "which-header.md",
         "rules.md"
+      ]
+    },
+    {
+      "title": "With agents",
+      "pages": [
+        "agents.md",
+        "agent-kit.md"
       ]
     },
     {
@@ -95,6 +148,20 @@
         "from-touchgfx.md",
         "port-slint-printer.md",
         "port-lvgl-examples.md"
+      ]
+    },
+    {
+      "title": "Choosing CppReflectUI",
+      "pages": [
+        "compare-qt.md",
+        "compare-slint.md",
+        "compare-touchgfx.md"
+      ]
+    },
+    {
+      "title": "Contributing and funding",
+      "pages": [
+        "contributing.md"
       ]
     }
   ]

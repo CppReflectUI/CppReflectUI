@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Builds and checks the documentation in docs/.
 
-    python3 tools/docs.py build    docs/*.md -> site/docs/*.html, and the files for agents
+    python3 tools/docs.py build    docs/*.md -> site/docs/*.html, the files for agents (llms.txt,
+                                   llms-full.txt) and for crawlers (sitemap.xml, robots.txt)
     python3 tools/docs.py check    every snippet equals its source; no C names in code
     python3 tools/docs.py sync     rewrites the snippets from their sources
 
 `check` and `sync` read the README of the repository too, as a page that is never rendered.
 Every C++ block in it is a snippet, so the front door cannot show code that does not build.
+`sync` also writes the code of a figure on a hand-written page of site/ that has the same line
+before it (tools/check_site.py checks those), highlighted as the rendered pages are.
 
 The Markdown in docs/ is the one source. People read it on the site, or on GitHub.
 Agents read site/llms.txt (an index), site/llms-full.txt (everything in one file) or
@@ -48,6 +51,9 @@ import re
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import site_meta  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -342,12 +348,34 @@ def synced(text: str) -> str:
     return RULES.sub(lambda m: rules_block(m[1]), text)
 
 
+# A figure of a hand-written page of site/ that shows a part of a built file.
+SITE_SNIPPET = re.compile(r'(<!-- snippet: (\S+)(?: (\S+))? -->\s*<figure class="code">.*?<pre tabindex="0"><code>)'
+                          r"(.*?)(</code></pre>)", re.S)
+
+
+def site_synced(text: str) -> str:
+    return SITE_SNIPPET.sub(lambda m: m[1] + highlight(source_of(m[2], m[3]).rstrip("\n"), "cpp") + m[5], text)
+
+
+def site_snippet_problems(name: str, text: str) -> list[str]:
+    """Every marked figure shows its part of the file, whatever the highlighting."""
+    return [f"{name}: the figure of {m[2]} {m[3] or ''} differs from the file: run python3 tools/docs.py sync"
+            for m in SITE_SNIPPET.finditer(text)
+            if html.unescape(re.sub(r"<[^>]+>", "", m[4])) != source_of(m[2], m[3]).rstrip("\n")]
+
+
 def sync() -> int:
     for page in checked():
         text = page.read_text()
         fresh = synced(text)
         if fresh != text:
             page.write_text(fresh)
+            print(f"updated {page.relative_to(ROOT)}")
+    for page in sorted(SITE.glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        fresh = site_synced(text)
+        if fresh != text:
+            page.write_text(fresh, encoding="utf-8")
             print(f"updated {page.relative_to(ROOT)}")
     return 0
 
@@ -435,17 +463,60 @@ def render(page: pathlib.Path, config: dict, template: str) -> None:
     root = "../" * (depth + 1)
     target = OUT / (html_name(name[:-3]) + ".html")
     target.parent.mkdir(parents=True, exist_ok=True)
+    path = f"docs/{html_name(name[:-3])}.html"
     values = {"title": html.escape(title), "description": html.escape(summary, quote=True), "root": root,
+              "meta": site_meta.head(path, f"{title}: CppReflectUI", summary),
               "sidebar": sidebar(config, name, root), "body": body_of(text, config["repository"], depth),
               "markdown": page.name, "edit": f"{config['repository']}/blob/main/docs/{name}"}
     target.write_text(re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], template))
     shutil.copyfile(page, OUT / name)
 
 
+def llms_header(config: dict) -> list[str]:
+    """The top of llms.txt: what the project is, when to choose it, and where to start."""
+    base = config["site"] + "docs/"
+    lines = [f"# {config['title']}", "", f"> {config['summary']}", "", config["about"], "",
+             "## When to choose it", ""]
+    lines += [f"- {reason}" for reason in config["choose_when"]] + ["", "## When to choose something else", ""]
+    lines += [f"- {reason}" for reason in config["choose_else"]] + ["", "## Start here", ""]
+    for name in config["start_here"]:
+        title, summary = title_and_summary((DOCS / name).read_text())
+        lines.append(f"- [{title}]({base}{name}): {summary}")
+    return lines + ["", config["for_agents"], ""]
+
+
+def site_pages(config: dict) -> list[str]:
+    """Every page of the site by its path in site/: the hand-written ones, the generated
+    compile-cost page (pages.yml writes it after this build) and the documentation."""
+    written = {p.name for p in SITE.glob("*.html")} | {"metrics.html"}
+    docs = [f"docs/{html_name(str(p.relative_to(DOCS))[:-3])}.html" for p in pages()]
+    return sorted(written, key=lambda n: (n != "index.html", n)) + docs
+
+
+def sitemap(addresses: list[str]) -> str:
+    """sitemap.xml of the sitemaps.org protocol 0.9: the addresses alone, no build date."""
+    rows = "".join(f"  <url><loc>{html.escape(a)}</loc></url>\n" for a in addresses)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + rows + "</urlset>\n")
+
+
+# Crawlers named on their own, so that a reader of the file sees that they are welcome. `*` admits
+# them already: a group of their own only repeats it.
+AI_CRAWLERS = ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User",
+               "Google-Extended", "PerplexityBot", "Applebot-Extended", "CCBot")
+
+
+def robots(site: str) -> str:
+    """robots.txt: every crawler may read every page, and the sitemap is named."""
+    groups = ["User-agent: *\nAllow: /\n"] + [f"User-agent: {name}\nAllow: /\n" for name in AI_CRAWLERS]
+    return ("# Every crawler is welcome, search engines and AI crawlers alike.\n"
+            + "\n".join(groups) + f"\nSitemap: {site}sitemap.xml\n")
+
+
 def agent_files(config: dict) -> None:
     """llms.txt lists the pages; llms-full.txt holds them all."""
     base = config["site"] + "docs/"
-    index = [f"# {config['title']}", "", f"> {config['summary']}", "", config["for_agents"], ""]
+    index = llms_header(config)
     full = [f"# {config['title']}: the whole documentation", "", f"> {config['summary']}", ""]
     for section in config["sections"]:
         index += [f"## {section['title']}", ""]
@@ -455,6 +526,9 @@ def agent_files(config: dict) -> None:
             index.append(f"- [{title}]({base}{name}): {summary}")
             full += [f"<!-- {base}{name} -->", "", text.strip(), ""]
         index.append("")
+    index += ["## The site", ""]
+    index += [f"- [{title}]({config['site']}{path}): {what}" for path, title, what in config["site_pages"]]
+    index += [f"- [Everything in one file]({config['site']}llms-full.txt): every page above, in one Markdown file", ""]
     (SITE / "llms.txt").write_text("\n".join(index))
     (SITE / "llms-full.txt").write_text("\n".join(full))
 
@@ -470,7 +544,10 @@ def build() -> int:
     if (DOCS / "media").is_dir():
         shutil.copytree(DOCS / "media", OUT / "media")
     agent_files(config)
-    print(f"{len(pages())} pages -> {OUT.relative_to(ROOT)}, llms.txt, llms-full.txt")
+    (SITE / "sitemap.xml").write_text(sitemap([config["site"] + ("" if p == "index.html" else p)
+                                               for p in site_pages(config)]))
+    (SITE / "robots.txt").write_text(robots(config["site"]))
+    print(f"{len(pages())} pages -> {OUT.relative_to(ROOT)}, llms.txt, llms-full.txt, sitemap.xml, robots.txt")
     return 0
 
 

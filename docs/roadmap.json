@@ -1,0 +1,367 @@
+{
+  "updated": "2026-11-30",
+  "about": "What is planned for CppReflectUI, by milestone. tools/roadmap.py writes the roadmap of site/status.html and the list of docs/contributing.md from this file. A size is the work of one person: S up to a week, M two to four weeks, L five weeks or more; it is an estimate, not a price. An item links the gap of the status page it closes (gap) or the file that holds its design (source).",
+  "sizes": {
+    "S": "up to a week",
+    "M": "two to four weeks",
+    "L": "five weeks or more"
+  },
+  "states": {
+    "planned": "Planned",
+    "in-development": "In development",
+    "experimental": "Experimental",
+    "partial": "Partial"
+  },
+  "milestones": [
+    {
+      "id": "0.3",
+      "title": "0.3",
+      "what": "The next release: the children that a widget makes itself, a page that follows the finger, and two more ports."
+    },
+    {
+      "id": "later",
+      "title": "Later",
+      "what": "Not scheduled. The order follows what users and funders need, and may change."
+    }
+  ],
+  "items": [
+    {
+      "id": "child-nodes",
+      "title": "Children that a widget makes itself",
+      "milestone": "0.3",
+      "size": "M",
+      "state": "planned",
+      "what": "Tabs, menu pages, chart series and list items as nodes of a tree: lv::tab, lv::menu_page, lv::series, lv::list_item.",
+      "unblocks": [
+        "about 20 of LVGL's examples",
+        "the thermostat's schedule and statistics",
+        "Qt's TabBar, Slint's TabWidget"
+      ],
+      "gap": "add-calls"
+    },
+    {
+      "id": "finger-page",
+      "title": "A page that follows the finger",
+      "milestone": "0.3",
+      "size": "M",
+      "state": "planned",
+      "what": "A sideways drag moves the page and its neighbour with the finger; on release the page settles with the transitions it already has.",
+      "unblocks": [
+        "panels navigated by swiping, as on a phone",
+        "the steps of the coffee machine"
+      ],
+      "gap": "input-vectors"
+    },
+    {
+      "id": "port-media-player",
+      "title": "Media player port",
+      "milestone": "0.3",
+      "size": "M",
+      "state": "planned",
+      "what": "Qt Quick's Media Player demo, audio only: player, playlist, metadata, tracks and settings.",
+      "unblocks": [
+        "a second port from Qt",
+        "a test of lists with a handler per row"
+      ],
+      "source": "docs/research/port-media-player.md"
+    },
+    {
+      "id": "port-thermostat",
+      "title": "Thermostat port",
+      "milestone": "0.3",
+      "size": "M",
+      "state": "planned",
+      "what": "Qt Quick's Thermostat demo at 800 x 480: rooms, a dial, a schedule, statistics and settings.",
+      "unblocks": [
+        "a third port from Qt",
+        "a test of the children that a widget makes itself"
+      ],
+      "source": "docs/research/port-thermostat.md"
+    },
+    {
+      "id": "dtcg-fix-penpot",
+      "title": "Clean a Penpot export",
+      "milestone": "0.3",
+      "size": "S",
+      "state": "planned",
+      "what": "tools/dtcg_fix.py also removes the null group $type members and the root $themes and $metadata that Penpot writes, so an export is a valid Design Tokens Format file again.",
+      "unblocks": [
+        "a round trip through Penpot with no manual step",
+        "a design file that tools/check_tokens.py accepts after an export"
+      ],
+      "source": "tools/dtcg_fix.py"
+    },
+    {
+      "id": "components",
+      "title": "Components",
+      "milestone": "later",
+      "size": "L",
+      "state": "planned",
+      "what": "Reusable parts with their own state, parameters and slots, used several times in a tree.",
+      "unblocks": [
+        "Qt's Component",
+        "Slint's components and @children",
+        "TouchGFX's custom containers"
+      ],
+      "gap": "components"
+    },
+    {
+      "id": "long-lists",
+      "title": "Long lists",
+      "milestone": "later",
+      "size": "M",
+      "state": "partial",
+      "what": "A list that keeps only the rows that fit and refills them as they scroll in, and views that sort or filter a list without copying a row.",
+      "unblocks": [
+        "lists of thousands of rows on a small device",
+        "Qt's ListView over a large model"
+      ],
+      "gap": "lists"
+    },
+    {
+      "id": "translations",
+      "title": "Translations",
+      "milestone": "later",
+      "size": "M",
+      "state": "planned",
+      "what": "Text per language, plural forms and a switch of language at run time.",
+      "unblocks": [
+        "Qt's qsTr",
+        "Slint's @tr",
+        "TouchGFX's text resources"
+      ],
+      "gap": "translations"
+    },
+    {
+      "id": "style-follows-state",
+      "title": "A style that follows any state",
+      "milestone": "later",
+      "size": "M",
+      "state": "partial",
+      "what": "A style property bound to any state. Today a theme and a look follow the mode of a display.",
+      "unblocks": [
+        "Slint's four printer themes",
+        "the three looks of the Qt treadmill"
+      ],
+      "gap": "runtime-theming"
+    },
+    {
+      "id": "gradients",
+      "title": "More gradients",
+      "milestone": "later",
+      "size": "S",
+      "state": "planned",
+      "what": "Diagonal gradients and gradients with several stops.",
+      "unblocks": [
+        "the printer panel's tiles",
+        "backgrounds made by a designer"
+      ],
+      "gap": "gradients"
+    },
+    {
+      "id": "bind-layout",
+      "title": "Position and size that follow a state",
+      "milestone": "later",
+      "size": "S",
+      "state": "planned",
+      "what": "x, y, width and height bound to a state, and a text that formats several values.",
+      "unblocks": [
+        "a dot that moves along a track",
+        "a time such as 6:05 in one binding"
+      ],
+      "gap": "bind-layout"
+    },
+    {
+      "id": "font-symbols",
+      "title": "LVGL's symbols with a drawn font",
+      "milestone": "later",
+      "size": "S",
+      "state": "planned",
+      "what": "A drop-down list's arrow and LVGL's other symbols beside a font that the compiler draws.",
+      "unblocks": [
+        "one body font for all text, with a drop-down list in it"
+      ],
+      "gap": "font-symbols"
+    },
+    {
+      "id": "real-board",
+      "title": "A real board and a size budget",
+      "milestone": "later",
+      "size": "M",
+      "state": "planned",
+      "what": "The slice on a microcontroller board with a display, and flash and RAM numbers that a test keeps from growing.",
+      "unblocks": [
+        "a product team's first prototype",
+        "a size that no change can raise unnoticed"
+      ],
+      "gap": "real-board"
+    },
+    {
+      "id": "memory-region",
+      "title": "A fixed memory region for a screen",
+      "milestone": "later",
+      "size": "M",
+      "state": "planned",
+      "what": "A screen that takes its memory from a region the program names, with its size known when it compiles.",
+      "unblocks": [
+        "a program that allocates nothing and still runs tasks"
+      ],
+      "gap": "memory-region"
+    },
+    {
+      "id": "windows",
+      "title": "Several windows, and a close request a task awaits",
+      "milestone": "later",
+      "size": "M",
+      "state": "planned",
+      "what": "One wait over every source of the application's loop, so that each window waits on its own events, and a close request that a task can co_await.",
+      "unblocks": [
+        "desktop tools with more than one window"
+      ],
+      "source": "docs/research/input-devices.md"
+    },
+    {
+      "id": "module",
+      "title": "The library as a C++ module",
+      "milestone": "later",
+      "size": "M",
+      "state": "planned",
+      "what": "import lv; next to the headers.",
+      "unblocks": [
+        "programs built with modules"
+      ]
+    },
+    {
+      "id": "lvgl-examples",
+      "title": "More of LVGL's examples",
+      "milestone": "later",
+      "size": "M",
+      "state": "partial",
+      "what": "LVGL's remaining widget, layout, style, event, animation and scroll examples, each compared pixel for pixel with the C original, then the larger demos.",
+      "unblocks": [
+        "a CppReflectUI version of every LVGL example a reader looks up"
+      ],
+      "source": "examples/README.md"
+    },
+    {
+      "id": "migration-skills",
+      "title": "Migration skills",
+      "milestone": "later",
+      "size": "L",
+      "state": "planned",
+      "what": "A skill for each toolkit, with scripts that list a project's screens, assets, fonts and colours and write the first token file.",
+      "unblocks": [
+        "an agent that ports a Qt, Slint or TouchGFX project step by step"
+      ],
+      "gap": "migration-skills"
+    },
+    {
+      "id": "design-tools",
+      "title": "Design tools through agents",
+      "milestone": "later",
+      "size": "M",
+      "state": "planned",
+      "what": "Tokens from Figma, Penpot and Claude Design, written by an agent and checked by the compiler.",
+      "unblocks": [
+        "a designer's change that reaches the device without a copy by hand"
+      ],
+      "gap": "design-tools"
+    },
+    {
+      "id": "live-preview",
+      "title": "Live preview",
+      "milestone": "later",
+      "size": "L",
+      "state": "planned",
+      "what": "A server that rebuilds on save and shows the screen in a browser, with a tree inspector.",
+      "unblocks": [
+        "a short loop between an edit and its picture"
+      ],
+      "gap": "live-preview"
+    },
+    {
+      "id": "dev-tools",
+      "title": "Linter, profiler, debugger",
+      "milestone": "later",
+      "size": "L",
+      "state": "planned",
+      "what": "Tools that a person or an agent drives through the agent kit.",
+      "unblocks": [
+        "finding a slow screen or a wrong state without reading code"
+      ]
+    },
+    {
+      "id": "more-docs",
+      "title": "More documentation",
+      "milestone": "later",
+      "size": "M",
+      "state": "partial",
+      "what": "A reference page for each widget, written from the reference data, a catalogue of the compiler's messages, and a decision guide for each toolkit.",
+      "unblocks": [
+        "answers to 'what does this property take' without reading a header"
+      ]
+    },
+    {
+      "id": "design-showcase",
+      "title": "Design showcase",
+      "milestone": "later",
+      "size": "L",
+      "state": "in-development",
+      "what": "Signal for a family of eight devices: the mood boards and the system are done; the device screens and their firmware follow.",
+      "unblocks": [
+        "a whole product family on one design system"
+      ],
+      "source": "design/signal"
+    },
+    {
+      "id": "browser",
+      "title": "The browser, through WebAssembly",
+      "milestone": "later",
+      "size": "L",
+      "state": "experimental",
+      "what": "A supported WebAssembly target, once a GCC release builds for it: today a nightly job uses GCC trunk with a third-party back end.",
+      "unblocks": [
+        "live examples on every page of the documentation",
+        "a UI shown in a browser beside the device"
+      ],
+      "source": "docs/research/web-target.md"
+    },
+    {
+      "id": "android",
+      "title": "Android Automotive OS and Android",
+      "milestone": "later",
+      "size": "L",
+      "state": "planned",
+      "what": "A manufacturer's own screens as native code, built with a GCC 16 cross compiler for Android and drawn into the window of a native activity.",
+      "unblocks": [
+        "the same screens in a car's infotainment system"
+      ],
+      "source": "docs/research/targets-and-safety.md"
+    },
+    {
+      "id": "safety-route",
+      "title": "A route for products with a safety goal",
+      "milestone": "later",
+      "size": "L",
+      "state": "planned",
+      "what": "CppReflectUI has no safety certificate. The route studied is a UI beside a small certified renderer that draws the telltales, or a generator of C for LVGL Safe.",
+      "unblocks": [
+        "instrument clusters and other products with a safety goal"
+      ],
+      "source": "docs/research/lvgl-safe.md"
+    },
+    {
+      "id": "other-back-ends",
+      "title": "Other back ends",
+      "milestone": "later",
+      "size": "L",
+      "state": "planned",
+      "what": "The same trees, states, tokens and checks over a UI library other than LVGL.",
+      "unblocks": [
+        "a team whose product already uses another library",
+        "a back end chosen per product"
+      ],
+      "source": "docs/research/back-ends.md"
+    }
+  ]
+}
