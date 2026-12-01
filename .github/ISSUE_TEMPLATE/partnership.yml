@@ -1,0 +1,43 @@
+name: Fund, support or partner
+description: Fund an item of the roadmap, ask the author for commercial support, or propose a partnership.
+title: "partnership: "
+labels: ["partnership"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CppReflectUI is MIT and stays so. Funded work is built in the open, for everyone. The roadmap, with a size for each item, is on the status page: https://cppreflectui.github.io/status.html#roadmap
+
+        This issue is public. Write only what you may share here. If you would rather go on in private, say so, and the author answers here with how.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like?
+      options:
+        - Fund an item of the roadmap
+        - Fund something that is not on the roadmap
+        - Commercial support from the author (a port, a review, training)
+        - A partnership or a sponsorship
+    validations:
+      required: true
+  - type: input
+    id: item
+    attributes:
+      label: Roadmap item
+      description: Its id on the status page, such as child-nodes. The link "Fund or build this" fills it in.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need, and for what product?
+      description: What the item should do for you, the target device, and the toolkit you come from, if any.
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When do you need it?
+  - type: input
+    id: organisation
+    attributes:
+      label: Organisation
+      description: Optional. A company that funds work can be named in the README and on the site, if it wishes.

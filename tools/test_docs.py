@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of tools/docs.py: the outline of a guide, its messages and its rules. Run: python3 tools/test_docs.py"""
 
+import json
 import pathlib
 import sys
 import unittest
@@ -203,6 +204,56 @@ class Links(unittest.TestCase):
 
     def test_names_link_the_reference_data(self):
         self.assertTrue(any("reference data" in p for p in problems(guide(Names="None.\n"))))
+
+
+
+class FilesForCrawlers(unittest.TestCase):
+    CONFIG = {"title": "CppReflectUI", "summary": "One line.", "about": "What it is.",
+              "choose_when": ["You use LVGL."], "choose_else": ["You use Clang."],
+              "start_here": ["quick-start.md"], "for_agents": "Every page below is Markdown.",
+              "site": "https://example.org/"}
+
+    def test_the_sitemap_lists_every_address_and_no_date(self):
+        xml = docs.sitemap(["https://example.org/", "https://example.org/docs/state.html"])
+        self.assertIn("<loc>https://example.org/docs/state.html</loc>", xml)
+        self.assertNotIn("lastmod", xml)
+        self.assertTrue(xml.startswith('<?xml version="1.0" encoding="UTF-8"?>'))
+
+    def test_robots_admits_every_crawler_and_names_the_sitemap(self):
+        text = docs.robots("https://example.org/")
+        self.assertIn("User-agent: *\nAllow: /\n", text)
+        self.assertIn("User-agent: ClaudeBot\nAllow: /\n", text)
+        self.assertIn("User-agent: GPTBot\nAllow: /\n", text)
+        self.assertNotIn("Disallow", text)
+        self.assertTrue(text.endswith("Sitemap: https://example.org/sitemap.xml\n"))
+
+    def test_the_site_lists_the_documentation_and_the_cost_page(self):
+        found = docs.site_pages(json.loads((docs.DOCS / "docs.json").read_text()))
+        self.assertEqual(found[0], "index.html")
+        self.assertIn("metrics.html", found)
+        self.assertIn("docs/index.html", found)
+        self.assertIn("docs/quick-start.html", found)
+
+    def test_llms_txt_says_what_it_is_and_when_to_choose_it(self):
+        text = "\n".join(docs.llms_header(self.CONFIG))
+        for part in ("# CppReflectUI", "> One line.", "What it is.", "## When to choose it", "- You use LVGL.",
+                     "## When to choose something else", "- You use Clang.", "## Start here",
+                     "(https://example.org/docs/quick-start.md)"):
+            self.assertIn(part, text)
+
+
+class SiteFigures(unittest.TestCase):
+    PAGE = ('<!-- snippet: examples/quick_start/main.cpp state -->\n<figure class="code">\n'
+            '<figcaption>x</figcaption>\n<pre tabindex="0"><code>{}</code></pre>\n</figure>')
+
+    def test_sync_writes_the_highlighted_part_of_the_file(self):
+        text = docs.site_synced(self.PAGE.format("old"))
+        self.assertIn('<span class="t">lv::state</span>', text)
+        self.assertEqual(docs.site_snippet_problems("index.html", text), [])
+
+    def test_a_figure_that_differs_from_its_file_fails(self):
+        found = docs.site_snippet_problems("index.html", self.PAGE.format("constinit int speed;"))
+        self.assertTrue(any("differs from the file" in p for p in found))
 
 
 if __name__ == "__main__":
