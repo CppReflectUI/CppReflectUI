@@ -61,8 +61,13 @@ class Counted(unittest.TestCase):
     def tearDown(self):
         self.dir.cleanup()
 
-    def test_test_sources_are_the_files_at_the_top_of_tests(self):
-        self.assertEqual(nb.counted("count.test_sources", self.root), 2)
+    def test_test_sources_are_rounded_so_that_one_more_file_changes_nothing(self):
+        self.assertEqual(nb.counted("count.test_sources_more_than", self.root), 0)  # 2 files
+        for i in range(3, 27):
+            write(self.root, f"tests/t{i}.cpp", "")  # 26 files
+        self.assertEqual(nb.counted("count.test_sources_more_than", self.root), 25)
+        write(self.root, "tests/t27.cpp", "")  # 27 files: the page is the same
+        self.assertEqual(nb.counted("count.test_sources_more_than", self.root), 25)
 
     def test_reference_pictures_and_compile_probes(self):
         self.assertEqual(nb.counted("count.reference_pictures", self.root), 1)
@@ -85,7 +90,7 @@ class Counted(unittest.TestCase):
         self.assertIsNone(nb.counted("set_stack.bytes", self.root))
 
     def test_the_repository_counts(self):
-        self.assertGreater(int(nb.value_of("count.test_sources", NUMBERS, 383)), 0)
+        self.assertGreater(int(nb.value_of("count.test_sources_more_than", NUMBERS, 383)), 0)
 
 
 class Values(unittest.TestCase):

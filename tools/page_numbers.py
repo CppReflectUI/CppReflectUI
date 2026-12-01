@@ -14,8 +14,8 @@ The text between them belongs to this tool. The keys are:
 
 - `compile_fail.more_than`: the compile-fail tests that tests/CMakeLists.txt registers, rounded down
   to a multiple of COUNT_STEP and below the count, so that "more than N" holds.
-- `count.<what>`: counted in the repository each time, never stored (COUNTED): `test_sources` (the
-  C++ files at the top of tests/), `reference_pictures` (tests/ref/*.png), `cost_probes` (the
+- `count.<what>`: counted in the repository each time, never stored (COUNTED): `test_sources_more_than`
+  (the C++ files at the top of tests/, rounded down to a multiple of SOURCES_STEP and below the count), `reference_pictures` (tests/ref/*.png), `cost_probes` (the
   compile probes of tools/metrics/probes.json), `presets_push` and `presets_nightly` (the presets of
   CMakePresets.json that .github/workflows/ci.yml and nightly.yml name).
 - `migration.<toolkit>.works` and `migration.<toolkit>.concepts`: the concepts of a toolkit in
@@ -46,6 +46,9 @@ import migration_matrix  # noqa: E402  (counts the concepts of a toolkit as Stat
 # the pages, each of those pull requests would change four pages and collide with the others; with a
 # step of 50 a page changes once in about fifty tests.
 COUNT_STEP = 50
+# A new test file comes with nearly every feature: with the exact count, each of those pull requests
+# would change Status and collide with the others.
+SOURCES_STEP = 25
 MARKER = re.compile(r"(<!-- number: ([\w.]+) -->)(.*?)(<!-- /number -->)")
 HEAP = re.compile(r"\b(screen|task):\s+(\d+) bytes of LVGL's heap")
 NIGHTLY = "nightly.yml"
@@ -62,9 +65,9 @@ def compile_fail_count() -> int:
     return len(rules.all_pins())
 
 
-def more_than(count: int) -> int:
-    """The largest multiple of COUNT_STEP below `count`: "more than N" stays true."""
-    return (count - 1) // COUNT_STEP * COUNT_STEP
+def more_than(count: int, step: int = COUNT_STEP) -> int:
+    """The largest multiple of `step` below `count`: "more than N" stays true."""
+    return (count - 1) // step * step
 
 
 def preset_names(root: pathlib.Path) -> list[str]:
@@ -85,7 +88,7 @@ def compile_probes(root: pathlib.Path) -> int:
 
 
 COUNTED = {
-    "count.test_sources": lambda root: len(list((root / "tests").glob("*.cpp"))),
+    "count.test_sources_more_than": lambda root: more_than(len(list((root / "tests").glob("*.cpp"))), SOURCES_STEP),
     "count.reference_pictures": lambda root: len([f for f in (root / "tests" / "ref").glob("*.png") if not f.stem.endswith("_err")]),
     "count.cost_probes": compile_probes,
     "count.presets_push": lambda root: presets_of(root, "ci.yml"),
