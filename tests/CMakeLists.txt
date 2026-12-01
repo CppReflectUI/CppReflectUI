@@ -253,6 +253,14 @@ cppreflectui_test(task)
 cppreflectui_test(static_text)
 cppreflectui_test(setter_order)
 cppreflectui_test(options)
+add_executable(set_violation set_violation.cpp)
+target_link_libraries(set_violation PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+# A property of several values given a state in view.set, and set<"value", "range"> of no widget, end the program.
+foreach(case several_values names_of_nothing)
+  add_test(NAME set_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:set_violation> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # LVGL says which setters take options separated by line breaks in its doc comments; the names
 # that CppReflectUI goes by must agree with them.
 cppreflectui_test(options_docs)
@@ -770,6 +778,7 @@ cppreflectui_compile_fail_message(token_alias_too_deep constexpr "lv: design tok
 # set<"value", "range">(...): the names are checked at compile time.
 cppreflectui_compile_fail_message(set_names_unknown constexpr "lv: set<\"vlaue\", ...>: arc has no property 'vlaue'. Did you mean 'value'? The nearest: <<names>>.")
 cppreflectui_compile_fail_message(set_names_twice constexpr "lv: set<...> names the property 'value' twice. Name each property once.")
+cppreflectui_compile_fail_message(set_names_twice_later constexpr "lv: set<...> names the property 'value' twice. Name each property once.")
 cppreflectui_compile_fail_message(set_names_wrong_type static_assert "lv: wrong value for this property. It takes a whole number (not bool, not floating point). You gave a text.")
 cppreflectui_compile_fail_message(no_flex_row static_assert "lv::row and lv::column lay out their children with LVGL's flex, and this LVGL is built without it (LV_USE_FLEX 0). Turn LV_USE_FLEX on, or lay the children out yourself in an lv::group.")
 target_compile_definitions(fail_no_flex_row PRIVATE LV_USE_FLEX=0 LV_USE_LIST=0 LV_USE_MENU=0)
