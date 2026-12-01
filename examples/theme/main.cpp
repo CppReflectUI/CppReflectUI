@@ -36,11 +36,14 @@ constexpr char tokens_json[] = {
 constexpr auto tok = lv::tokens<tokens_json>;
 
 constexpr auto paper = lv::theme({
+  //! [arc]
   .arc = {
     .style           = {.arc_color = tok.color.rule, .arc_width = tok.stroke.ring},
     .style_indicator = {.arc_color = tok.color.accent, .arc_width = tok.stroke.ring},
     .style_knob      = {.bg_opa = tok.opacity.none},
   },
+  //! [arc]
+  //! [button]
   .button = {
     .style = {
       .bg_color     = tok.color.accent,
@@ -52,6 +55,7 @@ constexpr auto paper = lv::theme({
     },
     .style_pressed = {.bg_color = tok.color.ink},
   },
+  //! [button]
   .obj = {
     .style = {
       .bg_opa       = tok.opacity.none,
@@ -61,9 +65,11 @@ constexpr auto paper = lv::theme({
       .text_color   = tok.color.ink,
     },
   },
+  //! [screen]
   .screen = {
     .style = {.bg_color = tok.color.paper, .bg_opa = tok.opacity.opaque},
   },
+  //! [screen]
 });
 //! [paper]
 
