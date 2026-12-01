@@ -148,7 +148,7 @@ def swatches(doc, names):
         label = "ink" if luminance(hx) < LUMA_SPLIT else "paper"
         cells.append(f'<li data-token="color.{e(name)}" style="--c:{hx}"><i data-on="{label}"></i>'
                      f'<b>{e(name)}</b><code>{hx}</code></li>')
-    return '<ul class="swatches">' + "".join(cells) + "</ul>"
+    return '<ul class="tok-swatches">' + "".join(cells) + "</ul>"
 
 
 def svg(width, height, body, label):
