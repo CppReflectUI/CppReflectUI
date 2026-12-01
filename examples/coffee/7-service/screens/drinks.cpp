@@ -31,6 +31,7 @@ constinit lv::computed not_picked{[](drink d) { return d != D; }, chosen};
 
 // A tile: the photo, the name and the price. It is checked while its drink is the chosen one, and
 // shows the tick in its corner.
+//! [tile]
 template <drink D>
 constexpr auto tile() {
   return lv::button(
@@ -55,6 +56,7 @@ constexpr auto tile() {
     )
   );
 }
+//! [tile]
 
 constexpr auto tiles = lv::group(
   {.style = lv::look<"tiles">},

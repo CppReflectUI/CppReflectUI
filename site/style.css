@@ -50,6 +50,19 @@
   --faq-pad: 0.9rem;
   --faq-measure: 72ch;
 
+  /* The pieces of a design system on the design page. */
+  --piece-gap: 1.25rem;
+  --piece-space: 3rem;
+  --trio-min: 17rem;
+  --swatch-size: 3.25rem;
+  --scale-bar: 0.9rem;
+  --corner-size: 2.5rem;
+  --ring-size: 8rem;
+  --curve-size: 7rem;
+  --chip-size: 1rem;
+  --viz-bg: #ffffff;
+  --viz-line: #c4c7cf;
+
   /* The areas of the status page, each a <details> of its features. */
   --area-pad: 1rem;
 }
@@ -588,3 +601,58 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
 .area[open] summary::before { content: "\25BE"; }
 /* The hero's code never hides the end of a line: a long line wraps, at any width. */
 .hero .code pre { font-size: var(--hero-code-size); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The pieces of a design system: how it looks, the token file, the code. */
+.piece { margin-top: var(--piece-space); }
+.piece h3 { margin-bottom: 0.4rem; }
+.piece > p { color: var(--muted); max-width: 62ch; }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--trio-min), 1fr)); gap: var(--piece-gap); align-items: start; margin-top: 1rem; }
+.trio > .cell { min-width: 0; }
+.trio .wide { grid-column: span 2; }
+.cell .label { font: 500 0.72rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin: 0 0 0.5rem; }
+.cell .code { margin-bottom: 0.75rem; }
+.cell .code pre { font-size: 0.74rem; }
+.viz { border: 1px solid var(--line); background: var(--panel); padding: 0.9rem; min-width: 0; }
+.viz svg { max-width: 100%; height: auto; }
+.viz code { font-size: 0.78rem; }
+.viz .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--piece-gap); }
+.viz figure, .pair figure { margin: 0; }
+.viz figcaption { font: 400 0.75rem/1.4 var(--mono); color: var(--muted); margin-top: 0.3rem; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--piece-gap); }
+.pair.real { margin-top: 1rem; }
+
+.swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.6rem; }
+.swatches li { display: grid; gap: 0.1rem; font-size: 0.8rem; }
+.swatches i { display: block; height: var(--swatch-size); background: var(--c); border: 1px solid var(--viz-line); }
+.swatches b { font-weight: 600; }
+.swatches code { color: var(--muted); }
+
+.scale { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.35rem; }
+.scale li { display: grid; grid-template-columns: 7.5rem auto 1fr; align-items: center; gap: 0.5rem; font-size: 0.78rem; }
+.scale i { display: block; height: var(--scale-bar); background: var(--accent); max-width: 100%; }
+.scale b { font-weight: 500; color: var(--muted); }
+
+.corners { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--piece-gap); }
+.corners i { display: block; width: var(--corner-size); height: var(--corner-size); background: var(--accent); }
+.corners li { display: grid; gap: 0.25rem; font-size: 0.78rem; }
+
+.specimen { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.specimen li { display: grid; gap: 0.1rem; border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; }
+.specimen li:last-child { border-bottom: 0; }
+.specimen code, .specimen b { font: 400 0.72rem/1.4 var(--mono); color: var(--muted); font-weight: 400; }
+.specimen span { color: var(--ink); white-space: nowrap; overflow: hidden; }
+
+.curves { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--curve-size), 1fr)); gap: 0.75rem; margin-bottom: 0.9rem; }
+.curves svg { width: 100%; max-width: var(--curve-size); }
+.curves .axis { stroke: var(--viz-line); fill: none; stroke-width: 1; }
+.curves .curve { stroke: var(--accent); fill: none; stroke-width: 3; }
+
+.chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.chain li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.45rem; font-size: 0.78rem; }
+.chain i { display: inline-block; width: var(--chip-size); height: var(--chip-size); background: var(--c); border: 1px solid var(--viz-line); }
+.chain .arrow { color: var(--muted); }
+
+.trio.change .viz.pair { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.viz pre { margin: 0; font: 400 0.78rem/1.6 var(--mono); overflow-x: auto; }
+.trio .code pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.viz > svg:last-child { max-width: var(--ring-size); }

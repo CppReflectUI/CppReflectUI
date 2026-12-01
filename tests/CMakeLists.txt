@@ -1309,6 +1309,9 @@ if(Python3_FOUND)
   add_test(NAME migration_matrix COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/migration_matrix.py --check)
   add_test(NAME migration_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_migration_matrix.py)
   add_test(NAME design_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_design_tools.py)
+  # The pictures and the token excerpts of site/design.html are written from the token files.
+  add_test(NAME design_page COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/design_page.py --check)
+  add_test(NAME design_page_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_design_page.py)
   # The roadmap of the status page and of docs/contributing.md is written from docs/roadmap.json.
   add_test(NAME roadmap_page COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/roadmap.py --check)
   add_test(NAME roadmap_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_roadmap.py)
