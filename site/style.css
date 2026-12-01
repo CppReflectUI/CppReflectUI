@@ -33,6 +33,22 @@
   --thumb: 250px;
   --spec-key: 7.5rem;
   --montage-cols: 3;
+
+  /* The release line under the eyebrow of the overview. */
+  --release-size: 0.875rem;
+  --release-gap: 1.1rem;
+
+  /* The code of the hero: smaller, and wrapped rather than cut. */
+  --hero-code-size: 0.74rem;
+
+  /* The seven steps of the tutorial under its two pictures. */
+  --steps-min: 9rem;
+  --steps-gap: 0.75rem;
+  --coffee-w: 480px;
+
+  /* The questions on the overview. */
+  --faq-pad: 0.9rem;
+  --faq-measure: 72ch;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -140,7 +156,7 @@ code, pre, kbd { font-family: var(--mono); }
   background-position: center top;
 }
 .hero .wrap { padding-top: clamp(2.5rem, 7vw, 5.5rem); padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 2.5rem 3rem; align-items: center; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 2.5rem 3rem; align-items: center; }
 .hero-grid > * { min-width: 0; }
 .hero.plain .hero-grid { grid-template-columns: minmax(0, 1fr); max-width: 52rem; }
 
@@ -148,6 +164,7 @@ code, pre, kbd { font-family: var(--mono); }
   font: 500 0.8rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.1em;
   color: var(--accent); margin-bottom: 1.1rem;
 }
+.release { font-size: var(--release-size); color: var(--muted); margin: 0 0 var(--release-gap); }
 .lede { font-size: clamp(1.1rem, 1.9vw, 1.3rem); line-height: 1.5; color: var(--muted); margin-top: 1.4rem; max-width: 36rem; }
 .lede strong { color: var(--ink); font-weight: 600; }
 .lede.second { font-size: clamp(1rem, 1.6vw, 1.12rem); margin-top: 0.9rem; }
@@ -538,3 +555,23 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
   .doc { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-top: 1.5rem; }
   .doc-nav { position: static; max-height: none; overflow-y: visible; border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
 }
+
+/* The seven steps of the tutorial: one cell each, as many in a row as fit. */
+.seven {
+  list-style: none; counter-reset: seven; margin: 1.5rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--steps-min), 1fr)); gap: var(--steps-gap);
+}
+.seven li { counter-increment: seven; border-top: 2px solid var(--line-strong); padding-top: var(--steps-gap); }
+.seven li::before { content: counter(seven); display: block; font: 500 0.8rem/1.4 var(--mono); color: var(--accent); }
+.seven b { display: block; }
+.seven span { color: var(--muted); font-size: 0.95rem; }
+#tutorial .screen img { width: 100%; max-width: var(--coffee-w); }
+
+/* The questions on the overview: one open at a time is enough. */
+.faqs { border-top: 1px solid var(--line-strong); }
+.faq { border-bottom: 1px solid var(--line); padding: var(--faq-pad) 0; }
+.faq summary { cursor: pointer; font-weight: 600; }
+.faq p { color: var(--muted); margin: var(--faq-pad) 0 0; max-width: var(--faq-measure); }
+
+/* The hero's code never hides the end of a line: a long line wraps, at any width. */
+.hero .code pre { font-size: var(--hero-code-size); white-space: pre-wrap; overflow-wrap: anywhere; }
