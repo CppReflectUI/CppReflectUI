@@ -89,7 +89,7 @@
         "a round trip through Penpot with no manual step",
         "a design file that tools/check_tokens.py accepts after an export"
       ],
-      "source": "tools/dtcg_fix.py"
+      "source": "docs/design-tools.md"
     },
     {
       "id": "components",
