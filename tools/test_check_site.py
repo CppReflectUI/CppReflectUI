@@ -161,7 +161,7 @@ class Structure(unittest.TestCase):
         self.assertEqual(self.problems("<h1>a</h1><h2>b</h2><h3>c</h3><h2>d</h2>"), [])
 
     def test_a_nav_without_a_name_fails(self):
-        self.assertTrue(any("<nav> without aria-label" in p for p in self.problems("<h1>a</h1><nav></nav>")))
+        self.assertTrue(any("<nav> without a non-blank aria-label" in p for p in self.problems("<h1>a</h1><nav></nav>")))
 
     def test_a_table_the_keyboard_cannot_reach_fails(self):
         self.assertTrue(any("tabindex" in p for p in self.problems('<h1>a</h1><div class="table mt"></div>')))
