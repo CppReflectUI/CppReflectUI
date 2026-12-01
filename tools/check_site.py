@@ -50,8 +50,8 @@ class Page(HTMLParser):
         self.problems = []
         self.no_script = 0  # depth inside <noscript>
         self.headings = []   # the level of each <h1> to <h6>, in order
-        self.navs = []       # whether each <nav> has an aria-label
-        self.tables = []     # whether each <div class="table"> can be reached with the keyboard
+        self.navs = []       # whether each <nav> has a non-blank aria-label
+        self.tables = []     # whether each <div class="table"> has tabindex="0": -1, empty or another value leaves the keyboard out
         self.canonical = None
         self.meta = {}       # name or property -> content
         self.data = []       # the text of each <script type="application/ld+json">
@@ -64,9 +64,9 @@ class Page(HTMLParser):
         if len(tag) == 2 and tag[0] == "h" and tag[1] in "123456":
             self.headings.append(int(tag[1]))
         if tag == "nav":
-            self.navs.append(bool(a.get("aria-label")))
+            self.navs.append(bool((a.get("aria-label") or "").strip()))
         if tag == "div" and "table" in (a.get("class") or "").split():
-            self.tables.append("tabindex" in a)
+            self.tables.append((a.get("tabindex") or "").strip() == "0")
         if tag == "link" and a.get("rel") == "canonical":
             self.canonical = a.get("href")
         if tag == "meta" and (a.get("name") or a.get("property")):
@@ -217,9 +217,9 @@ def structure_problems(name, page) -> list[str]:
             break
         previous = level
     if not all(page.navs):
-        found.append("a <nav> without aria-label")
+        found.append("a <nav> without a non-blank aria-label")
     if not all(page.tables):
-        found.append('a <div class="table"> without tabindex: a table that scrolls cannot be reached with the keyboard')
+        found.append('a <div class="table"> without tabindex="0": a table that scrolls cannot be reached with the keyboard')
     return [f"{name}: {p}" for p in found]
 
 

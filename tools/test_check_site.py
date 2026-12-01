@@ -166,6 +166,16 @@ class Structure(unittest.TestCase):
     def test_a_table_the_keyboard_cannot_reach_fails(self):
         self.assertTrue(any("tabindex" in p for p in self.problems('<h1>a</h1><div class="table mt"></div>')))
 
+    def test_only_tabindex_0_puts_a_table_in_the_tab_order(self):
+        for value in ('tabindex="-1"', 'tabindex=""', 'tabindex="abc"', 'tabindex="1"', "tabindex", ""):
+            found = self.problems(f'<h1>a</h1><nav aria-label="m"></nav><div class="table" {value}></div>')
+            self.assertTrue(any("tabindex" in p for p in found), value)
+        self.assertEqual(self.problems('<h1>a</h1><nav aria-label="m"></nav><div class="table" tabindex="0"></div>'), [])
+
+    def test_a_blank_aria_label_does_not_name_a_nav(self):
+        for value in ('aria-label=""', 'aria-label="  "', ""):
+            self.assertTrue(any("aria-label" in p for p in self.problems(f"<h1>a</h1><nav {value}></nav>")), value)
+
 
 class Release(unittest.TestCase):
     def setUp(self):
