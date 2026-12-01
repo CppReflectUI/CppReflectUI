@@ -89,6 +89,14 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Port walkthrough: the Slint printer panel](port-slint-printer.md) | A whole application ported: the result, how it is organised, what differs, what it costs, and the choices made |
 | [Port LVGL's own examples](port-lvgl-examples.md) | How an example is ported and compared with the C original, pixel for pixel; what a skipped example means |
 
+### Choosing CppReflectUI
+
+| Page | What it gives you |
+|---|---|
+| [CppReflectUI and Qt](compare-qt.md) | Licence and cost, language and tooling, targets, what CppReflectUI lacks, and when to choose Qt |
+| [CppReflectUI and Slint](compare-slint.md) | The same, for Slint |
+| [CppReflectUI and TouchGFX, emWin and Embedded Wizard](compare-touchgfx.md) | The same, for the three designer-driven tools |
+
 ### Contributing and funding
 
 | Page | What it gives you |

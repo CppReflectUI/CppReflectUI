@@ -145,6 +145,14 @@
       ]
     },
     {
+      "title": "Choosing CppReflectUI",
+      "pages": [
+        "compare-qt.md",
+        "compare-slint.md",
+        "compare-touchgfx.md"
+      ]
+    },
+    {
       "title": "Contributing and funding",
       "pages": [
         "contributing.md"
