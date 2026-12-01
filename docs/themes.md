@@ -200,36 +200,39 @@ constexpr char tokens_json[] = {
 };
 constexpr auto tok = lv::tokens<tokens_json>;
 
-constexpr auto paper = lv::theme({
-  .arc = {
-    .style           = {.arc_color = tok.color.rule, .arc_width = tok.stroke.ring},
-    .style_indicator = {.arc_color = tok.color.accent, .arc_width = tok.stroke.ring},
-    .style_knob      = {.bg_opa = tok.opacity.none},
-  },
-  .button = {
-    .style = {
-      .bg_color     = tok.color.accent,
-      .pad_hor      = tok.space.button_x,
-      .pad_ver      = tok.space.button_y,
-      .radius       = tok.radius.button,
-      .shadow_width = tok.space.none,
-      .text_color   = tok.color.on_accent,
-    },
-    .style_pressed = {.bg_color = tok.color.ink},
-  },
-  .obj = {
-    .style = {
-      .bg_opa       = tok.opacity.none,
-      .border_width = tok.space.none,
-      .pad_all      = tok.space.edge,
-      .pad_gap      = tok.space.gap,
-      .text_color   = tok.color.ink,
-    },
-  },
-  .screen = {
-    .style = {.bg_color = tok.color.paper, .bg_opa = tok.opacity.opaque},
-  },
-});
+constexpr auto paper =
+  lv::theme(
+    {
+      .arc = {
+        .style           = {.arc_color = tok.color.rule, .arc_width = tok.stroke.ring},
+        .style_indicator = {.arc_color = tok.color.accent, .arc_width = tok.stroke.ring},
+        .style_knob      = {.bg_opa = tok.opacity.none},
+      },
+      .button = {
+        .style = {
+          .bg_color     = tok.color.accent,
+          .pad_hor      = tok.space.button_x,
+          .pad_ver      = tok.space.button_y,
+          .radius       = tok.radius.button,
+          .shadow_width = tok.space.none,
+          .text_color   = tok.color.on_accent,
+        },
+        .style_pressed = {.bg_color = tok.color.ink},
+      },
+      .obj = {
+        .style = {
+          .bg_opa       = tok.opacity.none,
+          .border_width = tok.space.none,
+          .pad_all      = tok.space.edge,
+          .pad_gap      = tok.space.gap,
+          .text_color   = tok.color.ink,
+        },
+      },
+      .screen = {
+        .style = {.bg_color = tok.color.paper, .bg_opa = tok.opacity.opaque},
+      },
+    }
+  );
 ```
 
 The values are design tokens, as in every style. The token file of this example is [examples/theme/tokens.json](../examples/theme/tokens.json).
