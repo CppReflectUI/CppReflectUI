@@ -22,6 +22,7 @@ from html.parser import HTMLParser
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import docs  # noqa: E402
+import check_contrast  # noqa: E402
 import page_numbers  # noqa: E402
 import site_meta  # noqa: E402
 
@@ -48,6 +49,9 @@ class Page(HTMLParser):
         self.refs = []      # (tag, attribute, value, rel)
         self.problems = []
         self.no_script = 0  # depth inside <noscript>
+        self.headings = []   # the level of each <h1> to <h6>, in order
+        self.navs = []       # whether each <nav> has an aria-label
+        self.tables = []     # whether each <div class="table"> can be reached with the keyboard
         self.canonical = None
         self.meta = {}       # name or property -> content
         self.data = []       # the text of each <script type="application/ld+json">
@@ -57,6 +61,12 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if len(tag) == 2 and tag[0] == "h" and tag[1] in "123456":
+            self.headings.append(int(tag[1]))
+        if tag == "nav":
+            self.navs.append(bool(a.get("aria-label")))
+        if tag == "div" and "table" in (a.get("class") or "").split():
+            self.tables.append("tabindex" in a)
         if tag == "link" and a.get("rel") == "canonical":
             self.canonical = a.get("href")
         if tag == "meta" and (a.get("name") or a.get("property")):
@@ -192,6 +202,25 @@ def description_problems(name, page) -> list[str]:
     return [f"{name}: {p}" for p in found]
 
 
+def structure_problems(name, page) -> list[str]:
+    """WCAG 1.3.1 and 2.1.1: one h1, no heading level skipped on the way down, every <nav> named,
+    and a table that scrolls sideways can take the keyboard."""
+    found = []
+    if page.headings.count(1) != 1:
+        found.append(f"{page.headings.count(1)} <h1>, a page has one")
+    previous = 0
+    for level in page.headings:
+        if level > previous + 1:
+            found.append(f"a heading <h{level}> follows <h{previous}>: no level is skipped")
+            break
+        previous = level
+    if not all(page.navs):
+        found.append("a <nav> without aria-label")
+    if not all(page.tables):
+        found.append('a <div class="table"> without tabindex: a table that scrolls cannot be reached with the keyboard')
+    return [f"{name}: {p}" for p in found]
+
+
 def crawler_problems(names) -> list[str]:
     """robots.txt admits every crawler and names the sitemap; the sitemap lists every page."""
     problems = []
@@ -324,6 +353,8 @@ def main():
         problems += [f"{name}: {p}" for p in page.problems]
         problems += reference_problems(name, page, pages)
         problems += description_problems(name, page)
+        if not name.startswith(UNDESCRIBED):
+            problems += structure_problems(name, page)
         if "/" not in name:
             problems += docs.site_snippet_problems(name, (SITE / name).read_text(encoding="utf-8"))
     problems += crawler_problems(pages) + agent_index_problems()
@@ -331,6 +362,8 @@ def main():
     problems += faq_problems((SITE / FAQ_PAGE).read_text(encoding="utf-8"), pages[FAQ_PAGE])
 
     problems += page_numbers.all_page_problems()
+
+    problems += [f"style.css: {p}" for p in check_contrast.problems()]
 
     css = (SITE / "style.css").read_text(encoding="utf-8")
     if "@import" in css or "url(" in css:

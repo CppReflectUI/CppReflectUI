@@ -134,6 +134,35 @@ class Crawlers(unittest.TestCase):
 
 
 
+
+class Structure(unittest.TestCase):
+    def problems(self, body):
+        return check_site.structure_problems("x.html", page(body))
+
+    GOOD = '<nav aria-label="Main"></nav><h1>a</h1><h2>b</h2><h3>c</h3><h2>d</h2><div class="table" tabindex="0"></div>'
+
+    def test_a_page_in_order_passes(self):
+        self.assertEqual(self.problems(self.GOOD), [])
+
+    def test_two_h1_fail(self):
+        self.assertTrue(any("2 <h1>" in p for p in self.problems(self.GOOD + "<h1>again</h1>")))
+
+    def test_no_h1_fails(self):
+        self.assertTrue(any("0 <h1>" in p for p in self.problems("<h2>b</h2>")))
+
+    def test_a_skipped_level_fails(self):
+        self.assertTrue(any("<h3> follows <h1>" in p for p in self.problems("<h1>a</h1><h3>c</h3>")))
+
+    def test_coming_back_up_is_no_skip(self):
+        self.assertEqual(self.problems("<h1>a</h1><h2>b</h2><h3>c</h3><h2>d</h2>"), [])
+
+    def test_a_nav_without_a_name_fails(self):
+        self.assertTrue(any("<nav> without aria-label" in p for p in self.problems("<h1>a</h1><nav></nav>")))
+
+    def test_a_table_the_keyboard_cannot_reach_fails(self):
+        self.assertTrue(any("tabindex" in p for p in self.problems('<h1>a</h1><div class="table mt"></div>')))
+
+
 class Release(unittest.TestCase):
     def setUp(self):
         self.version, self.date = check_site.released()
