@@ -128,6 +128,7 @@ REFERENCE = "docs/reference/"
 HEADER_LINE = re.compile(r"^Header: (.+)$", re.M)
 HEADER_NAME = re.compile(r"`<(lv/[\w/.]+)>`")
 CORE_HEADER = "lv/lv.hpp"
+EVERYTHING_HEADER = "lv/all.hpp"
 FAIL_SNIPPET = re.compile(r"<!-- snippet: (tests/fail/(\w+)\.cpp) -->")
 
 
@@ -226,7 +227,8 @@ def code_blocks(text: str) -> str:
 
 
 def used_headers(text: str) -> tuple[set[str], set[str]]:
-    """The opt-in headers that the page's code needs, and the headers it includes or names in `code` in its text.
+    """The opt-in headers that the page's code needs (by its names, and by each #include it writes), and the headers it
+    includes or names in `code` in its text.
 
     The names of every C++ block are read, not only the snippets of the examples: a page teaches what it shows.
     A name in a span of the text (`lv::pointer`) counts as used, but does not make a header needed."""
@@ -239,7 +241,9 @@ def used_headers(text: str) -> tuple[set[str], set[str]]:
         needed.add("lv/list.hpp")
     spans = " ".join(INLINE.findall(HEADER_LINE.sub("", text)))  # the line itself justifies nothing
     mentioned = {table[m.group(1)][0] for m in check_includes.NAME.finditer(spans) if m.group(1) in table}
-    included = set(INCLUDED.findall(code)) | set(INCLUDED.findall(spans)) | set(SPAN_HEADER.findall(spans))
+    written = set(INCLUDED.findall(code)) - {CORE_HEADER, EVERYTHING_HEADER}  # all.hpp supplies the opt-ins it includes
+    included = written | set(INCLUDED.findall(spans)) | set(SPAN_HEADER.findall(spans))
+    needed |= written
     return needed, needed | mentioned | included
 
 
