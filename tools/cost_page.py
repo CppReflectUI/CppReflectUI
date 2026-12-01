@@ -103,7 +103,7 @@ def probe_section(probe, nights):
     unit = UNITS.get(probe["kind"], "instructions")
     return (f'<h2 id="{html.escape(probe["id"])}">{html.escape(probe["id"])}</h2>'
             f'<p>{html.escape(probe["stands_for"])}. The unit is {unit}.</p>{sparkline([p[2] for p in points])}'
-            f'<div class="table"><table><thead><tr><th>Night</th><th>Commit</th><th>{unit}</th></tr></thead>'
+            f'<div class="table" tabindex="0"><table><thead><tr><th>Night</th><th>Commit</th><th>{unit}</th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>')
 
 

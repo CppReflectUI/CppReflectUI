@@ -708,3 +708,13 @@ td .path, .path { font: 400 0.78rem/1.5 var(--mono); color: var(--muted); overfl
 .trio .code pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .viz > svg:last-child { max-width: var(--ring-size); }
 
+/* ---- a table that scrolls sideways takes the keyboard (WCAG 2.1.1) ---------------- */
+.table:focus-visible { outline-offset: -3px; }
+/* Text for a screen reader only, as the heading of a column of links. */
+.sr { display: inline-block; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; vertical-align: top; }
+
+/* ---- forced colours: borders that are shadows or backgrounds need a real line ------ */
+@media (forced-colors: active) {
+  .btn { border: 2px solid ButtonText; box-shadow: none; }
+  .tok-swatches i, .chain i { forced-color-adjust: none; }
+}
