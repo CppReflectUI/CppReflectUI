@@ -117,6 +117,11 @@ cppreflectui_test(match)
 cppreflectui_test(for_each)
 cppreflectui_test(mounted_storage)
 cppreflectui_test(pointer)
+cppreflectui_test(pointer_parts)
+# Calling a feed that leads to no pointer ends the program.
+add_test(NAME pointer_parts_violation_feed_of_nothing
+         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:pointer_parts> -DCASE=feed_of_nothing
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 cppreflectui_test(gesture)
 cppreflectui_test(gesture_internals)
 # A wait on a widget that is none, and a wait armed by no task, end the program.
@@ -259,10 +264,11 @@ add_test(NAME options_violation_enum_state_in_set
 cppreflectui_test(animate)
 # Local style values: of the main part with the plain call, of a part and a state with lv::in.
 cppreflectui_test(animate_style)
+cppreflectui_test(animate_style_violation)
 # lv::animate on a part or a state with no widget, no property or two, too long a time, a curve LVGL cannot follow.
 foreach(case in_no_widget in_no_property in_two_properties in_too_long in_unusable_curve)
   add_test(NAME animate_style_violation_${case}
-           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:animate_style> -DCASE=${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:animate_style_violation> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 endforeach()
 cppreflectui_test(enum_names)
@@ -609,8 +615,14 @@ cppreflectui_compile_fail(one_of_tree_twice "the tree home is listed twice in th
 cppreflectui_compile_fail(loop_not_a_source "a source of the application's loop has a member function poll\\(\\)")
 cppreflectui_compile_fail(loop_temporary_application "a source joins an application that outlives it: declare the application first, then the source")
 cppreflectui_compile_fail(pointer_polled_press "this pointer is polled: LVGL asks its function. Use lv::pointer mouse\\{display\\} to feed one")
+cppreflectui_compile_fail(pointer_polled_move "this pointer is polled: LVGL asks its function. Use lv::pointer mouse\\{display\\} to feed one")
+cppreflectui_compile_fail(pointer_polled_release "this pointer is polled: LVGL asks its function. Use lv::pointer mouse\\{display\\} to feed one")
+cppreflectui_compile_fail(pointer_feeder_without_detach "a polled pointer takes a function lv::pointer_sample\\(\\): LVGL calls it at each read")
+cppreflectui_compile_fail(pointer_feeder_without_attach "a polled pointer takes a function lv::pointer_sample\\(\\): LVGL calls it at each read")
+cppreflectui_compile_fail(pointer_polled_feed "this pointer is polled: LVGL asks its function. Use lv::pointer mouse\\{display\\} to feed one")
+cppreflectui_compile_fail(pointer_polled_temporary_display "the pointer keeps a pointer to its display: declare the display first, then the pointer")
 cppreflectui_compile_fail(pointer_temporary_display "the pointer keeps a pointer to its display: declare the display first, then the pointer")
-cppreflectui_compile_fail(pointer_capturing_lambda "a polled pointer takes a function lv::pointer_sample\\(\\): LVGL calls it at each read")
+cppreflectui_compile_fail(pointer_capturing_lambda "a polled pointer takes a function lv::pointer_sample\\(\\): LVGL calls it at each read. A lambda that captures is not one\\; keep its state in a global or a static")
 cppreflectui_compile_fail(pointer_queue_too_large "Capacity <= .*most_pointer_samples")
 cppreflectui_compile_fail(storage_kind_shape "a node kind with a member `storage` declares it as")
 cppreflectui_compile_fail_message(each_without_row static_assert "lv: lv::each needs a row template: lv::each(tracks, &track::id, lv::label(...)).")

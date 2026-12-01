@@ -1,0 +1,38 @@
+// lv::animate on a part or a state, with a precondition broken. Each case is run by a ctest that expects the program
+// to stop (animate_style_violation_*): they are a file of their own, so that tests/animate_style.cpp, which the
+// nightly compile cost measures as the probe animate_style, stays what it measures.
+#include <lv/animate.hpp>
+#include <lv/lv.hpp>
+
+#include <cstdint>
+#include <cstdio>
+#include <string_view>
+
+namespace {
+
+using namespace lv::units;
+
+// The case comes from the command line, so that the compiler cannot fold the call.
+int broken(std::string_view which, int argc) {
+  lv::view<"arc"> arc{lv_arc_create(lv_screen_active())};
+  const double far = argc * 2.0;  // 4: past the end of a curve's x
+  if (which == "in_no_widget")
+    static_cast<void>(lv::animate(lv::in<"knob">(lv::view<"arc">{nullptr}), {.opa = {0 * pct, 100 * pct}}, 100 * ms));
+  if (which == "in_no_property") static_cast<void>(lv::animate(lv::in<"knob">(arc), {}, 100 * ms));
+  if (which == "in_two_properties")
+    static_cast<void>(lv::animate(lv::in<"knob">(arc), {.opa = {0 * pct, 100 * pct}, .translate_x = {0 * px, 5 * px}}, 100 * ms));
+  if (which == "in_too_long")
+    static_cast<void>(lv::animate(lv::in<"knob">(arc), {.opa = {0 * pct, 100 * pct}}, lv::duration{std::uint32_t{1} << (argc * 15 + 1)}));
+  if (which == "in_unusable_curve")
+    static_cast<void>(lv::animate(lv::in<"knob">(arc), {.opa = {0 * pct, 100 * pct}}, 100 * ms, lv::bezier{far, 0, 0.5, 1}));
+  std::printf("no contract violation\n");
+  return 0;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  lv_init();
+  lv_test_display_create(320, 240);
+  return broken(argc == 2 ? argv[1] : "", argc);
+}

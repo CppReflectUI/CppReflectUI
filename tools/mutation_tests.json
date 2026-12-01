@@ -105,8 +105,8 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/lv/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^signal_gesture$",
-      "targets": "pointer window_app app_loop concepts gesture signal_gesture"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^signal_gesture$|^pointer_parts",
+      "targets": "pointer window_app app_loop concepts gesture signal_gesture pointer_parts"
     },
     "include/lv/detail/input_queue.hpp": {
       "tests": "^input_queue$|input_queue_violation|^pointer$|^window_app$",
@@ -125,8 +125,8 @@
       "targets": "all_header smoke l1_views"
     },
     "include/lv/animate.hpp": {
-      "tests": "^animate$|^animate_style$|^animate_style_violation_|^fail_animate_mixed_units$|^fail_animate_mixed_units_folded$|^fail_animate_needs_unit$|^fail_animate_not_a_number$|^fail_animate_one_end$|^fail_animate_size_content$|^fail_animate_style_plain_number$|^fail_in_",
-      "targets": "animate animate_style"
+      "tests": "^animate$|^animate_style$|animate_style_violation|^fail_animate_mixed_units$|^fail_animate_mixed_units_folded$|^fail_animate_needs_unit$|^fail_animate_not_a_number$|^fail_animate_one_end$|^fail_animate_size_content$|^fail_animate_style_plain_number$|^fail_in_",
+      "targets": "animate animate_style animate_style_violation"
     },
     "include/lv/application.hpp": {
       "tests": "^application$|^app_loop$|^concepts$|^fail_loop_temporary_application$",
