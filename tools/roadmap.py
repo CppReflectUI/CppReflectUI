@@ -104,8 +104,8 @@ def section(data: dict) -> str:
         anchor = "roadmap-" + milestone["id"].replace(".", "-")
         parts += [f'    <h3 id="{anchor}">{html.escape(milestone["title"])}</h3>',
                   f'    <p class="note">{html.escape(milestone["what"])}</p>',
-                  '    <div class="table">', '      <table>',
-                  '        <thead><tr><th>Item</th><th>What it unblocks</th><th>Size</th><th></th></tr></thead>',
+                  '    <div class="table" tabindex="0">', '      <table>',
+                  '        <thead><tr><th scope="col">Item</th><th scope="col">What it unblocks</th><th scope="col">Size</th><th scope="col"><span class="sr">Fund or build</span></th></tr></thead>',
                   '        <tbody>']
         parts += [row(item, data) for item in items_of(data, milestone["id"])]
         parts += ['        </tbody>', '      </table>', '    </div>']

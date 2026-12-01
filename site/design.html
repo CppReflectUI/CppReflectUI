@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
 <meta name="color-scheme" content="light dark">
 <title>Design: CppReflectUI</title>
 <meta name="description" content="From mood board to firmware: Signal, a design system for a family of eight devices, and how its tokens become CppReflectUI screens.">
@@ -35,10 +36,8 @@
 .numerals small { color: #B4B7C0; font-size: 13px; display: block; font-weight: 500; }
 .alarms { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .alarms div { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; padding: 10px 14px; text-transform: uppercase; }
-.stages { counter-reset: stage; list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.stages { counter-reset: stage; list-style: none; padding: 0; display: grid; gap: var(--sp-3); }
 .stages li { counter-increment: stage; padding-left: 3rem; position: relative; }
-.why h3 { margin: 2rem 0 0.75rem; }
-    .why .table + p { margin-top: 1.5rem; }
     .stages li::before { content: counter(stage); position: absolute; left: 0; top: 0; font-family: var(--mono); color: var(--muted, inherit); }
 </style>
 </head>
@@ -95,9 +94,9 @@
       <li><strong>Modes and shared systems are files too.</strong> Day and dark are two files of one shape, and <code>lv::mode_look</code> follows the mode the display shows. A product&rsquo;s file can name Signal&rsquo;s tokens instead of copying them (<code>lv::tokens_over</code>), or a standard resolver document can list the files (<code>lv::resolved_tokens</code>).</li>
     </ul>
     <h3>What it brings</h3>
-    <div class="table">
+    <div class="table" tabindex="0">
       <table>
-        <thead><tr><th>Benefit</th><th>What it means</th></tr></thead>
+        <thead><tr><th scope="col">Benefit</th><th scope="col">What it means</th></tr></thead>
         <tbody>
           <tr><td>One source</td><td>Designers and firmware share one file. There is no copy step and no generator to keep in step.</td></tr>
           <tr><td>Mistakes are compile errors</td><td>A token that does not exist, a colour where a length goes, or a dark file of another shape than the day file stops the build with a message that names the token.</td></tr>
@@ -109,9 +108,9 @@
       </table>
     </div>
     <h3>What it costs</h3>
-    <div class="table">
+    <div class="table" tabindex="0">
       <table>
-        <thead><tr><th>Cost</th><th>What it means</th></tr></thead>
+        <thead><tr><th scope="col">Cost</th><th scope="col">What it means</th></tr></thead>
         <tbody>
           <tr><td>Compile time</td><td>Reading a token costs the compiler about 80 million instructions; the 29 tokens of one Signal theme cost about 3.3 billion, measured on 2026-11-19. A file with several hundred tokens is felt in every file that reads it.</td></tr>
           <tr><td>Gaps in the standard</td><td>The format has no percentage and no LVGL value by name. CppReflectUI keeps those in <code>$extensions</code>, which a design tool may drop: Figma keeps only its own, <code>com.figma.*</code>. They live in the project&rsquo;s own file, beside the tool&rsquo;s.</td></tr>
@@ -142,7 +141,7 @@
       <p>A colour is a name with a value. The code asks for <code>color.paper</code>, never for a hex number. The five here are the paper theme of <code>examples/theme</code>.</p>
       <div class="trio">
         <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:colour-visual -->
-<ul class="swatches"><li data-token="color.paper" style="--c:#f4efe6"><i data-on="paper"></i><b>paper</b><code>#f4efe6</code></li><li data-token="color.ink" style="--c:#22201c"><i data-on="ink"></i><b>ink</b><code>#22201c</code></li><li data-token="color.rule" style="--c:#cfc6b6"><i data-on="paper"></i><b>rule</b><code>#cfc6b6</code></li><li data-token="color.accent" style="--c:#b3402a"><i data-on="ink"></i><b>accent</b><code>#b3402a</code></li><li data-token="color.on-accent" style="--c:#fffaf0"><i data-on="paper"></i><b>on-accent</b><code>#fffaf0</code></li></ul>
+<ul class="tok-swatches"><li data-token="color.paper" style="--c:#f4efe6"><i data-on="paper"></i><b>paper</b><code>#f4efe6</code></li><li data-token="color.ink" style="--c:#22201c"><i data-on="ink"></i><b>ink</b><code>#22201c</code></li><li data-token="color.rule" style="--c:#cfc6b6"><i data-on="paper"></i><b>rule</b><code>#cfc6b6</code></li><li data-token="color.accent" style="--c:#b3402a"><i data-on="ink"></i><b>accent</b><code>#b3402a</code></li><li data-token="color.on-accent" style="--c:#fffaf0"><i data-on="paper"></i><b>on-accent</b><code>#fffaf0</code></li></ul>
 <!-- /design:colour-visual --></div></div>
         <div class="cell"><p class="label">In the token file</p><!-- design:colour-json -->
 <figure class="code"><figcaption><span>examples/theme/tokens.json</span><span>JSON</span></figcaption>
@@ -475,9 +474,9 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
       <li><strong>Export it</strong>, bring it back into the standard with <code>tools/dtcg_fix.py</code>, and check it with <code>tools/check_tokens.py</code>.</li>
       <li><strong>Keep the project&rsquo;s looks and aliases in a file of its own</strong>, read over the tool&rsquo;s file with <code>lv::tokens_over</code> or a resolver document, so that a round trip drops nothing.</li>
     </ol>
-    <div class="table">
+    <div class="table" tabindex="0">
       <table>
-        <thead><tr><th>Tool</th><th>State</th><th>What is known</th></tr></thead>
+        <thead><tr><th scope="col">Tool</th><th scope="col">State</th><th scope="col">What is known</th></tr></thead>
         <tbody>
           <tr><td>Penpot</td><td>Tried on 2026-11-30</td><td>Colour and dimension objects survive. A <code>$type</code> on a group comes back as a token with no value, a colour typed in becomes a hex string, and the file gains <code>$themes</code> and <code>$metadata</code>.</td></tr>
           <tr><td>Figma</td><td>Not tried; from its help article</td><td>Variables import and export of JSON is for paid plans, not Starter. One file for each mode. Colour in sRGB or HSL, dimension in <code>px</code>, <code>$extensions</code> kept only under <code>com.figma.*</code>.</td></tr>

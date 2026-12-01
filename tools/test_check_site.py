@@ -47,7 +47,7 @@ FOOTER = (f'<footer><p>It builds on LVGL and is {site_meta.DISCLAIMER}.</p>'
 def described(path="status.html", head=None, footer=FOOTER) -> str:
     """A page that says all a crawler needs about itself, with its head or footer replaced."""
     tags = site_meta.head(path, "Status: CppReflectUI", "What works.") if head is None else head
-    return f'<head><meta name="description" content="What works.">\n{tags}</head><body>{footer}</body>'
+    return f'<head><meta name="description" content="What works."><meta name="text-scale" content="scale">\n{tags}</head><body>{footer}</body>'
 
 
 def problems_of(text, path="status.html"):
@@ -57,6 +57,10 @@ def problems_of(text, path="status.html"):
 class Description(unittest.TestCase):
     def test_a_page_with_every_tag_passes(self):
         self.assertEqual(problems_of(described()), [])
+
+    def test_a_page_that_ignores_the_text_size_of_the_system_fails(self):
+        text = described().replace('<meta name="text-scale" content="scale">', "")
+        self.assertTrue(any("text-scale" in p for p in problems_of(text)))
 
     def test_a_page_without_a_canonical_address_fails(self):
         text = described().replace('<link rel="canonical"', '<link rel="x"')
@@ -132,6 +136,45 @@ class Crawlers(unittest.TestCase):
         found = self.site("User-agent: *\nAllow: /\n", ["", "status.html"])
         self.assertIn("robots.txt does not name the sitemap", found)
 
+
+
+
+class Structure(unittest.TestCase):
+    def problems(self, body):
+        return check_site.structure_problems("x.html", page(body))
+
+    GOOD = '<nav aria-label="Main"></nav><h1>a</h1><h2>b</h2><h3>c</h3><h2>d</h2><div class="table" tabindex="0"></div>'
+
+    def test_a_page_in_order_passes(self):
+        self.assertEqual(self.problems(self.GOOD), [])
+
+    def test_two_h1_fail(self):
+        self.assertTrue(any("2 <h1>" in p for p in self.problems(self.GOOD + "<h1>again</h1>")))
+
+    def test_no_h1_fails(self):
+        self.assertTrue(any("0 <h1>" in p for p in self.problems("<h2>b</h2>")))
+
+    def test_a_skipped_level_fails(self):
+        self.assertTrue(any("<h3> follows <h1>" in p for p in self.problems("<h1>a</h1><h3>c</h3>")))
+
+    def test_coming_back_up_is_no_skip(self):
+        self.assertEqual(self.problems("<h1>a</h1><h2>b</h2><h3>c</h3><h2>d</h2>"), [])
+
+    def test_a_nav_without_a_name_fails(self):
+        self.assertTrue(any("<nav> without a non-blank aria-label" in p for p in self.problems("<h1>a</h1><nav></nav>")))
+
+    def test_a_table_the_keyboard_cannot_reach_fails(self):
+        self.assertTrue(any("tabindex" in p for p in self.problems('<h1>a</h1><div class="table mt"></div>')))
+
+    def test_only_tabindex_0_puts_a_table_in_the_tab_order(self):
+        for value in ('tabindex="-1"', 'tabindex=""', 'tabindex="abc"', 'tabindex="1"', "tabindex", ""):
+            found = self.problems(f'<h1>a</h1><nav aria-label="m"></nav><div class="table" {value}></div>')
+            self.assertTrue(any("tabindex" in p for p in found), value)
+        self.assertEqual(self.problems('<h1>a</h1><nav aria-label="m"></nav><div class="table" tabindex="0"></div>'), [])
+
+    def test_a_blank_aria_label_does_not_name_a_nav(self):
+        for value in ('aria-label=""', 'aria-label="  "', ""):
+            self.assertTrue(any("aria-label" in p for p in self.problems(f"<h1>a</h1><nav {value}></nav>")), value)
 
 
 class Release(unittest.TestCase):

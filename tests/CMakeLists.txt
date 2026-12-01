@@ -1321,6 +1321,9 @@ if(Python3_FOUND)
   # The pictures and the token excerpts of site/design.html are written from the token files.
   add_test(NAME design_page COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/design_page.py --check)
   add_test(NAME design_page_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_design_page.py)
+  # The colour pairs of site/style.css against WCAG 2.2 AA, in both themes (check_site.py runs it too).
+  add_test(NAME site_contrast COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_contrast.py)
+  add_test(NAME site_contrast_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_contrast.py)
   # The roadmap of the status page and of docs/contributing.md is written from docs/roadmap.json.
   add_test(NAME roadmap_page COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/roadmap.py --check)
   add_test(NAME roadmap_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_roadmap.py)

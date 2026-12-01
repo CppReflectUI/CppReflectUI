@@ -31,6 +31,7 @@ HEAD = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
 <meta name="color-scheme" content="light dark">
 <title>Compile cost: CppReflectUI</title>
 <meta name="description" content="%s">
@@ -103,7 +104,7 @@ def probe_section(probe, nights):
     unit = UNITS.get(probe["kind"], "instructions")
     return (f'<h2 id="{html.escape(probe["id"])}">{html.escape(probe["id"])}</h2>'
             f'<p>{html.escape(probe["stands_for"])}. The unit is {unit}.</p>{sparkline([p[2] for p in points])}'
-            f'<div class="table"><table><thead><tr><th>Night</th><th>Commit</th><th>{unit}</th></tr></thead>'
+            f'<div class="table" tabindex="0"><table><thead><tr><th scope="col">Night</th><th scope="col">Commit</th><th scope="col">{unit}</th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>')
 
 

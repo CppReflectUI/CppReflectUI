@@ -424,7 +424,8 @@ def body_of(text: str, repository: str, depth: int) -> str:
     out = subprocess.run(["pandoc", "-f", "gfm", "-t", "html"], input=text, capture_output=True,
                          text=True, check=True).stdout
     out = re.sub(r"<p>DOCSCODEBLOCK(\d+)</p>", lambda m: blocks[int(m[1])], out)
-    out = out.replace("<table>", '<div class="table"><table>').replace("</table>", "</table></div>")
+    out = re.sub(r"<thead>.*?</thead>", lambda m: re.sub(r"<th(?=[ >])", '<th scope="col"', m.group(0)), out, flags=re.S)
+    out = out.replace("<table>", '<div class="table" tabindex="0"><table>').replace("</table>", "</table></div>")
     up = "../" * (depth + 1)
     out = re.sub(r'href="((?:\.\./)+)(?!docs/)([^":]+)"',
                  lambda m: f'href="{repository}/blob/main/{m[2]}"' if m[1] == up else m[0], out)
@@ -446,7 +447,7 @@ def title_and_summary(text: str) -> tuple[str, str]:
 def sidebar(config: dict, current: str, root: str) -> str:
     out = [f'<p><a href="{root}docs/index.html">Documentation</a></p>']
     for section in config["sections"]:
-        out.append(f"<h2>{html.escape(section['title'])}</h2>\n<ul>")
+        out.append(f'<p class="group">{html.escape(section["title"])}</p>\n<ul>')
         for name in section["pages"]:
             title, _ = title_and_summary((DOCS / name).read_text())
             here = ' aria-current="page"' if name == current else ""
