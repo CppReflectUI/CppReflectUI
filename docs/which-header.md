@@ -7,7 +7,7 @@
 #include <lv/list.hpp>  // and lv::list, because this file shows a list
 ```
 
-A file that includes `<lv/all.hpp>` compiles about 4 G instructions slower than one that includes `<lv/lv.hpp>`, before it makes a widget. The examples include exactly what they use; the quick start and the code on these pages include `<lv/all.hpp>`.
+A file that includes `<lv/all.hpp>` compiles about <!-- number: include_all.extra_g_instructions -->4.8<!-- /number --> G instructions slower (measured <!-- number: include_all.date -->2026-12-01<!-- /number -->) than one that includes `<lv/lv.hpp>`, before it makes a widget. The examples include exactly what they use; the quick start and the code on these pages include `<lv/all.hpp>`.
 
 ## The headers and their names
 
