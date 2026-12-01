@@ -7,7 +7,7 @@ on:
     paths: ['README.md', 'CLAUDE.md', 'CHANGELOG.md', 'CMakeLists.txt', 'examples/README.md', 'tools/check_readme.py', 'tools/test_check_readme.py',
             'docs/**', 'site/**', 'examples/quick_start/**', 'tools/docs.py', 'tools/docs_page.html',
             'tools/rules.py', 'tools/check_includes.py', 'tools/test_docs.py', 'tools/test_rules.py',
-            'tools/check_site.py', 'tools/test_check_site.py', 'tools/roadmap.py', 'tools/test_roadmap.py', '.github/ISSUE_TEMPLATE/**', 'CONTRIBUTING.md', 'tools/site_meta.py', 'tools/cost_page.py', 'tools/cost_history.py', 'tools/metrics/probes.json',
+            'tools/check_site.py', 'tools/test_check_site.py', 'tools/roadmap.py', 'tools/design_page.py', 'tools/test_design_page.py', 'include/lv/signal/**', 'examples/theme/**', 'tools/test_roadmap.py', '.github/ISSUE_TEMPLATE/**', 'CONTRIBUTING.md', 'tools/site_meta.py', 'tools/cost_page.py', 'tools/cost_history.py', 'tools/metrics/probes.json',
             'tools/wasm/site-demos.py', 'tools/wasm/page/**', '.github/workflows/docs.yml']
 
 jobs:
@@ -31,8 +31,11 @@ jobs:
           python3 tools/test_rules.py
           python3 tools/test_check_site.py
           python3 tools/test_roadmap.py
+          python3 tools/test_design_page.py
       - name: Check the roadmap of the status page and of the contributing page
         run: python3 tools/roadmap.py --check
+      - name: Check the pictures of the design page against the token files
+        run: python3 tools/design_page.py --check
       - name: Render the documentation
         run: |
           sudo apt-get update

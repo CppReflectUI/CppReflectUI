@@ -126,6 +126,345 @@
   </div>
 </section>
 
+<section class="band" id="pieces">
+  <div class="wrap">
+    <h2>What a design system is</h2>
+    <p>A design system is the set of decisions that make a product look like one product: its colours, its spacing, its type, its motion, its modes. Written down as names with values, it is a token file. Everything else is made from it.</p>
+    <ol class="flow" aria-label="From tokens to a screen">
+      <li><p class="when">Tokens</p><b>Names with values</b><span>One JSON file in a standard format. A designer and the compiler read it.</span></li>
+      <li><p class="when">Layers</p><b>Meaning on top</b><span>Aliases name other tokens. A look is a group for one element.</span></li>
+      <li><p class="when">Themes</p><b>Looks for every widget</b><span>A theme styles all widgets of a kind, a mode is a file of the same shape.</span></li>
+      <li><p class="when">Code</p><b>A screen</b><span>A tree names looks and tokens. The compiler checks every name.</span></li>
+    </ol>
+    <p class="cap">Each piece below is shown three ways: how it looks, how it is written in the token file, and how code uses it. The pictures and the JSON are written from the real files by <code>tools/design_page.py</code>, and the code is part of a file that the tests build.</p>
+    <article class="piece" id="piece-colour">
+      <h3>Colour</h3>
+      <p>A colour is a name with a value. The code asks for <code>color.paper</code>, never for a hex number. The five here are the paper theme of <code>examples/theme</code>.</p>
+      <div class="trio">
+        <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:colour-visual -->
+<ul class="swatches"><li data-token="color.paper" style="--c:#f4efe6"><i data-on="paper"></i><b>paper</b><code>#f4efe6</code></li><li data-token="color.ink" style="--c:#22201c"><i data-on="ink"></i><b>ink</b><code>#22201c</code></li><li data-token="color.rule" style="--c:#cfc6b6"><i data-on="paper"></i><b>rule</b><code>#cfc6b6</code></li><li data-token="color.accent" style="--c:#b3402a"><i data-on="ink"></i><b>accent</b><code>#b3402a</code></li><li data-token="color.on-accent" style="--c:#fffaf0"><i data-on="paper"></i><b>on-accent</b><code>#fffaf0</code></li></ul>
+<!-- /design:colour-visual --></div></div>
+        <div class="cell"><p class="label">In the token file</p><!-- design:colour-json -->
+<figure class="code"><figcaption><span>examples/theme/tokens.json</span><span>JSON</span></figcaption>
+<pre tabindex="0"><code>{
+  <span class="t">&quot;color&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;color&quot;</span>,
+    <span class="t">&quot;paper&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.9569</span>, <span class="n">0.9373</span>, <span class="n">0.902</span>], <span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#f4efe6&quot;</span>}},
+    <span class="t">&quot;ink&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.1333</span>, <span class="n">0.1255</span>, <span class="n">0.1098</span>], <span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#22201c&quot;</span>}},
+    <span class="t">&quot;rule&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.8118</span>, <span class="n">0.7765</span>, <span class="n">0.7137</span>], <span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#cfc6b6&quot;</span>}},
+    <span class="t">&quot;accent&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.702</span>, <span class="n">0.251</span>, <span class="n">0.1647</span>], <span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#b3402a&quot;</span>}},
+    <span class="t">&quot;on-accent&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">1</span>, <span class="n">0.9804</span>, <span class="n">0.9412</span>], <span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#fffaf0&quot;</span>}}
+  }
+}</code></pre></figure>
+<!-- /design:colour-json --></div>
+        <div class="cell"><p class="label">In code</p>
+<!-- snippet: examples/theme/main.cpp screen -->
+<figure class="code"><figcaption><span>examples/theme/main.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code>      .screen = {
+        .style = {.bg_color = tok.color.paper, .bg_opa = tok.opacity.opaque},
+      },</code></pre></figure></div>
+      </div>
+    </article>
+    <article class="piece" id="piece-space">
+      <h3>Spacing and size</h3>
+      <p>Spacing is a scale, and a size is a name on it. A button&rsquo;s padding is two tokens, drawn here from the file with their pixels marked.</p>
+      <div class="trio">
+        <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:space-visual -->
+<ul class="scale"><li data-token="space.gap"><code>space.gap</code><i style="width:48px"></i><b>12 px</b></li><li data-token="space.edge"><code>space.edge</code><i style="width:64px"></i><b>16 px</b></li><li data-token="space.button-x"><code>space.button-x</code><i style="width:80px"></i><b>20 px</b></li><li data-token="space.button-y"><code>space.button-y</code><i style="width:40px"></i><b>10 px</b></li></ul><svg viewBox="0 0 152 96" role="img" aria-label="A button drawn from the tokens, with its padding marked" xmlns="http://www.w3.org/2000/svg"><rect width="152" height="96" fill="#f4efe6" data-token="color.paper"/><rect x="28" y="28" width="96" height="40" rx="6" fill="#b3402a" data-token="color.accent"/><text x="76.0" y="53.0" text-anchor="middle" fill="#fffaf0" font-family="Barlow, sans-serif" font-size="16" data-token="color.on-accent">Charge</text><path d="M28 76h20M28 72v8M48 72v8" stroke="#22201c" fill="none" data-token="space.button-x"/><text x="38.0" y="88" text-anchor="middle" fill="#22201c" font-size="11">20</text><path d="M20 28v10M16 28h8M16 38h8" stroke="#22201c" fill="none" data-token="space.button-y"/><text x="16" y="37.0" text-anchor="end" fill="#22201c" font-size="11">10</text></svg>
+<!-- /design:space-visual --></div></div>
+        <div class="cell"><p class="label">In the token file</p><!-- design:space-json -->
+<figure class="code"><figcaption><span>examples/theme/tokens.json</span><span>JSON</span></figcaption>
+<pre tabindex="0"><code>{
+  <span class="t">&quot;space&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;dimension&quot;</span>,
+    <span class="t">&quot;gap&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">12</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}},
+    <span class="t">&quot;edge&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">16</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}},
+    <span class="t">&quot;button-x&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">20</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}},
+    <span class="t">&quot;button-y&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">10</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}}
+  }
+}</code></pre></figure>
+<!-- /design:space-json --></div>
+        <div class="cell"><p class="label">In code</p>
+<!-- snippet: examples/theme/main.cpp button -->
+<figure class="code"><figcaption><span>examples/theme/main.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code>      .button = {
+        .style = {
+          .bg_color     = tok.color.accent,
+          .pad_hor      = tok.space.button_x,
+          .pad_ver      = tok.space.button_y,
+          .radius       = tok.radius.button,
+          .shadow_width = tok.space.none,
+          .text_color   = tok.color.on_accent,
+        },
+        .style_pressed = {.bg_color = tok.color.ink},
+      },</code></pre></figure></div>
+      </div>
+    </article>
+    <article class="piece" id="piece-radius">
+      <h3>Radius and stroke</h3>
+      <p>The corner and the width of a line are tokens too. Signal&rsquo;s corner is 0 px and the paper theme&rsquo;s is 6 px: the same square, two systems. The ring is <code>stroke.ring</code> wide.</p>
+      <div class="trio">
+        <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:radius-visual -->
+<ul class="corners"><li data-token="radius.button"><i style="border-radius:6px"></i><b>Paper</b><code>radius.button 6 px</code></li><li data-token="radius.0"><i style="border-radius:0px"></i><b>Signal</b><code>radius.0 0 px</code></li></ul><svg viewBox="0 0 80 80" role="img" aria-label="A ring 6 px wide" xmlns="http://www.w3.org/2000/svg"><circle cx="40.0" cy="40.0" r="34" fill="none" stroke="#cfc6b6" stroke-width="6" data-token="color.rule"/><circle cx="40.0" cy="40.0" r="34" fill="none" stroke="#b3402a" stroke-width="6" stroke-dasharray="153.8 213.6" transform="rotate(-90 40.0 40.0)" data-token="stroke.ring"/></svg>
+<!-- /design:radius-visual --></div></div>
+        <div class="cell"><p class="label">In the token file</p><!-- design:radius-json -->
+<figure class="code"><figcaption><span>examples/theme/tokens.json</span><span>JSON</span></figcaption>
+<pre tabindex="0"><code>{
+  <span class="t">&quot;radius&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;dimension&quot;</span>,
+    <span class="t">&quot;button&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">6</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}}
+  },
+  <span class="t">&quot;stroke&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;dimension&quot;</span>,
+    <span class="t">&quot;ring&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">6</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}}
+  }
+}</code></pre></figure>
+<!-- /design:radius-json --></div>
+        <div class="cell"><p class="label">In code</p>
+<!-- snippet: examples/theme/main.cpp arc -->
+<figure class="code"><figcaption><span>examples/theme/main.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code>      .arc = {
+        .style           = {.arc_color = tok.color.rule, .arc_width = tok.stroke.ring},
+        .style_indicator = {.arc_color = tok.color.accent, .arc_width = tok.stroke.ring},
+        .style_knob      = {.bg_opa = tok.opacity.none},
+      },</code></pre></figure></div>
+      </div>
+    </article>
+    <article class="piece" id="piece-type">
+      <h3>Typography</h3>
+      <p>A text style is one token: family, size, weight, spacing and line height. The page shows Signal&rsquo;s, in its own typefaces. The code draws the font from a token.</p>
+      <div class="trio">
+        <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:type-visual -->
+<ul class="specimen"><li data-token="text.numeral-l"><code>text.numeral-l</code><span style="font-family:'Barlow Condensed',sans-serif;font-size:72px;font-weight:700;letter-spacing:0px;line-height:0.9167">120 km/h</span><b>Barlow Condensed 72 px, 700</b></li><li data-token="text.numeral-m"><code>text.numeral-m</code><span style="font-family:'Barlow Condensed',sans-serif;font-size:40px;font-weight:700;letter-spacing:0px;line-height:1">120 km/h</span><b>Barlow Condensed 40 px, 700</b></li><li data-token="text.title"><code>text.title</code><span style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:600;letter-spacing:2px;line-height:1.1667">120 km/h</span><b>Barlow Condensed 24 px, 600</b></li><li data-token="text.label"><code>text.label</code><span style="font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;line-height:1.25">120 km/h</span><b>Barlow Condensed 16 px, 700</b></li><li data-token="text.body"><code>text.body</code><span style="font-family:'Barlow',sans-serif;font-size:16px;font-weight:500;letter-spacing:0px;line-height:1.375">120 km/h</span><b>Barlow 16 px, 500</b></li><li data-token="text.caption"><code>text.caption</code><span style="font-family:'Barlow',sans-serif;font-size:13px;font-weight:500;letter-spacing:0px;line-height:1.3846">120 km/h</span><b>Barlow 13 px, 500</b></li></ul>
+<!-- /design:type-visual --></div></div>
+        <div class="cell"><p class="label">In the token file</p><!-- design:type-json -->
+<figure class="code"><figcaption><span>include/lv/signal/type.json</span><span>JSON</span></figcaption>
+<pre tabindex="0"><code>{
+  <span class="t">&quot;font&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;fontFamily&quot;</span>,
+    <span class="t">&quot;display&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;Barlow Condensed&quot;</span>},
+    <span class="t">&quot;text&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;Barlow&quot;</span>}
+  },
+  <span class="t">&quot;text&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;typography&quot;</span>,
+    <span class="t">&quot;numeral-l&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;fontFamily&quot;</span>: <span class="s">&quot;{font.display}&quot;</span>, <span class="t">&quot;fontSize&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">72</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}, <span class="t">&quot;fontWeight&quot;</span>: <span class="n">700</span>, <span class="t">&quot;letterSpacing&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">0</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}, <span class="t">&quot;lineHeight&quot;</span>: <span class="n">0.9167</span>}},
+    <span class="t">&quot;title&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;fontFamily&quot;</span>: <span class="s">&quot;{font.display}&quot;</span>, <span class="t">&quot;fontSize&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">24</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}, <span class="t">&quot;fontWeight&quot;</span>: <span class="n">600</span>, <span class="t">&quot;letterSpacing&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">2</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}, <span class="t">&quot;lineHeight&quot;</span>: <span class="n">1.1667</span>}},
+    <span class="t">&quot;body&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;fontFamily&quot;</span>: <span class="s">&quot;{font.text}&quot;</span>, <span class="t">&quot;fontSize&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">16</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}, <span class="t">&quot;fontWeight&quot;</span>: <span class="n">500</span>, <span class="t">&quot;letterSpacing&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">0</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;px&quot;</span>}, <span class="t">&quot;lineHeight&quot;</span>: <span class="n">1.375</span>}}
+  }
+}</code></pre></figure>
+<!-- /design:type-json --></div>
+        <div class="cell"><p class="label">In code</p>
+<!-- snippet: examples/fonts/main.cpp typeface -->
+<figure class="code"><figcaption><span>examples/fonts/main.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code><span class="k">constexpr</span> <span class="k">char</span> tokens_json[] = {
+<span class="k">#embed</span> <span class="s">&quot;tokens.json&quot;</span>
+  , <span class="n">0</span>
+};
+<span class="k">constexpr</span> <span class="k">auto</span> tok = <span class="t">lv::tokens</span>&lt;tokens_json&gt;;
+
+<span class="k">constexpr</span> <span class="k">auto</span> type = <span class="t">lv::typeface</span>({
+  {<span class="s">&quot;Barlow&quot;</span>, <span class="n">500</span>, barlow_ttf},
+  {<span class="s">&quot;Barlow Condensed&quot;</span>, <span class="n">600</span>, condensed_ttf, <span class="s">&quot;0123456789:&quot;</span>},  <span class="c">// only what a clock shows</span>
+});
+
+<span class="k">constexpr</span> <span class="k">auto</span> label   = type(tok.text.label);
+<span class="k">constexpr</span> <span class="k">auto</span> title   = type(tok.text.title);
+<span class="k">constexpr</span> <span class="k">auto</span> numeral = type(tok.text.numeral);</code></pre></figure>
+        <p class="cap">The example uses its own token file; the call is the same.</p></div>
+      </div>
+    </article>
+    <article class="piece" id="piece-motion">
+      <h3>Motion</h3>
+      <p>Duration and easing are tokens. A curve is the four numbers of its token. Code awaits an animation with a curve from the file.</p>
+      <div class="trio">
+        <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:motion-visual -->
+<div class="curves"><figure data-token="ease.out"><svg viewBox="0 0 116 116" role="img" aria-label="The curve ease.out" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0 0)"><path d="M8 108H108M8 8V108" class="axis"/><path d="M8 108C28 38 28 8 108 8" class="curve" data-token="ease.out"/></g></svg><figcaption><code>ease.out</code> [0.2, 0.7, 0.2, 1]</figcaption></figure><figure data-token="ease.in-out"><svg viewBox="0 0 116 116" role="img" aria-label="The curve ease.in-out" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0 0)"><path d="M8 108H108M8 8V108" class="axis"/><path d="M8 108C50 108 66 8 108 8" class="curve" data-token="ease.in-out"/></g></svg><figcaption><code>ease.in-out</code> [0.42, 0, 0.58, 1]</figcaption></figure><figure data-token="ease.back"><svg viewBox="0 0 116 164.0" role="img" aria-label="The curve ease.back" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0 48.00000000000001)"><path d="M8 108H108M8 8V108" class="axis"/><path d="M8 108C42 -48 72 8 108 8" class="curve" data-token="ease.back"/></g></svg><figcaption><code>ease.back</code> [0.34, 1.56, 0.64, 1]</figcaption></figure></div><ul class="scale durations"><li data-token="duration.press"><code>duration.press</code><i style="width:60px"></i><b>120 ms</b></li><li data-token="duration.enter"><code>duration.enter</code><i style="width:110px"></i><b>220 ms</b></li><li data-token="duration.settle"><code>duration.settle</code><i style="width:240px"></i><b>480 ms</b></li></ul>
+<!-- /design:motion-visual --></div></div>
+        <div class="cell"><p class="label">In the token file</p><!-- design:motion-json -->
+<figure class="code"><figcaption><span>include/lv/signal/motion.json</span><span>JSON</span></figcaption>
+<pre tabindex="0"><code>{
+  <span class="t">&quot;duration&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;duration&quot;</span>,
+    <span class="t">&quot;press&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">120</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;ms&quot;</span>}},
+    <span class="t">&quot;enter&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">220</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;ms&quot;</span>}},
+    <span class="t">&quot;settle&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;value&quot;</span>: <span class="n">480</span>, <span class="t">&quot;unit&quot;</span>: <span class="s">&quot;ms&quot;</span>}}
+  },
+  <span class="t">&quot;ease&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;cubicBezier&quot;</span>,
+    <span class="t">&quot;out&quot;</span>: {<span class="t">&quot;$value&quot;</span>: [<span class="n">0.2</span>, <span class="n">0.7</span>, <span class="n">0.2</span>, <span class="n">1</span>]},
+    <span class="t">&quot;in-out&quot;</span>: {<span class="t">&quot;$value&quot;</span>: [<span class="n">0.42</span>, <span class="n">0</span>, <span class="n">0.58</span>, <span class="n">1</span>]},
+    <span class="t">&quot;back&quot;</span>: {<span class="t">&quot;$value&quot;</span>: [<span class="n">0.34</span>, <span class="n">1.56</span>, <span class="n">0.64</span>, <span class="n">1</span>]}
+  }
+}</code></pre></figure>
+<!-- /design:motion-json --></div>
+        <div class="cell"><p class="label">In code</p>
+<!-- snippet: examples/bounce/scene.hpp fall -->
+<figure class="code"><figcaption><span>examples/bounce/scene.hpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code><span class="c">// One fall from `height`, or one rise to it.</span>
+inline <span class="t">lv::task</span>&lt;&gt; fall(<span class="t">lv::view</span>&lt;<span class="s">&quot;obj&quot;</span>&gt; box_view, <span class="k">int</span> height) {
+  <span class="k">co_await</span> <span class="t">lv::animate</span>(
+    box_view, {.y = {(landing - height) * px, landing * px}}, fall_time(height), *tok.motion.fall
+  );
+  squash = <span class="n">100</span> * height / drop_height;
+}
+inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</span>&lt;<span class="s">&quot;obj&quot;</span>&gt; box_view, <span class="k">int</span> height) {
+  <span class="k">co_await</span> <span class="t">lv::animate</span>(
+    box_view, {.y = {landing * px, (landing - height) * px}}, fall_time(height), *tok.motion.rise
+  );
+}</code></pre></figure></div>
+      </div>
+    </article>
+    <article class="piece" id="piece-modes">
+      <h3>Modes: day and dark</h3>
+      <p>A mode is a second file of the same shape. The same names have other values, so the screen needs no second tree. A display follows a state, and the screen changes in place.</p>
+      <div class="trio">
+        <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:modes-visual -->
+<div class="pair"><figure><svg viewBox="0 0 160 110" role="img" aria-label="day.json" xmlns="http://www.w3.org/2000/svg"><rect width="160" height="110" fill="#ffffff" data-token="color.ground"/><text x="12" y="26" fill="#0a0a0c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" data-token="color.reading">Speed</text><text x="12" y="42" fill="#4a4d57" font-family="Barlow, sans-serif" font-size="11" data-token="color.muted">km/h</text><rect x="12" y="54" width="136" height="22" fill="#ecedf0" data-token="color.surface"/><rect x="12" y="82" width="64" height="22" fill="#0a0a0c" data-token="color.active"/><text x="44" y="97" text-anchor="middle" fill="#d4ff3a" font-family="Barlow, sans-serif" font-weight="500" font-size="11" data-token="color.on-active">Reset</text><rect x="88" y="82" width="60" height="22" fill="#c4161c" data-token="color.alarm"/></svg><figcaption>day.json</figcaption></figure><figure><svg viewBox="0 0 160 110" role="img" aria-label="dark.json" xmlns="http://www.w3.org/2000/svg"><rect width="160" height="110" fill="#0a0a0c" data-token="color.ground"/><text x="12" y="26" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" data-token="color.reading">Speed</text><text x="12" y="42" fill="#b4b7c0" font-family="Barlow, sans-serif" font-size="11" data-token="color.muted">km/h</text><rect x="12" y="54" width="136" height="22" fill="#1b1c22" data-token="color.surface"/><rect x="12" y="82" width="64" height="22" fill="#d4ff3a" data-token="color.active"/><text x="44" y="97" text-anchor="middle" fill="#0a0a0c" font-family="Barlow, sans-serif" font-weight="500" font-size="11" data-token="color.on-active">Reset</text><rect x="88" y="82" width="60" height="22" fill="#ff4438" data-token="color.alarm"/></svg><figcaption>dark.json</figcaption></figure></div>
+<!-- /design:modes-visual --></div></div>
+        <div class="cell"><p class="label">In the token file</p><!-- design:modes-json -->
+<figure class="code"><figcaption><span>include/lv/signal/dark.json</span><span>JSON</span></figcaption>
+<pre tabindex="0"><code>{
+  <span class="t">&quot;color&quot;</span>: {
+    <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;color&quot;</span>,
+    <span class="t">&quot;ground&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#0a0a0c&quot;</span>, <span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.0392</span>, <span class="n">0.0392</span>, <span class="n">0.0471</span>]}},
+    <span class="t">&quot;surface&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#1b1c22&quot;</span>, <span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.1059</span>, <span class="n">0.1098</span>, <span class="n">0.1333</span>]}},
+    <span class="t">&quot;reading&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#ffffff&quot;</span>, <span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>]}},
+    <span class="t">&quot;active&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#d4ff3a&quot;</span>, <span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.8314</span>, <span class="n">1</span>, <span class="n">0.2275</span>]}},
+    <span class="t">&quot;on-active&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#0a0a0c&quot;</span>, <span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.0392</span>, <span class="n">0.0392</span>, <span class="n">0.0471</span>]}}
+  }
+}</code></pre></figure>
+<!-- /design:modes-json --></div>
+        <div class="cell"><p class="label">In code</p>
+<!-- snippet: examples/theme_follow/main.cpp follow -->
+<figure class="code"><figcaption><span>examples/theme_follow/main.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code>  display.follow(mode, {<span class="t">lv::signal::day</span>, <span class="t">lv::signal::dark</span>});  <span class="c">// day first, as the enum has it</span></code></pre></figure>
+<!-- snippet: examples/theme_follow/main.cpp flip -->
+<figure class="code"><figcaption><span>examples/theme_follow/main.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code>  mode = <span class="t">lv::signal::mode::dark</span>;  <span class="c">// every widget of the display changes in place</span></code></pre></figure></div>
+      </div>
+    </article>
+    <article class="piece" id="piece-aliases">
+      <h3>Layers: primitive and semantic</h3>
+      <p>A project&rsquo;s tokens can name another file&rsquo;s tokens. <code>{color.surface}</code> is Signal&rsquo;s colour, so the project keeps the meaning (a tile&rsquo;s background) and Signal keeps the value, in day and in dark.</p>
+      <div class="trio">
+        <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:aliases-visual -->
+<ul class="chain"><li data-token="tile.bg_color"><code>tile.bg_color</code><span class="arrow">&rarr;</span><code>{color.surface}</code><span class="arrow">&rarr;</span><i style="--c:#ecedf0" title="day"></i><code>#ecedf0</code><i style="--c:#1b1c22" title="dark"></i><code>#1b1c22</code></li><li data-token="tile.text_color"><code>tile.text_color</code><span class="arrow">&rarr;</span><code>{color.reading}</code><span class="arrow">&rarr;</span><i style="--c:#0a0a0c" title="day"></i><code>#0a0a0c</code><i style="--c:#ffffff" title="dark"></i><code>#ffffff</code></li><li data-token="tile.checked.bg_color"><code>tile.checked.bg_color</code><span class="arrow">&rarr;</span><code>{color.active}</code><span class="arrow">&rarr;</span><i style="--c:#0a0a0c" title="day"></i><code>#0a0a0c</code><i style="--c:#d4ff3a" title="dark"></i><code>#d4ff3a</code></li><li data-token="tile.checked.text_color"><code>tile.checked.text_color</code><span class="arrow">&rarr;</span><code>{color.on-active}</code><span class="arrow">&rarr;</span><i style="--c:#d4ff3a" title="day"></i><code>#d4ff3a</code><i style="--c:#0a0a0c" title="dark"></i><code>#0a0a0c</code></li></ul>
+<!-- /design:aliases-visual --></div></div>
+        <div class="cell"><p class="label">In the token file</p><!-- design:aliases-json -->
+<figure class="code"><figcaption><span>examples/coffee/7-service/design/tokens.json</span><span>JSON</span></figcaption>
+<pre tabindex="0"><code>{
+  <span class="t">&quot;tile&quot;</span>: {
+    <span class="t">&quot;bg_color&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{color.surface}&quot;</span>},
+    <span class="t">&quot;text_color&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{color.reading}&quot;</span>},
+    <span class="t">&quot;checked.bg_color&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{color.active}&quot;</span>},
+    <span class="t">&quot;checked.text_color&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{color.on-active}&quot;</span>}
+  }
+}</code></pre></figure>
+<!-- /design:aliases-json --></div>
+        <div class="cell"><p class="label">In code</p>
+<!-- snippet: tests/tokens_over.cpp over -->
+<figure class="code"><figcaption><span>tests/tokens_over.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code><span class="k">constexpr</span> <span class="k">char</span> project_json[] = {
+<span class="k">#embed</span> <span class="s">&quot;over_project.json&quot;</span>
+    , <span class="n">0</span>};
+<span class="k">constexpr</span> <span class="k">char</span> day_document[] = {
+<span class="k">#embed</span> <span class="s">&quot;over_day.json&quot;</span>
+    , <span class="n">0</span>};
+<span class="k">constexpr</span> <span class="k">char</span> dark_document[] = {
+<span class="k">#embed</span> <span class="s">&quot;over_dark.json&quot;</span>
+    , <span class="n">0</span>};
+
+<span class="k">constexpr</span> <span class="k">auto</span> day = <span class="t">lv::tokens_over</span>&lt;project_json, day_document&gt;;
+<span class="k">constexpr</span> <span class="k">auto</span> dark = <span class="t">lv::tokens_over</span>&lt;project_json, dark_document&gt;;</code></pre></figure></div>
+      </div>
+    </article>
+    <article class="piece" id="piece-looks">
+      <h3>Looks: a group for each element</h3>
+      <p>An element names its look, and a group of the token file says how it looks. The tile of the coffee machine takes its colours from the layer above, so a tile follows the mode.</p>
+      <div class="trio">
+        <div class="cell"><p class="label">How it looks</p><div class="viz"><!-- design:looks-visual -->
+<div class="pair"><figure><svg viewBox="0 0 140 56" role="img" aria-label="look tile" xmlns="http://www.w3.org/2000/svg"><rect width="140" height="56" fill="#ecedf0" data-token="tile.bg_color"/><text x="14" y="26" fill="#0a0a0c" font-family="Barlow, sans-serif" font-weight="700" font-size="14" data-token="tile.text_color">ESPRESSO</text><text x="14" y="46" fill="#0a0a0c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="20" data-token="tile.text_color">2.20 &euro;</text></svg><figcaption>look tile</figcaption></figure><figure><svg viewBox="0 0 140 56" role="img" aria-label="look tile, checked" xmlns="http://www.w3.org/2000/svg"><rect width="140" height="56" fill="#0a0a0c" data-token="tile.checked.bg_color"/><text x="14" y="26" fill="#d4ff3a" font-family="Barlow, sans-serif" font-weight="700" font-size="14" data-token="tile.checked.text_color">ESPRESSO</text><text x="14" y="46" fill="#d4ff3a" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="20" data-token="tile.checked.text_color">2.20 &euro;</text></svg><figcaption>look tile, checked</figcaption></figure></div>
+<!-- /design:looks-visual --></div></div>
+        <div class="cell"><p class="label">In the token file</p><!-- design:looks-json -->
+<figure class="code"><figcaption><span>examples/coffee/7-service/design/tokens.json</span><span>JSON</span></figcaption>
+<pre tabindex="0"><code>{
+  <span class="t">&quot;tile&quot;</span>: {
+    <span class="t">&quot;bg_color&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{color.surface}&quot;</span>},
+    <span class="t">&quot;text_color&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{color.reading}&quot;</span>},
+    <span class="t">&quot;pad_left&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{layout.pad}&quot;</span>},
+    <span class="t">&quot;checked.bg_color&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{color.active}&quot;</span>},
+    <span class="t">&quot;checked.text_color&quot;</span>: {<span class="t">&quot;$value&quot;</span>: <span class="s">&quot;{color.on-active}&quot;</span>}
+  }
+}</code></pre></figure>
+<!-- /design:looks-json --></div>
+        <div class="cell"><p class="label">In code</p>
+<!-- snippet: examples/coffee/7-service/screens/drinks.cpp tile -->
+<figure class="code"><figcaption><span>examples/coffee/7-service/screens/drinks.cpp</span><span>C++26</span></figcaption>
+<pre tabindex="0"><code><span class="k">template</span> &lt;drink D&gt;
+<span class="k">constexpr</span> <span class="k">auto</span> tile() {
+  <span class="k">return</span> <span class="t">lv::button</span>(
+    {
+      .checked    = <span class="t">lv::bind</span>(picked&lt;D&gt;),
+      .look       = <span class="t">lv::mode_look</span>&lt;<span class="s">&quot;tile&quot;</span>&gt;,
+      .on_clicked = [] { chosen = D, cup = sizes_of(D).usual; },
+    },
+    <span class="t">lv::image</span>({.src = photos[<span class="t">std::to_underlying</span>(D)]}),
+    <span class="t">lv::group</span>(
+      {.size = {<span class="t">lv::size_content</span>, <span class="t">lv::size_content</span>}, .style = <span class="t">lv::look</span>&lt;<span class="s">&quot;tile-text&quot;</span>&gt;},
+      <span class="t">lv::label</span>({.text = names[<span class="t">std::to_underlying</span>(D)], .style = label_text}),
+      <span class="t">lv::group</span>(
+        {.size = {<span class="t">lv::size_content</span>, <span class="t">lv::size_content</span>}, .style = <span class="t">lv::look</span>&lt;<span class="s">&quot;price-row&quot;</span>&gt;},
+        <span class="t">lv::label</span>({.text = prices[<span class="t">std::to_underlying</span>(D)], .style = price_text}),
+        <span class="t">lv::label</span>({.text = <span class="s">&quot;€&quot;</span>, .style = <span class="t">lv::look</span>&lt;<span class="s">&quot;currency&quot;</span>&gt; | currency_text})
+      )
+    ),
+    <span class="t">lv::group</span>(
+      {.floating = true, .hidden = <span class="t">lv::bind</span>(not_picked&lt;D&gt;), .look = <span class="t">lv::mode_look</span>&lt;<span class="s">&quot;tick&quot;</span>&gt;},
+      <span class="t">lv::icon</span>&lt;<span class="s">&quot;check&quot;</span>&gt;({.style = mark_text})
+    )
+  );
+}</code></pre></figure></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="band tint" id="one-change">
+  <div class="wrap">
+    <h2>One change, everywhere</h2>
+    <p>Because every screen names tokens, a change in the file reaches every place that names it. Here <code>color.active</code> changes: the checked tile, the button and the ring follow, and nothing else is edited. These two screens are drawn from the token file by <code>tools/design_page.py</code>; they are not device pictures.</p>
+    <div class="trio change">
+      <div class="cell wide"><p class="label">How it looks: one token of <code>include/lv/signal/dark.json</code> changed</p><div class="viz pair"><!-- design:change-pictures -->
+<figure><svg viewBox="0 0 320 200" role="img" aria-label="Before: color.active is Signal dark’s" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#0a0a0c" data-token="color.ground"/><text x="16" y="32" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="22" data-token="color.reading">CHOOSE A DRINK</text><rect x="16" y="52" width="85" height="52" fill="#d4ff3a" data-token="color.active"/><text x="24" y="82" fill="#0a0a0c" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.on-active">Espresso</text><rect x="117" y="52" width="85" height="52" fill="#1b1c22" data-token="color.surface"/><text x="125" y="82" fill="#ffffff" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.reading">Lungo</text><rect x="218" y="52" width="85" height="52" fill="#1b1c22" data-token="color.surface"/><text x="226" y="82" fill="#ffffff" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.reading">Latte</text><rect x="16" y="124" width="120" height="40" fill="#d4ff3a" data-token="color.active"/><text x="76" y="149" text-anchor="middle" fill="#0a0a0c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16" data-token="color.on-active">NEXT</text><circle cx="274" cy="144" r="22" fill="none" stroke="#1b1c22" stroke-width="8" data-token="color.surface"/><circle cx="274" cy="144" r="22" fill="none" stroke="#d4ff3a" stroke-width="8" stroke-dasharray="100 200" transform="rotate(-90 274 144)" data-token="color.active"/></svg><figcaption>Before</figcaption></figure><figure><svg viewBox="0 0 320 200" role="img" aria-label="After: color.active changed" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#0a0a0c" data-token="color.ground"/><text x="16" y="32" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="22" data-token="color.reading">CHOOSE A DRINK</text><rect x="16" y="52" width="85" height="52" fill="#ff7a1a" data-token="color.active"/><text x="24" y="82" fill="#0a0a0c" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.on-active">Espresso</text><rect x="117" y="52" width="85" height="52" fill="#1b1c22" data-token="color.surface"/><text x="125" y="82" fill="#ffffff" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.reading">Lungo</text><rect x="218" y="52" width="85" height="52" fill="#1b1c22" data-token="color.surface"/><text x="226" y="82" fill="#ffffff" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.reading">Latte</text><rect x="16" y="124" width="120" height="40" fill="#ff7a1a" data-token="color.active"/><text x="76" y="149" text-anchor="middle" fill="#0a0a0c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16" data-token="color.on-active">NEXT</text><circle cx="274" cy="144" r="22" fill="none" stroke="#1b1c22" stroke-width="8" data-token="color.surface"/><circle cx="274" cy="144" r="22" fill="none" stroke="#ff7a1a" stroke-width="8" stroke-dasharray="100 200" transform="rotate(-90 274 144)" data-token="color.active"/></svg><figcaption>After: one token</figcaption></figure>
+<!-- /design:change-pictures --></div></div>
+      <div class="cell"><p class="label">In the token file</p><div class="viz"><!-- design:change-json -->
+<pre tabindex="0"><code>  <span class="t">&quot;color&quot;</span>: {
+-   <span class="t">&quot;active&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#d4ff3a&quot;</span>, <span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">0.8314</span>, <span class="n">1</span>, <span class="n">0.2275</span>]}}
++   <span class="t">&quot;active&quot;</span>: {<span class="t">&quot;$value&quot;</span>: {<span class="t">&quot;hex&quot;</span>: <span class="s">&quot;#ff7a1a&quot;</span>, <span class="t">&quot;colorSpace&quot;</span>: <span class="s">&quot;srgb&quot;</span>, <span class="t">&quot;components&quot;</span>: [<span class="n">1.0</span>, <span class="n">0.4784</span>, <span class="n">0.102</span>]}}
+  }</code></pre>
+<!-- /design:change-json --></div></div>
+    </div>
+    <p>The whole system changes the same way. These two device screens are one tree, drawn by <code>examples/theme</code> with Signal&rsquo;s tokens and then with the paper theme&rsquo;s. A test writes both pictures, and compares them with the files shown.</p>
+    <div class="pair real">
+      <figure class="screen"><div class="frame"><img src="docs/media/theme-signal.png" width="320" height="240" alt="A battery screen in Signal: a dark ground, a lime ring at 72 percent and a lime Charge button."></div><figcaption>Signal, <code>docs/media/theme-signal.png</code></figcaption></figure>
+      <figure class="screen"><div class="frame"><img src="docs/media/theme-paper.png" width="320" height="240" alt="The same screen with the paper theme: a cream ground, a red-brown ring at 72 percent and a red-brown Charge button."></div><figcaption>The paper theme, <code>docs/media/theme-paper.png</code></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="use">
+  <div class="wrap">
+    <h2>How to use it</h2>
+    <ol class="stages">
+      <li><strong>Start from Signal, or write your own file.</strong> Signal is built in: <code>lv::signal::dark</code> and <code>lv::signal::day</code> are themes. A file of your own takes <a href="docs/tokens.html">a few lines</a>.</li>
+      <li><strong>Name your tokens over it.</strong> Your file names Signal&rsquo;s tokens by alias, and adds the groups only your product has.</li>
+      <li><strong>Write each element&rsquo;s look.</strong> A group for a tile, a button, a header. Code names the look: <a href="docs/looks.html">Looks</a>.</li>
+      <li><strong>Give the display its themes</strong>, and let it follow the mode: <a href="docs/themes.html">Themes</a>.</li>
+      <li><strong>Change it in a design tool</strong> and bring it back: <a href="docs/design-tools.html">Design tools</a>.</li>
+    </ol>
+  </div>
+</section>
+
 <section class="band" id="make">
   <div class="wrap">
     <h2>Make or change a design system</h2>
