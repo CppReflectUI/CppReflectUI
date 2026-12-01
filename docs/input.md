@@ -24,7 +24,7 @@ int main() {
 
 The samples wait in a queue inside the object, 16 by default, so CppReflectUI allocates nothing for them. LVGL reads its input every 33 ms and sees the state at that moment; without the queue a press and a release between two reads would be lost. LVGL takes the whole queue in one read, and a sample makes it read at the next step, without waiting for the period.
 
-`lv::pointer<4> mouse{display}` makes the queue smaller. When it is full, a move is merged into the newest sample, every press and release is kept, and a sample that does not fit makes `feed` return false. Feed the pointer from the code that steps the application, not from an interrupt.
+`lv::pointer<4> mouse{display}` makes the queue smaller; it holds at most `lv::most_pointer_samples`, 256, and a larger one is a compile error. When it is full, a move is merged into the newest sample, every press and release is kept, and a sample that does not fit makes `feed` return false. Feed the pointer from the code that steps the application, not from an interrupt.
 
 ## The application's loop
 

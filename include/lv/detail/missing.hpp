@@ -79,15 +79,17 @@ inline constexpr fallback fallbacks[] = {
 
 // What lv::resolved_tokens takes: an embedded resolver document and an lv::token_files. Shared by the fallback and
 // the real template.
-template <class Resolver, class Files>
-concept resolver_arguments =
-    std::is_bounded_array_v<std::remove_cvref_t<Resolver>> &&
-    std::same_as<std::remove_cv_t<std::remove_extent_t<std::remove_cvref_t<Resolver>>>, char> &&
-    std::is_class_v<std::remove_cvref_t<Files>>;
+template <class Resolver>
+concept resolver_document = std::is_bounded_array_v<std::remove_cvref_t<Resolver>> &&
+                            std::same_as<std::remove_cv_t<std::remove_extent_t<std::remove_cvref_t<Resolver>>>, char>;
 
-// The inputs of a resolver document: a context for each modifier, made by lv/resolver.hpp. Without the header it
-// is an empty struct, so that a call without inputs reaches the fallback and its message.
-template <const auto& Resolver, bool = (sizeof(Resolver) > 0 && !not_read<"lv/resolver.hpp", decltype(Resolver)>)>
+template <class Resolver, class Files>
+concept resolver_arguments = resolver_document<Resolver> && std::is_class_v<std::remove_cvref_t<Files>>;
+
+// The inputs of a resolver document: a context for each modifier, made by lv/resolver.hpp. Without the header,
+// or for what is no document, it is an empty struct, so that a call reaches the fallback's message or the
+// constraint, before anything reads the document.
+template <const auto& Resolver, bool = (resolver_document<decltype(Resolver)> && !not_read<"lv/resolver.hpp", decltype(Resolver)>)>
 struct resolver_inputs_of {
   struct type {};
 };
