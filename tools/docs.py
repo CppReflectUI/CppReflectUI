@@ -424,6 +424,7 @@ def body_of(text: str, repository: str, depth: int) -> str:
     out = subprocess.run(["pandoc", "-f", "gfm", "-t", "html"], input=text, capture_output=True,
                          text=True, check=True).stdout
     out = re.sub(r"<p>DOCSCODEBLOCK(\d+)</p>", lambda m: blocks[int(m[1])], out)
+    out = re.sub(r"<thead>.*?</thead>", lambda m: re.sub(r"<th(?=[ >])", '<th scope="col"', m.group(0)), out, flags=re.S)
     out = out.replace("<table>", '<div class="table" tabindex="0"><table>').replace("</table>", "</table></div>")
     up = "../" * (depth + 1)
     out = re.sub(r'href="((?:\.\./)+)(?!docs/)([^":]+)"',

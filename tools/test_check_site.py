@@ -47,7 +47,7 @@ FOOTER = (f'<footer><p>It builds on LVGL and is {site_meta.DISCLAIMER}.</p>'
 def described(path="status.html", head=None, footer=FOOTER) -> str:
     """A page that says all a crawler needs about itself, with its head or footer replaced."""
     tags = site_meta.head(path, "Status: CppReflectUI", "What works.") if head is None else head
-    return f'<head><meta name="description" content="What works.">\n{tags}</head><body>{footer}</body>'
+    return f'<head><meta name="description" content="What works."><meta name="text-scale" content="scale">\n{tags}</head><body>{footer}</body>'
 
 
 def problems_of(text, path="status.html"):
@@ -57,6 +57,10 @@ def problems_of(text, path="status.html"):
 class Description(unittest.TestCase):
     def test_a_page_with_every_tag_passes(self):
         self.assertEqual(problems_of(described()), [])
+
+    def test_a_page_that_ignores_the_text_size_of_the_system_fails(self):
+        text = described().replace('<meta name="text-scale" content="scale">', "")
+        self.assertTrue(any("text-scale" in p for p in problems_of(text)))
 
     def test_a_page_without_a_canonical_address_fails(self):
         text = described().replace('<link rel="canonical"', '<link rel="x"')

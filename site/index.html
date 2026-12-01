@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
 <meta name="color-scheme" content="light dark">
 <title>CppReflectUI: a C++26 framework over LVGL</title>
 <meta name="description" content="CppReflectUI is an open-source C++26 UI framework over LVGL, from a low-cost microcontroller up. MIT: no royalties and no seat licences. Screens are compile-time trees, mistakes are compile errors, and AI agents can port, drive and verify a UI.">
@@ -650,7 +651,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
 
     <div class="table mt" tabindex="0">
       <table>
-        <thead><tr><th>Check</th><th>What it does</th><th>Where</th></tr></thead>
+        <thead><tr><th scope="col">Check</th><th scope="col">What it does</th><th scope="col">Where</th></tr></thead>
         <tbody>
           <tr><th scope="row">Compile-fail tests</th><td>A file that must not compile, and the text its error must contain. A new error message gets a new test.</td><td class="path">tests/fail/</td></tr>
           <tr><th scope="row">Contracts</th><td>C++26 <code>pre</code> and <code>post</code> state what is a bug at run time. Bad input from outside is never a contract: it is a <code>std::expected</code>.</td><td class="path">include/lv/</td></tr>

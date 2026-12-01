@@ -111,7 +111,7 @@ def framework_table(framework: dict, label: dict, gaps: dict) -> str:
         f'    <h3 id="migration-{framework["id"]}">{html.escape(framework["name"], quote=False)}</h3>',
         f'    <p class="note">{works} of {total} concepts work. <a href="{page}">The concept map</a> explains each one.</p>',
         '    <div class="table wide" tabindex="0">', "      <table>",
-        "        <thead><tr><th>Concept</th><th>Status</th><th>In CppReflectUI</th><th>Gap</th></tr></thead>",
+        "        <thead><tr><th scope=\"col\">Concept</th><th scope=\"col\">Status</th><th scope=\"col\">In CppReflectUI</th><th scope=\"col\">Gap</th></tr></thead>",
         "        <tbody>", *rows, "        </tbody>", "      </table>", "    </div>"])
 
 

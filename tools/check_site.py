@@ -174,6 +174,8 @@ def meta_problems(name, page) -> list[str]:
     meta = page.meta
     if meta.get("og:url") != address:
         problems.append(f"og:url is {meta.get('og:url')}, not {address}")
+    if meta.get("text-scale") != "scale":
+        problems.append('no <meta name="text-scale" content="scale">: the page follows the text size of the system')
     for key in ("description", "og:title", "og:type", "twitter:card"):
         if not meta.get(key, "").strip():
             problems.append(f"no <meta> {key}")
