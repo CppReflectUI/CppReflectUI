@@ -18,6 +18,7 @@
   "start_here": [
     "quick-start.md",
     "tutorial.md",
+    "agents.md",
     "rules.md",
     "from-qt.md",
     "from-slint.md",
@@ -64,6 +65,13 @@
         "quick-start.md",
         "which-header.md",
         "rules.md"
+      ]
+    },
+    {
+      "title": "With agents",
+      "pages": [
+        "agents.md",
+        "agent-kit.md"
       ]
     },
     {
