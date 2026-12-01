@@ -39,7 +39,8 @@ def guide(**replace: str) -> str:
 
 
 def problems(text: str) -> list[str]:
-    return [p.split(": ", 1)[1] for p in docs.outline_problems(PAGE, text) + docs.message_problems(PAGE, text)]
+    return [p.split(": ", 1)[1] for p in docs.outline_problems(PAGE, text) + docs.message_problems(PAGE, text)] \
+        + docs.header_problems(text, PAGE)
 
 
 class Outline(unittest.TestCase):
@@ -73,7 +74,7 @@ class Outline(unittest.TestCase):
     def test_an_example_that_needs_an_opt_in_header_names_it(self):
         snippet = "<!-- snippet: examples/x.cpp a -->\n```cpp\nconstinit lv::list<int, 2> rows;\n```\n"
         text = guide(What_you_can_do=snippet).replace("`<lv/list.hpp>`", "`<lv/lv.hpp>`")
-        self.assertIn("the line `Header:` lacks <lv/list.hpp>, which the examples need", problems(text))
+        self.assertIn("the line `Header:` lacks <lv/list.hpp>, which the code of the page needs", problems(text))
 
     def test_every_cpp_block_is_a_snippet(self):
         text = guide(What_you_can_do="```cpp\nint x;\n```\n")
@@ -83,6 +84,72 @@ class Outline(unittest.TestCase):
     def test_a_header_that_does_not_exist_fails(self):
         text = guide().replace("`<lv/list.hpp>`", "`<lv/lists.hpp>`")
         self.assertIn("the header <lv/lists.hpp> does not exist", problems(text))
+
+
+class HeaderLine(unittest.TestCase):
+    """The line `Header:` says which headers the page's code needs, and no others."""
+
+    def page(self, header: str | None, code: str = "constinit lv::list<int, 2> rows;", prose: str = "") -> str:
+        line = f"Header: {header}\n\n" if header else ""
+        return f"# A page\n\nOne sentence.\n\n{line}{prose}\n```cpp\n{code}\n```\n"
+
+    def test_the_headers_that_the_code_needs_pass(self):
+        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`; `<lv/list.hpp>`"), PAGE), [])
+
+    def test_a_header_that_the_code_needs_and_the_line_lacks_fails(self):
+        found = docs.header_problems(self.page("`<lv/lv.hpp>`, the core."), PAGE)
+        self.assertEqual(found, ["the line `Header:` lacks <lv/list.hpp>, which the code of the page needs"])
+
+    def test_a_block_that_is_no_snippet_counts_too(self):
+        text = self.page("`<lv/lv.hpp>`", code="auto s = lv::theme({});")
+        self.assertIn("the line `Header:` lacks <lv/theme.hpp>, which the code of the page needs",
+                      docs.header_problems(text, PAGE))
+
+    def test_a_header_that_nothing_uses_fails(self):
+        found = docs.header_problems(self.page("`<lv/lv.hpp>`; `<lv/theme.hpp>`", code="int x;"), PAGE)
+        self.assertEqual(found, ["the line `Header:` names <lv/theme.hpp>, which no code or `name` of the page uses"])
+
+    def test_the_core_is_always_allowed(self):
+        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`, the core.", code="int x;"), PAGE), [])
+
+    def test_a_name_in_the_text_uses_its_header(self):
+        text = self.page("`<lv/lv.hpp>`; `<lv/theme.hpp>`", code="int x;", prose="A `lv::theme` gives a look.\n")
+        self.assertEqual(docs.header_problems(text, PAGE), [])
+
+    def test_a_page_that_shows_cpp_and_has_no_line_fails(self):
+        self.assertEqual(len(docs.header_problems(self.page(None), PAGE)), 1)
+
+    def test_a_page_of_the_exempt_set_needs_no_line(self):
+        self.assertEqual(docs.header_problems(self.page(None), docs.DOCS / "which-header.md"), [])
+        self.assertEqual(docs.header_problems(self.page(None), docs.DOCS / "from-qt.md"), [])
+
+    def test_none_of_its_own_passes(self):
+        self.assertEqual(docs.header_problems(self.page("none of its own.", code="int x;"), PAGE), [])
+
+    def test_an_include_that_the_code_writes_must_be_named_in_the_line(self):
+        page = docs.DOCS / "themes.md"
+        text = page.read_text()
+        self.assertEqual(docs.header_problems(text, page), [])
+        line = docs.HEADER_LINE.search(text).group(0)
+        self.assertIn("`<lv/signal.hpp>`", line)
+        broken = text.replace(line, line.replace("`<lv/signal.hpp>`, ", "").replace("`<lv/signal.hpp>`", ""))
+        self.assertIn("the line `Header:` lacks <lv/signal.hpp>, which the code of the page needs",
+                      docs.header_problems(broken, page))
+
+    def test_an_include_of_all_hpp_needs_no_line_for_it_but_for_its_names(self):
+        code = "#include <lv/all.hpp>\nconstinit lv::list<int, 2> rows;"
+        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`; `<lv/list.hpp>`", code=code), PAGE), [])
+        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`", code=code), PAGE),
+                         ["the line `Header:` lacks <lv/list.hpp>, which the code of the page needs"])
+        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`", code="#include <lv/all.hpp>\nint x;"), PAGE), [])
+
+    def test_a_header_written_in_the_text_that_does_not_exist_fails(self):
+        text = self.page("`<lv/lv.hpp>`", code="int x;", prose="Write `#include <lv/lists.hpp>`.\n")
+        self.assertEqual(docs.mentioned_header_problems(text), ["the header <lv/lists.hpp> does not exist"])
+
+    def test_the_pages_of_the_repository_pass(self):
+        found = [p for page in docs.pages() for p in docs.header_problems(page.read_text(), page)]
+        self.assertEqual(found, [])
 
 
 class CompilerChecks(unittest.TestCase):

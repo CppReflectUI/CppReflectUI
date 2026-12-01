@@ -127,6 +127,8 @@ STATUS_PAGE = "status.html"
 REFERENCE = "docs/reference/"
 HEADER_LINE = re.compile(r"^Header: (.+)$", re.M)
 HEADER_NAME = re.compile(r"`<(lv/[\w/.]+)>`")
+CORE_HEADER = "lv/lv.hpp"
+EVERYTHING_HEADER = "lv/all.hpp"
 FAIL_SNIPPET = re.compile(r"<!-- snippet: (tests/fail/(\w+)\.cpp) -->")
 
 
@@ -210,23 +212,71 @@ def opening_problems(text: str) -> list[str]:
     return problems + ([] if HEADER_LINE.match(blocks[2]) else ["the third line is `Header: <the header>`"])
 
 
-def needed_headers(text: str) -> set[str]:
-    """The opt-in headers that the names in the page's examples need."""
+# Pages that show code and say no `Header:`: they teach no one header's names (the table of headers, the rules of all
+# guides, the tutorial and the walkthroughs of a port) or are the front door.
+HEADER_EXEMPT = {"which-header.md", "rules.md", "tutorial.md", "quick-start.md", "README.md", "concepts.md"}
+HEADER_EXEMPT_PREFIX = ("from-", "port-", "compare-")
+CPP_BLOCK = re.compile(r"```cpp\n(.*?)```", re.S)
+INLINE = re.compile(r"`([^`\n]+)`")
+SPAN_HEADER = re.compile(r"<(lv/[\w/.]+\.hpp)>")
+INCLUDED = re.compile(r'^\s*#\s*include\s*<(lv/[\w/.]+\.hpp)>', re.M)
+
+
+def code_blocks(text: str) -> str:
+    return "\n".join(CPP_BLOCK.findall(text))
+
+
+def used_headers(text: str) -> tuple[set[str], set[str]]:
+    """The opt-in headers that the page's code needs (by its names, and by each #include it writes), and the headers it
+    includes or names in `code` in its text.
+
+    The names of every C++ block are read, not only the snippets of the examples: a page teaches what it shows.
+    A name in a span of the text (`lv::pointer`) counts as used, but does not make a header needed."""
     import check_includes
     table, _ = check_includes.load_table()
-    code = "".join(shown for path, _, _, shown in SNIPPET.findall(text) if path.startswith("examples/"))
+    code = code_blocks(text)
     names = {m.group(1) for m in check_includes.NAME.finditer(check_includes.code_of(code))}
     needed = {table[n][0] for n in names if n in table}
-    return needed | ({"lv/list.hpp"} if check_includes.ROW_BIND.search(code) else set())
+    if check_includes.ROW_BIND.search(code):
+        needed.add("lv/list.hpp")
+    spans = " ".join(INLINE.findall(HEADER_LINE.sub("", text)))  # the line itself justifies nothing
+    mentioned = {table[m.group(1)][0] for m in check_includes.NAME.finditer(spans) if m.group(1) in table}
+    written = set(INCLUDED.findall(code)) - {CORE_HEADER, EVERYTHING_HEADER}  # all.hpp supplies the opt-ins it includes
+    included = written | set(INCLUDED.findall(spans)) | set(SPAN_HEADER.findall(spans))
+    needed |= written
+    return needed, needed | mentioned | included
 
 
-def header_problems(text: str) -> list[str]:
+def needs_header_line(page: pathlib.Path, text: str) -> bool:
+    name = str(page.relative_to(DOCS)) if page.is_relative_to(DOCS) else page.name
+    if name in HEADER_EXEMPT or name.startswith(HEADER_EXEMPT_PREFIX) or page == README:
+        return False
+    return bool(CPP_BLOCK.search(text))
+
+
+def header_problems(text: str, page: pathlib.Path | None = None) -> list[str]:
+    """The line `Header:` names the headers the page needs, and only headers its code or its text uses.
+
+    `<lv/lv.hpp>`, the core, is always allowed. A page that shows C++ and has no line fails, as one that
+    names a header that does not exist, lacks one that its code needs, or names one that nothing uses."""
     line = HEADER_LINE.search(text)
-    named = set(HEADER_NAME.findall(line.group(1))) if line else set()
+    if line is None:
+        return ["the page shows C++ and has no line `Header: ...` (`Header: none of its own.` when it needs none)"] \
+            if page is not None and needs_header_line(page, text) else []
+    named = set(HEADER_NAME.findall(line.group(1)))
+    needed, used = used_headers(text)
     problems = [f"the header <{h}> does not exist" for h in sorted(named) if not (ROOT / "include" / h).is_file()]
-    problems += [f"the line `Header:` lacks <{h}>, which the examples need"
-                 for h in sorted(needed_headers(text) - named)]
-    return problems + ([] if named else ["the line `Header:` names a header in backticks: `<lv/lv.hpp>`"])
+    problems += [f"the line `Header:` lacks <{h}>, which the code of the page needs" for h in sorted(needed - named - {CORE_HEADER})]
+    problems += [f"the line `Header:` names <{h}>, which no code or `name` of the page uses"
+                 for h in sorted(named - used - {CORE_HEADER}) if (ROOT / "include" / h).is_file()]
+    return problems + ([] if named or "none of its own" in line.group(1) else
+                       ["the line `Header:` names a header in backticks: `<lv/lv.hpp>`"])
+
+
+def mentioned_header_problems(text: str) -> list[str]:
+    """Every header written as <lv/x.hpp> in the text, in code or in a span, is a file of include/lv."""
+    found = set(SPAN_HEADER.findall(text)) | set(INCLUDED.findall(text))
+    return [f"the header <{h}> does not exist" for h in sorted(found) if not (ROOT / "include" / h).is_file()]
 
 
 def compiler_section_problems(body: str) -> list[str]:
@@ -298,7 +348,7 @@ def free_code_problems(text: str) -> list[str]:
 
 def outline_problems(page: pathlib.Path, text: str) -> list[str]:
     found = sections(text)
-    problems = opening_problems(text) + header_problems(text) + order_problems(list(found)) + free_code_problems(text)
+    problems = opening_problems(text) + order_problems(list(found)) + free_code_problems(text)
     for title, body in found.items():
         problems += [f"{title}: {p}" for p in section_problems(title, body)] if title in OUTLINE else []
     problems += guide_rule_problems(page, found.get("Rules", ""))
@@ -318,6 +368,7 @@ def outline_name_problems(outline: set[str]) -> list[str]:
 def page_problems(page: pathlib.Path, text: str, outline: set[str]) -> list[str]:
     problems = snippet_problems(page, text) + c_name_problems(page, text) + link_problems(page, text)
     problems += message_problems(page, text) + rules_problems(page, text)
+    problems += [f"{page.relative_to(ROOT)}: {p}" for p in header_problems(text, page) + mentioned_header_problems(text)]
     if page == README:
         return problems + [f"{page.relative_to(ROOT)}: {p}" for p in free_code_problems(text)]
     if str(page.relative_to(DOCS)) in outline:

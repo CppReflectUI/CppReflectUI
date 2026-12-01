@@ -2,7 +2,7 @@
 
 Design tokens come from a Design Tokens Format file that the compiler reads, and a style takes them as typed constants.
 
-Header: `<lv/lv.hpp>`, the core.
+Header: `<lv/lv.hpp>`, the core; `<lv/look.hpp>` for a look; `<lv/mode_look.hpp>` for a look that follows the mode; `<lv/resolver.hpp>` for a resolver document.
 
 ## Read a token file
 

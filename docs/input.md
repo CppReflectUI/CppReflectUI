@@ -2,6 +2,8 @@
 
 A mouse or a touch panel is an `lv::pointer`, an object of the program tied to a display, as the display is tied to the application. It is in its own header: `#include <lv/pointer.hpp>`.
 
+Header: `<lv/pointer.hpp>`.
+
 ## Fed by the platform
 
 The platform tells the pointer what happened, in order: `press(at)`, `move(to)` and `release()`, or `feed(at, lv::pressed)` and `feed(at, lv::released)`. A position is an `lv::point` in pixels of the display. A platform object can feed it instead: `lv::pointer mouse{display, window}` gives the window a handle, `lv::pointer_feed`, that it calls with each event of its mouse.

@@ -2,6 +2,8 @@
 
 An icon is a character of an icon font. CppReflectUI knows the names of Phosphor's icons, checks each one where it is written, and draws a font of only the icons you name.
 
+Header: `<lv/icons.hpp>`; `<lv/font.hpp>` for the font that draws them; `<lv/icons_font.hpp>` for the file of that font.
+
 An icon is in `#include <lv/icons.hpp>`, and the file of its font in `#include <lv/icons_font.hpp>`, which only the file that draws the font includes. The font is made by `#include <lv/font.hpp>` (see [Which header](which-header.md)).
 
 ![A Back button with an arrow, a number with a minus and a plus, and a gear](media/icons.png)

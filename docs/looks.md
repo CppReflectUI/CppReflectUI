@@ -2,6 +2,8 @@
 
 A look is a named group of the project's design tokens, used as a style: `.style = lv::look<"tile">`. The code says what an element is, and the token file says how it looks.
 
+Header: `<lv/look.hpp>`; `<lv/mode_look.hpp>` for a look that follows the mode; `<lv/font.hpp>`, `<lv/list.hpp>` and `<lv/repeat.hpp>` where the examples use them.
+
 `lv::look` is in its own header: `#include <lv/look.hpp>` (see [Which header](which-header.md)).
 
 The compiler finds the group in the token file, matches each entry to the style property of the same name, and builds a constant style in flash. A look costs no run time and no heap from CppReflectUI: LVGL keeps a pointer to the constant, as it does for every style of CppReflectUI.
@@ -358,6 +360,7 @@ Text style reaches a label by LVGL's own inheritance, from the look of its paren
 
 A part that several designs share takes the design as a template parameter and passes it on:
 
+<!-- snippet: tests/docs_examples.cpp chip -->
 ```cpp
 template <class Design = lv::override>
 constexpr auto chip = lv::box({.style = lv::look<"chip", Design>});

@@ -272,6 +272,8 @@ add_test(NAME options_violation_enum_state_in_set
 cppreflectui_test(animate)
 # Local style values: of the main part with the plain call, of a part and a state with lv::in.
 cppreflectui_test(animate_style)
+# The short examples that the pages of the docs quote and no example program shows; nothing runs.
+cppreflectui_test(docs_examples)
 cppreflectui_test(animate_style_violation)
 # lv::animate on a part or a state with no widget, no property or two, too long a time, a curve LVGL cannot follow.
 foreach(case in_no_widget in_no_property in_two_properties in_too_long in_unusable_curve)

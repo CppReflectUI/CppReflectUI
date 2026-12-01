@@ -2,6 +2,8 @@
 
 A finger that moves across a page is a swipe; a finger that stays on a widget is a hold. A swipe gives its direction as a value, to a handler or to a task that waits for it. A hold gives its progress in a state.
 
+Header: `<lv/gesture.hpp>`; `<lv/pointer.hpp>` for the limits.
+
 Both are in `#include <lv/gesture.hpp>`, and the pointer is in `#include <lv/pointer.hpp>` (see [Which header](which-header.md) and [Input](input.md)). Neither is part of `<lv/lv.hpp>`.
 
 ## The smallest example

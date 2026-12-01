@@ -2,6 +2,8 @@
 
 A dropdown and a roller show a list of options. LVGL takes the list as one text with a line break between the options. CppReflectUI takes the options as a list, and the compiler joins them.
 
+Header: `<lv/lv.hpp>`, the core.
+
 ## A list of texts
 
 Write each option as an item.
