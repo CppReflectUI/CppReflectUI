@@ -102,7 +102,7 @@
           <tr><td>One source</td><td>Designers and firmware share one file. There is no copy step and no generator to keep in step.</td></tr>
           <tr><td>Mistakes are compile errors</td><td>A token that does not exist, a colour where a length goes, or a dark file of another shape than the day file stops the build with a message that names the token.</td></tr>
           <tr><td>Nothing to read on the device</td><td>Values become constants and a theme becomes constant styles in flash. The device parses no file and allocates no heap for the look.</td></tr>
-          <tr><td>Standard tools</td><td>The same file opens in tools that read the Design Tokens Format 2025.10, such as Penpot and Terrazzo, and is checked against the official schemas on every change.</td></tr>
+          <tr><td>Standard tools</td><td>The same file opens in tools that read the Design Tokens Format 2025.10, such as Penpot and Terrazzo, and is checked against the official schemas on every change. What a tool writes back needs a check: see below.</td></tr>
           <tr><td>A family of products</td><td>Several devices share one design system and keep their own tokens beside it, in day and dark.</td></tr>
           <tr><td>People and agents</td><td>The rules and the tokens are plain files that a designer, a developer or an AI agent reads the same way.</td></tr>
         </tbody>
@@ -114,7 +114,7 @@
         <thead><tr><th>Cost</th><th>What it means</th></tr></thead>
         <tbody>
           <tr><td>Compile time</td><td>Reading a token costs the compiler about 80 million instructions; the 29 tokens of one Signal theme cost about 3.3 billion, measured on 2026-11-19. A file with several hundred tokens is felt in every file that reads it.</td></tr>
-          <tr><td>Gaps in the standard</td><td>The format has no percentage and no LVGL value by name. CppReflectUI keeps those in the group&rsquo;s <code>$extensions</code>, which design tools carry but do not show.</td></tr>
+          <tr><td>Gaps in the standard</td><td>The format has no percentage and no LVGL value by name. CppReflectUI keeps those in <code>$extensions</code>, which a design tool may drop: Figma keeps only its own, <code>com.figma.*</code>. They live in the project&rsquo;s own file, beside the tool&rsquo;s.</td></tr>
           <tr><td>Longer files</td><td>The standard&rsquo;s object forms (<code>{"value": 8, "unit": "px"}</code>) are about a quarter longer than short strings.</td></tr>
           <tr><td>Uneven tool support</td><td>Tools read the 2025.10 format to different degrees. Terrazzo reads resolver documents; Style Dictionary does not yet.</td></tr>
           <tr><td>A new compiler</td><td>Reading a file while compiling needs C++26 reflection: GCC 16.2 or newer, and stub headers for editors whose parser does not know reflection yet.</td></tr>
@@ -123,6 +123,33 @@
       </table>
     </div>
     <p>We think the trade is worth it for devices: the cost is paid once, by the compiler, and buys a look that cannot drift from the design and costs the device nothing to read.</p>
+  </div>
+</section>
+
+<section class="band" id="make">
+  <div class="wrap">
+    <h2>Make or change a design system</h2>
+    <p>Make the design system in a design tool, export it as Design Tokens Format files, and build. A round trip does not always return the file that went in, so the guide says what changes, and each claim about Penpot is a test.</p>
+    <ol class="stages">
+      <li><strong>Start from a file in the shape that survives.</strong> The type on each token, colours as objects, dimensions in pixels, and nothing the tool has no field for.</li>
+      <li><strong>Import it</strong> into the tool and change a token.</li>
+      <li><strong>Export it</strong>, bring it back into the standard with <code>tools/dtcg_fix.py</code>, and check it with <code>tools/check_tokens.py</code>.</li>
+      <li><strong>Keep the project&rsquo;s looks and aliases in a file of its own</strong>, read over the tool&rsquo;s file with <code>lv::tokens_over</code> or a resolver document, so that a round trip drops nothing.</li>
+    </ol>
+    <div class="table">
+      <table>
+        <thead><tr><th>Tool</th><th>State</th><th>What is known</th></tr></thead>
+        <tbody>
+          <tr><td>Penpot</td><td>Tried on 2026-11-30</td><td>Colour and dimension objects survive. A <code>$type</code> on a group comes back as a token with no value, a colour typed in becomes a hex string, and the file gains <code>$themes</code> and <code>$metadata</code>.</td></tr>
+          <tr><td>Figma</td><td>Not tried; from its help article</td><td>Variables import and export of JSON is for paid plans, not Starter. One file for each mode. Colour in sRGB or HSL, dimension in <code>px</code>, <code>$extensions</code> kept only under <code>com.figma.*</code>.</td></tr>
+          <tr><td>Claude Design</td><td>Signal is made in it</td><td>A skill compares the repository&rsquo;s copy with it and writes back only with the person&rsquo;s yes.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="docs/design-tools.html">The guide: design tools</a>
+      <a class="btn" href="docs/tokens.html">Design tokens</a>
+    </div>
   </div>
 </section>
 

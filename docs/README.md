@@ -59,6 +59,12 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Icons](icons.md) | Phosphor's icons by name, checked by the compiler, in a font of only the icons you use |
 | [Images](images.md) | A PNG file becomes pixels in read-only memory, decoded by the compiler into the display's own format |
 
+### Design tools
+
+| Page | What it gives you |
+|---|---|
+| [Design tools](design-tools.md) | The shape of a token file that survives a round trip, what Penpot does to a file (tried), what Figma and Claude Design are documented to do, and what to do after the trip |
+
 ### The program
 
 | Page | What it gives you |

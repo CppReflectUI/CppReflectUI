@@ -113,6 +113,12 @@
       ]
     },
     {
+      "title": "Design tools",
+      "pages": [
+        "design-tools.md"
+      ]
+    },
+    {
       "title": "The program",
       "pages": [
         "application.md",
