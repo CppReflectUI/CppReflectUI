@@ -777,6 +777,9 @@ cppreflectui_compile_fail_message(token_ref_missing constexpr "lv: design tokens
 cppreflectui_compile_fail_message(token_ref_group constexpr "lv: design tokens: 'tile.bg_color': the alias {color} points at a group, not a token.")
 cppreflectui_compile_fail_message(token_ref_shadowed constexpr "lv: design tokens: the token 'color.surface' is in this file and in signal_like, the file it refers to, and the settings forbid that (allow.shadowed_tokens is false). Rename the token, or allow it: this file's token then wins for every alias")
 cppreflectui_compile_fail(token_ref_too_many "lv::tokens_over: a token file refers to at most four files. Name fewer, or merge two of them.")
+# GCC's own message: the constraint of lv::resolved_tokens refuses what is no embedded document.
+cppreflectui_compile_fail(resolver_not_array "resolver_arguments")
+cppreflectui_compile_fail(resolver_not_text "resolver_arguments")
 cppreflectui_compile_fail_message(resolver_missing_file constexpr "lv::resolved_tokens: the resolver names the file 'day.json', and lv::token_files holds no file of that name. It holds 'tokens.json', 'days.json'. Add lv::token_file<\"day.json\", <its array>>")
 cppreflectui_compile_fail_message(resolver_unknown_context constexpr "lv::resolved_tokens: the modifier 'mode' has no context 'night'. Its contexts are 'day', 'dusk'")
 cppreflectui_compile_fail_message(resolver_not_json constexpr "lv::resolved_tokens: the resolver document is not a JSON object")
@@ -1234,6 +1237,8 @@ if(Python3_FOUND)
   add_test(NAME docs_check COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/docs.py check)
   # The outline of a guide, its messages tied to compile-fail tests, and its rules.
   add_test(NAME docs_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_docs.py)
+  # What the site checks: what a page loads, what it says about itself to crawlers, its sitemap.
+  add_test(NAME site_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_site.py)
   # The README follows the code: no old form, no C name, its links, and the facts it repeats.
   add_test(NAME readme_check COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_readme.py)
   add_test(NAME readme_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_readme.py)
@@ -1302,6 +1307,12 @@ if(Python3_FOUND)
   # The migration table of the status page is written from docs/migration/coverage.json.
   add_test(NAME migration_matrix COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/migration_matrix.py --check)
   add_test(NAME migration_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_migration_matrix.py)
+  add_test(NAME design_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_design_tools.py)
+  # The roadmap of the status page and of docs/contributing.md is written from docs/roadmap.json.
+  add_test(NAME roadmap_page COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/roadmap.py --check)
+  add_test(NAME roadmap_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_roadmap.py)
+  # The sign-off of every commit of a pull request (tools/check_dco.py, run by .github/workflows/dco.yml).
+  add_test(NAME dco_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_dco.py)
   # Every component group of the looks example's token file is named by an lv::look in its source:
   # a group that nothing uses (a typo, a look that went unused) fails the test and is listed.
   add_test(NAME look_groups_example

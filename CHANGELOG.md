@@ -23,7 +23,7 @@ The project has a new name, a home of its own and new build names. The namespace
 
 A token file of a project names the vendor key in its `$extensions`: replace `io.github.filipsajdak.lvgl26` with `io.github.cppreflectui`, or the reader does not see those entries.
 
-## 0.1.0 - public preview (released as lvgl26)
+## 0.1.0 - 2026-11-29 - public preview (released as lvgl26)
 
 The first tagged version. Names and signatures can still change; tell us what gets in your way (see "Feedback" in the README).
 

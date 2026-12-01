@@ -66,9 +66,9 @@
       "jobs": 1
     },
     "include/lv/detail/missing.hpp": {
-      "tests": "fail_missing_header|^lists$|^look$|^one_of$|^theme$",
-      "targets": "lists look one_of theme",
-      "parts": 2
+      "tests": "fail_missing_header|^lists$|^look$|^one_of$|^theme$|^headers_data$|^pointer$|fail_pointer|^gesture$|^shown$|^for_each$|^resolved_tokens|fail_resolver",
+      "targets": "lists look one_of theme lv_headers_reference pointer gesture shown for_each resolved_tokens resolved_tokens_values",
+      "parts": 3
     },
     "include/lv/one_of.hpp": {
       "tests": "^one_of$|one_of_violation|fail_one_of|fail_visit|^shown$",
@@ -113,8 +113,8 @@
       "targets": "input_queue pointer window_app"
     },
     "include/lv/image.hpp": {
-      "tests": "^image$|^image_alone$|fail_image|^image_144$",
-      "targets": "image image_alone image_144"
+      "tests": "^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
+      "targets": "image image_alone image_144 example_images_split"
     },
     "include/lv/detail/png_reader.hpp": {
       "tests": "^image$|^image_alone$|fail_image",

@@ -30,6 +30,8 @@ lv::pointer_sample asked();
 static_assert(std::is_same_v<decltype(lv::pointer{std::declval<lv::display&>(), &asked}), lv::pointer<0>>);
 static_assert(std::is_same_v<decltype(lv::pointer{std::declval<lv::display&>(), [] { return lv::pointer_sample{}; }}),
                              lv::pointer<0>>);
+// The largest queue a pointer takes is 256 samples, as docs/input.md says.
+static_assert(lv::detail::pointer_capacity<256> && !lv::detail::pointer_capacity<257>);
 static_assert(!std::is_copy_constructible_v<lv::pointer<>> && !std::is_move_constructible_v<lv::pointer<>>);
 
 // The middle of a widget, where a finger would press it.
