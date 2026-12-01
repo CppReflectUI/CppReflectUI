@@ -2,6 +2,8 @@
 
 A program names one settings file, `cppreflectui.json`, and every file of the program reads it. It says what the program may use, how strict CppReflectUI is, and what the compiler may do. A part of CppReflectUI that the file forbids is a compile error that names the key.
 
+Header: `<lv/lv.hpp>`, the core.
+
 ## The file
 
 The file has three sections. `allow` says what the program may use: everything is allowed by default. `rules` relaxes the library's own strictness: everything is strict by default. `limits` bounds what the compiler does.

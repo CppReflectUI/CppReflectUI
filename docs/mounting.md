@@ -2,6 +2,8 @@
 
 `lv::mount` builds the widgets of a tree and returns an `lv::mounted` that owns them. The object also holds what the tree's nodes keep while the widgets exist. The compiler knows its size, so CppReflectUI allocates nothing for it: the object lives where the program puts it.
 
+Header: `<lv/lv.hpp>`, the core; `<lv/shown.hpp>` for pages that follow a state; `<lv/one_of.hpp>` for a slot.
+
 An `lv::mounted` is never copied or moved. LVGL's handler on the root widget points at it, and so may what the nodes keep. It is built in the variable that receives it, and it carries its own failure.
 
 ## In a variable

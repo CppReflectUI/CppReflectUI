@@ -2,6 +2,8 @@
 
 An MCP server inside the program that shows the UI, so that an agent can build a screen, change it, read its widget tree and see its picture.
 
+Header: `<lv/mcp.hpp>`, the server and its tools; `<lv/runtime.hpp>` for the documents it loads; `<lv/lv.hpp>`, the core.
+
 The headers are `<lv/mcp.hpp>` for the server, `<lv/runtime.hpp>` for screens from JSON documents, `<lv/dump.hpp>` for the widget tree as JSON and `<lv/png.hpp>` for pictures. None is part of `<lv/all.hpp>`: a host program includes them one by one. They are for a development host, not a microcontroller: the server allocates and uses the C library's files.
 
 ## The loop: load, patch, dump, screenshot

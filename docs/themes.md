@@ -2,6 +2,8 @@
 
 A theme gives every widget of a kind its look, so a screen needs no styles of its own. Signal comes with CppReflectUI, and you make your own from a token file.
 
+Header: `<lv/theme.hpp>`; `<lv/look.hpp>`, `<lv/mode_look.hpp>` and `<lv/pointer.hpp>` where the examples use them; `<lv/signal.hpp>`, `<lv/signal_type.hpp>`, `<lv/signal_fonts.hpp>`, `<lv/signal_lamps.hpp>`, `<lv/signal_motion.hpp>` and `<lv/signal_gesture.hpp>` for Signal.
+
 `lv::theme` is in its own header: `#include <lv/theme.hpp>`; Signal's themes are in `<lv/signal.hpp>` (see [Which header](which-header.md)).
 
 | Signal, dark | A theme of your own |
