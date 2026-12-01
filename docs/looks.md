@@ -360,6 +360,7 @@ Text style reaches a label by LVGL's own inheritance, from the look of its paren
 
 A part that several designs share takes the design as a template parameter and passes it on:
 
+<!-- snippet: tests/docs_examples.cpp chip -->
 ```cpp
 template <class Design = lv::override>
 constexpr auto chip = lv::box({.style = lv::look<"chip", Design>});

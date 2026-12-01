@@ -30,6 +30,7 @@ inline lv::task<> bounce(lv::view<"obj"> box_view) {
 
 ## Wait for an event
 
+<!-- snippet: tests/docs_examples.cpp count_clicks -->
 ```cpp
 lv::task<> count_clicks(lv::view<"button"> button) {
   for (;;) {  // ends by itself when the button is deleted
@@ -44,6 +45,7 @@ lv::task<> count_clicks(lv::view<"button"> button) {
 
 ## Wait for the first of several
 
+<!-- snippet: tests/docs_examples.cpp confirm -->
 ```cpp
 lv::task<bool> confirm(lv::view<"button"> ok, lv::view<"button"> cancel) {
   co_return co_await lv::first(

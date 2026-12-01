@@ -28,10 +28,12 @@ The [task](tasks.md) that calls them is the whole scene: a ball that bounces low
 
 ## What can move
 
+<!-- snippet: tests/docs_examples.cpp open -->
 ```cpp
 lv::task<> open(lv::view<"arc"> arc) {
   co_await lv::animate(arc, {.value = {0, 100}}, 300 * ms);
   bool finished = co_await lv::animate(arc, {.width = {80 * px, 120 * px}}, 200 * ms);
+  if (!finished) co_return;  // the arc was deleted
 }
 ```
 
@@ -43,6 +45,7 @@ Both ends have the property's type. `.width = {0, 100}` is a compile error, and 
 
 The plain call moves the local style values of the main part too: every style property that takes one number, each with its own type. `lv::animatable<"label">` lists them after the widget's own.
 
+<!-- snippet: tests/docs_examples.cpp appear -->
 ```cpp
 lv::task<> appear(lv::view<"label"> label) {
   co_await lv::animate(label, {.opa = {0 * pct, 100 * pct}}, 220 * ms, lv::ease::out_quad);
@@ -52,6 +55,7 @@ lv::task<> appear(lv::view<"label"> label) {
 
 `lv::in<"part", "state">(view)` names the part and the state whose local style value the animation moves, as `lv::on` names them for a style. One name is a part or a state (`lv::in<"indicator">`, `lv::in<"pressed">`); two are the part and then the state. Behind `lv::in` the struct is `lv::animatable_style<>`: every style property that takes one number is a member, `width` and `height` included.
 
+<!-- snippet: tests/docs_examples.cpp press -->
 ```cpp
 lv::task<> press(lv::view<"arc"> arc) {
   co_await lv::animate(lv::in<"indicator">(arc), {.arc_width = {2 * px, 8 * px}}, 120 * ms);
