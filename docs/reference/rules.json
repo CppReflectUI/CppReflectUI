@@ -135,7 +135,7 @@
       "example": "examples/lists/main.cpp row",
       "check": null,
       "guide": "lists.md",
-      "evidence": {"source": "docs/research/lists.md", "date": "2026-11-17", "finding": "A row of two labels took 960 bytes of LVGL's heap through `crui::each`, and 1094 bytes as a tree of its own with copied texts."},
+      "evidence": {"source": "tests/lists.cpp", "date": "2026-12-02", "finding": "A row of two labels took <!-- number: measured_run.lists.row_each_bytes -->960<!-- /number --> bytes of LVGL's heap through `crui::each`, and <!-- number: measured_run.lists.row_mounted_bytes -->1,093<!-- /number --> bytes as a tree of its own with copied texts."},
       "probe_needed": "LVGL's heap of a row that shows a text field through crui::bind, against one that copies the text"
     },
     {
@@ -195,7 +195,7 @@
       "example_note": "No snippet yet: the window platform hides its display (`examples/window/behaviour.cpp`).",
       "check": null,
       "guide": "application.md",
-      "evidence": {"source": "docs/research/visibility.md", "date": "2026-11-19", "finding": "24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With nothing marked for redraw, as on a hidden display, they took 15 M.", "probe": "visibility_invalidation_off"}
+      "evidence": {"source": "tools/metrics/probes.json", "date": "2026-12-01", "finding": "24 animated arcs drawn into a frame nobody saw took <!-- number: nightly_probes.visibility_visible_m|0 -->445<!-- /number --> M instructions a second. With nothing marked for redraw, as on a hidden display, they took <!-- number: nightly_probes.visibility_invalidation_off_m|0 -->14<!-- /number --> M.", "probe": "visibility_invalidation_off"}
     },
     {
       "id": "fast-run-9",
@@ -238,7 +238,7 @@
       "example_note": "No snippet yet: the ball of the bounce scene (`examples/bounce/scene.hpp`) is one small widget, and each fall and rise is an animation that ends.",
       "check": null,
       "guide": "animation.md",
-      "evidence": {"source": "docs/research/visibility.md", "date": "2026-11-19", "finding": "24 arcs of 70 by 70 pixels, animated without end on a 480 by 320 display, took 438 M instructions a second.", "probe": "visibility_visible"},
+      "evidence": {"source": "tools/metrics/probes.json", "date": "2026-12-01", "finding": "24 arcs of 70 by 70 pixels, animated without end on a 480 by 320 display, took <!-- number: nightly_probes.visibility_visible_m|0 -->445<!-- /number --> M instructions a second.", "probe": "visibility_visible"},
       "probe_needed": "instructions a second of one animation, against the area of the animated widget"
     },
     {
@@ -249,7 +249,7 @@
       "example": "examples/lists/main.cpp includes",
       "check": {"by": "build", "tool": "cmake/check_includes.cmake", "scope": "every target that links CppReflectUI through its CMake, unless CPPREFLECTUI_CHECK_INCLUDES is off", "test": "include_check_build", "pinned_in": "tests/include_check/run.cmake", "message": "parts.hpp:8: crui::list needs #include <crui/list.hpp>"},
       "guide": "which-header.md",
-      "evidence": {"source": "docs/research/header-structure.md", "date": "2026-11-20", "finding": "A file that includes only the core: 9.01 G instructions, against 13.00 G for all headers before the split. On top of the core, look.hpp adds 3.28 G, font.hpp 1.97 G and list.hpp 0.17 G.", "probe": "include_lv"},
+      "evidence": {"source": "tools/docs_measure.py", "date": "2026-12-02", "finding": "A file that includes only the core: <!-- number: measured.derived.core_g|1 -->9.6<!-- /number --> G instructions, and <!-- number: measured.derived.all_extra_g|1 -->5.0<!-- /number --> G more with all headers. On top of the core, look.hpp adds <!-- number: measured.derived.hdr_look_g|1 -->3.3<!-- /number --> G, font.hpp <!-- number: measured.derived.hdr_font_g|1 -->2.5<!-- /number --> G, and list.hpp less than 0.2 G.", "probe": "include_lv"},
       "wins_over": "the ease of one header for everything, which is worth it in a first program only."
     },
     {
@@ -260,7 +260,7 @@
       "example": "examples/signal_type/main.cpp main",
       "check": null,
       "guide": "build-fast.md",
-      "evidence": {"source": "docs/research/compile-diagnosis.md", "date": "2026-11-19", "finding": "A file with one mounted label: 54 G instructions. A drawn font adds about 45 G to a file. Five fonts were 234 G of the 341 G of the printer's Print page.", "probe": "one_label"}
+      "evidence": {"source": "tools/docs_measure.py", "date": "2026-12-02", "finding": "A file with one mounted label: <!-- number: measured.labels_1.g|0 -->39<!-- /number --> G instructions. A drawn font adds about <!-- number: measured.derived.font_draw_g|0 -->51<!-- /number --> G to a file. The printer's Print page is <!-- number: measured.printer_print_page.g|0 -->326<!-- /number --> G.", "probe": "one_label"}
     },
     {
       "id": "fast-build-6",
@@ -295,7 +295,7 @@
       "example": "examples/state/main.cpp tree",
       "check": null,
       "guide": "build-fast.md",
-      "evidence": {"source": "docs/research/compile-diagnosis.md", "date": "2026-11-19", "finding": "Ten labels: 55.8 G instructions. Each bound to a state: 56.0 G. Each with an id: 55.8 G. Each with three more properties: 59.1 G.", "probe": "large_tree"}
+      "evidence": {"source": "tools/docs_measure.py", "date": "2026-12-02", "finding": "Ten labels: <!-- number: measured.derived.ten_labels_g|1 -->41.5<!-- /number --> G instructions. Each bound to a state: <!-- number: measured.derived.ten_bound_g|1 -->41.3<!-- /number --> G. Each with an id: <!-- number: measured.derived.ten_ids_g|1 -->41.1<!-- /number --> G.", "probe": "large_tree"}
     },
     {
       "id": "checked-1",

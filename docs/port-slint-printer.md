@@ -500,46 +500,46 @@ crui::task<> rise(crui::obj a, crui::obj b, crui::obj c, crui::obj d) {
 
 ## What a page costs to compile
 
-Measured on 2026-11-17 with GCC 16.2 and nothing else compiling, at the project's normal limit for constant evaluation.
-The time is the processor time of the compiler, and the memory is its peak.
+Measured on <!-- number: measured.date -->2026-12-02<!-- /number --> with GCC 16 and [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py), at the project's normal limit for constant evaluation.
+The cost is the instructions of the compiler, and the memory is its peak.
 
-| File | Time | Memory |
+| File | G instructions | Memory |
 |---|---|---|
-| `copy.cpp` | 19 s | 2.6 GB |
-| `scan.cpp` | 19 s | 2.6 GB |
-| `print_page.cpp` | 25 s | 3.4 GB |
-| `usb_page.cpp` | 18 s | 2.6 GB |
-| `home_page.cpp` | 28 s | 2.8 GB |
-| `settings_page.cpp` | 19 s | 2.3 GB |
-| `ink_page.cpp` | 15 s | 1.7 GB |
-| `shell.cpp` | 11 s | 0.7 GB |
-| `queue.cpp` | 3 s | 0.4 GB |
+| `copy.cpp` | <!-- number: measured.printer_copy.g|0 -->236<!-- /number --> | <!-- number: measured.printer_copy.peak_gb|1 -->1.6<!-- /number --> GB |
+| `scan.cpp` | <!-- number: measured.printer_scan.g|0 -->235<!-- /number --> | <!-- number: measured.printer_scan.peak_gb|1 -->1.4<!-- /number --> GB |
+| `print_page.cpp` | <!-- number: measured.printer_print_page.g|0 -->326<!-- /number --> | <!-- number: measured.printer_print_page.peak_gb|1 -->1.4<!-- /number --> GB |
+| `usb_page.cpp` | <!-- number: measured.printer_usb_page.g|0 -->238<!-- /number --> | <!-- number: measured.printer_usb_page.peak_gb|1 -->2.5<!-- /number --> GB |
+| `home_page.cpp` | <!-- number: measured.printer_home_page.g|0 -->378<!-- /number --> | <!-- number: measured.printer_home_page.peak_gb|1 -->2.3<!-- /number --> GB |
+| `settings_page.cpp` | <!-- number: measured.printer_settings_page.g|0 -->233<!-- /number --> | <!-- number: measured.printer_settings_page.peak_gb|1 -->2.2<!-- /number --> GB |
+| `ink_page.cpp` | <!-- number: measured.printer_ink_page.g|0 -->183<!-- /number --> | <!-- number: measured.printer_ink_page.peak_gb|1 -->1.6<!-- /number --> GB |
+| `shell.cpp` | <!-- number: measured.printer_shell.g|0 -->77<!-- /number --> | <!-- number: measured.printer_shell.peak_gb|1 -->0.5<!-- /number --> GB |
+| `queue.cpp` | <!-- number: measured.printer_queue.g|0 -->15<!-- /number --> | <!-- number: measured.printer_queue.peak_gb|1 -->0.3<!-- /number --> GB |
 
-The files add up to about 157 s of processor time.
-Plan for this: keep each page in its own file, build with several jobs, and give the build machine memory for the largest page.
+The files add up to about <!-- number: measured.derived.printer_sum_g|0 -->1920<!-- /number --> G instructions.
+Plan for this: keep each page in its own file, build with several jobs, and give the build machine memory for the largest page (<!-- number: measured.derived.printer_largest_gb|1 -->2.5<!-- /number --> GB).
 Several jobs at once multiply the memory.
 
 ## What it costs
 
 The first column is the port at commit `747c741`, before it used `crui::list` and `crui::each`.
 The second is the port at commit `d0df2dd`, as it was then.
-Both were measured on 2026-11-17 on one machine in one sitting, with LVGL v9.6.0 and GCC 16.2, with the same test and the same four jobs in the queue.
-Nothing else was compiling during the compile measurements.
+The first column was measured on 2026-11-17 on one machine in one sitting, with LVGL v9.6.0 and GCC 16.2, with the same test and the same four jobs in the queue, and is kept as it was.
+The rows of heap, widgets and compile cost of the second column were measured again on <!-- number: measured_run.date -->2026-12-02<!-- /number --> with the test `printer_cost` and [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py); the row of constant evaluation seconds is still the one of 2026-11-17.
 
 | What | Before | After |
 |---|---|---|
 | Lines of C++ in the port, without the screenshot tool and the window | 1326 | 1244 |
-| Heap in use after the home page is shown | 48544 bytes | 43080 bytes |
-| Heap in use after the Print page is open too | 89128 bytes | 83720 bytes |
-| Widgets with the Print page open | 258 | 251 |
+| Heap in use after the home page is shown | 48544 bytes | <!-- number: measured_run.printer_cost.heap_home -->42,648<!-- /number --> bytes |
+| Heap in use after the Print page is open too | 89128 bytes | <!-- number: measured_run.printer_cost.heap_print -->83,784<!-- /number --> bytes |
+| Widgets with the Print page open | 258 | <!-- number: measured_run.printer_cost.widgets_print -->252<!-- /number --> |
 | A second of printing: widgets deleted, widgets made | 196, 196 | 0, 0 |
-| A job is added: widgets deleted, widgets made | 196, 245 | 0, 52 |
-| A job is cancelled: widgets deleted, widgets made | 245, 196 | 52, 0 |
-| Switch home to settings, deleting first: peak heap above an empty host | 14616 bytes | 14912 bytes |
-| The same by assigning the new page: peak heap above an empty host | 46288 bytes | 44688 bytes |
-| Compile of the port's sources: instructions | 2340 billion (10 files) | 2178 billion (9 files) |
+| A job is added: widgets deleted, widgets made | 196, 245 | 0, <!-- number: measured_run.printer_cost.job_added_made -->52<!-- /number --> |
+| A job is cancelled: widgets deleted, widgets made | 245, 196 | <!-- number: measured_run.printer_cost.job_cancelled_deleted -->52<!-- /number -->, 0 |
+| Switch home to settings, deleting first: peak heap above an empty host | 14616 bytes | <!-- number: measured_run.printer_cost.shown_peak_above_empty -->15,312<!-- /number --> bytes |
+| The same by assigning the new page: peak heap above an empty host | 46288 bytes | <!-- number: measured_run.printer_cost.both_pages_above_empty -->44,784<!-- /number --> bytes |
+| Compile of the port's sources: instructions | 2340 billion (10 files) | <!-- number: measured.derived.printer_sum_g|0 -->1920<!-- /number --> billion (9 files) |
 | Compile of the port's sources: constant evaluation | 136.7 s | 124.5 s |
-| Compile, the largest file: peak memory | 2.7 GB (`queue_view.cpp`) | 3.4 GB (`print_page.cpp`) |
+| Compile, the largest file: peak memory | 2.7 GB (`queue_view.cpp`) | <!-- number: measured.derived.printer_largest_gb|1 -->2.5<!-- /number --> GB (`usb_page.cpp`) |
 
 Reproduce the heap and widget rows with the test `printer_cost`.
 For the before column, copy `tests/printer_cost.cpp` into a checkout of `747c741`, and add it to `tests/CMakeLists.txt`.

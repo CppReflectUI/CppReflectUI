@@ -69,13 +69,13 @@ constexpr auto steam = crui::mask_file<steam_png>;
 
 ## What a picture costs
 
-Measured once on one machine, as the work of the compiler:
+Measured on <!-- number: measured.date -->2026-12-02<!-- /number --> with [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py), as the work of the compiler on top of the core; the size in flash is the pixels:
 
-| Picture | Compile time | In flash, 16-bit display |
+| Picture | Compile time, G instructions | In flash, 16-bit display |
 |---|---|---|
-| 32 x 32, see-through | about 0.1 s | 3 KB |
-| 128 x 128, see-through | about 1.4 s | 48 KB |
-| 128 x 128, opaque | about 1.3 s | 32 KB |
+| 32 x 32, see-through | <!-- number: measured.derived.image_32_alpha_marginal_g|1 -->1.0<!-- /number --> | 3 KB |
+| 128 x 128, see-through | <!-- number: measured.derived.image_128_alpha_marginal_g|1 -->14.3<!-- /number --> | 48 KB |
+| 128 x 128, opaque | <!-- number: measured.derived.image_128_opaque_marginal_g|1 -->11.5<!-- /number --> | 32 KB |
 
 ## The size limit
 

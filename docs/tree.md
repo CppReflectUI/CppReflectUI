@@ -148,7 +148,7 @@ A misspelled property is not named. GCC 16.2 says `no match for call to '(const 
 | RAM | A tree is a constant. At run time CppReflectUI keeps only what the mounted object holds, which the compiler sizes. | [mounted_storage.cpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/tests/mounted_storage.cpp), from the test |
 | ROM | not measured yet | not measured yet |
 | Stack | not measured yet | not measured yet |
-| Compile time | A widget kind costs a file about 5.6 G instructions the first time it appears, and each further node about 0.2 G. | [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
+| Compile time | A widget kind costs a file about <!-- number: measured.derived.kind_first_g|1 -->4.8<!-- /number --> G instructions the first time it appears, and each further node about <!-- number: measured.derived.node_g|1 -->0.2<!-- /number --> G. | [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py), measured <!-- number: measured.date -->2026-12-02<!-- /number --> |
 
 ## Rules
 

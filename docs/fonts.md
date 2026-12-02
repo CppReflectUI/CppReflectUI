@@ -61,9 +61,9 @@ constexpr auto price = price_type(tok.text.body);  // the default characters, an
 ```
 
 - It goes where the characters go: the fourth value of a typeface entry, or `crui::font<ttf>(size, crui::ascii_plus<"€·">)`. The split form takes the same typeface.
-- Each extra character costs what one of the 95 costs: about 0.75 G instructions of the compiler and about 120 bytes of flash at 16 px (measured with Barlow Medium). Two extra characters make a font 2.4 percent slower to build and 240 bytes larger.
+- Each extra character costs what one of the 95 costs: about <!-- number: measured.derived.font_per_char_g|1 -->1.0<!-- /number --> G instructions of the compiler and about 120 bytes of flash at 16 px (measured with Barlow Medium). Two extra characters make a font <!-- number: measured.derived.font_two_extra_percent|1 -->3.5<!-- /number --> percent slower to build and 240 bytes larger.
 - The first character outside the range turns the character map into a list: 2 bytes for each character of the font, about 200 bytes once, and LVGL finds a glyph by a search in the list and not by its place. Characters up to U+FFFF, 255 in all.
-- `crui::latin1` is the default set and the accents of Latin-1 (U+00A0 to U+00FF), 191 characters, and `crui::latin1_plus<"€">` adds more: a text in French, German, Spanish, Italian or Portuguese. **It is the dear one**: 96 more glyphs than the default set cost about 86 G instructions of the compiler (a build of 11 seconds and 0.9 GB for one font at 16 px, against 64 G) and about 12 KB of flash for each font and size. Name the few accents that a text needs with `crui::ascii_plus<"éè">` when it needs a few.
+- `crui::latin1` is the default set and the accents of Latin-1 (U+00A0 to U+00FF), 191 characters, and `crui::latin1_plus<"€">` adds more: a text in French, German, Spanish, Italian or Portuguese. **It is the dear one**: 96 more glyphs than the default set cost about <!-- number: measured.derived.font_latin1_extra_g|0 -->86<!-- /number --> G instructions of the compiler (a build of <!-- number: measured.font_16_latin1.g|0 -->149<!-- /number --> G and <!-- number: measured.font_16_latin1.peak_gb|1 -->2.0<!-- /number --> GB for one font at 16 px, against <!-- number: measured.derived.font_16_g|0 -->63<!-- /number --> G and <!-- number: measured.font_16.peak_gb|1 -->0.9<!-- /number --> GB) and about 12 KB of flash for each font and size. Name the few accents that a text needs with `crui::ascii_plus<"éè">` when it needs a few.
 - Latin-1 stops at U+00FF. Polish (ą ć ę ł ń ś ź ż), Czech, Turkish and the euro sign are outside it: name them with `crui::ascii_plus` or `crui::latin1_plus<"ąćęłńśźż€">`.
 - A character the file lacks stops the build and names it. Text that is not UTF-8 stops it, and so do more than 255 characters.
 
@@ -195,18 +195,18 @@ constexpr auto ui = crui::column(
 
 ## What a font costs
 
-Barlow Medium with its 95 characters, measured once on one machine:
+Barlow Medium with its 95 characters, measured on <!-- number: measured.date -->2026-12-02<!-- /number --> with [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py): the instructions that a file pays on top of the core, and a size in flash from an earlier measurement.
 
-| Size | Compile time | In flash |
+| Size | Compile time, G instructions | In flash |
 |---|---|---|
-| 14 px | about 3.5 s | about 5 KB |
-| 24 px | about 4.5 s | about 10 KB |
-| 48 px | about 7.5 s | about 32 KB |
+| 14 px | <!-- number: measured.derived.font_14_marginal_g|0 -->53<!-- /number --> | about 5 KB |
+| 24 px | <!-- number: measured.derived.font_24_marginal_g|0 -->58<!-- /number --> | about 10 KB |
+| 48 px | <!-- number: measured.derived.font_48_marginal_g|0 -->76<!-- /number --> | about 32 KB |
 
 - The font file itself does not reach the program.
 - Kerning pairs add three bytes each. Barlow Medium at 32 px has 748 among these characters.
-- The characters cost more compile time than the size does. A font of sixteen characters at 16 px takes about half a second.
-- A large font costs memory in the compiler. Barlow Condensed with 95 characters at 208 px takes about 34 s and 5.4 GB.
+- The characters cost more compile time than the size does. A font of sixteen characters at 16 px takes <!-- number: measured.font_16_sixteen.g|0 -->19<!-- /number --> G instructions, against <!-- number: measured.font_16.g|0 -->63<!-- /number --> G for the 95.
+- A large font costs memory in the compiler. Barlow Condensed with 95 characters at 208 px takes <!-- number: measured.font_208.g|0 -->401<!-- /number --> G instructions and <!-- number: measured.font_208.peak_gb|1 -->2.3<!-- /number --> GB.
 - Make each font in one file, so that only that file pays the compile time: see "Fonts of a project in several files".
 - Each font drawn in place keeps about 0.7 GB of the compiler's memory until the file's next function definition: GCC cleans up its constant evaluation only after a function. `crui::font_of` bounds this too, with one font in each file. A one-file program that draws many fonts in place can put a function definition after each font instead. Ten fonts in one file peaked at 4.45 GB, and at 0.98 GB with these lines (measured on 2026-11-28 with `-c`; `-fsyntax-only` frees nothing, so it shows the larger number):
 

@@ -115,7 +115,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 
 | Cost | What we know | Where it comes from |
 |---|---|---|
-| Processor time | 24 animated arcs drawn into a frame nobody saw took 438 M instructions a second. With the display hidden, nothing is marked for drawing, and they took 15 M. | [visibility.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/visibility.md), measured 2026-11-19 |
+| Processor time | 24 animated arcs drawn into a frame nobody saw took <!-- number: nightly_probes.visibility_visible_m|0 -->445<!-- /number --> M instructions a second. With the display hidden, nothing is marked for drawing, and they took <!-- number: nightly_probes.visibility_invalidation_off_m|0 -->14<!-- /number --> M. | [the nightly probes](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/metrics/probes.json) `visibility_visible` and `visibility_invalidation_off`, run <!-- number: nightly_probes.date -->2026-12-01<!-- /number --> |
 | RAM | The frame or the band is the program's own memory, of the size its type gives. | [display.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/crui/display.hpp), from the code |
 | ROM | not measured yet | not measured yet |
 | Stack | not measured yet | not measured yet |

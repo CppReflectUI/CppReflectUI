@@ -115,23 +115,23 @@ crui::label({.text = "21.5", .style = {.text_font = crui::font_of<"text.numeral-
 
 - The names are those of `crui/signal_type.hpp`: `dark_with_type`, `day_with_type`, `body_font`, `label_font`, `type_tokens`. The fonts are the same glyphs, and the pictures are the same pixels. Include one of the two headers in a program, not both: the second stops the build and says so.
 - The library draws the eight text styles of Signal, each in a file of its own (`lib/signal_type`). `title`, `label`, `body` and `caption` have the characters from the space to the tilde; the four `numeral-*` sizes have the sixteen of `numerals`. The linker takes only the fonts that the program names.
-- A file that includes the header draws nothing: 78 G instructions instead of 250 G for the same screen. The library pays once, 108 G to 118 G for each font, side by side.
+- A file that includes the header draws nothing: <!-- number: measured.signal_linked_test.g|0 -->91<!-- /number --> G instructions instead of <!-- number: measured.signal_type_test.g|0 -->265<!-- /number --> G for the same screen. The library pays once, <!-- number: measured.derived.lib_font_min_g|0 -->74<!-- /number --> G to <!-- number: measured.derived.lib_font_max_g|0 -->130<!-- /number --> G for each font, side by side.
 - `crui::signal::type` and `crui::signal::numerals` exist only in `crui/signal_type.hpp`, since they hold the font files.
 - A font of the library is named with the design of Signal, `crui::font_of<"text.title", crui::signal::type_design>`. The build stops, before the link, when a file names one and the program links no library that draws it: `the font 'text.title' of the design crui::signal::type_design has no file that draws it. Link the library that draws it`.
 
 ### What the typefaces cost
 
-Measured once on one machine, with `-Os` for the flash. The 208 px rows were measured again once the compiler drew fonts glyph by glyph. The compile time comes on top of `crui/signal.hpp`.
+Compile time measured on <!-- number: measured.date -->2026-12-02<!-- /number --> with [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py): the instructions of the file of the library that draws the font, which already includes Signal's design. The size in flash is from an earlier measurement, with `-Os`.
 
-| Font | Characters | Compile time | In flash |
+| Font | Characters | Compile time, G instructions | In flash |
 |---|---|---|---|
-| `body` and `label`, 16 px: what the header makes | 95 each | about 7 s | 13 KB |
-| `type` at `title`, 24 px | 95 | about 4 s | 11 KB |
-| `numerals` at `numeral-m`, 40 px | 16 | under 1 s | 4 KB |
-| `numerals` at `numeral-l`, 72 px | 16 | about 2 s | 11 KB |
-| `numerals` at `numeral-xl`, 104 px | 16 | about 3 s | 20 KB |
-| `numerals` at `numeral-2xl`, 208 px | 16 | about 6 s | 75 KB |
-| `type` at `numeral-l`, 72 px | 95 | about 11 s | 62 KB |
+| `body` and `label`, 16 px: what the header makes | 95 each | <!-- number: measured.lib_text_body.g|0 -->120<!-- /number --> | 13 KB |
+| `type` at `title`, 24 px | 95 | <!-- number: measured.lib_text_title.g|0 -->121<!-- /number --> | 11 KB |
+| `numerals` at `numeral-m`, 40 px | 16 | <!-- number: measured.lib_text_numeral_m.g|0 -->74<!-- /number --> | 4 KB |
+| `numerals` at `numeral-l`, 72 px | 16 | <!-- number: measured.lib_text_numeral_l.g|0 -->79<!-- /number --> | 11 KB |
+| `numerals` at `numeral-xl`, 104 px | 16 | <!-- number: measured.lib_text_numeral_xl.g|0 -->87<!-- /number --> | 20 KB |
+| `numerals` at `numeral-2xl`, 208 px | 16 | <!-- number: measured.lib_text_numeral_2xl.g|0 -->130<!-- /number --> | 75 KB |
+| `type` at `numeral-l`, 72 px | 95 | not measured again | 62 KB |
 | `type` at `numeral-xl`, 104 px | 95 | about 21 s | 123 KB |
 | `type` at `numeral-2xl`, 208 px | 95 | about 34 s | 480 KB |
 
@@ -153,7 +153,7 @@ constexpr auto indicator = crui::signal::lamps.dark.green;  // lamps.day.green, 
 
 - A lamp colour is never a value, a state or a control. Normal has no colour in Signal.
 - The colours are in `include/crui/signal/lamps.json`, written from the design file by `tools/signal_tokens.py`: every colour named `lamp-...` goes there, and not into the files of the themes.
-- The header costs about 0.3 G instructions of compile time in the file that includes it. `crui/signal.hpp` and `crui/signal_type.hpp` do not include it, so a program without tell-tales pays nothing.
+- The header costs about <!-- number: measured.derived.lamps_g|1 -->0.5<!-- /number --> G instructions of compile time in the file that includes it. `crui/signal.hpp` and `crui/signal_type.hpp` do not include it, so a program without tell-tales pays nothing.
 
 ### Motion
 

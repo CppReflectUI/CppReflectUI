@@ -247,7 +247,7 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 | RAM | A state is its value and the head of its list of followers, in the global itself. A bound widget adds a node on LVGL's heap, freed with the widget; a computed and an effect keep their nodes inside themselves. | [props.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/crui/props.hpp) and [computed.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/crui/computed.hpp), from the code |
 | ROM | not measured yet | not measured yet |
 | Stack | not measured yet | not measured yet |
-| Compile time | A binding costs almost nothing once a file has the widget: ten labels took 55.8 G instructions, and 56.0 G with each bound to a state. | [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
+| Compile time | A binding costs almost nothing once a file has the widget: ten labels took <!-- number: measured.derived.ten_labels_g|1 -->41.5<!-- /number --> G instructions, and <!-- number: measured.derived.ten_bound_g|1 -->41.3<!-- /number --> G with each bound to a state. | [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py), measured <!-- number: measured.date -->2026-12-02<!-- /number --> |
 
 ## Rules
 

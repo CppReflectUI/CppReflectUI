@@ -82,7 +82,7 @@ error: constexpr message: crui: there is no icon 'arow-left' in Phosphor. Did yo
 
 ## What it costs
 
-- A file that names icons pays for the table once, about 0.3 G instructions, and about 0.02 G for each icon: eight icons add 0.5 G to a file that costs 9 G with nothing in it. The font file is a header of its own, because embedding it costs 1 G in each file that reads it.
+- A file that names icons pays for the table once, about <!-- number: measured.derived.icons_table_g|1 -->0.2<!-- /number --> G instructions, and about <!-- number: measured.derived.icons_each_g|2 -->0.01<!-- /number --> G for each icon: eight icons add <!-- number: measured.derived.icons_eight_g|1 -->0.3<!-- /number --> G to a file that costs <!-- number: measured.derived.core_g|1 -->9.6<!-- /number --> G with nothing in it. The font file is a header of its own, because embedding it costs 1 G in each file that reads it.
 - A font of a few icons draws in well under a second (24 px, four glyphs).
 - On the device, nothing but the glyph pictures: the font file does not reach the program.
 
