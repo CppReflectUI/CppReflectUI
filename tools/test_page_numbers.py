@@ -104,6 +104,17 @@ class Values(unittest.TestCase):
     def test_the_count_is_rounded(self):
         self.assertEqual(nb.value_of("compile_fail.more_than", NUMBERS, 383), "350")
 
+    def test_a_key_can_ask_for_its_decimals(self):
+        numbers = {"measured": {"core_g": 9.563, "date": "2026-12-02"}}
+        self.assertEqual(nb.value_of("measured.core_g|1", numbers, 383), "9.6")
+        self.assertEqual(nb.value_of("measured.core_g|2", numbers, 383), "9.56")
+        self.assertEqual(nb.value_of("measured.core_g", numbers, 383), "9.563")
+        with self.assertRaisesRegex(KeyError, "cannot round"):
+            nb.value_of("measured.date|1", numbers, 383)
+
+    def test_the_rules_data_is_a_page_of_numbers(self):
+        self.assertIn(nb.ROOT / "docs" / "reference" / "rules.json", nb.pages())
+
     def test_a_program_not_measured_yet_has_no_value(self):
         with self.assertRaisesRegex(KeyError, "not measured yet"):
             nb.value_of("arm_m4.c_baseline.text", NUMBERS, 383)

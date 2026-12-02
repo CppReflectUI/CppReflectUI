@@ -9,6 +9,7 @@
     python3 tools/page_numbers.py refresh --from-file arm-run.txt --date D --commit C --run URL
                                                      the same, from the output of tools/arm-run.sh
 
+A key may end with `|N` to round a measured number to N decimals (`measured.core_g|1`).
 A page holds a number between two comments: `<!-- number: arm_m4.cppreflectui.text -->279,364<!-- /number -->`.
 The text between them belongs to this tool. The keys are:
 
@@ -49,7 +50,7 @@ COUNT_STEP = 50
 # A new test file comes with nearly every feature: with the exact count, each of those pull requests
 # would change Status and collide with the others.
 SOURCES_STEP = 25
-MARKER = re.compile(r"(<!-- number: ([\w.]+) -->)(.*?)(<!-- /number -->)")
+MARKER = re.compile(r"(<!-- number: ([\w.|]+) -->)(.*?)(<!-- /number -->)")
 HEAP = re.compile(r"\b(screen|task):\s+(\d+) bytes of LVGL's heap")
 NIGHTLY = "nightly.yml"
 ARM_JOB = "arm"
@@ -58,7 +59,7 @@ ARM_JOB = "arm"
 def pages(root: pathlib.Path = ROOT) -> list[pathlib.Path]:
     docs = [p for p in sorted((root / "docs").rglob("*.md")) if "research" not in p.relative_to(root).parts]
     site = [p for p in sorted((root / "site").rglob("*.html")) if "docs" not in p.relative_to(root / "site").parts]
-    return [root / "README.md", *docs, *site]
+    return [root / "README.md", *docs, *site, root / "docs" / "reference" / "rules.json"]
 
 
 def compile_fail_count() -> int:
@@ -118,6 +119,13 @@ def counted(key: str, root: pathlib.Path = ROOT) -> int | None:
     return None
 
 
+def rounded(value, digits: str):
+    """`value` rounded to `digits` decimals: the key `measured.core_g|1` shows 9.6 where the file holds 9.563."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        raise KeyError(f"cannot round {value!r}")
+    return f"{value:.{int(digits)}f}"
+
+
 def shown(value) -> str:
     return f"{value:,}" if isinstance(value, int) else str(value)
 
@@ -126,6 +134,9 @@ def value_of(key: str, numbers: dict, count: int) -> str:
     """The text a page shows for `key`. Raises KeyError with the reason for a key with no value."""
     if key == "compile_fail.more_than":
         return shown(more_than(count))
+    digits = None
+    if "|" in key:
+        key, digits = key.split("|", 1)
     if (number := counted(key)) is not None:
         return shown(number)
     node = numbers
@@ -139,7 +150,7 @@ def value_of(key: str, numbers: dict, count: int) -> str:
         raise KeyError(f"{key}: not measured yet")
     if isinstance(node, dict):
         raise KeyError(f"{key}: a group, not a number")
-    return shown(node)
+    return rounded(node, digits) if digits is not None else shown(node)
 
 
 def render(text: str, numbers: dict, count: int) -> tuple[str, list[str]]:
