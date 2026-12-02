@@ -32,7 +32,7 @@ TEMPLATE = "tests/all_header.cpp"
 BILLION = 1e9
 DEFAULT_RUNS = 3
 
-CORE = "#include <lv/lv.hpp>\n"
+CORE = "#include <crui/crui.hpp>\n"
 EMPTY_MAIN = "int main() { return 0; }\n"
 
 OPT_IN = ["list", "look", "font", "image", "runtime", "theme", "repeat", "encoded_image", "scaled_font", "pointer",
@@ -45,26 +45,26 @@ def labels(n: int, extra: str = "", state: bool = False) -> str:
     parts = []
     for i in range(n):
         ident = f'.id = "l{i}", ' if extra == "id" else ""
-        text = ".text = lv::bind(s, \"{}\")" if state else f'.text = "t{i}"'
-        parts.append(f"lv::label({{{ident}{text}}})")
-    state_decl = "constinit lv::state<lv::counter> s{lv::counter{0}};\n" if state else ""
-    return (f"{CORE}{state_decl}constexpr auto ui = lv::column({{}}, {', '.join(parts)});\n"
-            "constinit lv::frame<320, 240> frame;\n"
-            "int main() { lv::application app; lv::display display{app, frame};\n"
-            "  auto root = lv::mount<ui>(display.screen()); return root ? 0 : 1; }\n")
+        text = ".text = crui::bind(s, \"{}\")" if state else f'.text = "t{i}"'
+        parts.append(f"crui::label({{{ident}{text}}})")
+    state_decl = "constinit crui::state<crui::counter> s{crui::counter{0}};\n" if state else ""
+    return (f"{CORE}{state_decl}constexpr auto ui = crui::column({{}}, {', '.join(parts)});\n"
+            "constinit crui::frame<320, 240> frame;\n"
+            "int main() { crui::application app; crui::display display{app, frame};\n"
+            "  auto root = crui::mount<ui>(display.screen()); return root ? 0 : 1; }\n")
 
 
 def font_program(ttf: str, size: int, chars: str | None = None, latin1: bool = False, plus: str | None = None) -> str:
     extra = ""
     if plus is not None:
-        extra = f', lv::ascii_plus<"{plus}">'
+        extra = f', crui::ascii_plus<"{plus}">'
     if chars is not None:
         extra = f', "{chars}"'
     if latin1:
-        extra = ", lv::latin1"
-    return (f"#include <lv/font.hpp>\n{CORE}using namespace lv::units;\n"
+        extra = ", crui::latin1"
+    return (f"#include <crui/font.hpp>\n{CORE}using namespace crui::units;\n"
             f'constexpr unsigned char ttf[] = {{\n#embed "fonts/{ttf}"\n}};\n'
-            f"constexpr const lv_font_t* f = lv::font<ttf>({size} * px{extra});\n"
+            f"constexpr const lv_font_t* f = crui::font<ttf>({size} * px{extra});\n"
             "const lv_font_t* keep() { return f; }\nint main() { return keep() ? 0 : 1; }\n")
 
 
@@ -88,21 +88,21 @@ def make_png(path: pathlib.Path, size: int, alpha: bool) -> None:
 
 
 def image_program(name: str) -> str:
-    return (f"#include <lv/image.hpp>\n{CORE}using namespace lv::units;\n"
+    return (f"#include <crui/image.hpp>\n{CORE}using namespace crui::units;\n"
             f'constexpr unsigned char png[] = {{\n#embed "{name}"\n}};\n'
-            "constexpr auto img = lv::image_file<png>;\n"
+            "constexpr auto img = crui::image_file<png>;\n"
             "const void* keep() { return &*img; }\nint main() { return keep() ? 0 : 1; }\n")
 
 
 EXPERIMENTS: dict[str, str] = {
     "empty": EMPTY_MAIN,
     "core": CORE + EMPTY_MAIN,
-    "all": "#include <lv/all.hpp>\n" + EMPTY_MAIN,
-    "icons_table": f"#include <lv/icons.hpp>\n{CORE}constexpr auto g = lv::glyph<\"gear\">;\n{EMPTY_MAIN}",
-    "icons_eight": ("#include <lv/icons.hpp>\n" + CORE + "constexpr auto g = lv::glyphs<"
+    "all": "#include <crui/all.hpp>\n" + EMPTY_MAIN,
+    "icons_table": f"#include <crui/icons.hpp>\n{CORE}constexpr auto g = crui::glyph<\"gear\">;\n{EMPTY_MAIN}",
+    "icons_eight": ("#include <crui/icons.hpp>\n" + CORE + "constexpr auto g = crui::glyphs<"
                     + ", ".join(f'"{i}"' for i in EIGHT_ICONS) + ">;\n" + EMPTY_MAIN),
-    "lamps": f"#include <lv/signal_lamps.hpp>\n{CORE}constexpr auto g = lv::signal::lamps.dark.green;\n{EMPTY_MAIN}",
-    "signal": f"#include <lv/signal.hpp>\n{CORE}{EMPTY_MAIN}",
+    "lamps": f"#include <crui/signal_lamps.hpp>\n{CORE}constexpr auto g = crui::signal::lamps.dark.green;\n{EMPTY_MAIN}",
+    "signal": f"#include <crui/signal.hpp>\n{CORE}{EMPTY_MAIN}",
     "labels_1": labels(1),
     "labels_10": labels(10),
     "labels_100": labels(100),
@@ -123,7 +123,7 @@ EXPERIMENTS: dict[str, str] = {
     "image_128_opaque": "@image 128 opaque",
 }
 for name in OPT_IN:
-    EXPERIMENTS[f"hdr_{name}"] = f"{CORE}#include <lv/{name}.hpp>\n{EMPTY_MAIN}"
+    EXPERIMENTS[f"hdr_{name}"] = f"{CORE}#include <crui/{name}.hpp>\n{EMPTY_MAIN}"
 # Files of the repository that the pages name: measured as they stand.
 REAL_FILES = {
     "signal_type_test": "tests/signal_type.cpp",
@@ -138,14 +138,14 @@ REAL_FILES.update({f"printer_{n}": f"examples/ports/slint/printer/{n}.cpp" for n
 
 # Programs of the build that print what a page states about memory: (target, {key: regular expression}).
 RUN_TIME = {
-    "lists": ("lists", {"row_mounted_bytes": r"mounted (\d+), lv::each", "row_each_bytes": r"lv::each (\d+) bytes",
+    "lists": ("lists", {"row_mounted_bytes": r"mounted (\d+), crui::each", "row_each_bytes": r"crui::each (\d+) bytes",
                         "view_of_20_bytes": r"list of 20, without rows: (\d+) bytes"}),
     "printer_cost": ("printer_cost", {
         "heap_empty": r"heap: empty (\d+)", "heap_home": r"home (\d+), print", "heap_print": r"print (\d+) bytes",
         "widgets_home": r"widgets: home (\d+)", "widgets_print": r"widgets: home \d+, print (\d+)",
         "job_added_made": r"a job is added\s+deleted\s+\d+,\s+made\s+(\d+)",
         "job_cancelled_deleted": r"a job is cancelled\s+deleted\s+(\d+)",
-        "shown_peak_above_empty": r"with lv::shown: peak heap \d+ bytes, (\d+) above",
+        "shown_peak_above_empty": r"with crui::shown: peak heap \d+ bytes, (\d+) above",
         "both_pages_above_empty": r"at once: peak heap \d+ bytes, (\d+) above"}),
 }
 
