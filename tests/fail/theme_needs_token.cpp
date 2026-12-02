@@ -1,9 +1,9 @@
 // A theme holds styles, so its values are design tokens too.
-#include <lv/lv.hpp>
-#include <lv/theme.hpp>
+#include <crui/crui.hpp>
+#include <crui/theme.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
-constexpr auto mine = lv::theme({.button = {.style = {.radius = 8 * px}}});
+constexpr auto mine = crui::theme({.button = {.style = {.radius = 8 * px}}});
 
 int main() {}

@@ -13,32 +13,32 @@
 #include "shell.hpp"
 #include "state.hpp"
 
-#include <lv/lv.hpp>
-#include <lv/png.hpp>
-#include <lv/pointer.hpp>
+#include <crui/crui.hpp>
+#include <crui/png.hpp>
+#include <crui/pointer.hpp>
 
 #include <mp-units/systems/si.h>
 
 namespace {
 
-constinit lv::frame<coffee::width, coffee::height> frame;
+constinit crui::frame<coffee::width, coffee::height> frame;
 
 }  // namespace
 
 namespace coffee {
 
-using namespace lv::units;
+using namespace crui::units;
 using namespace mp_units::si::unit_symbols;
 
 // Moves the clock on by 10 ms and draws, `count` times.
-void steps(lv::application& app, int count) {
-  for (int i = 0; i < count; ++i) app.advance(10 * lv::ms), app.step();
+void steps(crui::application& app, int count) {
+  for (int i = 0; i < count; ++i) app.advance(10 * crui::ms), app.step();
 }
 
 //! [checks]
 // Where the tokens put the middle of the ring: the left margin plus half the ring, and the middle
 // of the content between the header and the gap above the footer.
-constexpr lv::point ring_middle{
+constexpr crui::point ring_middle{
   tok.layout.margin->raw() + tok.size.ring->raw() / 2,
   tok.layout.header_height->raw() +
     (tok.size.screen_height->raw() - tok.layout.header_height->raw() -
@@ -48,12 +48,12 @@ constexpr lv::point ring_middle{
 
 // The screens of the mock-up that show icons: the drinks with the espresso chosen, and its cup at
 // strength 4 of 5 and 40 mL, once the page has slid in.
-int picture_the_icons(lv::application& app, lv::obj screen) {
-  if (!lv::write_png(screen, "coffee_6.png")) return 3;
+int picture_the_icons(crui::application& app, crui::obj screen) {
+  if (!crui::write_png(screen, "coffee_6.png")) return 3;
   bold = strength{4};
   go<screen::your_cup>();
   steps(app, 30);
-  if (!lv::write_png(screen, "coffee_6_cup.png")) return 3;
+  if (!crui::write_png(screen, "coffee_6_cup.png")) return 3;
   go<screen::drinks>();
   steps(app, 30);
   return 0;
@@ -61,7 +61,7 @@ int picture_the_icons(lv::application& app, lv::obj screen) {
 
 // The mock-up's cup brews: a cappuccino, Medium, 180 mL, until 20 of its 45 seconds are left. The
 // ring is then 55 percent full, and the machine is extracting.
-int brew_like_the_mock_up(lv::application& app) {
+int brew_like_the_mock_up(crui::application& app) {
   chosen = drink::cappuccino, cup = sizes_of(drink::cappuccino).usual, bold = strength{3};
   go<screen::brewing>();
   for (int i = 0; i < 3000 && left.get() != 20 * s; ++i) steps(app, 1);
@@ -70,7 +70,7 @@ int brew_like_the_mock_up(lv::application& app) {
 }
 
 // A finger lifted before the second does not cancel; one that stays a second does.
-int hold_the_ring(lv::application& app, lv::pointer<>& finger) {
+int hold_the_ring(crui::application& app, crui::pointer<>& finger) {
   finger.press(ring_middle);
   steps(app, 40);
   finger.release();
@@ -88,7 +88,7 @@ int hold_the_ring(lv::application& app, lv::pointer<>& finger) {
 constexpr int swipe_reads = 6;
 constexpr int swipe_step  = sig.size.target->raw() / 4;
 
-void swipe(lv::application& app, lv::pointer<>& finger, lv::point from, int way) {
+void swipe(crui::application& app, crui::pointer<>& finger, crui::point from, int way) {
   finger.press(from);
   steps(app, 1);
   for (int i = 1; i <= swipe_reads; ++i) {
@@ -99,10 +99,10 @@ void swipe(lv::application& app, lv::pointer<>& finger, lv::point from, int way)
   steps(app, 1);
 }
 
-constexpr lv::point header_middle{width / 2, tok.layout.header_height->raw() / 2};
+constexpr crui::point header_middle{width / 2, tok.layout.header_height->raw() / 2};
 
 // A swipe either way leaves the brewing where it is.
-int swipe_while_brewing(lv::application& app, lv::pointer<>& finger) {
+int swipe_while_brewing(crui::application& app, crui::pointer<>& finger) {
   swipe(app, finger, header_middle, swipe_step);
   swipe(app, finger, header_middle, -swipe_step);
   steps(app, 30);
@@ -111,7 +111,7 @@ int swipe_while_brewing(lv::application& app, lv::pointer<>& finger) {
 
 // From the cup, a swipe right goes back to the drinks, a swipe left on to the cup, and one more on
 // to the brewing.
-int swipe_back_and_on(lv::application& app, lv::pointer<>& finger) {
+int swipe_back_and_on(crui::application& app, crui::pointer<>& finger) {
   steps(app, 30);  // past the slide back to the cup
   swipe(app, finger, header_middle, swipe_step);
   steps(app, 30);
@@ -124,17 +124,17 @@ int swipe_back_and_on(lv::application& app, lv::pointer<>& finger) {
 }
 
 // Brewed to the end, the cup is ready; ten seconds later the machine shows the drinks again.
-int brew_to_the_end(lv::application& app) {
+int brew_to_the_end(crui::application& app) {
   for (int i = 0; i < 5000 && current.get() != screen::enjoy; ++i) steps(app, 1);
   return current.get() == screen::enjoy ? 0 : 11;
 }
 }  // namespace coffee
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
+  crui::application app;
+  crui::display display{app, frame};
   if (!coffee::start(display.screen())) return 1;
-  lv::pointer finger{display};
+  crui::pointer finger{display};
   coffee::steps(app, 5);  // past the first refresh
   if (display.screen().get<"width">() != coffee::width) return 8;
 
@@ -147,7 +147,7 @@ int main() {
 
   // The cup has landed and the name is in place: the picture of the finished cup.
   coffee::steps(app, 100);
-  if (!lv::write_png(display.screen(), "coffee_6_enjoy.png")) return 3;
+  if (!crui::write_png(display.screen(), "coffee_6_enjoy.png")) return 3;
   coffee::steps(app, 1000);
   return coffee::current.get() == coffee::screen::drinks ? 0 : 12;
 }

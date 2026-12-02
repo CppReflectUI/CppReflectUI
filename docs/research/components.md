@@ -18,7 +18,7 @@ LVGL rows were read in the local checkout of v9.6.0. Their links are built from 
 | A. Authoring model | The static template with structural nodes (`when`, `each`). A re-run builder needs a retained tree, a diff, keys and call-order rules. | Sections 1 and 4 |
 | B. Parameters | Types first: group dependent members into one checked value. Then one compile-time check over the whole set. Contracts only where a value arrives at run time. | Section 6, "Measured here" |
 | C. Slots | Named slots that are typed members of the component. The type lists the allowed kinds, the count and the data handed to the content. | Section 5 |
-| D. Behaviour | Behaviours as constants attached to a node, started in that node's lifetime scope, written as plain handlers or `lv::task` coroutines. | Sections 1, 2 and 3 |
+| D. Behaviour | Behaviours as constants attached to a node, started in that node's lifetime scope, written as plain handlers or `crui::task` coroutines. | Sections 1, 2 and 3 |
 
 ## Measured here
 
@@ -32,7 +32,7 @@ All with Homebrew GCC 16.2.0, source given on standard input, no file written to
 | A check over a whole parameter set | A wrapper with a `consteval` constructor calls `check()`; `{.min = 0, .max = 10, .value = 50}` is rejected with our text | same; the sketch used `throw`, the library would use `detail::fail` |
 | A contract in constant evaluation | `constexpr range(int lo, int hi) pre(lo <= hi)`; `range{10, 0}` gives "contract predicate is false in constant expression" | same, plus `-fcontracts` |
 | Behaviours piped onto a node | `btn \| long_press(&stepper::up) \| fade_in_t{200} \| run_member(&stepper::repeat)` is a constant; `mount<const auto&>` sees three behaviours | same |
-| A behaviour on the wrong widget kind | `lbl \| long_press(...)` selects an overload `= delete("lv: this behaviour does not fit this widget ...")` | same |
+| A behaviour on the wrong widget kind | `lbl \| long_press(...)` selects an overload `= delete("crui: this behaviour does not fit this widget ...")` | same |
 | Typed slots | `fill(&card::actions)[b, l]` and four buttons in a slot of three fail with a `static_assert` text | same |
 | `std::inplace_vector` | The header exists in libstdc++ 16. `try_push_back` returns `std::optional<T&>` | same |
 | LVGL struct sizes on Cortex-M4 | `lv_obj_t` 56, `lv_obj_spec_attr_t` 56, `lv_button_t` 56, `lv_label_t` 120, `lv_timer_t` 28, `lv_anim_t` 96, `lv_observer_t` 24, `lv_subject_t` 36, `lv_event_dsc_t` 12 bytes | `arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -DLV_CONF_SKIP -fsyntax-only`, LVGL 9.6.0 default configuration, `sizeof` forced into a diagnostic |
@@ -209,11 +209,11 @@ What the table shows.
 | That elision (HALO) needs the ramp function and small wrappers inlined. The paper names only Clang. | [P0981R0](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0981r0.html) | `source` |
 | GCC does not elide frames: PR 100579 (2021) and PR 115309 (2024). | [PR 100579](https://inbox.sourceware.org/gcc-bugs/bug-100579-4@http.gcc.gnu.org%2Fbugzilla%2F/T), [PR 115309](https://gcc.gnu.org/pipermail/gcc-bugs/2024-May/867270.html) | `summary` |
 | The size of a frame is not available as a constant in the program. | none | `recalled` |
-| CppReflectUI: frames come from `lv_malloc` through the promise. A failed allocation gives an empty task. | `include/lv/task.hpp` | `source` |
-| CppReflectUI: a task is tied to a widget only after it waited for an event or an animation of it. | `include/lv/task.hpp`, `include/lv/animate.hpp` | `source` |
-| CppReflectUI: a task that only sleeps, or only waits for a state, has no owner. Nothing cancels it. | `include/lv/task.hpp` | `source` |
-| CppReflectUI: cancelling destroys the suspended frame at once. A running task is destroyed at its next suspension. | `include/lv/task.hpp` | `source` |
-| CppReflectUI: each widget a task depends on costs one more small allocation (`widget_watch`). | `include/lv/task.hpp` | `source` |
+| CppReflectUI: frames come from `lv_malloc` through the promise. A failed allocation gives an empty task. | `include/crui/task.hpp` | `source` |
+| CppReflectUI: a task is tied to a widget only after it waited for an event or an animation of it. | `include/crui/task.hpp`, `include/crui/animate.hpp` | `source` |
+| CppReflectUI: a task that only sleeps, or only waits for a state, has no owner. Nothing cancels it. | `include/crui/task.hpp` | `source` |
+| CppReflectUI: cancelling destroys the suspended frame at once. A running task is destroyed at its next suspension. | `include/crui/task.hpp` | `source` |
+| CppReflectUI: each widget a task depends on costs one more small allocation (`widget_watch`). | `include/crui/task.hpp` | `source` |
 | CppReflectUI on Cortex-M4: a minimal task is 128 bytes, an animation task 1,104 bytes. | `docs/research/cpp26.md` | `measured` 2026-11-15, not repeated |
 
 What fits one UI thread on a microcontroller.
@@ -245,7 +245,7 @@ What fits one UI thread on a microcontroller.
 | Rx debounce: emit an item only if a time span passed without another one. | [Debounce](https://reactivex.io/documentation/operators/debounce.html) | `source` |
 | An Rx chain keeps one subscription object for each operator. | none | `recalled` |
 | C++26 senders have `when_all`. A `when_any` is not listed. | [std::execution](https://en.cppreference.com/w/cpp/execution) | `source` |
-| CppReflectUI already has the missing one: `lv::first` returns the winner and cancels the rest. | `include/lv/task.hpp` | `source` |
+| CppReflectUI already has the missing one: `crui::first` returns the winner and cancels the rest. | `include/crui/task.hpp` | `source` |
 
 Which compose best and stay checkable.
 
@@ -258,7 +258,7 @@ Which compose best and stay checkable.
 | State machine as a table | One per property group | Yes, as a value | Yes: unknown states and events | Bytes |
 | Event-stream operators | Yes | Yes | Types only | An object per operator, or one frame as a coroutine |
 
-- A debounce written as a coroutine with `lv::first` needs one frame and no operator objects.
+- A debounce written as a coroutine with `crui::first` needs one frame and no operator objects.
 - A state machine fits modes of a component. It does not fit one-off sequences, where a coroutine is shorter.
 
 ## 4. Dynamic content on constrained devices
@@ -292,8 +292,8 @@ Which compose best and stay checkable.
 | LVGL removed the list widget on master. | `docs/research/lvgl-upstream.md` | `source` 2026-11-13 |
 | LVGL: a table keeps its cells as text records, not as widgets. | [lv_table_private.h](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/table/lv_table_private.h) | `source` |
 | LVGL on Cortex-M4: a button that holds a label is at least 232 bytes of structs. | "Measured here" (56 + 56 + 120) | `measured` |
-| CppReflectUI: `detail::build<Tree, Path...>` is a function for one subtree of a constant tree. | `include/lv/tree.hpp` | `source` |
-| CppReflectUI: a mounted tree keeps one pointer per id, in a `std::array` sized at compile time. | `include/lv/tree.hpp` | `source` |
+| CppReflectUI: `detail::build<Tree, Path...>` is a function for one subtree of a constant tree. | `include/crui/tree.hpp` | `source` |
+| CppReflectUI: a mounted tree keeps one pointer per id, in a `std::array` sized at compile time. | `include/crui/tree.hpp` | `source` |
 
 Which authoring model extends best, and why.
 
@@ -374,7 +374,7 @@ What this says.
 
 - Other frameworks check combinations at run time, mostly in development builds only. None checks them at compile time.
 - TypeScript's unions are the exception: the combination is in the type, so the compiler checks it.
-- CppReflectUI can do more: the parameters of `lv::use<T>({...})` are constants, so the whole set can be checked by the compiler.
+- CppReflectUI can do more: the parameters of `crui::use<T>({...})` are constants, so the whole set can be checked by the compiler.
 - Two-way binding has two known traps: two copies kept equal by callbacks, and an assignment that silently ends a binding.
 - The safe form is an alias: the child's member and the parent's state are one state.
 
@@ -401,7 +401,7 @@ What this says.
 
 ## What it means for us
 
-The sketches are proposals. Names such as `lv::when`, `lv::each`, `lv::fill` and `lv::run` are placeholders.
+The sketches are proposals. Names such as `crui::when`, `crui::each`, `crui::fill` and `crui::run` are placeholders.
 
 ### A. Authoring model for dynamic content
 
@@ -409,13 +409,13 @@ A1. Structural nodes in the constant tree.
 
 ```cpp
 struct playlist {
-  lv::list<track, 8> tracks;                 // fixed capacity; reports added, removed, changed rows
-  lv::state<bool> empty{true};
+  crui::list<track, 8> tracks;                 // fixed capacity; reports added, removed, changed rows
+  crui::state<bool> empty{true};
 
-  static constexpr auto view = lv::column[
-      lv::when(lv::bind(&playlist::empty))[lv::label({.text = "No tracks"})],
-      lv::each(&playlist::tracks)[
-          lv::use<track_row>({.title = lv::bind(&track::title)})]];
+  static constexpr auto view = crui::column[
+      crui::when(crui::bind(&playlist::empty))[crui::label({.text = "No tracks"})],
+      crui::each(&playlist::tracks)[
+          crui::use<track_row>({.title = crui::bind(&track::title)})]];
 };
 ```
 
@@ -423,7 +423,7 @@ A2. A builder function that runs again after each change.
 
 ```cpp
 struct playlist {
-  void view(lv::builder& ui) {
+  void view(crui::builder& ui) {
     ui.column([&] {
       if (tracks.empty()) ui.label({.text = "No tracks"});
       for (auto& t : tracks) ui.key(t.id).use<track_row>({.title = t.title});
@@ -435,9 +435,9 @@ struct playlist {
 A3. A static tree with an outlet that code fills by hand.
 
 ```cpp
-static constexpr auto view = lv::column[lv::column({.id = "rows"})];
+static constexpr auto view = crui::column[crui::column({.id = "rows"})];
 
-void add(const track& t) { rows.push_back(lv::mount<track_row::view>(get<"rows">())); }
+void add(const track& t) { rows.push_back(crui::mount<track_row::view>(get<"rows">())); }
 ```
 
 | | Composability | Compile-time checking | Memory | Dynamic content |
@@ -450,7 +450,7 @@ Recommended: A1, built on A3. A structural node is A3 with the bookkeeping writt
 
 - Main risk: the cost of rows. Each live row is real widgets, and a long list exhausts a 64 KiB heap.
 - Second risk: ids and tasks inside a repeated subtree need a per-row home.
-- Spike: `lv::when` and `lv::each` over a fixed-capacity model. Insert at the front of 20 rows and prove no other row is rebuilt.
+- Spike: `crui::when` and `crui::each` over a fixed-capacity model. Insert at the front of 20 rows and prove no other row is rebuilt.
 - Measure heap per row with `lv_mem_monitor`, code size on Cortex-M4, and compile instructions on `tests/large_tree.cpp`.
 
 ### B. Parameters and invariants
@@ -459,13 +459,13 @@ B1. Public members, plus one compile-time check over the whole set.
 
 ```cpp
 struct stepper {
-  lv::required<int> step;
+  crui::required<int> step;
   int min = 0;
   int max = 100;
-  lv::state<lv::counter> count;
+  crui::state<crui::counter> count;
 
-  static consteval void check(const lv::params<stepper>& p) {
-    if (p.min > p.max) lv::fail("stepper: min is above max");
+  static consteval void check(const crui::params<stepper>& p) {
+    if (p.min > p.max) crui::fail("stepper: min is above max");
   }
 };
 ```
@@ -474,13 +474,13 @@ B2. Types that cannot hold the wrong combination.
 
 ```cpp
 struct stepper {
-  lv::range<int> range{0, 100};        // its constructor: pre(low <= high)
-  lv::positive<int> step{1};
-  lv::state<lv::counter> count;        // the component keeps it inside range
+  crui::range<int> range{0, 100};        // its constructor: pre(low <= high)
+  crui::positive<int> step{1};
+  crui::state<crui::counter> count;        // the component keeps it inside range
 };
 
-lv::use<stepper>({.range = {0, 10}, .step = 5})
-lv::use<stepper>({.range = {10, 0}})   // error: contract predicate is false in constant expression
+crui::use<stepper>({.range = {0, 10}, .step = 5})
+crui::use<stepper>({.range = {10, 0}})   // error: contract predicate is false in constant expression
 ```
 
 B3. A constructor with contracts instead of public members.
@@ -490,23 +490,23 @@ struct stepper {
   constexpr stepper(int min, int max, int step) pre(min <= max) pre(step > 0);
 };
 
-lv::use<stepper>(0, 10, 5)             // by position: the names are gone
+crui::use<stepper>(0, 10, 5)             // by position: the names are gone
 ```
 
 | | Composability | Compile-time checking | Memory | Dynamic content |
 |---|---|---|---|---|
 | B1 check over the set | One hook per component; not shared | Yes for constants, with a message that names members | None | A bound value needs a run-time rule as well |
-| B2 checked value types | `lv::range` serves every component | Yes, by type and by `pre` in constant evaluation | None | The type also guards run-time writes |
+| B2 checked value types | `crui::range` serves every component | Yes, by type and by `pre` in constant evaluation | None | The type also guards run-time writes |
 | B3 constructor | Per component | Yes for constants; GCC 16.2 needs `keep_checked` | None | Same contract at run time |
 
-Recommended: B2 first, then B1 for what is left, with `lv::required<T>`. B3 loses the named parameters.
+Recommended: B2 first, then B1 for what is left, with `crui::required<T>`. B3 loses the named parameters.
 
 - Dependent members become one member. What cannot be grouped is checked once, by the compiler.
 - A member that changes at run time is guarded where the value enters: the component clamps it, or its setter has `pre`.
 - Binding a public state should make the two one state (an alias), not two that are kept equal.
 - Main risk: error quality. GCC reports a misspelled designator as "could not convert", without the member's name.
 - Note: props are alphabetical, but a plain struct takes designators in declaration order. Generated parameters could keep one rule.
-- Spike: generate `lv::params<stepper>` by reflection. Add compile-fail tests for a missing required member, `min > max`, and a wrongly typed binding.
+- Spike: generate `crui::params<stepper>` by reflection. Add compile-fail tests for a missing required member, `min > max`, and a wrongly typed binding.
 
 ### C. Slots
 
@@ -515,36 +515,36 @@ C1. One slot.
 ```cpp
 struct card {
   const char* title = "";
-  static constexpr auto view = lv::column[lv::label({.text = lv::bind(&card::title)}), lv::children];
+  static constexpr auto view = crui::column[crui::label({.text = crui::bind(&card::title)}), crui::children];
 };
 
-lv::use<card>({.title = "Fan"})[lv::toggle({.id = "fan"}), lv::label({.text = "Auto"})]
+crui::use<card>({.title = "Fan"})[crui::toggle({.id = "fan"}), crui::label({.text = "Auto"})]
 ```
 
 C2. Named slots as members.
 
 ```cpp
 struct card {
-  lv::slot<> header;
-  lv::slot<> body;
-  static constexpr auto view = lv::column[lv::outlet(&card::header), lv::outlet(&card::body)];
+  crui::slot<> header;
+  crui::slot<> body;
+  static constexpr auto view = crui::column[crui::outlet(&card::header), crui::outlet(&card::body)];
 };
 
-lv::use<card>()[lv::fill(&card::header)[lv::label({.text = "Fan"})],
-                lv::fill(&card::body)[lv::toggle({.id = "fan"})]]
+crui::use<card>()[crui::fill(&card::header)[crui::label({.text = "Fan"})],
+                crui::fill(&card::body)[crui::toggle({.id = "fan"})]]
 ```
 
 C3. Named slots with a type: kinds, count, and data for the content.
 
 ```cpp
 struct dialog {
-  lv::slot<> body;
-  lv::slot<lv::only<"button">, 3> actions;      // buttons only, three at most
-  lv::slot<lv::with<track>> row;                // the content may bind members of track
+  crui::slot<> body;
+  crui::slot<crui::only<"button">, 3> actions;      // buttons only, three at most
+  crui::slot<crui::with<track>> row;                // the content may bind members of track
 };
 
-lv::fill(&dialog::actions)[lv::button(...), lv::label(...)]   // error: this slot only takes buttons
-lv::fill(&dialog::row)[lv::label({.text = lv::bind(&track::title)})]
+crui::fill(&dialog::actions)[crui::button(...), crui::label(...)]   // error: this slot only takes buttons
+crui::fill(&dialog::row)[crui::label({.text = crui::bind(&track::title)})]
 ```
 
 | | Composability | Compile-time checking | Memory | Dynamic content |
@@ -565,17 +565,17 @@ Recommended: C3, with C1 as its short form (a bare `[...]` fills the one unnamed
 D1. Behaviours as constants, piped onto a node.
 
 ```cpp
-inline constexpr auto pressable = lv::scale_on_press(tok.motion.press) | lv::haptic;   // reusable anywhere
+inline constexpr auto pressable = crui::scale_on_press(tok.motion.press) | crui::haptic;   // reusable anywhere
 
 struct stepper {
-  lv::state<lv::counter> count;
+  crui::state<crui::counter> count;
   void up();
-  lv::task<> repeat(lv::view<"button"> plus);   // while held: one step every 100 ms
+  crui::task<> repeat(crui::view<"button"> plus);   // while held: one step every 100 ms
 
-  static constexpr auto view = lv::row[
-      lv::label({.text = lv::bind(&stepper::count)}) | lv::fade_in(tok.motion.enter),
-      lv::button({.on_clicked = &stepper::up})[lv::label({.text = "+"})]
-          | pressable | lv::run(&stepper::repeat)];
+  static constexpr auto view = crui::row[
+      crui::label({.text = crui::bind(&stepper::count)}) | crui::fade_in(tok.motion.enter),
+      crui::button({.on_clicked = &stepper::up})[crui::label({.text = "+"})]
+          | pressable | crui::run(&stepper::repeat)];
 };
 ```
 
@@ -583,24 +583,24 @@ D2. Member coroutines of the component, found by reflection.
 
 ```cpp
 struct stepper {
-  [[=lv::behavior]] lv::task<> autosave();      // started at mount, destroyed with the component
-  [[=lv::behavior]] lv::task<> blink();
+  [[=crui::behavior]] crui::task<> autosave();      // started at mount, destroyed with the component
+  [[=crui::behavior]] crui::task<> blink();
 };
 ```
 
 D3. States and transitions as data.
 
 ```cpp
-static constexpr auto modes = lv::states(&stepper::mode)(
-    lv::is<mode::idle>.then({.opacity = tok.opacity.dim}),
-    lv::is<mode::active>.then({.opacity = tok.opacity.full}))
-    | lv::transition(tok.motion.fade);
+static constexpr auto modes = crui::states(&stepper::mode)(
+    crui::is<mode::idle>.then({.opacity = tok.opacity.dim}),
+    crui::is<mode::active>.then({.opacity = tok.opacity.full}))
+    | crui::transition(tok.motion.fade);
 ```
 
 D4. A setup function that runs once and calls reusable functions.
 
 ```cpp
-void setup(lv::scope& scope) {                  // at mount
+void setup(crui::scope& scope) {                  // at mount
   scope.spawn(autosave());
   use_long_press(scope, get<"plus">(), &stepper::up);
 }
@@ -609,10 +609,10 @@ void setup(lv::scope& scope) {                  // at mount
 A reusable behaviour written as a coroutine: one frame, no operator objects.
 
 ```cpp
-lv::task<> debounce(lv::view<"slider"> slider, lv::time quiet, auto&& then) {
+crui::task<> debounce(crui::view<"slider"> slider, crui::time quiet, auto&& then) {
   for (;;) {
     co_await slider.next().value_changed;
-    while (co_await lv::first(slider.next().value_changed, lv::sleep(quiet)) == 0) {}
+    while (co_await crui::first(slider.next().value_changed, crui::sleep(quiet)) == 0) {}
     then();
   }
 }
@@ -642,7 +642,7 @@ Recommended: D1 as the one mechanism, on top of a lifetime scope owned by every 
 ### How the four fit together
 
 - A row template of `each` is a slot with data (A and C).
-- A slot's context and a component's members are bound the same way, with `lv::bind(&T::member)` (B and C).
+- A slot's context and a component's members are bound the same way, with `crui::bind(&T::member)` (B and C).
 - A structural node, a component and a behaviour all hang on one thing: the lifetime scope of a node (A and D).
 - So the first piece to build is the scope, and the first spike the one under D.
 
@@ -652,4 +652,4 @@ Recommended: D1 as the one mechanism, on top of a lifetime scope owned by every 
 2. Must `each` have a capacity fixed at compile time, or may a list grow on the heap?
 3. Are behaviours attached with a pipe, or listed in a `.behaviors` member?
 4. Are member coroutines marked with an annotation, or listed by hand?
-5. Is slot content named by member pointer (`lv::fill(&card::header)`), or by a quoted name?
+5. Is slot content named by member pointer (`crui::fill(&card::header)`), or by a quoted name?

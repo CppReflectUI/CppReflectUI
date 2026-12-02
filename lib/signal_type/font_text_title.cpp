@@ -1,15 +1,15 @@
 // The only file that draws Signal's font of text.title: the characters from the space to the tilde.
-#include <lv/signal_type_design.hpp>
+#include <crui/signal_type_design.hpp>
 
 namespace {
 
 constexpr unsigned char file[] = {
 #embed "fonts/BarlowCondensed-SemiBold.ttf"
 };
-constexpr auto type = lv::typeface({{"Barlow Condensed", 600, file}});
+constexpr auto type = crui::typeface({{"Barlow Condensed", 600, file}});
 
 }  // namespace
 
 template <>
-const lv::drawn_font lv::font_object<"text.title", lv::signal::type_design> =
-    lv::draw<"text.title", lv::signal::type_design>(type);
+const crui::drawn_font crui::font_object<"text.title", crui::signal::type_design> =
+    crui::draw<"text.title", crui::signal::type_design>(type);

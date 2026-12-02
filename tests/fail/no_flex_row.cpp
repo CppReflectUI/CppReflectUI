@@ -1,5 +1,5 @@
-// lv::row with LVGL built without flex (LV_USE_FLEX 0, set for this file in tests/CMakeLists.txt).
-#include <lv/lv.hpp>
+// crui::row with LVGL built without flex (LV_USE_FLEX 0, set for this file in tests/CMakeLists.txt).
+#include <crui/crui.hpp>
 
-constexpr auto ui = lv::row(lv::label({.text = "a"}));
-int build(lv::obj parent) { return lv::mount<ui>(parent).has_value() ? 0 : 1; }
+constexpr auto ui = crui::row(crui::label({.text = "a"}));
+int build(crui::obj parent) { return crui::mount<ui>(parent).has_value() ? 0 : 1; }

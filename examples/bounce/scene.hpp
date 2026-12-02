@@ -3,27 +3,27 @@
 // "Property Animation" example. The scene of the site's "Motion, written as a coroutine".
 //
 // The scene knows no platform: a program gives it a screen, and the time comes from its
-// lv::application (window.cpp opens a window; tests/example_bounce.cpp steps a clock).
+// crui::application (window.cpp opens a window; tests/example_bounce.cpp steps a clock).
 //
 // The scene is a compile-time tree, styled from design tokens. The motion is coroutines:
 //   fall, rise  one fall or rise, eased like gravity (curves from the token file)
 //   bounce      the whole sequence: falls and rises that lose height and take less time
 //   slide       the sideways motion, so that the ball follows arcs
 //   shape       every frame: stretch with speed, squash after a hit, and the shadow
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <cmath>
 #include <cstdint>
 
 namespace bounce {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 constexpr int screen_width  = 320;
 constexpr int screen_height = 480;
@@ -59,7 +59,7 @@ constexpr int blur_near       = 3;   // the shadow's blur when the ball is down
 constexpr int blur_grow       = 9;   // how much more it blurs at the top
 
 // The sky and the ground fill the two halves of the screen.
-constexpr auto sky = lv::group({
+constexpr auto sky = crui::group({
   .size  = {100 * pct, 50 * pct},
   .style = {
     .bg_color      = tok.sky.top,
@@ -69,7 +69,7 @@ constexpr auto sky = lv::group({
   },
 });
 
-constexpr auto ground_half = lv::group({
+constexpr auto ground_half = crui::group({
   .size  = {100 * pct, 50 * pct},
   .y     = 50 * pct,
   .style = {
@@ -83,7 +83,7 @@ constexpr auto ground_half = lv::group({
 // A soft shadow, as under the sun: a dark shadow_oval, and over it a clear widget that blurs
 // what is behind it. (LVGL's blur works on a widget's own drawing or on its backdrop,
 // not on its children.)
-constexpr auto shadow_oval = lv::group({
+constexpr auto shadow_oval = crui::group({
   .id    = "oval",
   .align = "center",
   .size  = {ball * px, shadow_height * px},
@@ -94,7 +94,7 @@ constexpr auto shadow_oval = lv::group({
   },
 });
 
-constexpr auto shadow_frost = lv::group({
+constexpr auto shadow_frost = crui::group({
   .id    = "frost",
   .size  = {100 * pct, 100 * pct},
   .style = {
@@ -104,7 +104,7 @@ constexpr auto shadow_frost = lv::group({
   },
 });
 
-constexpr auto shadow_piece = lv::group(
+constexpr auto shadow_piece = crui::group(
   {
     .id   = "shadow",
     .size = {shadow_box * px, (shadow_height + 2 * margin) * px},
@@ -114,7 +114,7 @@ constexpr auto shadow_piece = lv::group(
 );
 
 // The box the ball is drawn in, and the ball.
-constexpr auto ball_body = lv::group({
+constexpr auto ball_body = crui::group({
   .id    = "body",
   .size  = {ball * px, ball * px},
   .style = {
@@ -126,7 +126,7 @@ constexpr auto ball_body = lv::group({
   },
 });
 
-constexpr auto ball_box = lv::group(
+constexpr auto ball_box = crui::group(
   {
     .id   = "box",
     .size = {box * px, box * px},
@@ -136,13 +136,13 @@ constexpr auto ball_box = lv::group(
   ball_body
 );
 
-constexpr auto scene = lv::group(sky, ground_half, shadow_piece, ball_box);
+constexpr auto scene = crui::group(sky, ground_half, shadow_piece, ball_box);
 
 // How hard the ball hit the ground last, fading out: 100 right after the first hit.
 inline int squash = 0;
 
 // The time a fall from this height takes. Under gravity it grows with the square root.
-inline lv::duration fall_time(int height) {
+inline crui::duration fall_time(int height) {
   return static_cast<int>(fall_ms * std::sqrt(static_cast<double>(height) / drop_height)) * ms;
 }
 
@@ -150,60 +150,60 @@ constexpr int next_height(int height) { return height * kept_percent / 100; }
 
 //! [fall]
 // One fall from `height`, or one rise to it.
-inline lv::task<> fall(lv::view<"obj"> box_view, int height) {
-  co_await lv::animate(
+inline crui::task<> fall(crui::view<"obj"> box_view, int height) {
+  co_await crui::animate(
     box_view, {.y = {(landing - height) * px, landing * px}}, fall_time(height), *tok.motion.fall
   );
   squash = 100 * height / drop_height;
 }
-inline lv::task<> rise(lv::view<"obj"> box_view, int height) {
-  co_await lv::animate(
+inline crui::task<> rise(crui::view<"obj"> box_view, int height) {
+  co_await crui::animate(
     box_view, {.y = {landing * px, (landing - height) * px}}, fall_time(height), *tok.motion.rise
   );
 }
 //! [fall]
 
 // The time the whole sequence of bounces takes, to move sideways at one speed meanwhile.
-inline lv::duration bounce_time() {
+inline crui::duration bounce_time() {
   std::uint32_t total = fall_time(drop_height).ms;
   for (int height = next_height(drop_height); height > last_height; height = next_height(height))
     total += 2 * fall_time(height).ms;
-  return lv::duration{total};
+  return crui::duration{total};
 }
 
-inline lv::task<> slide(lv::view<"obj"> box_view, int from, int to) {
-  co_await lv::animate(box_view, {.x = {from * px, to * px}}, bounce_time());
+inline crui::task<> slide(crui::view<"obj"> box_view, int from, int to) {
+  co_await crui::animate(box_view, {.x = {from * px, to * px}}, bounce_time());
 }
 
 //! [bounce]
-inline lv::task<> bounce(lv::view<"obj"> box_view) {
+inline crui::task<> bounce(crui::view<"obj"> box_view) {
   for (bool to_right = true;; to_right = !to_right) {
-    lv::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
+    crui::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
     co_await fall(box_view, drop_height);
     for (int height = next_height(drop_height); height > last_height;
          height     = next_height(height)) {
       co_await rise(box_view, height);
       co_await fall(box_view, height);
     }
-    co_await lv::sleep(rest);
+    co_await crui::sleep(rest);
     co_await rise(box_view, drop_height);  // picked up again
-    co_await lv::sleep(held);
+    co_await crui::sleep(held);
   }
 }
 //! [bounce]
 
 // The widgets the motion changes.
 struct parts {
-  lv::view<"obj"> box;
-  lv::view<"obj"> body;
-  lv::view<"obj"> shadow;
-  lv::view<"obj"> oval;
-  lv::view<"obj"> frost;
+  crui::view<"obj"> box;
+  crui::view<"obj"> body;
+  crui::view<"obj"> shadow;
+  crui::view<"obj"> oval;
+  crui::view<"obj"> frost;
 };
 
 // The ball's shape from its speed and its last hit: stretched along its way when fast,
 // flattened, and as much wider, after a hit.
-inline void shape_ball(lv::view<"obj"> body, int speed) {
+inline void shape_ball(crui::view<"obj"> body, int speed) {
   const int stretch = speed > fast ? stretch_at_full : speed * 2;
   const int flat    = ball * squash * squash_scale / 10000;
   const int height  = ball + stretch - flat;
@@ -225,11 +225,12 @@ inline void shape_shadow(const parts& p, int x, int y) {
   p.shadow.set({.x = (x + (box - shadow_box) / 2) * px});
   p.oval.set(
     {.width = shade * px,
-     .style = lv::style({.bg_opa = lv::raw((shade_near - shade_fade * above / drop_height) * pct)})}
+     .style =
+       crui::style({.bg_opa = crui::raw((shade_near - shade_fade * above / drop_height) * pct)})}
   );
   p.frost.set(
     {.style =
-       lv::style({.blur_radius = lv::raw((blur_near + blur_grow * above / drop_height) * px)})}
+       crui::style({.blur_radius = crui::raw((blur_near + blur_grow * above / drop_height) * px)})}
   );
 }
 
@@ -252,19 +253,19 @@ struct speedometer {
 };
 
 // Every frame: the ball's shape and the shadow under it.
-inline lv::task<> shape(parts p) {
+inline crui::task<> shape(parts p) {
   speedometer speed{.last_y = p.box.get<"y">()};
   for (;;) {
     const int y = p.box.get<"y">();
     shape_ball(p.body, speed.update(y));
     shape_shadow(p, p.box.get<"x">(), y);
-    co_await lv::sleep(frame_time);
+    co_await crui::sleep(frame_time);
   }
 }
 
 // The scene on a screen: placed in `page`, which owns its widgets, and set moving. False when
 // LVGL had no memory for it.
-inline bool start(lv::mounted<scene>& page, lv::obj screen) {
+inline bool start(crui::mounted<scene>& page, crui::obj screen) {
   if (!page.mount(screen)) return false;
   const parts p{
     page->get<"box">(),
@@ -273,7 +274,7 @@ inline bool start(lv::mounted<scene>& page, lv::obj screen) {
     page->get<"oval">(),
     page->get<"frost">()
   };
-  return lv::spawn(bounce(p.box), p.box) && lv::spawn(shape(p), p.box);
+  return crui::spawn(bounce(p.box), p.box) && crui::spawn(shape(p), p.box);
 }
 
 }  // namespace bounce

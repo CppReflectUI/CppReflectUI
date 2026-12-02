@@ -20,7 +20,7 @@
           "type": "boolean", "default": true},
         "floating_point": {"description": "Floating-point arithmetic while the program runs. The compiler still uses it to make fonts, pictures and tokens.",
           "type": "boolean", "default": true},
-        "shadowed_tokens": {"description": "A token of a file read with lv::tokens_over at the path of a token in a file it refers to. The file's own token wins for every alias; false makes it a compile error that names both.",
+        "shadowed_tokens": {"description": "A token of a file read with crui::tokens_over at the path of a token in a file it refers to. The file's own token wins for every alias; false makes it a compile error that names both.",
           "type": "boolean", "default": true}
       }
     },
@@ -29,9 +29,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "raw_style_values": {"description": "Plain values such as 8 * lv::px in styles, beside design tokens.",
+        "raw_style_values": {"description": "Plain values such as 8 * crui::px in styles, beside design tokens.",
           "type": "boolean", "default": false},
-        "raw_integer_state": {"description": "A state, a computed value or a row field of a plain integer, beside a quantity, an lv::counter or a named type.",
+        "raw_integer_state": {"description": "A state, a computed value or a row field of a plain integer, beside a quantity, an crui::counter or a named type.",
           "type": "boolean", "default": false},
         "tokens_legacy_values": {"description": "The forms of a token value from before the Design Tokens Format 2025.10: \"#3366ff\" for a color, \"8px\" or a bare number for a dimension, \"200ms\" for a duration. Only for the time a project's files convert: tools/dtcg_fix.py rewrites a token file.",
           "type": "boolean", "default": false}

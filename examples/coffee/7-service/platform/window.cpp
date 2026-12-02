@@ -5,25 +5,25 @@
 #include "../shell.hpp"
 #include "../state.hpp"
 
-#include <lv/host.hpp>
-#include <lv/lv.hpp>
-#include <lv/pointer.hpp>
-#include <lv/signal.hpp>
+#include <crui/host.hpp>
+#include <crui/crui.hpp>
+#include <crui/pointer.hpp>
+#include <crui/signal.hpp>
 #include <sdl_window.hpp>
 
 namespace {
 
-constinit lv::frame<coffee::width, coffee::height> frame;
+constinit crui::frame<coffee::width, coffee::height> frame;
 
 }  // namespace
 
 int main() {
-  lv::application app{lv::host};
+  crui::application app{crui::host};
   platform::sdl_window window{app, "coffee", frame};
   if (!window) return 1;
-  lv::display display{app, frame, window, lv::signal::day};
-  display.follow(coffee::mode, {lv::signal::day, lv::signal::dark});
-  lv::pointer mouse{display, window};
+  crui::display display{app, frame, window, crui::signal::day};
+  display.follow(coffee::mode, {crui::signal::day, crui::signal::dark});
+  crui::pointer mouse{display, window};
   if (!coffee::start(display.screen())) return 2;
   return app.run();  // until the window is closed
 }

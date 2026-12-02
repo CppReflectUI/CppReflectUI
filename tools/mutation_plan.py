@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plans the nightly mutation run: one shard for each header of include/lv that changed.
+"""Plans the nightly mutation run: one shard for each header of include/crui that changed.
 
     python3 tools/mutation_plan.py --since <git ref> [--github-output FILE]
 
@@ -21,18 +21,18 @@ import sys
 TOOLS = pathlib.Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 CONFIG = TOOLS / "mutation_tests.json"
-HEADER_DIR = "include/lv"
+HEADER_DIR = "include/crui"
 HEADER_SUFFIX = ".hpp"
 # Builds and tests that a shard runs at once. A header whose tests are big (look) says "jobs": 1: two of its
 # compiles at once ran a 7 GB runner out of memory (exit 137) on 2026-11-21.
 DEFAULT_JOBS = 2
 # The name of a header goes into the matrix of a workflow. It holds letters, digits and
 # the signs of a path only, so that no part of it can be read as a command.
-HEADER_NAME = re.compile(r"include/lv/[A-Za-z0-9_/.-]+\.hpp")
+HEADER_NAME = re.compile(r"include/crui/[A-Za-z0-9_/.-]+\.hpp")
 
 
 def changed_headers(since, root=ROOT):
-    """The headers under include/lv that differ from `since` and still exist.
+    """The headers under include/crui that differ from `since` and still exist.
 
     A header with a name outside HEADER_NAME ends the plan: it is not skipped silently.
     """
@@ -46,7 +46,7 @@ def changed_headers(since, root=ROOT):
 
 
 def shard_name(header):
-    """A short name for the matrix: include/lv/detail/x.hpp is detail-x."""
+    """A short name for the matrix: include/crui/detail/x.hpp is detail-x."""
     return header.removeprefix(HEADER_DIR + "/").removesuffix(HEADER_SUFFIX).replace("/", "-")
 
 

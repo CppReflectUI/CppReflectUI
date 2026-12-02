@@ -2,7 +2,7 @@
 
 A task is a coroutine on LVGL's loop: UI steps written top to bottom, which wait for events, time and animations.
 
-Header: `<lv/lv.hpp>`, the core.
+Header: `<crui/crui.hpp>`, the core.
 
 ## A task
 
@@ -10,18 +10,18 @@ The ball of `examples/bounce` falls, bounces lower each time, rests, and is pick
 
 <!-- snippet: examples/bounce/scene.hpp bounce -->
 ```cpp
-inline lv::task<> bounce(lv::view<"obj"> box_view) {
+inline crui::task<> bounce(crui::view<"obj"> box_view) {
   for (bool to_right = true;; to_right = !to_right) {
-    lv::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
+    crui::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
     co_await fall(box_view, drop_height);
     for (int height = next_height(drop_height); height > last_height;
          height     = next_height(height)) {
       co_await rise(box_view, height);
       co_await fall(box_view, height);
     }
-    co_await lv::sleep(rest);
+    co_await crui::sleep(rest);
     co_await rise(box_view, drop_height);  // picked up again
-    co_await lv::sleep(held);
+    co_await crui::sleep(held);
   }
 }
 ```
@@ -32,10 +32,10 @@ inline lv::task<> bounce(lv::view<"obj"> box_view) {
 
 <!-- snippet: tests/docs_examples.cpp count_clicks -->
 ```cpp
-lv::task<> count_clicks(lv::view<"button"> button) {
+crui::task<> count_clicks(crui::view<"button"> button) {
   for (;;) {  // ends by itself when the button is deleted
     co_await button.next().clicked;
-    co_await lv::sleep(100 * ms);
+    co_await crui::sleep(100 * ms);
     ++clicks;
   }
 }
@@ -47,22 +47,22 @@ lv::task<> count_clicks(lv::view<"button"> button) {
 
 <!-- snippet: tests/docs_examples.cpp confirm -->
 ```cpp
-lv::task<bool> confirm(lv::view<"button"> ok, lv::view<"button"> cancel) {
-  co_return co_await lv::first(
+crui::task<bool> confirm(crui::view<"button"> ok, crui::view<"button"> cancel) {
+  co_return co_await crui::first(
     ok.next().clicked.then([] { return true; }),
     cancel.next().clicked.then([] { return false; }),
-    lv::sleep(5 * sec).then([] { return false; })
+    crui::sleep(5 * sec).then([] { return false; })
   );
 }
 ```
 
-`lv::first` waits for whichever comes first and cancels the rest. It returns what the winner's handler returns.
+`crui::first` waits for whichever comes first and cancels the rest. It returns what the winner's handler returns.
 
 ## Start a task, and end it
 
 ```cpp
-lv::spawn(count_clicks(button));
-lv::spawn(blink(lamp), panel);  // belongs to the panel: it ends when the panel is deleted
+crui::spawn(count_clicks(button));
+crui::spawn(blink(lamp), panel);  // belongs to the panel: it ends when the panel is deleted
 ```
 
 - A task that belongs to a part of the screen is spawned with that part as its owner. It ends when the owner is deleted.
@@ -73,10 +73,10 @@ lv::spawn(blink(lamp), panel);  // belongs to the panel: it ends when the panel 
 
 ## Work from another thread
 
-Another thread never calls LVGL. It posts work to the UI thread through `lv::ui_scheduler`, in its own header `<lv/ui_scheduler.hpp>`, on a hosted system only:
+Another thread never calls LVGL. It posts work to the UI thread through `crui::ui_scheduler`, in its own header `<crui/ui_scheduler.hpp>`, on a hosted system only:
 
 ```cpp
-lv::ui_scheduler ui;  // on the UI thread
+crui::ui_scheduler ui;  // on the UI thread
 
 ui.post([reading] { temperature = reading; });  // from any thread
 co_await ui.schedule();                         // in a task: go on in a later turn of the loop

@@ -4,15 +4,15 @@
 
 #include "screen.hpp"
 
-#include <lv/png.hpp>
+#include <crui/png.hpp>
 
 namespace {
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 }
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<looks::ui>(display.screen());
-  return root && lv::write_png(display.screen(), "looks.png") ? 0 : 1;
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<looks::ui>(display.screen());
+  return root && crui::write_png(display.screen(), "looks.png") ? 0 : 1;
 }

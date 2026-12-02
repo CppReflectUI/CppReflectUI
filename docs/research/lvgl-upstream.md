@@ -55,7 +55,7 @@ What it means for us: the doc comments are the only place some semantics live, s
 
 ### Where a widget's default can live, and what removes it
 
-Asked for the start style of `lv::group`, `lv::row` and `lv::column` (one constant style instead of local properties). Checked in `src/core/lv_obj_style.c`, `src/core/lv_obj.c`, `src/themes/lv_theme.c` of v9.6.0 and of the v10 pin. `source` 2026-11-18.
+Asked for the start style of `crui::group`, `crui::row` and `crui::column` (one constant style instead of local properties). Checked in `src/core/lv_obj_style.c`, `src/core/lv_obj.c`, `src/themes/lv_theme.c` of v9.6.0 and of the v10 pin. `source` 2026-11-18.
 
 - `lv_obj_add_style` puts a new style above the ones added before it, after the local and transition styles. It first removes the same style with the same selector, so a style is never in the list twice.
 - `lv_obj_remove_style_all(obj)` and `lv_obj_remove_style(obj, NULL, selector)` go through `remove_style_core` and remove every matching entry, the local style included (`is_local` entries are reset and freed). A local default of a factory is therefore removed exactly like a constant one: our earlier local defaults had the same exposure.
@@ -64,7 +64,7 @@ Asked for the start style of `lv::group`, `lv::row` and `lv::column` (one consta
 - LVGL calls `lv_obj_remove_style_all` on a live object only from `lv_theme_apply`, from the display's own layers (`lv_display.c`, not our widgets) and from the destructor. No constructor, screen load or state change removes styles. `lv_obj_report_style_change` refreshes cached values and does not touch the list.
 - `lv_obj_get_local_style_prop` reads only the local style. LVGL's own defaults are not local either: a theme's are styles, and a widget's default size comes from `width_def` and `height_def` of its class, read by the cascade when no style sets them (`lv_obj_style.c`, the `else` branch for `LV_STYLE_WIDTH` and `LV_STYLE_HEIGHT`).
 - `lv_obj_class_create_obj` and `lv_obj_class_init_obj` are declared in no header of either version; the members of `lv_obj_class_t` are in `lv_obj_class_private.h`. Neither a "start style under the theme" made by splitting creation, nor a class of our own with `width_def`, uses the public API. A class default would also cover the size only, not a layout.
-- After `lv_obj_remove_style_all` an `lv::group` falls back to the default size of `lv_obj_class` and a row or column has no layout, so its children lie on each other. That is what a user sees, the same as before the start style. With LVGL's own widgets the same call drops the theme's look, which the LVGL documentation offers as the way to start from nothing.
+- After `lv_obj_remove_style_all` an `crui::group` falls back to the default size of `lv_obj_class` and a row or column has no layout, so its children lie on each other. That is what a user sees, the same as before the start style. With LVGL's own widgets the same call drops the theme's look, which the LVGL documentation offers as the way to start from nothing.
 
 How other toolkits rank a container's default:
 
@@ -126,7 +126,7 @@ Name conflict: `pedapudi/lvgl_cpp` uses the name `lvgl_cpp` and `namespace lvgl`
 
 Found 2026-11-18 while sketching storage for CppReflectUI (`docs/research/node-storage.md`, sketch (vii)).
 Marks are dated 2026-11-18.
-The report below was the draft. It is filed as issue https://github.com/lvgl/lvgl/issues/11014, with the fix in pull request https://github.com/lvgl/lvgl/pull/11015, under review on 2026-11-19. After the maintainer's review the fix makes `lv_obj_add_style` return `lv_result_t`: `LV_RESULT_INVALID` when the realloc fails, with the count restored and a warning logged. `summary` 2026-11-19: as the owner reported it, the pull request itself was not read here. Until a release has it, CppReflectUI guards its own adds (`detail::add_style` in `include/lv/detail/style_add.hpp`).
+The report below was the draft. It is filed as issue https://github.com/lvgl/lvgl/issues/11014, with the fix in pull request https://github.com/lvgl/lvgl/pull/11015, under review on 2026-11-19. After the maintainer's review the fix makes `lv_obj_add_style` return `lv_result_t`: `LV_RESULT_INVALID` when the realloc fails, with the count restored and a warning logged. `summary` 2026-11-19: as the owner reported it, the pull request itself was not read here. Until a release has it, CppReflectUI guards its own adds (`detail::add_style` in `include/crui/detail/style_add.hpp`).
 
 ### Findings
 

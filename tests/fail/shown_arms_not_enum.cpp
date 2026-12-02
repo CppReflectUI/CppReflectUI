@@ -1,5 +1,5 @@
-#include <lv/lv.hpp>
-#include <lv/shown.hpp>
-constinit lv::state<lv::counter> count{lv::counter{}};
-constexpr auto a = lv::label();
-constexpr auto ui = lv::group(lv::shown(count, lv::otherwise(a)));
+#include <crui/crui.hpp>
+#include <crui/shown.hpp>
+constinit crui::state<crui::counter> count{crui::counter{}};
+constexpr auto a = crui::label();
+constexpr auto ui = crui::group(crui::shown(count, crui::otherwise(a)));

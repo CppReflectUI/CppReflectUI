@@ -67,11 +67,11 @@ Marks follow [README.md](README.md).
 |---|---|---|
 | The project seo-rii/wasm-llvm pins an experimental GCC 17.0.0, commit ac20dcd5 of 2026-05-28, plus 11 patches. Its licence is MIT. | [pull request 57](https://github.com/seo-rii/wasm-llvm/pull/57) | `source` 2026-11-19 |
 | That GCC builds on aarch64 Linux in a container as a plain cross compiler for wasm32-wasi. It needs the arm64 WASI SDK 33 and a WABT fork. | `tools/wasm/build-gcc.sh` | `measured` 2026-11-19 |
-| With that commit, `#include <lv/lv.hpp>` fails. Reflection of the global namespace and splices in templates are bugs of that snapshot. | `members_of(^^::)`: "use of built-in parameter pack '__integer_pack' outside of a template" | `measured` 2026-11-19 |
+| With that commit, `#include <crui/crui.hpp>` fails. Reflection of the global namespace and splices in templates are bugs of that snapshot. | `members_of(^^::)`: "use of built-in parameter pack '__integer_pack' outside of a template" | `measured` 2026-11-19 |
 | The back end and its patches add about 3,900 lines, about 60 of them in core files of GCC. It applies to GCC trunk of 2026-11-19 (e632e263) with no rejects. | `tools/wasm/fetch-gcc.sh` | `measured` 2026-11-19 |
-| On that trunk `#include <lv/lv.hpp>` compiles to a wasm object in 2.9 s. The slice compiles at -O1 and -O2. | `tools/wasm/wasm-g++` | `measured` 2026-11-19 |
+| On that trunk `#include <crui/crui.hpp>` compiles to a wasm object in 2.9 s. The slice compiles at -O1 and -O2. | `tools/wasm/wasm-g++` | `measured` 2026-11-19 |
 | At -Os the front end stops: "taking address of an immediate function" in `std::optional<std::meta::data_member_options::_Name>`. | `examples/mcu/slice.cpp` with -Os | `measured` 2026-11-19 |
-| libstdc++'s `noop_coroutine` frame holds `void(*)()` pointers and calls them as `void(*)(void*)`. WebAssembly traps on that call. GCC 16.2.0 has the same lines (GCC bug 128871). | `detail::idle()` in `lv/task.hpp`: an own frame with functions of the right type. The header patch `tools/wasm/fix-coroutine.sh` is no longer needed. | `measured` 2026-11-19 |
+| libstdc++'s `noop_coroutine` frame holds `void(*)()` pointers and calls them as `void(*)(void*)`. WebAssembly traps on that call. GCC 16.2.0 has the same lines (GCC bug 128871). | `detail::idle()` in `crui/task.hpp`: an own frame with functions of the right type. The header patch `tools/wasm/fix-coroutine.sh` is no longer needed. | `measured` 2026-11-19 |
 | LVGL v9.6.0 compiled by the WASI SDK's Clang links with the GCC objects through `wasm-ld --fatal-warnings`. The linker reports no signature or layout problem. | `tools/wasm/build-lvgl.sh` | `measured` 2026-11-19 |
 | The unchanged slice runs under Node's WASI and prints `ok`. | `tools/wasm/run.mjs` | `measured` 2026-11-19 |
 | The frame of the slice screen is 153,600 bytes. The WebAssembly build and the host build (GCC 16) write the same bytes. | `cmp`, SHA-256 4b0fac4a | `measured` 2026-11-19 |
@@ -96,8 +96,8 @@ The owner asked for an application that keeps running in the page, with pointer 
 | Finding | Link or how checked | Mark |
 |---|---|---|
 | GCC ignores `__attribute__((export_name))` for this target. The linker exports work: `crt1-reactor.o`, `--no-entry`, `--export=name`. | `tools/wasm/link-demo.sh` | `measured` 2026-11-19 |
-| `lv::application::run()` blocks, so the page calls `step()` itself with an injected clock. No library change was needed. | `examples/wasm/platform.cpp` | `measured` 2026-11-19 |
-| CppReflectUI has no input device type. The platform file calls LVGL's C functions for a pointer. A type `lv::pointer` would remove them. | `examples/wasm/platform.cpp` | `source` 2026-11-19 |
+| `crui::application::run()` blocks, so the page calls `step()` itself with an injected clock. No library change was needed. | `examples/wasm/platform.cpp` | `measured` 2026-11-19 |
+| CppReflectUI has no input device type. The platform file calls LVGL's C functions for a pointer. A type `crui::pointer` would remove them. | `examples/wasm/platform.cpp` | `source` 2026-11-19 |
 | A scripted run gives one last frame of 691,200 bytes. The host build, the module under Node and the module in Chrome agree on its SHA-256. | `tools/wasm/replay.mjs`, `host_main.cpp`, `#selftest` | `measured` 2026-11-19 |
 | Real mouse events from the DevTools protocol move the dial, the slider and the switch. A task ticks on its own. | `tools/wasm/drive-chrome.mjs` | `measured` 2026-11-19 |
 | The page steps at 60 frames a second. A step with its canvas draw takes 0.06 to 0.07 ms. | headless Chrome | `measured` 2026-11-19 |
@@ -123,7 +123,7 @@ The tree, the tokens and the five coroutines are unchanged.
 | One `.set({...})` on a widget needs well over 100 KiB of stack, because its temporary holds every property. | same | `measured` 2026-11-19 |
 | The module is linked with a stack of 1 MiB. | `tools/wasm/link-demo.sh` | `measured` 2026-11-19 |
 | Chrome ran the page for 70 s with no trap: 3,960 frames drawn at 60 frames a second, 4,267 coroutine resumes, LVGL's heap between 7.8 and 8.8 KiB. | `tools/wasm/drive-chrome.mjs --run`, `count-resumes.cpp` | `measured` 2026-11-19 |
-| A resume is a call of `lv::detail::resume_task`. The counting build counts them with `-finstrument-functions`. Node counted 4,163 in 62 s of clock. | `tools/wasm/count-resumes.cpp` | `measured` 2026-11-19 |
+| A resume is a call of `crui::detail::resume_task`. The counting build counts them with `-finstrument-functions`. Node counted 4,163 in 62 s of clock. | `tools/wasm/count-resumes.cpp` | `measured` 2026-11-19 |
 | A step with its draw takes 0.2 ms. A normal Chrome window on macOS also gave 60 frames a second. | headless and headed Chrome | `measured` 2026-11-19 |
 
 ### The nightly check (2026-11-19)

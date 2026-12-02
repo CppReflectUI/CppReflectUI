@@ -13,7 +13,7 @@ import rules  # noqa: E402
 
 PAGE = docs.DOCS / "example-guide.md"  # a name only: no page is read from it
 FAIL = docs.source_of("tests/fail/each_plain_key.cpp", None)
-MESSAGE = ("error: static assertion failed: lv: a key names one row, and is compared as a state compares its value. "
+MESSAGE = ("error: static assertion failed: crui: a key names one row, and is compared as a state compares its value. "
            "Give it a named type, `struct track_id { int value; };`, or an enum. To allow plain integers, "
            "set rules.raw_integer_state in the settings.\n")
 COSTS = "\n".join(["| Cost | What we know | Where it comes from |", "|---|---|---|"] +
@@ -34,7 +34,7 @@ def guide(**replace: str) -> str:
         "Names": "See the [reference](https://example.org/docs/reference/lvgl-v9.6.0.json).\n",
     }
     body.update({k.replace("_", " "): v for k, v in replace.items()})
-    opening = "# A guide\n\nOne sentence of what it is for.\n\nHeader: `<lv/list.hpp>`\n\n"
+    opening = "# A guide\n\nOne sentence of what it is for.\n\nHeader: `<crui/list.hpp>`\n\n"
     return opening + "".join(f"## {title}\n\n{text}\n" for title, text in body.items())
 
 
@@ -64,7 +64,7 @@ class Outline(unittest.TestCase):
         self.assertTrue(any("How it works: the section is empty" in p for p in problems(guide(How_it_works=""))))
 
     def test_the_line_header_is_third(self):
-        text = guide().replace("Header: `<lv/list.hpp>`\n\n", "")
+        text = guide().replace("Header: `<crui/list.hpp>`\n\n", "")
         self.assertTrue(any("`Header:`" in p for p in problems(text)))
 
     def test_the_line_under_the_title_is_one_sentence(self):
@@ -72,9 +72,9 @@ class Outline(unittest.TestCase):
         self.assertTrue(any("one sentence" in p for p in problems(text)))
 
     def test_an_example_that_needs_an_opt_in_header_names_it(self):
-        snippet = "<!-- snippet: examples/x.cpp a -->\n```cpp\nconstinit lv::list<int, 2> rows;\n```\n"
-        text = guide(What_you_can_do=snippet).replace("`<lv/list.hpp>`", "`<lv/lv.hpp>`")
-        self.assertIn("the line `Header:` lacks <lv/list.hpp>, which the code of the page needs", problems(text))
+        snippet = "<!-- snippet: examples/x.cpp a -->\n```cpp\nconstinit crui::list<int, 2> rows;\n```\n"
+        text = guide(What_you_can_do=snippet).replace("`<crui/list.hpp>`", "`<crui/crui.hpp>`")
+        self.assertIn("the line `Header:` lacks <crui/list.hpp>, which the code of the page needs", problems(text))
 
     def test_every_cpp_block_is_a_snippet(self):
         text = guide(What_you_can_do="```cpp\nint x;\n```\n")
@@ -82,38 +82,38 @@ class Outline(unittest.TestCase):
         self.assertEqual(problems(guide(What_you_can_do="```sh\ncmake --build build\n```\n")), [])
 
     def test_a_header_that_does_not_exist_fails(self):
-        text = guide().replace("`<lv/list.hpp>`", "`<lv/lists.hpp>`")
-        self.assertIn("the header <lv/lists.hpp> does not exist", problems(text))
+        text = guide().replace("`<crui/list.hpp>`", "`<crui/lists.hpp>`")
+        self.assertIn("the header <crui/lists.hpp> does not exist", problems(text))
 
 
 class HeaderLine(unittest.TestCase):
     """The line `Header:` says which headers the page's code needs, and no others."""
 
-    def page(self, header: str | None, code: str = "constinit lv::list<int, 2> rows;", prose: str = "") -> str:
+    def page(self, header: str | None, code: str = "constinit crui::list<int, 2> rows;", prose: str = "") -> str:
         line = f"Header: {header}\n\n" if header else ""
         return f"# A page\n\nOne sentence.\n\n{line}{prose}\n```cpp\n{code}\n```\n"
 
     def test_the_headers_that_the_code_needs_pass(self):
-        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`; `<lv/list.hpp>`"), PAGE), [])
+        self.assertEqual(docs.header_problems(self.page("`<crui/crui.hpp>`; `<crui/list.hpp>`"), PAGE), [])
 
     def test_a_header_that_the_code_needs_and_the_line_lacks_fails(self):
-        found = docs.header_problems(self.page("`<lv/lv.hpp>`, the core."), PAGE)
-        self.assertEqual(found, ["the line `Header:` lacks <lv/list.hpp>, which the code of the page needs"])
+        found = docs.header_problems(self.page("`<crui/crui.hpp>`, the core."), PAGE)
+        self.assertEqual(found, ["the line `Header:` lacks <crui/list.hpp>, which the code of the page needs"])
 
     def test_a_block_that_is_no_snippet_counts_too(self):
-        text = self.page("`<lv/lv.hpp>`", code="auto s = lv::theme({});")
-        self.assertIn("the line `Header:` lacks <lv/theme.hpp>, which the code of the page needs",
+        text = self.page("`<crui/crui.hpp>`", code="auto s = crui::theme({});")
+        self.assertIn("the line `Header:` lacks <crui/theme.hpp>, which the code of the page needs",
                       docs.header_problems(text, PAGE))
 
     def test_a_header_that_nothing_uses_fails(self):
-        found = docs.header_problems(self.page("`<lv/lv.hpp>`; `<lv/theme.hpp>`", code="int x;"), PAGE)
-        self.assertEqual(found, ["the line `Header:` names <lv/theme.hpp>, which no code or `name` of the page uses"])
+        found = docs.header_problems(self.page("`<crui/crui.hpp>`; `<crui/theme.hpp>`", code="int x;"), PAGE)
+        self.assertEqual(found, ["the line `Header:` names <crui/theme.hpp>, which no code or `name` of the page uses"])
 
     def test_the_core_is_always_allowed(self):
-        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`, the core.", code="int x;"), PAGE), [])
+        self.assertEqual(docs.header_problems(self.page("`<crui/crui.hpp>`, the core.", code="int x;"), PAGE), [])
 
     def test_a_name_in_the_text_uses_its_header(self):
-        text = self.page("`<lv/lv.hpp>`; `<lv/theme.hpp>`", code="int x;", prose="A `lv::theme` gives a look.\n")
+        text = self.page("`<crui/crui.hpp>`; `<crui/theme.hpp>`", code="int x;", prose="A `crui::theme` gives a look.\n")
         self.assertEqual(docs.header_problems(text, PAGE), [])
 
     def test_a_page_that_shows_cpp_and_has_no_line_fails(self):
@@ -131,21 +131,21 @@ class HeaderLine(unittest.TestCase):
         text = page.read_text()
         self.assertEqual(docs.header_problems(text, page), [])
         line = docs.HEADER_LINE.search(text).group(0)
-        self.assertIn("`<lv/signal.hpp>`", line)
-        broken = text.replace(line, line.replace("`<lv/signal.hpp>`, ", "").replace("`<lv/signal.hpp>`", ""))
-        self.assertIn("the line `Header:` lacks <lv/signal.hpp>, which the code of the page needs",
+        self.assertIn("`<crui/signal.hpp>`", line)
+        broken = text.replace(line, line.replace("`<crui/signal.hpp>`, ", "").replace("`<crui/signal.hpp>`", ""))
+        self.assertIn("the line `Header:` lacks <crui/signal.hpp>, which the code of the page needs",
                       docs.header_problems(broken, page))
 
     def test_an_include_of_all_hpp_needs_no_line_for_it_but_for_its_names(self):
-        code = "#include <lv/all.hpp>\nconstinit lv::list<int, 2> rows;"
-        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`; `<lv/list.hpp>`", code=code), PAGE), [])
-        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`", code=code), PAGE),
-                         ["the line `Header:` lacks <lv/list.hpp>, which the code of the page needs"])
-        self.assertEqual(docs.header_problems(self.page("`<lv/lv.hpp>`", code="#include <lv/all.hpp>\nint x;"), PAGE), [])
+        code = "#include <crui/all.hpp>\nconstinit crui::list<int, 2> rows;"
+        self.assertEqual(docs.header_problems(self.page("`<crui/crui.hpp>`; `<crui/list.hpp>`", code=code), PAGE), [])
+        self.assertEqual(docs.header_problems(self.page("`<crui/crui.hpp>`", code=code), PAGE),
+                         ["the line `Header:` lacks <crui/list.hpp>, which the code of the page needs"])
+        self.assertEqual(docs.header_problems(self.page("`<crui/crui.hpp>`", code="#include <crui/all.hpp>\nint x;"), PAGE), [])
 
     def test_a_header_written_in_the_text_that_does_not_exist_fails(self):
-        text = self.page("`<lv/lv.hpp>`", code="int x;", prose="Write `#include <lv/lists.hpp>`.\n")
-        self.assertEqual(docs.mentioned_header_problems(text), ["the header <lv/lists.hpp> does not exist"])
+        text = self.page("`<crui/crui.hpp>`", code="int x;", prose="Write `#include <crui/lists.hpp>`.\n")
+        self.assertEqual(docs.mentioned_header_problems(text), ["the header <crui/lists.hpp> does not exist"])
 
     def test_the_pages_of_the_repository_pass(self):
         found = [p for page in docs.pages() for p in docs.header_problems(page.read_text(), page)]
@@ -154,7 +154,7 @@ class HeaderLine(unittest.TestCase):
 
 class CompilerChecks(unittest.TestCase):
     def test_a_file_of_tests_fail_is_a_snippet(self):
-        self.assertIn("lv::each(tracks, &track::id, ", FAIL)
+        self.assertIn("crui::each(tracks, &track::id, ", FAIL)
 
     def test_a_mistake_needs_its_message(self):
         section = f"<!-- snippet: tests/fail/each_plain_key.cpp -->\n```cpp\n{FAIL}```\n"
@@ -315,7 +315,7 @@ class SiteFigures(unittest.TestCase):
 
     def test_sync_writes_the_highlighted_part_of_the_file(self):
         text = docs.site_synced(self.PAGE.format("old"))
-        self.assertIn('<span class="t">lv::state</span>', text)
+        self.assertIn('<span class="t">crui::state</span>', text)
         self.assertEqual(docs.site_snippet_problems("index.html", text), [])
 
     def test_a_figure_that_differs_from_its_file_fails(self):

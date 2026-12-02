@@ -49,7 +49,7 @@ A window needs SDL2: the [README of the port](../examples/ports/slint/printer/RE
 | Components in `components/`, such as `SpinBox` | `parts.hpp`: C++ functions that return a piece of tree |
 | `DemoPalette` and `ComponentTheme` in `common.slint` | `tokens.json` |
 | The global `PrinterState` | `state.hpp` |
-| `if page == ...` in the window | `lv::shown` in `shell.cpp` |
+| `if page == ...` in the window | `crui::shown` in `shell.cpp` |
 | The global `PrinterQueue` | `queue.cpp` and `queue_column.hpp` |
 
 ### Tokens
@@ -67,7 +67,7 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 ```
 
 A style takes tokens only.
@@ -76,15 +76,15 @@ A page writes `tok.sidebar.active`, never a hex color, and a wrong token name st
 ### State
 
 `PrinterState` of the original holds the page and the sub-page that are shown.
-The port keeps them in two `lv::state` objects.
+The port keeps them in two `crui::state` objects.
 
 <!-- snippet: examples/ports/slint/printer/state.hpp state -->
 ```cpp
 enum class page { home, settings, ink };
 enum class subpage { none, print, scan, copy, usb };
 
-inline constinit lv::state<page> active_page{page::home};
-inline constinit lv::state<subpage> active_subpage{subpage::none};
+inline constinit crui::state<page> active_page{page::home};
+inline constinit crui::state<subpage> active_subpage{subpage::none};
 
 inline void open_print() { active_subpage = subpage::print; }
 inline void open_scan() { active_subpage = subpage::scan; }
@@ -100,7 +100,7 @@ It keeps its value while the page is away.
 ### One file for each page
 
 A page is a constant tree in its own `.cpp` file.
-The file gives the shell one `lv::page`, which says how to build the page and how much memory it needs.
+The file gives the shell one `crui::page`, which says how to build the page and how much memory it needs.
 
 <!-- snippet: examples/ports/slint/printer/copy.cpp page -->
 ```cpp
@@ -111,10 +111,10 @@ constexpr auto ui =
 
 }  // namespace
 
-constinit const lv::page copy_page = lv::page_of<ui>;
+constinit const crui::page copy_page = crui::page_of<ui>;
 ```
 
-`pages.hpp` declares every page as `extern const lv::page copy_page;`, so the shell compiles none of their trees.
+`pages.hpp` declares every page as `extern const crui::page copy_page;`, so the shell compiles none of their trees.
 The page's widgets live while the page is shown.
 Copy and Scan share `job_page` in `job_page.hpp`, and differ in a few texts.
 Their state is `job_options<Kind>`: one template, one state for each kind of page.
@@ -133,7 +133,7 @@ if PrinterState.active-page == Page.settings: settings-page := SettingsPage { }
 ```
 
 In Slint, such an element exists only while its condition holds.
-In the port `lv::shown` follows the state and shows the page of its value, with an arm for every page, so a new page without an arm stops the build.
+In the port `crui::shown` follows the state and shows the page of its value, with an arm for every page, so a new page without an arm stops the build.
 The sub-pages slide in over the page and out again: `.enter` and `.leave` are transitions of the page's root.
 The holder of the sub-pages takes no clicks itself, so with no sub-page shown a tap reaches the page below.
 
@@ -141,33 +141,33 @@ The holder of the sub-pages takes no clicks itself, so with no sub-page shown a 
 ```cpp
 // A sub-page slides in from the right over the page, and out again.
 constexpr auto slide_in =
-  lv::transition({.x = {page_width * px, 0 * px}}, tok.motion.slide_time, tok.motion.slide);
+  crui::transition({.x = {page_width * px, 0 * px}}, tok.motion.slide_time, tok.motion.slide);
 constexpr auto slide_out =
-  lv::transition({.x = {0 * px, page_width * px}}, tok.motion.slide_time, tok.motion.slide);
+  crui::transition({.x = {0 * px, page_width * px}}, tok.motion.slide_time, tok.motion.slide);
 
-constexpr auto pages = lv::group(
+constexpr auto pages = crui::group(
   {.size = {page_width * px, 100 * pct}, .x = sidebar_width * px},
-  lv::shown(
-    active_page, lv::is<page::home>(home_page), lv::is<page::settings>(settings_page),
-    lv::is<page::ink>(ink_page)
+  crui::shown(
+    active_page, crui::is<page::home>(home_page), crui::is<page::settings>(settings_page),
+    crui::is<page::ink>(ink_page)
   )
 );
 
 // Over the page, and not clickable itself: with no sub-page shown, taps reach the page below.
-constexpr auto subpages = lv::group(
+constexpr auto subpages = crui::group(
   {
     .clickable = false,
     .size      = {page_width * px, 100 * pct},
     .x         = sidebar_width * px,
   },
-  lv::shown(
-    active_subpage, {.enter = slide_in, .leave = slide_out}, lv::is<subpage::none>(),
-    lv::is<subpage::print>(print_page), lv::is<subpage::scan>(scan_page),
-    lv::is<subpage::copy>(copy_page), lv::is<subpage::usb>(usb_page)
+  crui::shown(
+    active_subpage, {.enter = slide_in, .leave = slide_out}, crui::is<subpage::none>(),
+    crui::is<subpage::print>(print_page), crui::is<subpage::scan>(scan_page),
+    crui::is<subpage::copy>(copy_page), crui::is<subpage::usb>(usb_page)
   )
 );
 
-constexpr auto sidebar = lv::group(
+constexpr auto sidebar = crui::group(
   {
     .flex_align = {"start", "center", "center"},
     .flex_flow  = "column",
@@ -184,7 +184,7 @@ constexpr auto sidebar = lv::group(
   side_icon<icons::ink>(is_ink, &go<page::ink>)
 );
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .size = {window_width * px, window_height * px},
     .style = {
@@ -200,9 +200,9 @@ constexpr auto ui = lv::group(
 
 A switch deletes the old page before it builds the new one, unless a transition needs both.
 The test `printer_cost` switches from the home page to the settings page this way, and builds both pages at once for comparison.
-The peak heap is 102592 bytes with `lv::shown`, and 132312 bytes with both pages.
+The peak heap is 102592 bytes with `crui::shown`, and 132312 bytes with both pages.
 One page is left after the switch.
-During a slide the leaving and the entering sub-page are both alive, in two slots of the size of the largest page, which `lv::shown` takes once from LVGL's heap when the window is mounted.
+During a slide the leaving and the entering sub-page are both alive, in two slots of the size of the largest page, which `crui::shown` takes once from LVGL's heap when the window is mounted.
 
 ### The queue
 
@@ -212,8 +212,8 @@ The original shows the queue with a `for` over a model:
 for queue-item[idx] in PrinterQueue.printer-queue: NarrowPrintQueueElement {
 ```
 
-The port keeps the jobs in an `lv::list` in `queue.hpp`, and both views of the queue are `lv::each` over it.
-A job is one row: its title and details are text that the row points to, and its progress is an `lv::counter`.
+The port keeps the jobs in an `crui::list` in `queue.hpp`, and both views of the queue are `crui::each` over it.
+A job is one row: its title and details are text that the row points to, and its progress is an `crui::counter`.
 A change of a job touches the widgets of that job only.
 A second of printing sets the status line of the first job and moves nothing else.
 
@@ -221,8 +221,8 @@ A second of printing sets the status line of the first job and moves nothing els
 ```cpp
 // One card for every job. The dot and the words are blue while the job prints and gray while it
 // waits. A tap checks the card, and the checked card shows the details under its title.
-constexpr auto printing_dot = lv::group({
-  .checked = lv::bind(&job::printing),
+constexpr auto printing_dot = crui::group({
+  .checked = crui::bind(&job::printing),
   .size    = {8 * px, 8 * px},
   .style = {
     .bg_color = tok.label.tertiary,
@@ -232,56 +232,56 @@ constexpr auto printing_dot = lv::group({
   .style_checked = {.bg_color = tok.label.secondary},
 });
 
-constexpr auto status_line = lv::label({
-  .checked       = lv::bind(&job::printing),
-  .text          = lv::bind(&job::status),
+constexpr auto status_line = crui::label({
+  .checked       = crui::bind(&job::printing),
+  .text          = crui::bind(&job::status),
   .style         = {.text_color = tok.label.tertiary, .text_font = status_font},
   .style_checked = {.text_color = tok.label.secondary},
 });
 
-constexpr auto status_row = lv::group(
+constexpr auto status_row = crui::group(
   {
     .flex_align = {"start", "center", "center"},
     .flex_flow  = "row",
-    .size       = {100 * pct, lv::size_content},
+    .size       = {100 * pct, crui::size_content},
     .style      = {.pad_gap = tok.space.gap},
   },
   printing_dot, status_line
 );
 
-constexpr auto title_line = lv::label({
-  .size  = {100 * pct, lv::size_content},
-  .text  = lv::bind(&job::title),
+constexpr auto title_line = crui::label({
+  .size  = {100 * pct, crui::size_content},
+  .text  = crui::bind(&job::title),
   .style = {.text_color = tok.label.primary, .text_font = small_font},
 });
 
 // The details are folded away until the card is checked.
-constexpr auto details = lv::group(
+constexpr auto details = crui::group(
   {
     .flex_flow     = "column",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .style         = {.max_height = tok.space.none},
-    .style_checked = {.max_height = lv::raw(window_height * px), .pad_top = tok.space.gap},
+    .style_checked = {.max_height = crui::raw(window_height * px), .pad_top = tok.space.gap},
   },
-  detail_line("Job Owner", lv::bind(&job::owner)),
-  detail_line("Pages", lv::bind(&job::pages, "{}")), detail_line("Size", lv::bind(&job::size)),
-  detail_line("Submitted", lv::bind(&job::submitted))
+  detail_line("Job Owner", crui::bind(&job::owner)),
+  detail_line("Pages", crui::bind(&job::pages, "{}")), detail_line("Size", crui::bind(&job::size)),
+  detail_line("Submitted", crui::bind(&job::submitted))
 );
 
-constexpr auto title_and_details = lv::group(
+constexpr auto title_and_details = crui::group(
   {
     .flex_flow     = "column",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
   },
   title_line, details
 );
 
-constexpr auto card = lv::group(
+constexpr auto card = crui::group(
   {
     .checkable     = true,
     .flex_flow     = "column",
-    .size          = {card_width * px, lv::size_content},
+    .size          = {card_width * px, crui::size_content},
     .state_trickle = true,
     .style = {
       .bg_color     = tok.queue.card,
@@ -332,29 +332,29 @@ template <class Count>
 constexpr auto spin_box(
   const char* name, const Count& count, void (*fewer)(), void (*more)(), const auto& font
 ) {
-  return lv::group(
+  return crui::group(
     {
       .flex_align = {"start", "center", "center"},
       .flex_flow  = "row",
       .size       = {item_width * px, control_height * px},
     },
-    lv::group(
+    crui::group(
       {.size = {spin_name_width * px, control_height * px}},
-      lv::label({
+      crui::label({
         .align = "left_mid",
         .text  = name,
         .style = {.text_color = tok.label.primary, .text_font = font},
       })
     ),
     icon_button<icons::minus>(control_height, tok.spinbox.button, tok.spinbox.text, fewer),
-    lv::group(
+    crui::group(
       {
         .size  = {spin_value_width * px, control_height * px},
         .style = {.pad_left = tok.space.card},
       },
-      lv::label({
+      crui::label({
         .align = "left_mid",
-        .text  = lv::bind(count, "{}"),
+        .text  = crui::bind(count, "{}"),
         .style = {.text_color = tok.label.primary, .text_font = font},
       })
     ),
@@ -365,11 +365,11 @@ constexpr auto spin_box(
 
 <!-- snippet: examples/ports/slint/printer/state.hpp counter -->
 ```cpp
-constexpr lv::counter one_fewer(lv::counter n) {
-  return n.value > 1 ? lv::counter{n.value - 1} : n;
+constexpr crui::counter one_fewer(crui::counter n) {
+  return n.value > 1 ? crui::counter{n.value - 1} : n;
 }
-constexpr lv::counter one_more(lv::counter n) {
-  return n.value < 100 ? lv::counter{n.value + 1} : n;
+constexpr crui::counter one_more(crui::counter n) {
+  return n.value < 100 ? crui::counter{n.value + 1} : n;
 }
 ```
 
@@ -392,14 +392,14 @@ TextButton {
 }
 ```
 
-In the port the flag is a state, and a `lv::computed` makes the word from it.
-A label's `.text = lv::bind(color_label)` follows the computed.
+In the port the flag is a state, and a `crui::computed` makes the word from it.
+A label's `.text = crui::bind(color_label)` follows the computed.
 
 <!-- snippet: examples/ports/slint/printer/job_options.hpp color -->
 ```cpp
-  static inline constinit lv::state<lv::counter> count{lv::counter{1}};
-  static inline constinit lv::state<bool> in_color{true};
-  static inline constinit lv::computed color_label{&color_name, in_color};
+  static inline constinit crui::state<crui::counter> count{crui::counter{1}};
+  static inline constinit crui::state<bool> in_color{true};
+  static inline constinit crui::computed color_label{&color_name, in_color};
 ```
 
 <!-- snippet: examples/ports/slint/printer/state.hpp color_name -->
@@ -472,18 +472,18 @@ The page is the owner of the task, so the task ends when the page is deleted.
 <!-- snippet: examples/ports/slint/printer/ink_page.cpp rise -->
 ```cpp
 // The ink rises to its level, a moment after the page appears.
-lv::task<> fill(lv::obj ink, int level) {
-  co_await lv::animate(
+crui::task<> fill(crui::obj ink, int level) {
+  co_await crui::animate(
     ink, {.height = {0 * px, tube_height * level / 100 * px}}, tok.motion.ink_time, tok.motion.ink
   );
 }
 
-lv::task<> rise(lv::obj a, lv::obj b, lv::obj c, lv::obj d) {
-  co_await lv::sleep(tok.motion.ink_delay);
-  lv::spawn(fill(a, levels[0]), a);
-  lv::spawn(fill(b, levels[1]), b);
-  lv::spawn(fill(c, levels[2]), c);
-  lv::spawn(fill(d, levels[3]), d);
+crui::task<> rise(crui::obj a, crui::obj b, crui::obj c, crui::obj d) {
+  co_await crui::sleep(tok.motion.ink_delay);
+  crui::spawn(fill(a, levels[0]), a);
+  crui::spawn(fill(b, levels[1]), b);
+  crui::spawn(fill(c, levels[2]), c);
+  crui::spawn(fill(d, levels[3]), d);
 }
 ```
 
@@ -494,7 +494,7 @@ lv::task<> rise(lv::obj a, lv::obj b, lv::obj c, lv::obj d) {
 | Gradients run vertically or horizontally. The original's tiles run at 135 degrees, and its color button has four stops. | A style takes two colors and a direction. |
 | Only the Gradient theme is ported, and the side bar has no theme menu. The original has three more themes. | The port was written before a display could follow a state: `display.follow` now switches themes in place ([Themes](themes.md#a-display-that-follows-a-state)), and the other themes are not ported yet. |
 | The settings page has no translations. | `@tr` has no counterpart yet. |
-| Every sub-page slides in. In the original source only the Print page animates its position. | One `lv::shown` serves all four sub-pages. |
+| Every sub-page slides in. In the original source only the Print page animates its position. | One `crui::shown` serves all four sub-pages. |
 | The ink tubes have no line at the surface of the ink. | The port does not draw it. |
 | Pause does nothing. | It does nothing in the original either. |
 
@@ -521,7 +521,7 @@ Several jobs at once multiply the memory.
 
 ## What it costs
 
-The first column is the port at commit `747c741`, before it used `lv::list` and `lv::each`.
+The first column is the port at commit `747c741`, before it used `crui::list` and `crui::each`.
 The second is the port at commit `d0df2dd`, as it was then.
 Both were measured on 2026-11-17 on one machine in one sitting, with LVGL v9.6.0 and GCC 16.2, with the same test and the same four jobs in the queue.
 Nothing else was compiling during the compile measurements.
@@ -575,10 +575,10 @@ These numbers are in `docs/research/memory.md`.
 | When a page has widgets | Mounted when shown, deleted when it goes | All pages mounted and moved off screen, as the original does for its sub-pages | A page that is not shown has no widgets |
 | Reusable parts | C++ functions in `parts.hpp` | Waiting for components with their own state | Components are planned and not built |
 | Where state lives | In `job_options<Kind>` for Copy, Scan and USB, in the page's file for one page, or in `state.hpp` when pages share it | State inside a component made with the page | Components with state are planned. A page's state keeps its value while the page is away |
-| The queue | An `lv::list` of jobs, shown by `lv::each` | Mount a card for each job again on a change | A change touches the widgets of its own job |
-| Fonts | Made in the file that uses them, with `lv::typeface` | One file that makes every size | A page pays compile time only for the sizes it shows, and a size is one font in memory |
-| Icons | PNG files decoded by the compiler, tinted by a token | SVG on the device, one picture for each color, an icon font ([Icons](icons.md)), or an A8 mask that a style tints (`lv::mask_file`) | The device needs no decoder, and one picture serves every color |
-| Photos | `lv::encoded_image`: the JPEG stays a file | `lv::image_file`: decoded by the compiler | A photo of 314 x 362 pixels is far above the compiler's limit of 16384 pixels |
+| The queue | An `crui::list` of jobs, shown by `crui::each` | Mount a card for each job again on a change | A change touches the widgets of its own job |
+| Fonts | Made in the file that uses them, with `crui::typeface` | One file that makes every size | A page pays compile time only for the sizes it shows, and a size is one font in memory |
+| Icons | PNG files decoded by the compiler, tinted by a token | SVG on the device, one picture for each color, an icon font ([Icons](icons.md)), or an A8 mask that a style tints (`crui::mask_file`) | The device needs no decoder, and one picture serves every color |
+| Photos | `crui::encoded_image`: the JPEG stays a file | `crui::image_file`: decoded by the compiler | A photo of 314 x 362 pixels is far above the compiler's limit of 16384 pixels |
 | Themes | One theme, Gradient | All four themes | The port was written before a display could follow a state: `display.follow` now switches themes in place ([Themes](themes.md#a-display-that-follows-a-state)), and the other themes are not ported yet |
 
 The icons were SVG files in the original and are PNG files in the port.

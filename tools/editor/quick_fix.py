@@ -2,7 +2,7 @@
 """Checks clangd's quick fix for a missing CppReflectUI header, as an editor sees it.
 
     python3 tools/editor/quick_fix.py --clangd clangd --project DIR --file main.cpp --start theme.cpp
-        --expect "Include <lv/scaled_font.hpp> for symbol lv::scaled_font" [--timeout 1200]
+        --expect "Include <crui/scaled_font.hpp> for symbol crui::scaled_font" [--timeout 1200]
 
 It starts clangd with its background index in DIR (a project configured with
 cppreflectui_editor_support(), so that DIR/.clangd leads to the stubs), opens START, waits until

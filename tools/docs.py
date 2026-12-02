@@ -126,9 +126,9 @@ NOT_MEASURED = "not measured yet"
 STATUS_PAGE = "status.html"
 REFERENCE = "docs/reference/"
 HEADER_LINE = re.compile(r"^Header: (.+)$", re.M)
-HEADER_NAME = re.compile(r"`<(lv/[\w/.]+)>`")
-CORE_HEADER = "lv/lv.hpp"
-EVERYTHING_HEADER = "lv/all.hpp"
+HEADER_NAME = re.compile(r"`<(crui/[\w/.]+)>`")
+CORE_HEADER = "crui/crui.hpp"
+EVERYTHING_HEADER = "crui/all.hpp"
 FAIL_SNIPPET = re.compile(r"<!-- snippet: (tests/fail/(\w+)\.cpp) -->")
 
 
@@ -218,8 +218,8 @@ HEADER_EXEMPT = {"which-header.md", "rules.md", "tutorial.md", "quick-start.md",
 HEADER_EXEMPT_PREFIX = ("from-", "port-", "compare-")
 CPP_BLOCK = re.compile(r"```cpp\n(.*?)```", re.S)
 INLINE = re.compile(r"`([^`\n]+)`")
-SPAN_HEADER = re.compile(r"<(lv/[\w/.]+\.hpp)>")
-INCLUDED = re.compile(r'^\s*#\s*include\s*<(lv/[\w/.]+\.hpp)>', re.M)
+SPAN_HEADER = re.compile(r"<(crui/[\w/.]+\.hpp)>")
+INCLUDED = re.compile(r'^\s*#\s*include\s*<(crui/[\w/.]+\.hpp)>', re.M)
 
 
 def code_blocks(text: str) -> str:
@@ -231,14 +231,14 @@ def used_headers(text: str) -> tuple[set[str], set[str]]:
     includes or names in `code` in its text.
 
     The names of every C++ block are read, not only the snippets of the examples: a page teaches what it shows.
-    A name in a span of the text (`lv::pointer`) counts as used, but does not make a header needed."""
+    A name in a span of the text (`crui::pointer`) counts as used, but does not make a header needed."""
     import check_includes
     table, _ = check_includes.load_table()
     code = code_blocks(text)
     names = {m.group(1) for m in check_includes.NAME.finditer(check_includes.code_of(code))}
     needed = {table[n][0] for n in names if n in table}
     if check_includes.ROW_BIND.search(code):
-        needed.add("lv/list.hpp")
+        needed.add("crui/list.hpp")
     spans = " ".join(INLINE.findall(HEADER_LINE.sub("", text)))  # the line itself justifies nothing
     mentioned = {table[m.group(1)][0] for m in check_includes.NAME.finditer(spans) if m.group(1) in table}
     written = set(INCLUDED.findall(code)) - {CORE_HEADER, EVERYTHING_HEADER}  # all.hpp supplies the opt-ins it includes
@@ -257,7 +257,7 @@ def needs_header_line(page: pathlib.Path, text: str) -> bool:
 def header_problems(text: str, page: pathlib.Path | None = None) -> list[str]:
     """The line `Header:` names the headers the page needs, and only headers its code or its text uses.
 
-    `<lv/lv.hpp>`, the core, is always allowed. A page that shows C++ and has no line fails, as one that
+    `<crui/crui.hpp>`, the core, is always allowed. A page that shows C++ and has no line fails, as one that
     names a header that does not exist, lacks one that its code needs, or names one that nothing uses."""
     line = HEADER_LINE.search(text)
     if line is None:
@@ -270,11 +270,11 @@ def header_problems(text: str, page: pathlib.Path | None = None) -> list[str]:
     problems += [f"the line `Header:` names <{h}>, which no code or `name` of the page uses"
                  for h in sorted(named - used - {CORE_HEADER}) if (ROOT / "include" / h).is_file()]
     return problems + ([] if named or "none of its own" in line.group(1) else
-                       ["the line `Header:` names a header in backticks: `<lv/lv.hpp>`"])
+                       ["the line `Header:` names a header in backticks: `<crui/crui.hpp>`"])
 
 
 def mentioned_header_problems(text: str) -> list[str]:
-    """Every header written as <lv/x.hpp> in the text, in code or in a span, is a file of include/lv."""
+    """Every header written as <crui/x.hpp> in the text, in code or in a span, is a file of include/crui."""
     found = set(SPAN_HEADER.findall(text)) | set(INCLUDED.findall(text))
     return [f"the header <{h}> does not exist" for h in sorted(found) if not (ROOT / "include" / h).is_file()]
 
@@ -437,7 +437,7 @@ CPP_TOKEN = re.compile(
     r"(?P<c>//[^\n]*)|(?P<s>\"(?:\\.|[^\"\\\n])*\"|<[a-z_/.\-]+>(?=\s*$))|"
     r"(?P<k>#\s*\w+|\b(?:auto|bool|char|const|consteval|constexpr|constinit|co_await|co_return|else|for|"
     r"if|int|namespace|return|struct|template|using|void|while)\b)|"
-    r"(?P<t>\b(?:lv|std|mp_units)::[\w:]+)|(?P<n>\b\d[\w.]*\b)", re.M)
+    r"(?P<t>\b(?:crui|std|mp_units)::[\w:]+)|(?P<n>\b\d[\w.]*\b)", re.M)
 OTHER_TOKEN = re.compile(r"(?P<c>#[^\n]*)|(?P<s>\"(?:\\.|[^\"\\\n])*\")", re.M)
 
 

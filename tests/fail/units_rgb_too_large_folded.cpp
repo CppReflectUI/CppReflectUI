@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-static_assert(lv::rgb(0x1000000).blue == 0);
+#include <crui/crui.hpp>
+static_assert(crui::rgb(0x1000000).blue == 0);

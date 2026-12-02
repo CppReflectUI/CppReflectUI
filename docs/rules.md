@@ -12,54 +12,54 @@ Where two qualities pull apart, a rule says which one wins, and why.
 
 | Id | Rule |
 |---|---|
-| [`no-boilerplate-1`](#no-boilerplate-1) | Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one. |
-| [`no-boilerplate-2`](#no-boilerplate-2) | Make a property follow a state with `lv::bind`, instead of a handler that copies the value into the widget. |
+| [`no-boilerplate-1`](#no-boilerplate-1) | Write a screen as one constant tree, `constexpr auto ui = crui::column(...)`, and mount it; never create its widgets one by one. |
+| [`no-boilerplate-2`](#no-boilerplate-2) | Make a property follow a state with `crui::bind`, instead of a handler that copies the value into the widget. |
 | [`no-boilerplate-3`](#no-boilerplate-3) | Write a handler that only changes a state as a lambda in the tree: `.on_clicked = [] { ++cups; }`. |
-| [`no-boilerplate-4`](#no-boilerplate-4) | Show rows that change with `lv::each` over an `lv::list`, and change the list, never the widgets. |
-| [`no-boilerplate-5`](#no-boilerplate-5) | Write a set that is fixed when the program is written with `lv::for_each`: a part for each enumerator, captioned member or constant record. |
-| [`no-boilerplate-6`](#no-boilerplate-6) | Give a dropdown or a roller its options as a list, `{"Cut", "Copy"}`, or as `lv::options_of<E>`, never as one text with line breaks. |
+| [`no-boilerplate-4`](#no-boilerplate-4) | Show rows that change with `crui::each` over an `crui::list`, and change the list, never the widgets. |
+| [`no-boilerplate-5`](#no-boilerplate-5) | Write a set that is fixed when the program is written with `crui::for_each`: a part for each enumerator, captioned member or constant record. |
+| [`no-boilerplate-6`](#no-boilerplate-6) | Give a dropdown or a roller its options as a list, `{"Cut", "Copy"}`, or as `crui::options_of<E>`, never as one text with line breaks. |
 | [`no-boilerplate-7`](#no-boilerplate-7) | Give all widgets of a kind their look in a theme, not in a style on each node. |
-| [`no-boilerplate-8`](#no-boilerplate-8) | Start the program with `lv::application`, take the screen from an `lv::display`, and end `main` with `return app.run();`. |
-| [`no-boilerplate-9`](#no-boilerplate-9) | Switch the pages of a tree with `lv::shown(state)`, and one of several dialogs at a root with an `lv::one_of` slot; never write a pager. |
+| [`no-boilerplate-8`](#no-boilerplate-8) | Start the program with `crui::application`, take the screen from an `crui::display`, and end `main` with `return app.run();`. |
+| [`no-boilerplate-9`](#no-boilerplate-9) | Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with an `crui::one_of` slot; never write a pager. |
 | [`fast-run-1`](#fast-run-1) | Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them. |
 | [`fast-run-2`](#fast-run-2) | Change one row with `insert`, `erase`, `move` or `update`; never clear and fill a list again to change it. |
-| [`fast-run-3`](#fast-run-3) | Show a text field of a row through `lv::bind`; do not copy it into a buffer of your own. |
-| [`fast-run-4`](#fast-run-4) | Start work that belongs to a part of the screen with `lv::spawn(task, owner)`, so that it ends when the owner is deleted. |
-| [`fast-run-5`](#fast-run-5) | Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `lv::style({...})` built in the call. |
+| [`fast-run-3`](#fast-run-3) | Show a text field of a row through `crui::bind`; do not copy it into a buffer of your own. |
+| [`fast-run-4`](#fast-run-4) | Start work that belongs to a part of the screen with `crui::spawn(task, owner)`, so that it ends when the owner is deleted. |
+| [`fast-run-5`](#fast-run-5) | Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `crui::style({...})` built in the call. |
 | [`fast-run-6`](#fast-run-6) | Let the compiler make the fonts and pictures known at build time; decode on the device only photos and sizes chosen at run time. |
 | [`fast-run-7`](#fast-run-7) | Turn off what the product does not use: `CPPREFLECTUI_NO_DEFAULT_THEME` when your theme covers every widget, and the options of the decoders. |
 | [`fast-run-8`](#fast-run-8) | When nobody sees the screen, say so with `display.hide()`: a display that is not visible draws nothing until it is shown again. |
 | [`fast-run-9`](#fast-run-9) | Hide a widget that nobody should see with `.hidden`; do not cover it or make it transparent. |
-| [`fast-run-10`](#fast-run-10) | Make a property follow a state through `lv::bind`; never poll a value in a timer or a loop to set the property. |
+| [`fast-run-10`](#fast-run-10) | Make a property follow a state through `crui::bind`; never poll a value in a timer or a loop to set the property. |
 | [`fast-run-11`](#fast-run-11) | Change only what changed: set or bind the one property, and never mount a tree again to show a new value. |
 | [`fast-run-12`](#fast-run-12) | Animate the smallest widget that shows the motion, and let the animation end when the motion is over. |
-| [`fast-build-1`](#fast-build-1) | Include `<lv/lv.hpp>` and the header of each feature the file uses; include `<lv/all.hpp>` only in a first program. |
+| [`fast-build-1`](#fast-build-1) | Include `<crui/crui.hpp>` and the header of each feature the file uses; include `<crui/all.hpp>` only in a first program. |
 | [`fast-build-2`](#fast-build-2) | Name drawn fonts in few files, and give the other files their text through the display's theme. |
-| [`fast-build-6`](#fast-build-6) | Draw each font in a file of its own, and name it everywhere else with `lv::font_of<"text.title">`. |
-| [`fast-build-4`](#fast-build-4) | Let the compiler decode pictures up to the limit in the settings, and decode larger ones on the device with `lv::encoded_image`. |
+| [`fast-build-6`](#fast-build-6) | Draw each font in a file of its own, and name it everywhere else with `crui::font_of<"text.title">`. |
+| [`fast-build-4`](#fast-build-4) | Let the compiler decode pictures up to the limit in the settings, and decode larger ones on the device with `crui::encoded_image`. |
 | [`fast-build-5`](#fast-build-5) | Bind, name and style nodes freely: after its first use in a file, a binding, an id or a property costs little to compile. |
-| [`checked-1`](#checked-1) | Give every value a type that says what it is: a quantity, an `lv::counter`, or a struct of one member. |
+| [`checked-1`](#checked-1) | Give every value a type that says what it is: a quantity, an `crui::counter`, or a struct of one member. |
 | [`checked-2`](#checked-2) | Write an LVGL enumerator as its name in quotes, `.align = "center"`; a misspelled name stops the build and lists the right ones. |
-| [`checked-3`](#checked-3) | Give a style design tokens, and mark a value that no token should name with `lv::raw(...)`. |
+| [`checked-3`](#checked-3) | Give a style design tokens, and mark a value that no token should name with `crui::raw(...)`. |
 | [`checked-4`](#checked-4) | Name one settings file for the program, and forbid in it what the product may not use: allocation, threads, files, floating point. |
-| [`checked-5`](#checked-5) | Handle the `std::expected` that `lv::mount`, `insert` and `assign` return: a full list or a heap without room is a value, not a crash. |
+| [`checked-5`](#checked-5) | Handle the `std::expected` that `crui::mount`, `insert` and `assign` return: a full list or a heap without room is a value, not a crash. |
 | [`checked-6`](#checked-6) | Read the first error and its `note:` lines before anything else, and do what the message says. |
 | [`checked-7`](#checked-7) | Keep CppReflectUI's headers out of a precompiled header. |
 | [`checked-8`](#checked-8) | Reach LVGL's C API only through `raw()`, and only for what CppReflectUI has no form for; never to quiet an error. |
 | [`checked-9`](#checked-9) | Reach a widget of a mounted tree by its id, `root->get<"title">()`; never keep a pointer to it or search for it at run time. |
-| [`expressive-1`](#expressive-1) | Write a choice as an enum, and let the compiler derive from it: `lv::options_of<E>` for its options, `lv::match` for one arm per value. |
-| [`expressive-2`](#expressive-2) | Name a value made from states as an `lv::computed`, and bind it like a state: `.hidden = lv::bind(enough)`. |
-| [`expressive-3`](#expressive-3) | Write a sequence in time, such as wait for a click, pause, then animate, as one `lv::task` coroutine, not as callbacks and timers. |
-| [`expressive-4`](#expressive-4) | Name the look of an element, `lv::look<"tile">`, and keep its values in the token file. |
+| [`expressive-1`](#expressive-1) | Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value. |
+| [`expressive-2`](#expressive-2) | Name a value made from states as an `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`. |
+| [`expressive-3`](#expressive-3) | Write a sequence in time, such as wait for a click, pause, then animate, as one `crui::task` coroutine, not as callbacks and timers. |
+| [`expressive-4`](#expressive-4) | Name the look of an element, `crui::look<"tile">`, and keep its values in the token file. |
 | [`expressive-5`](#expressive-5) | Use semantic and component tokens in screen code, such as `tok.color.selected`, not primitives such as a step of a palette. |
 | [`expressive-6`](#expressive-6) | Build a screen from named pieces: small constants, each at most about three levels deep, that the screen lists. |
 | [`expressive-7`](#expressive-7) | Write a tree in the call form and let clang-format lay it out: the children as arguments, two spaces, and a trailing comma after a property list when it should have one property per line. |
 | [`extendable-1`](#extendable-1) | Put one screen in each file with the states only it uses, and give shared state, parts, design, platform and `main` places of their own. |
-| [`extendable-2`](#extendable-2) | Make a reusable piece of screen a function that returns a tree, and constrain each parameter with a public concept: `lv::dependency`, `lv::tree_handler`, `lv::tree_node`. |
+| [`extendable-2`](#extendable-2) | Make a reusable piece of screen a function that returns a tree, and constrain each parameter with a public concept: `crui::dependency`, `crui::tree_handler`, `crui::tree_node`. |
 | [`extendable-3`](#extendable-3) | Give a part its state as a template argument, `stepper<cups>(...)`, so that its handlers can name the state. |
 | [`extendable-4`](#extendable-4) | Keep the design in a token file named once for the project, and let a library of parts take the design as a template parameter. |
-| [`extendable-5`](#extendable-5) | Connect a platform as an object that feeds `lv::display` and `lv::pointer` and joins the loop with `lv::in_loop`; the application names no platform. |
-| [`extendable-6`](#extendable-6) | Reach a widget that has no short name with `lv::widget<"spinbox">`: its properties and events come from LVGL's headers, as for every widget. |
+| [`extendable-5`](#extendable-5) | Connect a platform as an object that feeds `crui::display` and `crui::pointer` and joins the loop with `crui::in_loop`; the application names no platform. |
+| [`extendable-6`](#extendable-6) | Reach a widget that has no short name with `crui::widget<"spinbox">`: its properties and events come from LVGL's headers, as for every widget. |
 
 ## No boilerplate
 
@@ -67,28 +67,28 @@ Say what the screen is, and let CppReflectUI write the code that builds it, keep
 
 ### no-boilerplate-1
 
-**Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.**
+**Write a screen as one constant tree, `constexpr auto ui = crui::column(...)`, and mount it; never create its widgets one by one.**
 
-The compiler checks the whole tree against the widgets' properties, and `lv::mount` builds every widget and deletes them all when it ends.
+The compiler checks the whole tree against the widgets' properties, and `crui::mount` builds every widget and deletes them all when it ends.
 
 <!-- snippet: examples/state/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::dropdown({
-    .options  = lv::options_of<drink>,
-    .selected = lv::bind(chosen),
+  crui::dropdown({
+    .options  = crui::options_of<drink>,
+    .selected = crui::bind(chosen),
     .width    = 140 * px,
   }),
   stepper<cups>(cups_text),
-  lv::slider({
+  crui::slider({
     .range = {1, 5},
-    .value = lv::bind(bold),
+    .value = crui::bind(bold),
     .width = 200 * px,
-  }),                                                    // follows, and writes back
-  lv::label({.text = lv::bind(dose)}),                   // a quantity shows its unit: "18 g"
-  lv::label({.text = lv::bind(needed, "{} g in all")}),  // a format shows the number only
-  lv::label({.hidden = lv::bind(enough), .text = "Not enough beans"})
+  }),                                                        // follows, and writes back
+  crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
+  crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
+  crui::label({.hidden = crui::bind(enough), .text = "Not enough beans"})
 );
 ```
 
@@ -98,16 +98,16 @@ Guide: [The tree and its widgets](tree.md).
 
 ### no-boilerplate-2
 
-**Make a property follow a state with `lv::bind`, instead of a handler that copies the value into the widget.**
+**Make a property follow a state with `crui::bind`, instead of a handler that copies the value into the widget.**
 
 A binding sets every widget that shows the value after each change, and an arc, a slider or a dropdown writes the user's change back.
 
 <!-- snippet: examples/state/main.cpp smallest -->
 ```cpp
-constinit lv::state cups{lv::counter{2}};  // a value that widgets follow
+constinit crui::state cups{crui::counter{2}};  // a value that widgets follow
 
 constexpr auto cups_text =
-  lv::label({.text = lv::bind(cups, "{} cups")});  // shows it, and follows it
+  crui::label({.text = crui::bind(cups, "{} cups")});  // shows it, and follows it
 ```
 
 Checked: no tool checks this rule yet.
@@ -125,13 +125,14 @@ A state takes `=`, `++`, `--`, `+=` and `-=`. A named function, a pointer to it 
 // A count between two buttons. The part names its state as a template argument: a handler in a
 // constant tree captures nothing, so each lambda names the state itself.
 template <auto& Count>
-  requires lv::dependency<std::remove_cvref_t<decltype(Count)>>
-constexpr auto stepper(lv::tree_node auto shown) {
-  return lv::row(
-    {.flex_align = {"center", "center", "center"}, .size = {lv::size_content, lv::size_content}},
-    lv::button({.on_clicked = [] { --Count; }}, lv::label({.text = "-"})),
+  requires crui::dependency<std::remove_cvref_t<decltype(Count)>>
+constexpr auto stepper(crui::tree_node auto shown) {
+  return crui::row(
+    {.flex_align = {"center", "center", "center"},
+     .size       = {crui::size_content, crui::size_content}},
+    crui::button({.on_clicked = [] { --Count; }}, crui::label({.text = "-"})),
     shown,
-    lv::button({.on_clicked = [] { ++Count; }}, lv::label({.text = "+"}))
+    crui::button({.on_clicked = [] { ++Count; }}, crui::label({.text = "+"}))
   );
 }
 ```
@@ -142,36 +143,36 @@ Guide: [State and bindings](state.md).
 
 ### no-boilerplate-4
 
-**Show rows that change with `lv::each` over an `lv::list`, and change the list, never the widgets.**
+**Show rows that change with `crui::each` over an `crui::list`, and change the list, never the widgets.**
 
 The list builds, moves and deletes the widgets of one row at a time. A loop that builds rows by hand repeats that work for every change.
 
 <!-- snippet: examples/lists/main.cpp tree -->
 ```cpp
-constinit lv::computed has_tracks{
-  [](lv::counter n) { return n.value > 0; },
+constinit crui::computed has_tracks{
+  [](crui::counter n) { return n.value > 0; },
   tracks.count(),
 };
 
 // Shown while the list is empty.
-constexpr auto empty_note = lv::label({
-  .hidden = lv::bind(has_tracks),
+constexpr auto empty_note = crui::label({
+  .hidden = crui::bind(has_tracks),
   .text   = "No tracks",
   .style  = {.text_color = tok.color.quiet},
 });
 
 // One row per track; the selected one is checked.
-constexpr auto track_list = lv::group(
+constexpr auto track_list = crui::group(
   {
     .flex_flow = "column",
-    .size      = {100 * pct, lv::size_content},
+    .size      = {100 * pct, crui::size_content},
     .style     = {.pad_gap = tok.space.gap},
   },
-  lv::each(tracks, &track::id, {.selected = lv::bind(current)}, track_row)
+  crui::each(tracks, &track::id, {.selected = crui::bind(current)}, track_row)
 );
 
 // Groups: boxes without the theme's look, laid out as columns.
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
     .size      = {320 * px, 240 * px},
@@ -192,14 +193,14 @@ Guide: [Lists](lists.md).
 
 ### no-boilerplate-5
 
-**Write a set that is fixed when the program is written with `lv::for_each`: a part for each enumerator, captioned member or constant record.**
+**Write a set that is fixed when the program is written with `crui::for_each`: a part for each enumerator, captioned member or constant record.**
 
 The compiler writes the repeated widgets, so a new enumerator or member gets its widget without a new line in the tree.
 
 <!-- snippet: examples/repeat/main.cpp tiles -->
 ```cpp
 enum class page { none, print, scan, copy, usb };
-constinit lv::state<page> shown{page::none};
+constinit crui::state<page> shown{page::none};
 
 // The label of a tile is a member of `labels` with the name of the enumerator.
 struct labels {
@@ -210,14 +211,15 @@ struct labels {
 };
 
 constexpr auto tile = []<page Page> {
-  return lv::button(
+  return crui::button(
     {.size = {80 * px, 60 * px}, .on_clicked = [] { shown = Page; }},
-    lv::label({.text = lv::like<Page, labels>})
+    crui::label({.text = crui::like<Page, labels>})
   );
 };
 
-constexpr auto home =
-  lv::row({.size = {100 * pct, lv::size_content}}, lv::for_each<page, lv::but<page::none>>(tile));
+constexpr auto home = crui::row(
+  {.size = {100 * pct, crui::size_content}}, crui::for_each<page, crui::but<page::none>>(tile)
+);
 ```
 
 Checked: no tool checks this rule yet.
@@ -226,14 +228,14 @@ Guide: [Repetition](repetition.md).
 
 ### no-boilerplate-6
 
-**Give a dropdown or a roller its options as a list, `{"Cut", "Copy"}`, or as `lv::options_of<E>`, never as one text with line breaks.**
+**Give a dropdown or a roller its options as a list, `{"Cut", "Copy"}`, or as `crui::options_of<E>`, never as one text with line breaks.**
 
-The compiler joins the list into LVGL's text in read-only memory, and `lv::options_of<E>` keeps the options and a state of `E` in step.
+The compiler joins the list into LVGL's text in read-only memory, and `crui::options_of<E>` keeps the options and a state of `E` in step.
 
 <!-- snippet: examples/options/main.cpp but -->
 ```cpp
 // The sheets of this printer's tray: A5 is left out, so the list has three options.
-constexpr auto tray = lv::options_of<sheet, lv::but<sheet::a5>>;
+constexpr auto tray = crui::options_of<sheet, crui::but<sheet::a5>>;
 ```
 
 Checked: no tool checks this rule yet.
@@ -252,10 +254,10 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 constexpr auto paper =
-  lv::theme(
+  crui::theme(
     {
       .arc = {
         .style           = {.arc_color = tok.color.rule, .arc_width = tok.stroke.ring},
@@ -295,20 +297,20 @@ Guide: [Themes](themes.md).
 
 ### no-boilerplate-8
 
-**Start the program with `lv::application`, take the screen from an `lv::display`, and end `main` with `return app.run();`.**
+**Start the program with `crui::application`, take the screen from an `crui::display`, and end `main` with `return app.run();`.**
 
 The two objects start and stop LVGL, and `run()` is the loop. A program has no start-up code, no tick and no loop of its own.
 
 <!-- snippet: examples/window/main.cpp main -->
 ```cpp
 int main() {
-  lv::application app{lv::host};
+  crui::application app{crui::host};
   platform::sdl_window window{app, "CppReflectUI", frame};
   if (!window) return 1;
-  lv::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
-  lv::pointer mouse{display, window};       // the window's mouse feeds it
+  crui::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
+  crui::pointer mouse{display, window};       // the window's mouse feeds it
 
-  auto root = lv::mount<app::ui>(display.screen());
+  auto root = crui::mount<app::ui>(display.screen());
   if (!root) return 2;
   app::start(root);  // the application's task, on the mounted tree
   return app.run();  // until the window is closed
@@ -321,34 +323,34 @@ Guide: [Application and loop](application.md).
 
 ### no-boilerplate-9
 
-**Switch the pages of a tree with `lv::shown(state)`, and one of several dialogs at a root with an `lv::one_of` slot; never write a pager.**
+**Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with an `crui::one_of` slot; never write a pager.**
 
 The library builds the page or the dialog that is current and ends the one before, in memory of the tree's own, and allocates nothing for the switch.
 
 <!-- snippet: examples/pages/main.cpp tree -->
 ```cpp
 // The buttons that choose the page.
-constexpr auto menu = lv::column(
+constexpr auto menu = crui::column(
   {.size = {80 * px, 240 * px}},
-  lv::button({.on_clicked = [] { current = page::home; }}, lv::label({.text = "Home"})),
-  lv::button({.on_clicked = [] { current = page::settings; }}, lv::label({.text = "Settings"})),
-  lv::button({.on_clicked = [] { current = page::about; }}, lv::label({.text = "About"}))
+  crui::button({.on_clicked = [] { current = page::home; }}, crui::label({.text = "Home"})),
+  crui::button({.on_clicked = [] { current = page::settings; }}, crui::label({.text = "Settings"})),
+  crui::button({.on_clicked = [] { current = page::about; }}, crui::label({.text = "About"}))
 );
 
 // The page that follows `current`, and a banner above it while the device is offline.
-constexpr auto pages = lv::shown(
+constexpr auto pages = crui::shown(
   current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
-  lv::is<page::home>(home, {.on_shown = &greet, .on_front = &count_visit}),
-  lv::is<page::settings>(settings), lv::is<page::about>(about)
+  crui::is<page::home>(home, {.on_shown = &greet, .on_front = &count_visit}),
+  crui::is<page::settings>(settings), crui::is<page::about>(about)
 );
 
-constexpr auto content = lv::column(
+constexpr auto content = crui::column(
   {.size = {240 * px, 240 * px}},
-  lv::group({.size = {240 * px, 30 * px}}, lv::when(offline, offline_banner)),
-  lv::group({.size = {240 * px, 200 * px}}, pages)
+  crui::group({.size = {240 * px, 30 * px}}, crui::when(offline, offline_banner)),
+  crui::group({.size = {240 * px, 200 * px}}, pages)
 );
 
-constexpr auto ui = lv::row({.size = {320 * px, 240 * px}}, menu, content);
+constexpr auto ui = crui::row({.size = {320 * px, 240 * px}}, menu, content);
 ```
 
 Checked: no tool checks this rule yet.
@@ -374,11 +376,11 @@ struct track_id {
 struct track {
   track_id id;  // names the row
   const char* title;
-  lv::counter plays;
+  crui::counter plays;
 };
 
-constinit lv::list<track, 8> tracks;       // room for eight rows
-constinit lv::state current{track_id{0}};  // the selected row; no track has the id 0
+constinit crui::list<track, 8> tracks;       // room for eight rows
+constinit crui::state current{track_id{0}};  // the selected row; no track has the id 0
 ```
 
 Checked: no tool checks this rule yet.
@@ -402,13 +404,13 @@ Only the widgets of that row change, and the other rows keep theirs, with their 
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-17, see [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md). A job added to the printer's queue of six: the port's own loop built all six cards again, and `lv::each` built none of them.
+Measured on 2026-11-17, see [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md). A job added to the printer's queue of six: the port's own loop built all six cards again, and `crui::each` built none of them.
 
 Guide: [Lists](lists.md).
 
 ### fast-run-3
 
-**Show a text field of a row through `lv::bind`; do not copy it into a buffer of your own.**
+**Show a text field of a row through `crui::bind`; do not copy it into a buffer of your own.**
 
 A list keeps each row at one address, so a label shows the row's text where it is. A copy costs heap in every row.
 
@@ -416,10 +418,10 @@ A list keeps each row at one address, so a label shows the row's text where it i
 ```cpp
 // One row: a button that is checked while it is the selected one. state_trickle hands that
 // state to the labels, which style themselves for it.
-constexpr auto track_row = lv::button(
+constexpr auto track_row = crui::button(
   {
     .flex_flow     = "row",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
     .style = {
       .bg_color = tok.color.row,
@@ -428,14 +430,14 @@ constexpr auto track_row = lv::button(
     },
     .style_checked = {.bg_color = tok.color.selected},
   },
-  lv::label({
+  crui::label({
     .flex_grow     = 1,
-    .text          = lv::bind(&track::title),
+    .text          = crui::bind(&track::title),
     .style         = {.text_color = tok.color.text},
     .style_checked = {.text_color = tok.color.on_selected},
   }),
-  lv::label({
-    .text          = lv::bind(&track::plays, "{} plays"),
+  crui::label({
+    .text          = crui::bind(&track::plays, "{} plays"),
     .style         = {.text_color = tok.color.quiet},
     .style_checked = {.text_color = tok.color.on_selected},
   })
@@ -444,13 +446,13 @@ constexpr auto track_row = lv::button(
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-17, see [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md). A row of two labels took 960 bytes of LVGL's heap through `lv::each`, and 1094 bytes as a tree of its own with copied texts.
+Measured on 2026-11-17, see [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md). A row of two labels took 960 bytes of LVGL's heap through `crui::each`, and 1094 bytes as a tree of its own with copied texts.
 
 Guide: [Lists](lists.md).
 
 ### fast-run-4
 
-**Start work that belongs to a part of the screen with `lv::spawn(task, owner)`, so that it ends when the owner is deleted.**
+**Start work that belongs to a part of the screen with `crui::spawn(task, owner)`, so that it ends when the owner is deleted.**
 
 A task that outlives its widgets keeps its frame and its timers, and goes on working for a screen that nobody sees.
 
@@ -464,7 +466,7 @@ Guide: [Tasks](tasks.md).
 
 ### fast-run-5
 
-**Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `lv::style({...})` built in the call.**
+**Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `crui::style({...})` built in the call.**
 
 One `set` takes about 2.6 KB of stack on a Cortex-M4 (2,600 bytes in the nightly probe of 2026-11-30), and a style built inside the call adds to it.
 
@@ -472,7 +474,7 @@ No snippet yet: the `set` of the mounting example sits next to test code.
 
 Checked: no tool checks this rule yet.
 
-Measured on 2026-11-19, see [memory.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory.md). One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. Since 24994e3c (2026-11-29) a handler is carried alone and `set_value` takes 2,600 bytes; the inline style was not measured again. The nightly probe `set_stack` measures it again.
+Measured on 2026-11-19, see [memory.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/memory.md). One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `crui::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. Since 24994e3c (2026-11-29) a handler is carried alone and `set_value` takes 2,600 bytes; the inline style was not measured again. The nightly probe `set_stack` measures it again.
 
 Wins over a style written inline where it is used: on a Cortex-M4 the stack decides.
 
@@ -490,9 +492,9 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
-constexpr auto type = lv::typeface({
+constexpr auto type = crui::typeface({
   {"Barlow", 500, barlow_ttf},
   {"Barlow Condensed", 600, condensed_ttf, "0123456789:"},  // only what a clock shows
 });
@@ -546,22 +548,22 @@ LVGL skips a hidden widget when it draws. A covered widget, or one at opacity ze
 
 <!-- snippet: examples/state/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::dropdown({
-    .options  = lv::options_of<drink>,
-    .selected = lv::bind(chosen),
+  crui::dropdown({
+    .options  = crui::options_of<drink>,
+    .selected = crui::bind(chosen),
     .width    = 140 * px,
   }),
   stepper<cups>(cups_text),
-  lv::slider({
+  crui::slider({
     .range = {1, 5},
-    .value = lv::bind(bold),
+    .value = crui::bind(bold),
     .width = 200 * px,
-  }),                                                    // follows, and writes back
-  lv::label({.text = lv::bind(dose)}),                   // a quantity shows its unit: "18 g"
-  lv::label({.text = lv::bind(needed, "{} g in all")}),  // a format shows the number only
-  lv::label({.hidden = lv::bind(enough), .text = "Not enough beans"})
+  }),                                                        // follows, and writes back
+  crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
+  crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
+  crui::label({.hidden = crui::bind(enough), .text = "Not enough beans"})
 );
 ```
 
@@ -573,16 +575,16 @@ Guide: Code that runs fast (not written yet).
 
 ### fast-run-10
 
-**Make a property follow a state through `lv::bind`; never poll a value in a timer or a loop to set the property.**
+**Make a property follow a state through `crui::bind`; never poll a value in a timer or a loop to set the property.**
 
 A binding works only when the value changes, and sets only the widgets that show it. A poll works on every tick, changed or not.
 
 <!-- snippet: examples/state/main.cpp smallest -->
 ```cpp
-constinit lv::state cups{lv::counter{2}};  // a value that widgets follow
+constinit crui::state cups{crui::counter{2}};  // a value that widgets follow
 
 constexpr auto cups_text =
-  lv::label({.text = lv::bind(cups, "{} cups")});  // shows it, and follows it
+  crui::label({.text = crui::bind(cups, "{} cups")});  // shows it, and follows it
 ```
 
 Checked: no tool checks this rule yet.
@@ -599,7 +601,7 @@ LVGL redraws the area of the widget whose property changed. A tree mounted again
 
 <!-- snippet: examples/state/main.cpp change -->
 ```cpp
-  cups = lv::counter{4};  // the count, the total, the warning and the grinder follow
+  cups = crui::counter{4};  // the count, the total, the warning and the grinder follow
 ```
 
 Checked: no tool checks this rule yet.
@@ -628,20 +630,20 @@ Pay the compiler only for what a file uses. The sizes below are rough and relati
 
 ### fast-build-1
 
-**Include `<lv/lv.hpp>` and the header of each feature the file uses; include `<lv/all.hpp>` only in a first program.**
+**Include `<crui/crui.hpp>` and the header of each feature the file uses; include `<crui/all.hpp>` only in a first program.**
 
 The core costs a file about a third less than all headers together, and an opt-in header costs only the files that use its feature.
 
 <!-- snippet: examples/lists/main.cpp includes -->
 ```cpp
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 ```
 
 Checked by the build (`cmake/check_includes.cmake`), in every target that links CppReflectUI through its CMake, unless CPPREFLECTUI_CHECK_INCLUDES is off. The test `include_check_build` pins the message.
 
 ```text
-parts.hpp:8: lv::list needs #include <lv/list.hpp>
+parts.hpp:8: crui::list needs #include <crui/list.hpp>
 ```
 
 Measured on 2026-11-20, see [header-structure.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/header-structure.md). A file that includes only the core: 9.01 G instructions, against 13.00 G for all headers before the split. On top of the core, look.hpp adds 3.28 G, font.hpp 1.97 G and list.hpp 0.17 G. The nightly probe `include_lv` measures it again.
@@ -659,11 +661,11 @@ Every file that names a font draws it again, which costs about as much compile w
 <!-- snippet: examples/signal_type/main.cpp main -->
 ```cpp
 int main() {
-  lv::application app;
-  lv::display display{app, frame, lv::signal::dark_with_type};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame, crui::signal::dark_with_type};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
-  return lv::write_png(display.screen(), "signal_type.png") ? 0 : 2;
+  return crui::write_png(display.screen(), "signal_type.png") ? 0 : 2;
 }
 ```
 
@@ -675,25 +677,25 @@ Guide: Keeping builds fast (not written yet).
 
 ### fast-build-6
 
-**Draw each font in a file of its own, and name it everywhere else with `lv::font_of<"text.title">`.**
+**Draw each font in a file of its own, and name it everywhere else with `crui::font_of<"text.title">`.**
 
 A file that names a font holds an address and draws nothing, so the drawing, which is most of the cost of a font, is paid once for the program and in parallel with the other files.
 
 <!-- snippet: examples/fonts_split/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({
+  crui::label({
     .text  = "Wake up",
-    .style = {.text_font = lv::font_of<"text.title">},
+    .style = {.text_font = crui::font_of<"text.title">},
   }),
-  lv::label({
+  crui::label({
     .text  = "06:45",
-    .style = {.text_font = lv::font_of<"text.numeral">},
+    .style = {.text_font = crui::font_of<"text.numeral">},
   }),
-  lv::label({
+  crui::label({
     .text  = "Tomorrow, in 7 hours",
-    .style = {.text_font = lv::font_of<"text.label">},
+    .style = {.text_font = crui::font_of<"text.label">},
   })
 );
 ```
@@ -701,7 +703,7 @@ constexpr auto ui = lv::column(
 Checked by `tools/check_fonts.py`. The test `check_fonts_missing` pins the message.
 
 ```text
-the font 'text.small' has no file that draws it. Add font_text_small.cpp with template <> const lv::drawn_font lv::font_object<"text.small"> = lv::draw<"text.small">(type);
+the font 'text.small' has no file that draws it. Add font_text_small.cpp with template <> const crui::drawn_font crui::font_object<"text.small"> = crui::draw<"text.small">(type);
 ```
 
 Measured: not measured yet.
@@ -710,7 +712,7 @@ Guide: [Fonts](fonts.md).
 
 ### fast-build-4
 
-**Let the compiler decode pictures up to the limit in the settings, and decode larger ones on the device with `lv::encoded_image`.**
+**Let the compiler decode pictures up to the limit in the settings, and decode larger ones on the device with `crui::encoded_image`.**
 
 The compiler's work grows with the pixels, so a large picture makes every build of its file slow.
 
@@ -724,15 +726,15 @@ constexpr unsigned char sun_png[] = {
 };
 
 constexpr auto sky =
-  lv::image_file<sky_png>;  // every pixel opaque: stored as the display's own pixels
+  crui::image_file<sky_png>;  // every pixel opaque: stored as the display's own pixels
 constexpr auto sun =
-  lv::image_file<sun_png>;  // see-through around the sun: stored with an alpha plane
+  crui::image_file<sun_png>;  // see-through around the sun: stored with an alpha plane
 ```
 
 Checked by the compiler. The test `image_too_large` pins the message.
 
 ```text
-error: constexpr message: lv: this picture is 200 x 100 pixels, and the compiler decodes at most 16384 (a large picture makes the build slow). To allow it, raise limits.compile_time_image in the settings.
+error: constexpr message: crui: this picture is 200 x 100 pixels, and the compiler decodes at most 16384 (a large picture makes the build slow). To allow it, raise limits.compile_time_image in the settings.
 ```
 
 Measured: not measured yet.
@@ -747,22 +749,22 @@ The compiler pays for a widget kind once in each file; what one node adds on top
 
 <!-- snippet: examples/state/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::dropdown({
-    .options  = lv::options_of<drink>,
-    .selected = lv::bind(chosen),
+  crui::dropdown({
+    .options  = crui::options_of<drink>,
+    .selected = crui::bind(chosen),
     .width    = 140 * px,
   }),
   stepper<cups>(cups_text),
-  lv::slider({
+  crui::slider({
     .range = {1, 5},
-    .value = lv::bind(bold),
+    .value = crui::bind(bold),
     .width = 200 * px,
-  }),                                                    // follows, and writes back
-  lv::label({.text = lv::bind(dose)}),                   // a quantity shows its unit: "18 g"
-  lv::label({.text = lv::bind(needed, "{} g in all")}),  // a format shows the number only
-  lv::label({.hidden = lv::bind(enough), .text = "Not enough beans"})
+  }),                                                        // follows, and writes back
+  crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
+  crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
+  crui::label({.hidden = crui::bind(enough), .text = "Not enough beans"})
 );
 ```
 
@@ -778,7 +780,7 @@ Write the code so that a mistake stops the build, with a message that says how t
 
 ### checked-1
 
-**Give every value a type that says what it is: a quantity, an `lv::counter`, or a struct of one member.**
+**Give every value a type that says what it is: a quantity, an `crui::counter`, or a struct of one member.**
 
 A length is then no speed, a speed converts by its unit, and the compiler refuses a state of a plain integer.
 
@@ -789,15 +791,15 @@ struct strength {                                 // a value with a name: a stru
   int value;
 };
 
-constinit lv::state chosen{drink::lungo};
-constinit lv::state bold{strength{3}};
-constinit lv::state beans{60 * g};  // a measure: a quantity with its unit
+constinit crui::state chosen{drink::lungo};
+constinit crui::state bold{strength{3}};
+constinit crui::state beans{60 * g};  // a measure: a quantity with its unit
 ```
 
 Checked by the compiler. The test `state_plain_int` pins the message.
 
 ```text
-error: static assertion failed: lv: a state of a plain integer does not say what the number is. If it is a measure, give it a unit with mp-units: `lv::state speed{0 * km / h};`. If it counts things, use lv::counter: `lv::state clicks{lv::counter{}};`. For anything else, name it: `struct tab_index { int value; };`. To allow plain integers, set rules.raw_integer_state in the settings.
+error: static assertion failed: crui: a state of a plain integer does not say what the number is. If it is a measure, give it a unit with mp-units: `crui::state speed{0 * km / h};`. If it counts things, use crui::counter: `crui::state clicks{crui::counter{}};`. For anything else, name it: `struct tab_index { int value; };`. To allow plain integers, set rules.raw_integer_state in the settings.
 ```
 
 Guide: [State and bindings](state.md).
@@ -812,10 +814,10 @@ The names are read from LVGL's headers, so they are complete, and the same on bo
 ```cpp
 // One row: a button that is checked while it is the selected one. state_trickle hands that
 // state to the labels, which style themselves for it.
-constexpr auto track_row = lv::button(
+constexpr auto track_row = crui::button(
   {
     .flex_flow     = "row",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
     .style = {
       .bg_color = tok.color.row,
@@ -824,14 +826,14 @@ constexpr auto track_row = lv::button(
     },
     .style_checked = {.bg_color = tok.color.selected},
   },
-  lv::label({
+  crui::label({
     .flex_grow     = 1,
-    .text          = lv::bind(&track::title),
+    .text          = crui::bind(&track::title),
     .style         = {.text_color = tok.color.text},
     .style_checked = {.text_color = tok.color.on_selected},
   }),
-  lv::label({
-    .text          = lv::bind(&track::plays, "{} plays"),
+  crui::label({
+    .text          = crui::bind(&track::plays, "{} plays"),
     .style         = {.text_color = tok.color.quiet},
     .style_checked = {.text_color = tok.color.on_selected},
   })
@@ -841,14 +843,14 @@ constexpr auto track_row = lv::button(
 Checked by the compiler. The test `enumerator_unknown_name` pins the message.
 
 ```text
-error: constexpr message: lv: align has no value 'centre'. Its values: default, top_left, top_mid, top_right, bottom_left, bottom_mid, bottom_right, left_mid, right_mid, center, out_top_left, out_top_mid, out_top_right, out_bottom_left, out_bottom_mid, out_bottom_right, out_left_top, out_left_mid, out_left_bottom, out_right_top, out_right_mid, out_right_bottom.
+error: constexpr message: crui: align has no value 'centre'. Its values: default, top_left, top_mid, top_right, bottom_left, bottom_mid, bottom_right, left_mid, right_mid, center, out_top_left, out_top_mid, out_top_right, out_bottom_left, out_bottom_mid, out_bottom_right, out_left_top, out_left_mid, out_left_bottom, out_right_top, out_right_mid, out_right_bottom.
 ```
 
 Guide: [The tree and its widgets](tree.md).
 
 ### checked-3
 
-**Give a style design tokens, and mark a value that no token should name with `lv::raw(...)`.**
+**Give a style design tokens, and mark a value that no token should name with `crui::raw(...)`.**
 
 The design then lives in one token file, and a value typed straight into a style stops the build.
 
@@ -856,10 +858,10 @@ The design then lives in one token file, and a value typed straight into a style
 ```cpp
 // One row: a button that is checked while it is the selected one. state_trickle hands that
 // state to the labels, which style themselves for it.
-constexpr auto track_row = lv::button(
+constexpr auto track_row = crui::button(
   {
     .flex_flow     = "row",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
     .style = {
       .bg_color = tok.color.row,
@@ -868,14 +870,14 @@ constexpr auto track_row = lv::button(
     },
     .style_checked = {.bg_color = tok.color.selected},
   },
-  lv::label({
+  crui::label({
     .flex_grow     = 1,
-    .text          = lv::bind(&track::title),
+    .text          = crui::bind(&track::title),
     .style         = {.text_color = tok.color.text},
     .style_checked = {.text_color = tok.color.on_selected},
   }),
-  lv::label({
-    .text          = lv::bind(&track::plays, "{} plays"),
+  crui::label({
+    .text          = crui::bind(&track::plays, "{} plays"),
     .style         = {.text_color = tok.color.quiet},
     .style_checked = {.text_color = tok.color.on_selected},
   })
@@ -885,7 +887,7 @@ constexpr auto track_row = lv::button(
 Checked by the compiler. The test `style_needs_token` pins the message.
 
 ```text
-error: static assertion failed: lv: wrong value for this property. It takes a design token (for example tok.space.md) or lv::raw(...), holding a length (120 * lv::px, 50 * lv::pct or lv::size_content). You gave lv::length. A bare value is no token: write lv::raw(...) around it, or take it from the token file.
+error: static assertion failed: crui: wrong value for this property. It takes a design token (for example tok.space.md) or crui::raw(...), holding a length (120 * crui::px, 50 * crui::pct or crui::size_content). You gave crui::length. A bare value is no token: write crui::raw(...) around it, or take it from the token file.
 ```
 
 Wins over the shorter raw value: one source for the design is worth the name of a token.
@@ -910,14 +912,14 @@ A part of CppReflectUI that needs a forbidden feature is then a compile error th
 Checked by the compiler. The test `restrict_from_file` pins the message.
 
 ```text
-error: static assertion failed: lv: lv::ui_scheduler needs threads, and this project does not allow them (allow.threads in settings/restricted.json).
+error: static assertion failed: crui: crui::ui_scheduler needs threads, and this project does not allow them (allow.threads in settings/restricted.json).
 ```
 
 Guide: [Project settings](settings.md).
 
 ### checked-5
 
-**Handle the `std::expected` that `lv::mount`, `insert` and `assign` return: a full list or a heap without room is a value, not a crash.**
+**Handle the `std::expected` that `crui::mount`, `insert` and `assign` return: a full list or a heap without room is a value, not a crash.**
 
 On a small device memory runs out; the result says so, nothing is left half built, and the program decides what to show.
 
@@ -985,7 +987,7 @@ The compiler turns the id into the widget's place in the tree, and gives a view 
 Checked by the compiler. The test `unknown_id` pins the message.
 
 ```text
-error: constexpr message: lv: the tree has no id 'titel'. Its ids: title.
+error: constexpr message: crui: the tree has no id 'titel'. Its ids: title.
 ```
 
 Guide: [Views and ids](views.md).
@@ -996,42 +998,42 @@ Write what the screen means, in the words of the product, and let the compiler d
 
 ### expressive-1
 
-**Write a choice as an enum, and let the compiler derive from it: `lv::options_of<E>` for its options, `lv::match` for one arm per value.**
+**Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value.**
 
-A new enumerator then reaches every place that lists the choices, and an `lv::match` that misses one stops the build.
+A new enumerator then reaches every place that lists the choices, and an `crui::match` that misses one stops the build.
 
 <!-- snippet: examples/state/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::dropdown({
-    .options  = lv::options_of<drink>,
-    .selected = lv::bind(chosen),
+  crui::dropdown({
+    .options  = crui::options_of<drink>,
+    .selected = crui::bind(chosen),
     .width    = 140 * px,
   }),
   stepper<cups>(cups_text),
-  lv::slider({
+  crui::slider({
     .range = {1, 5},
-    .value = lv::bind(bold),
+    .value = crui::bind(bold),
     .width = 200 * px,
-  }),                                                    // follows, and writes back
-  lv::label({.text = lv::bind(dose)}),                   // a quantity shows its unit: "18 g"
-  lv::label({.text = lv::bind(needed, "{} g in all")}),  // a format shows the number only
-  lv::label({.hidden = lv::bind(enough), .text = "Not enough beans"})
+  }),                                                        // follows, and writes back
+  crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
+  crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
+  crui::label({.hidden = crui::bind(enough), .text = "Not enough beans"})
 );
 ```
 
 Checked by the compiler. The test `match_missing_case` pins the message.
 
 ```text
-error: static assertion failed: lv::match does not cover: sport. Add an arm for each, or a last arm `lv::otherwise.then(...)`.
+error: static assertion failed: crui::match does not cover: sport. Add an arm for each, or a last arm `crui::otherwise.then(...)`.
 ```
 
 Guide: [Option lists](options.md).
 
 ### expressive-2
 
-**Name a value made from states as an `lv::computed`, and bind it like a state: `.hidden = lv::bind(enough)`.**
+**Name a value made from states as an `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`.**
 
 The tree then reads as what the screen means, and a computed that nothing binds stores nothing and does no work.
 
@@ -1043,9 +1045,9 @@ constexpr auto least_dose = 12 * g;  // the dose of the mildest cup
 constexpr auto dose_step  = 2 * g;   // what one step of strength adds
 
 // Values made from states, and from each other. They store nothing; binding one makes it follow.
-constinit lv::computed dose{[](strength s) { return least_dose + s.value * dose_step; }, bold};
-constinit lv::computed needed{[](lv::counter c, grams d) { return c.value * d; }, cups, dose};
-constinit lv::computed enough{[](grams n, grams b) { return n <= b; }, needed, beans};
+constinit crui::computed dose{[](strength s) { return least_dose + s.value * dose_step; }, bold};
+constinit crui::computed needed{[](crui::counter c, grams d) { return c.value * d; }, cups, dose};
+constinit crui::computed enough{[](grams n, grams b) { return n <= b; }, needed, beans};
 ```
 
 Checked: no tool checks this rule yet.
@@ -1054,24 +1056,24 @@ Guide: [State and bindings](state.md).
 
 ### expressive-3
 
-**Write a sequence in time, such as wait for a click, pause, then animate, as one `lv::task` coroutine, not as callbacks and timers.**
+**Write a sequence in time, such as wait for a click, pause, then animate, as one `crui::task` coroutine, not as callbacks and timers.**
 
 The steps read in the order they happen, and the task ends with its owner.
 
 <!-- snippet: examples/bounce/scene.hpp bounce -->
 ```cpp
-inline lv::task<> bounce(lv::view<"obj"> box_view) {
+inline crui::task<> bounce(crui::view<"obj"> box_view) {
   for (bool to_right = true;; to_right = !to_right) {
-    lv::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
+    crui::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
     co_await fall(box_view, drop_height);
     for (int height = next_height(drop_height); height > last_height;
          height     = next_height(height)) {
       co_await rise(box_view, height);
       co_await fall(box_view, height);
     }
-    co_await lv::sleep(rest);
+    co_await crui::sleep(rest);
     co_await rise(box_view, drop_height);  // picked up again
-    co_await lv::sleep(held);
+    co_await crui::sleep(held);
   }
 }
 ```
@@ -1082,33 +1084,35 @@ Guide: [Tasks](tasks.md).
 
 ### expressive-4
 
-**Name the look of an element, `lv::look<"tile">`, and keep its values in the token file.**
+**Name the look of an element, `crui::look<"tile">`, and keep its values in the token file.**
 
 The tree says what an element is, the token file says how it looks, and a designer can change the look without touching the code.
 
 <!-- snippet: examples/looks/screen.hpp tree -->
 ```cpp
 constexpr auto tile = []<action Action> {
-  return lv::button(
-    {.style = lv::look<"tile"> | lv::look_of<"tile", Action>},
-    lv::label({.text = lv::like<Action, names>})
+  return crui::button(
+    {.style = crui::look<"tile"> | crui::look_of<"tile", Action>},
+    crui::label({.text = crui::like<Action, names>})
   );
 };
 
-constexpr auto ui = lv::group(
-  {.style = lv::look<"page">}, lv::label({.text = "Printer", .style = lv::look<"title">}),
-  lv::group({.style = lv::look<"tiles">}, lv::for_each<action, lv::but<action::none>>(tile)),
-  lv::label({
+constexpr auto ui = crui::group(
+  {.style = crui::look<"page">}, crui::label({.text = "Printer", .style = crui::look<"title">}),
+  crui::group(
+    {.style = crui::look<"tiles">}, crui::for_each<action, crui::but<action::none>>(tile)
+  ),
+  crui::label({
     .checked = true,
     .text    = "Ready to print",
-    .style   = lv::look<"status">,
+    .style   = crui::look<"status">,
   })
 );
 ```
 
 Checked: no tool checks this rule yet.
 
-Wins over a little build time: `<lv/look.hpp>` adds about 3.3 G instructions to a file that uses it, less than one new widget kind.
+Wins over a little build time: `<crui/look.hpp>` adds about 3.3 G instructions to a file that uses it, less than one new widget kind.
 
 Guide: [Looks](looks.md).
 
@@ -1122,10 +1126,10 @@ A semantic name says why the value is there, and survives a new palette or a dar
 ```cpp
 // One row: a button that is checked while it is the selected one. state_trickle hands that
 // state to the labels, which style themselves for it.
-constexpr auto track_row = lv::button(
+constexpr auto track_row = crui::button(
   {
     .flex_flow     = "row",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
     .style = {
       .bg_color = tok.color.row,
@@ -1134,14 +1138,14 @@ constexpr auto track_row = lv::button(
     },
     .style_checked = {.bg_color = tok.color.selected},
   },
-  lv::label({
+  crui::label({
     .flex_grow     = 1,
-    .text          = lv::bind(&track::title),
+    .text          = crui::bind(&track::title),
     .style         = {.text_color = tok.color.text},
     .style_checked = {.text_color = tok.color.on_selected},
   }),
-  lv::label({
-    .text          = lv::bind(&track::plays, "{} plays"),
+  crui::label({
+    .text          = crui::bind(&track::plays, "{} plays"),
     .style         = {.text_color = tok.color.quiet},
     .style_checked = {.text_color = tok.color.on_selected},
   })
@@ -1161,27 +1165,27 @@ A name says what a piece is, the screen shows its shape at a glance, and a piece
 <!-- snippet: examples/pages/main.cpp tree -->
 ```cpp
 // The buttons that choose the page.
-constexpr auto menu = lv::column(
+constexpr auto menu = crui::column(
   {.size = {80 * px, 240 * px}},
-  lv::button({.on_clicked = [] { current = page::home; }}, lv::label({.text = "Home"})),
-  lv::button({.on_clicked = [] { current = page::settings; }}, lv::label({.text = "Settings"})),
-  lv::button({.on_clicked = [] { current = page::about; }}, lv::label({.text = "About"}))
+  crui::button({.on_clicked = [] { current = page::home; }}, crui::label({.text = "Home"})),
+  crui::button({.on_clicked = [] { current = page::settings; }}, crui::label({.text = "Settings"})),
+  crui::button({.on_clicked = [] { current = page::about; }}, crui::label({.text = "About"}))
 );
 
 // The page that follows `current`, and a banner above it while the device is offline.
-constexpr auto pages = lv::shown(
+constexpr auto pages = crui::shown(
   current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
-  lv::is<page::home>(home, {.on_shown = &greet, .on_front = &count_visit}),
-  lv::is<page::settings>(settings), lv::is<page::about>(about)
+  crui::is<page::home>(home, {.on_shown = &greet, .on_front = &count_visit}),
+  crui::is<page::settings>(settings), crui::is<page::about>(about)
 );
 
-constexpr auto content = lv::column(
+constexpr auto content = crui::column(
   {.size = {240 * px, 240 * px}},
-  lv::group({.size = {240 * px, 30 * px}}, lv::when(offline, offline_banner)),
-  lv::group({.size = {240 * px, 200 * px}}, pages)
+  crui::group({.size = {240 * px, 30 * px}}, crui::when(offline, offline_banner)),
+  crui::group({.size = {240 * px, 200 * px}}, pages)
 );
 
-constexpr auto ui = lv::row({.size = {320 * px, 240 * px}}, menu, content);
+constexpr auto ui = crui::row({.size = {320 * px, 240 * px}}, menu, content);
 ```
 
 Checked: no tool checks this rule yet.
@@ -1198,10 +1202,10 @@ Every example then has the one shape that a person reads at a glance, a diff sho
 ```cpp
 // One row: a button that is checked while it is the selected one. state_trickle hands that
 // state to the labels, which style themselves for it.
-constexpr auto track_row = lv::button(
+constexpr auto track_row = crui::button(
   {
     .flex_flow     = "row",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
     .style = {
       .bg_color = tok.color.row,
@@ -1210,14 +1214,14 @@ constexpr auto track_row = lv::button(
     },
     .style_checked = {.bg_color = tok.color.selected},
   },
-  lv::label({
+  crui::label({
     .flex_grow     = 1,
-    .text          = lv::bind(&track::title),
+    .text          = crui::bind(&track::title),
     .style         = {.text_color = tok.color.text},
     .style_checked = {.text_color = tok.color.on_selected},
   }),
-  lv::label({
-    .text          = lv::bind(&track::plays, "{} plays"),
+  crui::label({
+    .text          = crui::bind(&track::plays, "{} plays"),
     .style         = {.text_color = tok.color.quiet},
     .style_checked = {.text_color = tok.color.on_selected},
   })
@@ -1252,7 +1256,7 @@ Guide: An application that grows (not written yet).
 
 ### extendable-2
 
-**Make a reusable piece of screen a function that returns a tree, and constrain each parameter with a public concept: `lv::dependency`, `lv::tree_handler`, `lv::tree_node`.**
+**Make a reusable piece of screen a function that returns a tree, and constrain each parameter with a public concept: `crui::dependency`, `crui::tree_handler`, `crui::tree_node`.**
 
 A wrong argument is then refused at the call, with the name of the concept, and not deep inside the part.
 
@@ -1261,13 +1265,14 @@ A wrong argument is then refused at the call, with the name of the concept, and 
 // A count between two buttons. The part names its state as a template argument: a handler in a
 // constant tree captures nothing, so each lambda names the state itself.
 template <auto& Count>
-  requires lv::dependency<std::remove_cvref_t<decltype(Count)>>
-constexpr auto stepper(lv::tree_node auto shown) {
-  return lv::row(
-    {.flex_align = {"center", "center", "center"}, .size = {lv::size_content, lv::size_content}},
-    lv::button({.on_clicked = [] { --Count; }}, lv::label({.text = "-"})),
+  requires crui::dependency<std::remove_cvref_t<decltype(Count)>>
+constexpr auto stepper(crui::tree_node auto shown) {
+  return crui::row(
+    {.flex_align = {"center", "center", "center"},
+     .size       = {crui::size_content, crui::size_content}},
+    crui::button({.on_clicked = [] { --Count; }}, crui::label({.text = "-"})),
     shown,
-    lv::button({.on_clicked = [] { ++Count; }}, lv::label({.text = "+"}))
+    crui::button({.on_clicked = [] { ++Count; }}, crui::label({.text = "+"}))
   );
 }
 ```
@@ -1292,13 +1297,14 @@ A handler in a constant tree is a plain function pointer and captures nothing; a
 // A count between two buttons. The part names its state as a template argument: a handler in a
 // constant tree captures nothing, so each lambda names the state itself.
 template <auto& Count>
-  requires lv::dependency<std::remove_cvref_t<decltype(Count)>>
-constexpr auto stepper(lv::tree_node auto shown) {
-  return lv::row(
-    {.flex_align = {"center", "center", "center"}, .size = {lv::size_content, lv::size_content}},
-    lv::button({.on_clicked = [] { --Count; }}, lv::label({.text = "-"})),
+  requires crui::dependency<std::remove_cvref_t<decltype(Count)>>
+constexpr auto stepper(crui::tree_node auto shown) {
+  return crui::row(
+    {.flex_align = {"center", "center", "center"},
+     .size       = {crui::size_content, crui::size_content}},
+    crui::button({.on_clicked = [] { --Count; }}, crui::label({.text = "-"})),
     shown,
-    lv::button({.on_clicked = [] { ++Count; }}, lv::label({.text = "+"}))
+    crui::button({.on_clicked = [] { ++Count; }}, crui::label({.text = "+"}))
   );
 }
 ```
@@ -1321,8 +1327,8 @@ A library of parts then serves several products, each with its own tokens, and n
 <!-- snippet: examples/looks/screen.hpp design -->
 ```cpp
 template <>
-inline constexpr lv::design_of<decltype(looks::tok)> lv::design<lv::override>{
-  .tokens = looks::tok, .type = lv::typeface({{"Barlow", 500, looks::barlow}})
+inline constexpr crui::design_of<decltype(looks::tok)> crui::design<crui::override>{
+  .tokens = looks::tok, .type = crui::typeface({{"Barlow", 500, looks::barlow}})
 };
 ```
 
@@ -1332,20 +1338,20 @@ Guide: [Looks](looks.md).
 
 ### extendable-5
 
-**Connect a platform as an object that feeds `lv::display` and `lv::pointer` and joins the loop with `lv::in_loop`; the application names no platform.**
+**Connect a platform as an object that feeds `crui::display` and `crui::pointer` and joins the loop with `crui::in_loop`; the application names no platform.**
 
 The same application then runs in a window, in a browser and on a board, and each platform is one file.
 
 <!-- snippet: examples/window/main.cpp main -->
 ```cpp
 int main() {
-  lv::application app{lv::host};
+  crui::application app{crui::host};
   platform::sdl_window window{app, "CppReflectUI", frame};
   if (!window) return 1;
-  lv::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
-  lv::pointer mouse{display, window};       // the window's mouse feeds it
+  crui::display display{app, frame, window};  // LVGL draws into the frame; the window shows it
+  crui::pointer mouse{display, window};       // the window's mouse feeds it
 
-  auto root = lv::mount<app::ui>(display.screen());
+  auto root = crui::mount<app::ui>(display.screen());
   if (!root) return 2;
   app::start(root);  // the application's task, on the mounted tree
   return app.run();  // until the window is closed
@@ -1358,7 +1364,7 @@ Guide: [A pointer](input.md).
 
 ### extendable-6
 
-**Reach a widget that has no short name with `lv::widget<"spinbox">`: its properties and events come from LVGL's headers, as for every widget.**
+**Reach a widget that has no short name with `crui::widget<"spinbox">`: its properties and events come from LVGL's headers, as for every widget.**
 
 Nothing is written by hand for one widget, so a widget of a new LVGL version works once that version builds.
 

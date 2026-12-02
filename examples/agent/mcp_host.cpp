@@ -12,13 +12,13 @@
 //   echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | mcp_host
 // To give it to an agent, register the program as an MCP server with the stdio
 // transport. The agent can then load a screen, change it, read the widget tree
-// and take screenshots: see lv/mcp.hpp.
+// and take screenshots: see crui/mcp.hpp.
 //
 // The display has no window and no panel: LVGL draws into memory. Screenshots are
 // drawn on request.
 
-#include <lv/lv.hpp>
-#include <lv/mcp.hpp>
+#include <crui/crui.hpp>
+#include <crui/mcp.hpp>
 
 #include <cstdint>
 #include <cstdio>
@@ -29,7 +29,7 @@ constexpr std::int32_t width  = 320;
 constexpr std::int32_t height = 240;
 
 // Where LVGL draws: the display has no panel.
-constinit lv::frame<width, height> frame;
+constinit crui::frame<width, height> frame;
 
 }  // namespace
 
@@ -40,12 +40,12 @@ int main(int argc, char** argv) {
     return 2;
   }
 
-  lv::application app;
-  lv::display display{app, frame};
+  crui::application app;
+  crui::display display{app, frame};
 
   {
     //! [server]
-    lv::mcp::server<"obj", "label", "button", "arc", "bar", "slider", "switch", "checkbox"> agent{
+    crui::mcp::server<"obj", "label", "button", "arc", "bar", "slider", "switch", "checkbox"> agent{
       display.screen(),
       {.name = "CppReflectUI example host", .screenshot_directory = argc > 2 ? argv[2] : ""}
     };

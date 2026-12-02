@@ -6,10 +6,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // A block cursor: the character under it in white on blue.
-constexpr auto block = lv::style({
+constexpr auto block = crui::style({
   .bg_color    = tok.textarea.cursor.block.fill,
   .bg_opa      = tok.opacity.opaque,
   .border_side = "none",
@@ -17,7 +17,7 @@ constexpr auto block = lv::style({
 });
 
 // A bar cursor: a red line at the left of the character.
-constexpr auto bar = lv::style({
+constexpr auto bar = crui::style({
   .bg_opa       = tok.opacity.none,
   .border_color = tok.textarea.cursor.bar.color,
   .border_side  = "left",
@@ -25,32 +25,32 @@ constexpr auto bar = lv::style({
 });
 
 // Two focused one-line fields with the cursor after their second character.
-constexpr auto block_field = lv::textarea({
+constexpr auto block_field = crui::textarea({
   .cursor_pos = 2,
   .focused    = true,
   .one_line   = true,
   .text       = "Block",
   .width      = 60 * pct,
-  .style      = lv::on("cursor", "focused", block),
+  .style      = crui::on("cursor", "focused", block),
 });
 
-constexpr auto bar_field = lv::textarea({
+constexpr auto bar_field = crui::textarea({
   .cursor_pos = 2,
   .focused    = true,
   .one_line   = true,
   .text       = "Bar",
   .width      = 60 * pct,
-  .style      = lv::on("cursor", "focused", bar),
+  .style      = crui::on("cursor", "focused", bar),
 });
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
-    .style     = centered | lv::style({.pad_row = tok.gap.lg}),
+    .style     = centered | crui::style({.pad_row = tok.gap.lg}),
   },
   block_field, bar_field
 );
 
 }  // namespace
 
-void widgets::textarea_cursor(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::textarea_cursor(crui::obj screen) { crui::place<ui>(screen); }

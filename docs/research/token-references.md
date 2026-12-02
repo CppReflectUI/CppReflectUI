@@ -8,7 +8,7 @@ Marks follow `README.md`: `source` (read in this session), `source (fetch)` (a p
 
 Step 5 of the coffee tutorial (`examples/coffee/5-design/tokens.json`) copies Signal's colours into the project file today: `color.muted` is `#8a7363` there, written out by hand. The owner wants the project file to say `{color.muted}` and mean Signal's token. `source`
 
-The coffee v2 screens want more than one value: a group of the project (`tile`, `page`, ...) takes its colour from Signal's `day.json` in day mode and from `dark.json` in dark mode, and `lv::mode_look<"tile">` follows the mode. Today `lv::mode_look` needs one token file for each mode that holds the groups itself (`detail::entries_of_look` reads `look<Paths, D>` for each design, `check_pair` compares their shapes, `include/lv/mode_look.hpp`). So a project that wants its tiles in both modes writes two project files that differ only in the colours they copied from Signal. `source`
+The coffee v2 screens want more than one value: a group of the project (`tile`, `page`, ...) takes its colour from Signal's `day.json` in day mode and from `dark.json` in dark mode, and `crui::mode_look<"tile">` follows the mode. Today `crui::mode_look` needs one token file for each mode that holds the groups itself (`detail::entries_of_look` reads `look<Paths, D>` for each design, `check_pair` compares their shapes, `include/crui/mode_look.hpp`). So a project that wants its tiles in both modes writes two project files that differ only in the colours they copied from Signal. `source`
 
 What the coffee project would write, with references:
 
@@ -25,7 +25,7 @@ What the coffee project would write, with references:
 }
 ```
 
-`color.surface`, `color.line` and `color.ground` are in both `include/lv/signal/day.json` and `dark.json` (the two files have one shape, written by `tools/signal_tokens.py`). The one project file, read once against `day.json` and once against `dark.json`, gives two designs of one shape: exactly what `lv::mode_look` takes today. `source` for the files, `reasoned` for the fit.
+`color.surface`, `color.line` and `color.ground` are in both `include/crui/signal/day.json` and `dark.json` (the two files have one shape, written by `tools/signal_tokens.py`). The one project file, read once against `day.json` and once against `dark.json`, gives two designs of one shape: exactly what `crui::mode_look` takes today. `source` for the files, `reasoned` for the fit.
 
 ## What the Design Tokens Format 2025.10 says
 
@@ -45,10 +45,10 @@ Earlier notes: `dtcg.md` ("The resolver, and what `#embed` allows") already foun
 
 ## How CppReflectUI reads one document today
 
-- `lv::tokens<Doc, O>` (`include/lv/tokens.hpp`) parses one embedded array: `token_root<Doc>()` is the root object, and every alias is resolved against that root (`follow_alias(root, alias, depth)` walks the dotted path from it, takes `$type` from the groups on the way, follows a chain of at most 8 aliases and names a circle). `source`
+- `crui::tokens<Doc, O>` (`include/crui/tokens.hpp`) parses one embedded array: `token_root<Doc>()` is the root object, and every alias is resolved against that root (`follow_alias(root, alias, depth)` walks the dotted path from it, takes `$type` from the groups on the way, follows a chain of at most 8 aliases and names a circle). `source`
 - The struct of the tokens is generated from the same document (`token_group_t<Doc, Offset, Inherited>`), and a member's C++ type comes from the resolved type (`token_member_type`: a colour with alpha is `token<rgba_color>`). So the type of a member that is an alias depends on its target. `source`
-- `lv::design<D>` holds a typed struct (`design_of<Tokens>{.tokens = tok}`); `lv::look<"tile", D>` reads members of that struct by name. Neither `look.hpp` nor `mode_look.hpp` sees JSON. So references are a matter of `tokens.hpp` alone: once `tok.tile.bg_color` is a resolved value, looks and mode looks work unchanged. `source`, `reasoned`
-- Signal's documents are `lv::signal::detail::day_json` and `dark_json` (`include/lv/signal.hpp`), read with their own settings tag `signal_settings`; they are 2.6 KB each. Nothing public names the documents, only the loaded `day_tokens` and `dark_tokens`. `source`
+- `crui::design<D>` holds a typed struct (`design_of<Tokens>{.tokens = tok}`); `crui::look<"tile", D>` reads members of that struct by name. Neither `look.hpp` nor `mode_look.hpp` sees JSON. So references are a matter of `tokens.hpp` alone: once `tok.tile.bg_color` is a resolved value, looks and mode looks work unchanged. `source`, `reasoned`
+- Signal's documents are `crui::signal::detail::day_json` and `dark_json` (`include/crui/signal.hpp`), read with their own settings tag `signal_settings`; they are 2.6 KB each. Nothing public names the documents, only the loaded `day_tokens` and `dark_tokens`. `source`
 - `tools/check_tokens.py` checks each file alone and resolves aliases inside it: a token whose type comes only from an alias into another file is reported as "untyped token". `tools/editor/token_stubs.py` resolves aliases inside one root too, for the values it writes into the stubs. Both need the list of files a project reads. `source`
 
 ## How a reference would be resolved at compile time
@@ -59,11 +59,11 @@ Earlier notes: `dtcg.md` ("The resolver, and what `#embed` allows") already foun
 - **What the struct holds.** Two choices: only the project's own groups (the references are targets, not members), or the union of all documents (the resolver's flattened structure). The first keeps the struct, the compile cost and the error messages as they are; the second makes `tok.color.surface` reachable through the project's struct, but then a project struct that merges Signal's grows by Signal's 30 tokens and a group in both files has to be merged member by member in reflection. `reasoned`
 - **Cost.** Parsing a 2.6 KB document is paid once per document (`token_root` is a variable template per `Doc`). Each alias into it walks the path through `json::value::operator[]`, which scans an object's text. Not measured yet: the plan is a probe with the coffee file's aliases against `day.json`, measured with `tools/compile_report.py` and, if it is a candidate for the nightly, `tools/metrics/probes.json`.
 - **Errors.** An alias that no document holds names the path and the documents searched ("the alias {color.surfce} points at nothing in tokens.json or Signal's day tokens; the nearest: color.surface"); the `nearest.hpp` messages can be used as for icons. A clash could also be made an error instead of "project wins" (question 4).
-- **Settings.** Each document keeps the settings it is read with today: Signal's files their own tag, the project's file `lv::cfg`. `reasoned`
+- **Settings.** Each document keeps the settings it is read with today: Signal's files their own tag, the project's file `crui::cfg`. `reasoned`
 
-## With lv::mode_look and Signal's two files
+## With crui::mode_look and Signal's two files
 
-With references, `lv::design<day>` and `lv::design<dark>` are the same project file read against `day.json` and against `dark.json`. `check_pair` then compares two structs made from one file: they have one shape by construction, except where a target's type differs (a colour with alpha in one mode and not in the other gives `token<rgba_color>` against `token<lv_color_t>`), which `check_pair` reports as today. Nothing in `mode_look.hpp` changes. `reasoned`
+With references, `crui::design<day>` and `crui::design<dark>` are the same project file read against `day.json` and against `dark.json`. `check_pair` then compares two structs made from one file: they have one shape by construction, except where a target's type differs (a colour with alpha in one mode and not in the other gives `token<rgba_color>` against `token<lv_color_t>`), which `check_pair` reports as today. Nothing in `mode_look.hpp` changes. `reasoned`
 
 ## Design tools and our checks
 
@@ -78,24 +78,24 @@ With references, `lv::design<day>` and `lv::design<dark>` are the same project f
 constexpr char tokens_json[] = {
 #embed "tokens.json"
     , 0};
-constexpr auto day_tok = lv::tokens_over<tokens_json, lv::signal::day_document>;
-constexpr auto dark_tok = lv::tokens_over<tokens_json, lv::signal::dark_document>;
-template <> inline constexpr lv::design_of<decltype(day_tok)> lv::design<day>{.tokens = day_tok};
-template <> inline constexpr lv::design_of<decltype(dark_tok)> lv::design<dark>{.tokens = dark_tok};
-template <> inline constexpr lv::mode_designs_of<day, dark> lv::mode_designs<lv::override>{};
+constexpr auto day_tok = crui::tokens_over<tokens_json, crui::signal::day_document>;
+constexpr auto dark_tok = crui::tokens_over<tokens_json, crui::signal::dark_document>;
+template <> inline constexpr crui::design_of<decltype(day_tok)> crui::design<day>{.tokens = day_tok};
+template <> inline constexpr crui::design_of<decltype(dark_tok)> crui::design<dark>{.tokens = dark_tok};
+template <> inline constexpr crui::mode_designs_of<day, dark> crui::mode_designs<crui::override>{};
 ```
 
-- `lv::tokens_over<Doc, Ref...>` (a new name, since the second parameter of `lv::tokens` is the settings tag) reads `Doc`'s groups; an alias is looked up in `Doc`, then in each `Ref` in order. `lv::signal::day_document` and `dark_document` become public names for Signal's embedded files.
+- `crui::tokens_over<Doc, Ref...>` (a new name, since the second parameter of `crui::tokens` is the settings tag) reads `Doc`'s groups; an alias is looked up in `Doc`, then in each `Ref` in order. `crui::signal::day_document` and `dark_document` become public names for Signal's embedded files.
 - Cost: a change in `tokens.hpp` only (the root becomes a list), one new public name and two document names; the editor stubs learn the new name. Compile cost not measured yet.
 - Tools: CMake passes the list to `check_tokens.py` and `token_stubs.py`. Design tools see unresolved references unless a resolver document is also written (by hand, or by a tool from the CMake list).
 
 **B. A resolver document, read by the compiler with a file map.** The project's `tokens.resolver.json` is the standard's own: a set for the project's file and a modifier `mode` with contexts `day` and `dark` that name Signal's files. The program embeds the resolver and each file it names, and picks a context:
 
 ```cpp
-inline constexpr lv::token_files coffee_files{
-    lv::token_file<"tokens.json", tokens_json>, lv::signal::day_file, lv::signal::dark_file};
-constexpr auto day_tok = lv::resolved_tokens<resolver_json, coffee_files, {{"mode", "day"}}>;
-template <> inline constexpr lv::design_of<decltype(day_tok)> lv::design<day>{.tokens = day_tok};
+inline constexpr crui::token_files coffee_files{
+    crui::token_file<"tokens.json", tokens_json>, crui::signal::day_file, crui::signal::dark_file};
+constexpr auto day_tok = crui::resolved_tokens<resolver_json, coffee_files, {{"mode", "day"}}>;
+template <> inline constexpr crui::design_of<decltype(day_tok)> crui::design<day>{.tokens = day_tok};
 ```
 
 - The resolver is the one source of the list for the compiler, the Python checks and design tools that read resolvers (Terrazzo). A path the map lacks, a context that does not exist, an input outside the contexts are compile errors (plan slice 7 of `dtcg.md`).
@@ -110,19 +110,19 @@ template <> inline constexpr lv::design_of<decltype(day_tok)> lv::design<day>{.t
 ## Questions for the owner
 
 1. **The form**: A (a list of documents in C++), B (a resolver document read by the compiler with a file map), or C (a build-time tool)? I propose A now and B later.
-2. **What the project's struct holds**: only the project's own groups, with the referenced files as targets of aliases only (`tok.tile.bg_color` exists, `tok.color.surface` does not; Signal's tokens stay `lv::signal::day_tokens`), or the union of all files as the resolver flattens them? I propose only the project's own groups.
+2. **What the project's struct holds**: only the project's own groups, with the referenced files as targets of aliases only (`tok.tile.bg_color` exists, `tok.color.surface` does not; Signal's tokens stay `crui::signal::day_tokens`), or the union of all files as the resolver flattens them? I propose only the project's own groups.
 3. **The order of lookup**: the project's file first, then the references in the order written (the resolver's "later wins" with the project's set last)? I propose yes.
 4. **A clash**: when the project's file and a referenced file hold the same path, does the project's token win silently, as the resolver's rule says, or is it a compile error that names both? I propose silent, as the standard does, with `tools/check_tokens.py` listing such clashes as a warning.
 5. **Design tools**: should every project that uses references also carry a resolver document beside its token file, so that Terrazzo and other resolver readers open the pair, even while the compiler reads the list from C++ (A)? Or is a token file that a tool opens alone, with unresolved references, acceptable for now?
-6. **Signal's files as public names**: may `lv::signal::day_document` and `dark_document` (the embedded arrays) become public, so a project can name them, or should Signal offer them only through a ready list (`lv::signal::documents<mode>`)?
+6. **Signal's files as public names**: may `crui::signal::day_document` and `dark_document` (the embedded arrays) become public, so a project can name them, or should Signal offer them only through a ready list (`crui::signal::documents<mode>`)?
 7. **The coffee screens**: is "every look of the coffee machine names Signal's colours by reference, one project file for both modes" the target of step 5, so that the tutorial's text shows `{color.surface}` and the two-line design of each mode?
 
 ## Decisions (owner, 2026-11-28)
 
-1. A now: `lv::tokens_over<tokens_json, lv::signal::day_document>`, a reference that no document holds is a compile error with a message. B (a resolver document read with a file map) comes later, on top of A.
-2. The project's struct holds only its own groups; Signal's tokens stay `lv::signal::day_tokens` and `dark_tokens`.
+1. A now: `crui::tokens_over<tokens_json, crui::signal::day_document>`, a reference that no document holds is a compile error with a message. B (a resolver document read with a file map) comes later, on top of A.
+2. The project's struct holds only its own groups; Signal's tokens stay `crui::signal::day_tokens` and `dark_tokens`.
 3. Lookup as proposed: the project's file wins, as the project's set is last in the resolver's order ("later wins").
 4. A clash (one path in the project's file and in a referenced file): the project's token wins silently and `tools/check_tokens.py` warns; an opt-in restriction in the settings file makes it a compile error that names both paths, with its compile-fail test.
 5. From the start, a project that uses references carries a standard resolver document beside its token file, in the 2025.10 resolver form, checked against `tools/dtcg/2025.10/resolver.json` by `tools/check_tokens.py`, so that design tools that read resolvers open the pair.
-6. `lv::signal::day_document` and `lv::signal::dark_document` become public names (`docs/reference/headers.json`, the editor stubs, the docs).
-7. Step 5 of the coffee tutorial: every look of the machine names Signal's colours by reference, one project `tokens.json` for both modes, read once over `day.json` and once over `dark.json` into the two designs of `lv::mode_look`.
+6. `crui::signal::day_document` and `crui::signal::dark_document` become public names (`docs/reference/headers.json`, the editor stubs, the docs).
+7. Step 5 of the coffee tutorial: every look of the machine names Signal's colours by reference, one project `tokens.json` for both modes, read once over `day.json` and once over `dark.json` into the two designs of `crui::mode_look`.

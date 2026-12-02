@@ -1,6 +1,6 @@
 // The JSON reader is constexpr, so its tests are static assertions.
-#include <lv/json.hpp>
-using lv::json::value; using lv::json::kind;
+#include <crui/json.hpp>
+using crui::json::value; using crui::json::kind;
 constexpr std::string_view doc = R"({ "color": { "$type": "color", "primary": { "$value": "#3366ff" }, "n": [1, -2.5e1, true, null] },
   "space": { "md": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } } }, "s": "a\"b" })";
 constexpr auto v = *value::parse(doc);
@@ -104,7 +104,7 @@ int main() {
   // members() and elements() at run time: the same items as member_at() and at().
   if (parsed) {
     std::size_t i = 0;
-    for (const lv::json::member m : parsed->members()) {
+    for (const crui::json::member m : parsed->members()) {
       check(m.key == parsed->member_at(i).key && m.text == parsed->member_at(i).text);
       ++i;
     }

@@ -1,4 +1,4 @@
-// Prints the settings of CppReflectUI as data, read by reflection from lv::config: every section and
+// Prints the settings of CppReflectUI as data, read by reflection from crui::config: every section and
 // key of a settings file, its type, its default and its description. With `schema`, prints a
 // JSON Schema of the file instead, for editors that complete and check it.
 //
@@ -6,7 +6,7 @@
 //   lv_settings_reference schema > docs/reference/cppreflectui-settings.schema.json
 //
 // The tests `settings_reference` and `settings_schema` fail when a committed file differs.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <cstdio>
 #include <meta>
@@ -16,7 +16,7 @@
 
 namespace {
 
-using lv::detail::str;
+using crui::detail::str;
 
 consteval std::string quoted(std::string_view text) {
   std::string out = "\"";
@@ -33,7 +33,7 @@ consteval auto members_of() {
   return std::define_static_array(std::meta::nonstatic_data_members_of(^^S, std::meta::access_context::unchecked()));
 }
 
-// The text of the lv::described annotation of a member.
+// The text of the crui::described annotation of a member.
 template <std::meta::info Member>
 consteval std::string description_of() {
   std::string out;
@@ -41,15 +41,15 @@ consteval std::string description_of() {
     using annotation = [:std::meta::type_of(a):];
     out = std::meta::extract<annotation>(a).text;
   }
-  if (out.empty()) lv::detail::fail("lv_settings_reference: " + str(std::meta::identifier_of(Member)) + " has no description");
+  if (out.empty()) crui::detail::fail("lv_settings_reference: " + str(std::meta::identifier_of(Member)) + " has no description");
   return out;
 }
 
-consteval std::string decimal(std::size_t n) { return lv::detail::decimal(n); }
+consteval std::string decimal(std::size_t n) { return crui::detail::decimal(n); }
 
-consteval std::string unit_list(std::span<const lv::settings_unit> units) {
+consteval std::string unit_list(std::span<const crui::settings_unit> units) {
   std::string out;
-  for (const lv::settings_unit& u : units) out += (out.empty() ? "" : ", ") + quoted(u.name);
+  for (const crui::settings_unit& u : units) out += (out.empty() ? "" : ", ") + quoted(u.name);
   return out;
 }
 
@@ -58,7 +58,7 @@ consteval std::string reference_value(bool value) {
   return "\"type\": \"boolean\", \"default\": " + std::string{value ? "true" : "false"};
 }
 
-template <lv::detail::settings_amount Q>
+template <crui::detail::settings_amount Q>
 consteval std::string reference_value(const Q& value) {
   return "\"type\": \"amount\", \"default\": {\"value\": " + decimal(value.value) + ", \"unit\": " +
          quoted(Q::units[0].name) + "}, \"units\": [" + unit_list(Q::units) + "]";
@@ -77,7 +77,7 @@ consteval std::string reference_section(const S& defaults, std::string_view inde
 
 // A template, because GCC 16.2 reports each expansion of a `template for` in a plain function
 // as shadowing the one before it.
-template <class C = lv::config>
+template <class C = crui::config>
 consteval std::string reference() {
   constexpr C defaults{};
   std::string out = "{\n  \"file\": \"cppreflectui.json\",\n  \"sections\": [\n";
@@ -95,7 +95,7 @@ consteval std::string schema_value(bool value) {
   return "\"type\": \"boolean\", \"default\": " + std::string{value ? "true" : "false"};
 }
 
-template <lv::detail::settings_amount Q>
+template <crui::detail::settings_amount Q>
 consteval std::string schema_value(const Q& value) {
   return "\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"value\", \"unit\"],\n"
          "          \"properties\": {\"value\": {\"type\": \"number\", \"minimum\": 0}, \"unit\": {\"enum\": [" +
@@ -114,7 +114,7 @@ consteval std::string schema_section(const S& defaults) {
   return out + "\n";
 }
 
-template <class C = lv::config>
+template <class C = crui::config>
 consteval std::string schema() {
   constexpr C defaults{};
   std::string out =

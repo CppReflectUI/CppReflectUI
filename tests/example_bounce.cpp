@@ -18,8 +18,8 @@ using namespace bounce;
 // animation's end is seen up to that much later than the clock says it ends.
 constexpr int refresh_lag_ms = 50;
 
-constinit lv::frame<screen_width, screen_height> frame;
-constinit lv::mounted<scene> page;
+constinit crui::frame<screen_width, screen_height> frame;
+constinit crui::mounted<scene> page;
 
 // The box's place and the ball's size at one step.
 struct sample {
@@ -31,7 +31,7 @@ struct sample {
 };
 
 // One step of the clock: frame_time, the scene's own.
-sample step(lv::application& app, int at) {
+sample step(crui::application& app, int at) {
   app.advance(frame_time);
   app.step();
   const auto box_view = page->get<"box">();
@@ -63,8 +63,8 @@ void take(seen& s, const sample& now) {
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
+  crui::application app;
+  crui::display display{app, frame};
   check(start(page, display.screen()));
   if (!page) return failures;
 

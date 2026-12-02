@@ -3,10 +3,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The main part: a wide, faint track on a white card with a shadow.
-constexpr auto track = lv::style({
+constexpr auto track = crui::style({
                          .arc_color   = tok.arc.gauge.track.color,
                          .arc_opa     = opacity_step(180),
                          .arc_rounded = true,
@@ -19,7 +19,7 @@ constexpr auto track = lv::style({
                        tok.arc.gauge.card.shadow;
 
 // The indicator: narrower than the track, and set in from its edge.
-constexpr auto indicator = lv::style({
+constexpr auto indicator = crui::style({
   .arc_color   = tok.arc.gauge.indicator.color,
   .arc_rounded = true,
   .arc_width   = tok.arc.gauge.indicator.width,
@@ -27,7 +27,7 @@ constexpr auto indicator = lv::style({
 });
 
 // The knob: filled, with a white border and a glow.
-constexpr auto knob = lv::style({
+constexpr auto knob = crui::style({
                         .bg_color   = tok.arc.gauge.knob.fill,
                         .bg_opa     = tok.opacity.opaque,
                         .pad_all    = tok.arc.gauge.knob.pad,
@@ -35,9 +35,9 @@ constexpr auto knob = lv::style({
                       }) |
                       tok.arc.gauge.knob.border | tok.arc.gauge.knob.shadow;
 
-constexpr auto ui = lv::group(
-  {.flex_flow = "column", .style = centered | lv::style({.pad_row = tok.gap.xl})},
-  lv::arc({
+constexpr auto ui = crui::group(
+  {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.xl})},
+  crui::arc({
     .max_value       = 100,
     .min_value       = 0,
     .size            = {180 * px, 180 * px},
@@ -50,4 +50,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::arc_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::arc_styling(crui::obj screen) { crui::place<ui>(screen); }

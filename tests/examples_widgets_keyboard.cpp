@@ -14,14 +14,14 @@ void lv_example_keyboard_textarea(void);
 namespace {
 
 // Holds the key at `index` down, and lets the popover appear.
-void hold_key(lv::obj root, std::uint32_t index) {
+void hold_key(crui::obj root, std::uint32_t index) {
   lv_obj_t* keyboard = nth(root, &lv_keyboard_class);
   lv_buttonmatrix_set_selected_button(keyboard, index);
   lv_obj_add_state(keyboard, LV_STATE_PRESSED);
   pass_time(300);
 }
 
-void hold_first_key(lv::obj root) { hold_key(root, 0); }
+void hold_first_key(crui::obj root) { hold_key(root, 0); }
 
 }  // namespace
 

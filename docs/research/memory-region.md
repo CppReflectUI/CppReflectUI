@@ -10,7 +10,7 @@ Write less code with more meaning, give the compiler facts, size buffers at comp
 
 This note designs the layer above the storage of one tree.
 [node-storage.md](https://github.com/CppReflectUI/CppReflectUI/blob/docs/design-node-storage/docs/research/node-storage.md) (pull request 101, branch `docs/design-node-storage`) designs that storage.
-It recommends a non-movable `lv::mounted<Tree>` whose size is a constant, `lv::storage_size<Tree>`, placeable on the stack, as a global, or by placement new.
+It recommends a non-movable `crui::mounted<Tree>` whose size is a constant, `crui::storage_size<Tree>`, placeable on the stack, as a global, or by placement new.
 Its section "A region for the whole program" leaves six questions open; this note answers them.
 [memory.md](memory.md) holds the per-call heap costs and the survey of other frameworks; they are not repeated here.
 
@@ -29,15 +29,15 @@ How the work was done.
 
 | Question | Answer | Evidence |
 |---|---|---|
-| 1. Who allocates in a CppReflectUI program today? | In the measured program, only LVGL's heap: no `operator new`, no `malloc`. The hosted tools `lv::mcp` and `lv::encode_png` use the system heap. | Inventory, both targets; grep of `include/lv` |
+| 1. Who allocates in a CppReflectUI program today? | In the measured program, only LVGL's heap: no `operator new`, no `malloc`. The hosted tools `crui::mcp` and `crui::encode_png` use the system heap. | Inventory, both targets; grep of `include/crui` |
 | 1. When? | At start (6.1 KB on the M4), at mount, per list row, and on every frame that redraws something. A steady screen allocates nothing. | Inventory |
 | 2. Can widget memory be computed at compile time? | Not from the public API: every widget struct is an incomplete type there, on v9.6.0 and the v10 pin. A measured bound, checked by a test, is the way. | Reflection probe, bisection |
-| 3. How should a program declare its memory? | As one typed layout: `lv::memory<parts...>`, its size a constant, each part a type of its own, LVGL's heap one of them. | Sketch (b), (c) |
+| 3. How should a program declare its memory? | As one typed layout: `crui::memory<parts...>`, its size a constant, each part a type of its own, LVGL's heap one of them. | Sketch (b), (c) |
 | 3. Can LVGL's heap live inside that layout without macros in our code? | Yes, on both versions: `LV_MEM_POOL_INCLUDE` and `LV_MEM_POOL_ALLOC` set from CMake point LVGL's own memory core at our region. | Sketch (c), source |
 | 4. Can coroutine frames come from a fixed pool? | Yes: three frames from a pool, nothing of them on LVGL's heap. GCC gives no frame size in the language, but writes it into DWARF. | Sketch (d), probes |
 | 5. Fonts, images, draw buffers? | Fonts and images the compiler makes are constants in flash. TinyTTF's cache and a PNG decode need LVGL's heap: 1.3 KB kept, 164 KB for a moment. | Inventory |
 | 6. How does a project prove "no allocation after start"? | Two claims, not one: no system heap (checked at link time), and LVGL's heap a fixed part whose peak a test bounds. | Inventory, link map |
-| 7. First slice? | LVGL's heap as a part the program declares and `lv::application` takes. It moves 16 KB out of LVGL's hidden static into a named object. | Sketch (c) |
+| 7. First slice? | LVGL's heap as a part the program declares and `crui::application` takes. It moves 16 KB out of LVGL's hidden static into a named object. | Sketch (c) |
 
 ## The inventory
 
@@ -53,14 +53,14 @@ A counter of failed allocations stayed at 0.
 
 | Phase | Kept | Peak | Calls | Mark |
 |---|---|---|---|---|
-| `lv::application` (`lv_init`) | 2104 | 2104 | 8 | `measured` |
-| `lv::display`, 320 x 240 frame | 3988 | 3988 | 316 | `measured` |
+| `crui::application` (`lv_init`) | 2104 | 2104 | 8 | `measured` |
+| `crui::display`, 320 x 240 frame | 3988 | 3988 | 316 | `measured` |
 | First frame of an empty screen | 0 | 176 | 1 | `measured` |
 | Mount the slice | 1032 | 1032 | 50 | `measured` |
 | First frame of the slice | -28 | 1476 | 34 | `measured` |
 | Ten more frames, nothing changes | 0 | 0 | 0 | `measured` |
-| `lv::spawn` of a task: frame 92, sleep timer 36 | 128 | 128 | 2 | `measured` |
-| `lv::spawn` with an owner widget | 168 | 168 | 5 | `measured` |
+| `crui::spawn` of a task: frame 92, sleep timer 36 | 128 | 128 | 2 | `measured` |
+| `crui::spawn` with an owner widget | 168 | 168 | 5 | `measured` |
 | 500 ms: three sleeps, three changes, redraws | -124 | 1544 | 122 | `measured` |
 | One change of a bound text of the same length | 12 | 12 | 3 | `measured` |
 | Redraw after the change | -12 | 432 | 15 | `measured` |
@@ -76,7 +76,7 @@ A counter of failed allocations stayed at 0.
 | Mount an image kept as a 953-byte PNG (128 x 128) | 604 | 604 | 36 | `measured` |
 | Its first frame: the PNG decoded, drawn, freed | 0 | 164400 | 58 | `measured` |
 | Its second frame, nothing changed | 0 | 0 | 0 | `measured` |
-| `lv::spawn` of a task that runs `lv::animate`: frame 536 | 684 | 684 | 5 | `measured` |
+| `crui::spawn` of a task that runs `crui::animate`: frame 536 | 684 | 684 | 5 | `measured` |
 | The 300 ms animation runs and ends | -684 | 1108 | 162 | `measured` |
 | An arc at half opacity, and its frame (a layer) | 4 | 1104 | 28 | `measured` |
 | Whole run: 794 malloc, 643 realloc, 861 free | | 173560 | | `measured` |
@@ -90,25 +90,25 @@ The host gives the same calls with larger blocks: `lv_init` 3272, the display 61
 | `lv_init`: LVGL's globals, timer list, the first pool's records | 2104 | Start | Constant per LVGL version and configuration: measured once | `measured` |
 | The PNG decoder's registration (`CPPREFLECTUI_PNG`) | 36, one call | Start | Constant | `measured`: the one difference between two builds, 2068 and 2104 |
 | The display, with LVGL's default theme (2532 of it) | 3988 | Start | The same; `CPPREFLECTUI_NO_DEFAULT_THEME` removes the theme | `measured`; theme from `memory.md` |
-| The frame or band to draw into | 153600 or 6400 | A `constinit` object of the program | Yes: `sizeof(lv::frame<...>)` | `measured` |
+| The frame or band to draw into | 153600 or 6400 | A `constinit` object of the program | Yes: `sizeof(crui::frame<...>)` | `measured` |
 | Widgets: struct, `spec_attr`, child, style and event lists | About 200 to 250 per widget | Mount, and per list row | No: the structs are private. Bounded by measurement | `measured`; per kind in `memory.md` |
 | Text copies of constant labels | 16 or more per label | Mount | The text length is; the copy can go (`memory.md` row 1) | `source` |
 | LVGL's subject and observer of a bound state | 44 per state, about 64 per bound label | First binding, mount | Removed by the spike in `mounted-storage` | `memory.md`, spike |
 | Bound text formatted on the heap | 12 kept, 3 calls per change | Every change | Removed by node storage: the buffer is sized from the format | `measured` |
 | Drawing: draw tasks, masks, layers | 176 to 1544 peak, 0 kept | Every frame that redraws | No: depends on what is invalid. Bounded by measurement | `measured` |
 | A layer for opacity or a transform | 1104 peak | While drawn | No | `measured` |
-| `lv::task` frame | 56 to 536 (ports: 80 to 424) | Spawn, and each awaited task | Not in C++; GCC writes it into DWARF | `measured` |
+| `crui::task` frame | 56 to 536 (ports: 80 to 424) | Spawn, and each awaited task | Not in C++; GCC writes it into DWARF | `measured` |
 | Sleep timer, widget watch, delete handler of a task | 36, 16, about 24 | Spawn and each wait | Constant per kind | `measured` |
 | Animation descriptor | 104 | While it runs | Constant | `memory.md` |
-| `lv::list` model | 128 for 8 rows | A `constinit` object of the program | Yes | `measured` |
+| `crui::list` model | 128 for 8 rows | A `constinit` object of the program | Yes | `measured` |
 | TinyTTF font object and glyph cache | 884, then 1296 kept and 5316 peak | First use, first draw, resize | The cache size is a setting of LVGL; the peak is measured | `measured` |
 | PNG decode (lodepng), no image cache | 164400 peak for 128 x 128 | Each draw of the picture | Width x height x 4, plus the inflate buffers: measured | `measured` |
 | `operator new`, `malloc` in CppReflectUI | 0 | Never | | `measured`, with a probe that moved both counters |
 | newlib's `malloc` | Linked into the slice | First `printf` (stdio's buffers) | Not ours: `findfp.o` refers to it | `source`, `slice.map` |
-| `lv::mcp::server`: requests and answers as `std::string` | Per request | While an agent is attached | No | `source`, `include/lv/mcp.hpp` says "Hosted: it allocates" |
-| `lv::encode_png`, `lv::write_png`: a `std::vector` of the encoded file | Per call | Tests and screenshots | No | `source`, `include/lv/png.hpp` |
-| `lv::runtime<...>::dump`, `lv::json_writer` | None of ours: they write into the caller's sink | Per call | | `source` |
-| Everything else in `include/lv` that names `std::vector` or `std::string` | None at run time: consteval code | Compile time | | `source`, a grep of the headers |
+| `crui::mcp::server`: requests and answers as `std::string` | Per request | While an agent is attached | No | `source`, `include/crui/mcp.hpp` says "Hosted: it allocates" |
+| `crui::encode_png`, `crui::write_png`: a `std::vector` of the encoded file | Per call | Tests and screenshots | No | `source`, `include/crui/png.hpp` |
+| `crui::runtime<...>::dump`, `crui::json_writer` | None of ours: they write into the caller's sink | Per call | | `source` |
+| Everything else in `include/crui` that names `std::vector` or `std::string` | None at run time: consteval code | Compile time | | `source`, a grep of the headers |
 
 ### What the numbers say
 
@@ -173,7 +173,7 @@ Details that bind the design.
   `source`, `memory.md`
 - The hook is one C function with C linkage.
   CppReflectUI is header-only, so CMake adds a small C file to the `lvgl` target when the option is on.
-  The function returns a pointer that `lv::application` sets before `lv_init`.
+  The function returns a pointer that `crui::application` sets before `lv_init`.
 
 ### Three alternatives
 
@@ -182,23 +182,23 @@ The program lists its parts in a type, and the compiler computes the offsets and
 Each part is placed by placement new, at start or at mount.
 
 ```cpp
-[[gnu::section(".bss.ui")]] constinit lv::memory<
-    lv::within<48 * KiB>,                              // the RAM the board gives the UI
-    lv::lvgl_heap,                                     // LVGL's own heap: CPPREFLECTUI_LVGL_HEAP_BYTES
-    lv::band<320, 240, 10>,                            // where LVGL draws
-    lv::one_of<lv::page<home>, lv::page<settings>>,    // one screen at a time
-    lv::tasks<4, 128>> memory;                         // four task frames of up to 128 bytes
+[[gnu::section(".bss.ui")]] constinit crui::memory<
+    crui::within<48 * KiB>,                              // the RAM the board gives the UI
+    crui::lvgl_heap,                                     // LVGL's own heap: CPPREFLECTUI_LVGL_HEAP_BYTES
+    crui::band<320, 240, 10>,                            // where LVGL draws
+    crui::one_of<crui::page<home>, crui::page<settings>>,    // one screen at a time
+    crui::tasks<4, 128>> memory;                         // four task frames of up to 128 bytes
 ```
 
 **B. One arena with a budget, carved at start.**
 The program declares bytes; a start function takes parts out of it in a fixed order, by placement new.
 
 ```cpp
-[[gnu::section(".bss.ui")]] constinit lv::arena<48 * KiB> memory;
+[[gnu::section(".bss.ui")]] constinit crui::arena<48 * KiB> memory;
 int main() {
-  lv::application app{memory.take(lv::lvgl_heap{})};       // in order; checked at run time
-  auto& band = memory.make<lv::band<320, 240, 10>>();
-  auto& ui = memory.make<lv::mounted<home>>(display.screen());
+  crui::application app{memory.take(crui::lvgl_heap{})};       // in order; checked at run time
+  auto& band = memory.make<crui::band<320, 240, 10>>();
+  auto& ui = memory.make<crui::mounted<home>>(display.screen());
 }
 ```
 
@@ -206,8 +206,8 @@ int main() {
 LVGL's allocator is switched to the screen's bump arena while it is built, through `LV_STDLIB_CUSTOM`.
 
 ```cpp
-[[gnu::section(".bss.ui")]] constinit lv::arena<12 * KiB> home_memory;
-auto ui = lv::mount<home>(display.screen(), home_memory);    // LVGL's blocks for it come from here
+[[gnu::section(".bss.ui")]] constinit crui::arena<12 * KiB> home_memory;
+auto ui = crui::mount<home>(display.screen(), home_memory);    // LVGL's blocks for it come from here
 ```
 
 ### Compared against the owner's criteria
@@ -221,8 +221,8 @@ auto ui = lv::mount<home>(display.screen(), home_memory);    // LVGL's blocks fo
 | Too big | Compile error with every part named (measured) | A contract at start | A failed allocation inside LVGL while it builds |
 | A tree without a place | Compile error (measured) | A contract | Falls back to the common heap, or fails |
 | Open-closed | A part is any type with `bytes`, `align`, `name`; its own `start` hook. No central list. | Any type can be made | Only LVGL's allocations |
-| Maintainability | One type to read; `lv::dump` prints the map | Order-dependent code to keep in step | A custom allocator to maintain, and sizes per screen |
-| API change | `lv::application app{memory};` and `memory.mount<ui>(...)`; the old forms stay | The same calls, with an arena | A second argument to `mount`, LVGL built with `LV_STDLIB_CUSTOM` |
+| Maintainability | One type to read; `crui::dump` prints the map | Order-dependent code to keep in step | A custom allocator to maintain, and sizes per screen |
+| API change | `crui::application app{memory};` and `memory.mount<ui>(...)`; the old forms stay | The same calls, with an arena | A second argument to `mount`, LVGL built with `LV_STDLIB_CUSTOM` |
 | Risk | Depends on node storage's non-movable `mounted`; a long template error if a part is wrong | Errors move from compile time to run time | `realloc` is a third of all calls; a mount inside a mount is untested |
 
 ### The layout, as sketched
@@ -233,7 +233,7 @@ auto ui = lv::mount<home>(display.screen(), home_memory);    // LVGL's blocks fo
 | The total | Offsets and the total are computed in a constant expression from the parts, in their order. | `measured` |
 | Screens one at a time | `one_of<...>` is the largest part plus a pointer to the destructor of the one alive. Mounting another ends it first. | `measured`: settings took home's address |
 | Screens alive at once | Listed one after the other: the sum. Overlays use this. | `measured` (sum of parts) |
-| A screen's size | `sizeof` of what `lv::mount<Tree>` returns. With node storage, `lv::storage_size<Tree>`. | `measured` |
+| A screen's size | `sizeof` of what `crui::mount<Tree>` returns. With node storage, `crui::storage_size<Tree>`. | `measured` |
 | Any object of the program | `object<T>`: a band, a frame, a model, built in its place at start. In the library a plain type that is not a part would mean `object<T>`. | `measured`; the plain form reasoned |
 | The budget | `within<N>` has no bytes. A layout over it fails to compile, and the message names every part with its size and offset. | `measured` |
 | A tree without a place | `mount<Tree>(memory, parent)` checks `has<screen<Tree>>` in a `static_assert`. | `measured` |
@@ -241,15 +241,15 @@ auto ui = lv::mount<home>(display.screen(), home_memory);    // LVGL's blocks fo
 | Where the region lives | A `constinit` global is NOBITS `.bss`: 23208 bytes, nothing stored in the image. The whole program had 24396 of `.bss` and 1252 of `.data`. A user's section `.bss.<name>` places it. | `measured`; section rule from `memory.md` |
 | The stack of `main` | Works for a small layout; on a microcontroller 23 KB of stack is rarely there. | reasoned |
 | A user's buffer (`std::span`) | Loses the constant size: it becomes design B. | reasoned |
-| The map | A function prints each part, its offset and size: the base of an `lv::dump` of memory. | `measured` |
+| The map | A function prints each part, its offset and size: the base of an `crui::dump` of memory. | `measured` |
 
 The two compile errors, as GCC 16.2 printed them.
 
 ```text
-layout.hpp:157:21: error: static assertion failed: lv: the memory layout needs 8395856 bytes, but only 65536
+layout.hpp:157:21: error: static assertion failed: crui: the memory layout needs 8395856 bytes, but only 65536
 are given (lvx::within). Its parts: budget 0 at 0; LVGL heap 8388608 at 0; object 6404 at 8388608;
 one of 56 at 8395016; task frames 771 at 8395072;
-layout.hpp:260:29: error: static assertion failed: lv: this tree has no place in the memory layout. Add
+layout.hpp:260:29: error: static assertion failed: crui: this tree has no place in the memory layout. Add
 lvx::screen<tree> to lvx::memory<...>, or to an lvx::one_of<...> in it.
 ```
 
@@ -258,14 +258,14 @@ The sketch's `start` names the frame pool by an `if constexpr`; in the library e
 
 ### Who ends the parts
 
-A static layout outlives `main`, so it outlives `lv::application`.
+A static layout outlives `main`, so it outlives `crui::application`.
 The project's rule "declare the application first, what comes after ends before it" does not hold for it.
 The region sketch ended no screen: `lv_deinit` took the widgets, and the screen's destructor never ran.
 
 | Option | Order at the end | Cost | Mark |
 |---|---|---|---|
-| The application ends the layout | `lv::application app{memory};` keeps a pointer. Its destructor ends tasks, then screens in reverse order, then calls `lv_deinit`. The heap part is plain bytes and needs no end. | One pointer in the application; the layout gets an `end()` | reasoned |
-| The layout is a member of the application | `lv::application<layout>`: the region lives where the application lives | The region on the stack of `main`, or a `constinit` application | reasoned |
+| The application ends the layout | `crui::application app{memory};` keeps a pointer. Its destructor ends tasks, then screens in reverse order, then calls `lv_deinit`. The heap part is plain bytes and needs no end. | One pointer in the application; the layout gets an `end()` | reasoned |
+| The layout is a member of the application | `crui::application<layout>`: the region lives where the application lives | The region on the stack of `main`, or a `constinit` application | reasoned |
 | No end at all | Firmware that never returns from `run()` needs none; a host test does | Leaks under a sanitizer, and a screen's destructor never runs | `measured`: the sketch |
 
 Recommended: the application ends the layout.
@@ -274,25 +274,25 @@ It keeps `constinit` placement, and a program that never ends pays one pointer.
 ### How it reads in a program
 
 ```cpp
-#include <lv/lv.hpp>
-using namespace lv::units;
+#include <crui/crui.hpp>
+using namespace crui::units;
 
-constinit lv::state ticks{lv::counter{}};
-constexpr auto home = lv::column({.size = {320 * px, 240 * px}})[
-    lv::arc({.id = "speedo", .range = {0, 240}}), lv::label({.text = lv::bind(ticks, "{} ticks")})];
-constexpr auto settings = lv::column({.size = {320 * px, 240 * px}})[lv::label({.text = "Settings"})];
+constinit crui::state ticks{crui::counter{}};
+constexpr auto home = crui::column({.size = {320 * px, 240 * px}})[
+    crui::arc({.id = "speedo", .range = {0, 240}}), crui::label({.text = crui::bind(ticks, "{} ticks")})];
+constexpr auto settings = crui::column({.size = {320 * px, 240 * px}})[crui::label({.text = "Settings"})];
 
-[[gnu::section(".bss.ui")]] constinit lv::memory<
-    lv::within<32 * KiB>, lv::lvgl_heap, lv::band<320, 240, 10>,
-    lv::one_of<lv::page<home>, lv::page<settings>>, lv::tasks<2, 128>> memory;
+[[gnu::section(".bss.ui")]] constinit crui::memory<
+    crui::within<32 * KiB>, crui::lvgl_heap, crui::band<320, 240, 10>,
+    crui::one_of<crui::page<home>, crui::page<settings>>, crui::tasks<2, 128>> memory;
 
-lv::task<> drive();
+crui::task<> drive();
 
 int main() {
-  lv::application app{memory};                       // LVGL's heap and the task frames live in memory
-  lv::display display{app, memory.get<lv::band<320, 240, 10>>(), &send_to_panel};
+  crui::application app{memory};                       // LVGL's heap and the task frames live in memory
+  crui::display display{app, memory.get<crui::band<320, 240, 10>>(), &send_to_panel};
   memory.mount<home>(display.screen());
-  lv::spawn(drive());
+  crui::spawn(drive());
   return app.run();
 }
 ```
@@ -303,7 +303,7 @@ The walkthrough can then say: "this panel reserves `sizeof(memory)` bytes at sta
 
 | Finding | Mark |
 |---|---|
-| `lv::task`'s promise has `operator new`, which calls `lv_malloc`. A frame that does not fit makes `lv::spawn` return false. | `source`, `task.hpp` |
+| `crui::task`'s promise has `operator new`, which calls `lv_malloc`. A frame that does not fit makes `crui::spawn` return false. | `source`, `task.hpp` |
 | A patched promise took its frames from a pool part instead. Three frames, one of them an awaited task, came from the pool; LVGL's heap grew only by the sleep's 36-byte timer. | `measured`, both targets |
 | The timer, the widget watch and its delete handler still go to LVGL's heap. A pool removes the frame only. | `measured` |
 | A task that awaits a task holds two frames. A pool counts frames, not spawns. | `measured` |
@@ -316,7 +316,7 @@ The walkthrough can then say: "this panel reserves `sizeof(memory)` bytes at sta
 | GCC writes each frame into DWARF as a type `<mangled name>.Frame` with its `byte_size`. It equals what `operator new` receives: 176 for `run` on the host, 92 on the M4. | `measured` |
 | So a frame's size is known after compiling with `-g`, not in the language: a tool can read it from the objects and fail the build. | `measured` |
 | A frame's size depends on the target: `run` is 176 bytes on the host and 92 on the M4. | `measured` |
-| `lv::animate` makes a frame large: 536 bytes for one arc. Its argument struct lives in the frame (`cpp26.md`). | `measured` |
+| `crui::animate` makes a frame large: 536 bytes for one arc. Its argument struct lives in the frame (`cpp26.md`). | `measured` |
 
 Frames of the two ports on the Cortex-M4, `-Os`, read from DWARF.
 
@@ -337,25 +337,25 @@ Frames of the two ports on the Cortex-M4, `-Os`, read from DWARF.
 
 What follows for the design.
 
-- A pool part `lv::tasks<Count, Slot>` has slots of one size and a flag per slot.
+- A pool part `crui::tasks<Count, Slot>` has slots of one size and a flag per slot.
   Both are constants.
 - A frame larger than its slot is a bug of the program: a contract in `operator new`.
-- A full pool is a run-time condition: `lv::spawn` returns false, as it does today.
+- A full pool is a run-time condition: `crui::spawn` returns false, as it does today.
 - An awaited task without a frame needs a defined result instead of a violated precondition.
 - A build-time check reads the `.Frame` sizes from the objects and fails when one exceeds the slot.
   It runs on the `-g` build of each target.
-- Slots of different sizes (`lv::tasks<2, 128, 1, 512>`) keep animations from setting the size of every slot.
-- Shrinking `lv::animate`'s frame is worth doing first: it is the largest frame in both ports.
+- Slots of different sizes (`crui::tasks<2, 128, 1, 512>`) keep animations from setting the size of every slot.
+- Shrinking `crui::animate`'s frame is worth doing first: it is the largest frame in both ports.
 
 ## 5. Fonts, images and draw buffers
 
 | Kind | Where it is today | Part needed? | Mark |
 |---|---|---|---|
-| A font the compiler draws (`lv/font.hpp`) | Constants in flash | No | `source` |
-| An image the compiler decodes (`lv/image.hpp`) | Constants in flash; LVGL draws in place | No | `source`, `images.md` |
+| A font the compiler draws (`crui/font.hpp`) | Constants in flash | No | `source` |
+| An image the compiler decodes (`crui/image.hpp`) | Constants in flash; LVGL draws in place | No | `source`, `images.md` |
 | The frame or band | A `constinit` object of the program | Yes, as `object<T>`; it must stay where DMA reaches | `measured`, `memory.md` |
-| TinyTTF (`lv::scaled_font`) | LVGL's heap: 884 for the font, 1296 of glyphs kept, 5316 peak while drawing | Inside the LVGL heap part, sized by the budget test | `measured` |
-| A PNG kept as a file (`lv::encoded_image`) | LVGL's heap while drawn: 164400 for 128 x 128; no cache, so again at every draw | Inside the LVGL heap part; it dominates the budget | `measured` |
+| TinyTTF (`crui::scaled_font`) | LVGL's heap: 884 for the font, 1296 of glyphs kept, 5316 peak while drawing | Inside the LVGL heap part, sized by the budget test | `measured` |
+| A PNG kept as a file (`crui::encoded_image`) | LVGL's heap while drawn: 164400 for 128 x 128; no cache, so again at every draw | Inside the LVGL heap part; it dominates the budget | `measured` |
 | A PNG that does not fit | One allocation fails, the frame ends, nothing retries; no error reaches the program | A rule: the budget test must draw every picture | `measured`; the pixels were not checked |
 | Draw tasks, masks, layers | LVGL's heap, freed after each frame | Inside the LVGL heap part | `measured` |
 
@@ -394,7 +394,7 @@ The pattern across them is design A: sizes in types, one reservation at start, a
 
 ## Recommendation
 
-Design A, a typed layout, built on node storage's non-movable `lv::mounted<Tree>`.
+Design A, a typed layout, built on node storage's non-movable `crui::mounted<Tree>`.
 LVGL's heap is one part of it, kept as TLSF, and bounded by a test.
 
 Why A over B and C.
@@ -408,11 +408,11 @@ Why A over B and C.
 
 | # | Slice | What a port's walkthrough can say then |
 |---|---|---|
-| 1 | LVGL's heap as an object of the program. CMake sets `LV_MEM_POOL_INCLUDE` and `LV_MEM_POOL_ALLOC` and adds the hook file; `lv::application app{heap};` takes `constinit lv::lvgl_heap heap;`, sized by `CPPREFLECTUI_LVGL_HEAP_BYTES`. `app.heap()` gains the peak. | "The panel's memory is 16 KB of LVGL heap and a 6.4 KB band, both declared in `main.cpp`; nothing else is allocated." |
+| 1 | LVGL's heap as an object of the program. CMake sets `LV_MEM_POOL_INCLUDE` and `LV_MEM_POOL_ALLOC` and adds the hook file; `crui::application app{heap};` takes `constinit crui::lvgl_heap heap;`, sized by `CPPREFLECTUI_LVGL_HEAP_BYTES`. `app.heap()` gains the peak. | "The panel's memory is 16 KB of LVGL heap and a 6.4 KB band, both declared in `main.cpp`; nothing else is allocated." |
 | 2 | The budget test: a scripted walk on the host checks the peak against the part; the nightly QEMU job bisects the smallest pool and fails above the part. A link check lists who refers to `_malloc_r`. | "It needs 10240 bytes at its worst, measured on a Cortex-M4 each night." |
-| 3 | `lv::memory<parts...>` with `within`, `lvgl_heap`, `object<T>`, `page<Tree>` and `one_of`, after node storage's slice 1. `memory.mount<ui>(...)`. Both compile errors, with tests in `tests/fail/`. | "This panel reserves `sizeof(memory)` bytes at start and never asks for more." |
-| 4 | The task pool part `lv::tasks<Count, Slot>`, the contract on the slot, a defined result for an awaited task without a frame, and the DWARF check of frame sizes. Smaller `lv::animate` frames first. | "Its four tasks live in 512 bytes the compiler reserved." |
-| 5 | `lv::dump` of the layout: each part, its offset and size, its peak. The ports print it. | The walkthrough shows the map. |
+| 3 | `crui::memory<parts...>` with `within`, `lvgl_heap`, `object<T>`, `page<Tree>` and `one_of`, after node storage's slice 1. `memory.mount<ui>(...)`. Both compile errors, with tests in `tests/fail/`. | "This panel reserves `sizeof(memory)` bytes at start and never asks for more." |
+| 4 | The task pool part `crui::tasks<Count, Slot>`, the contract on the slot, a defined result for an awaited task without a frame, and the DWARF check of frame sizes. Smaller `crui::animate` frames first. | "Its four tasks live in 512 bytes the compiler reserved." |
+| 5 | `crui::dump` of the layout: each part, its offset and size, its peak. The ports print it. | The walkthrough shows the map. |
 
 Slice 1 needs nothing from node storage, and changes no existing program: without the option, LVGL keeps its own array.
 
@@ -485,13 +485,13 @@ Slice 1 needs nothing from node storage, and changes no existing program: withou
    Recommendation: a contract in a checked build, and the budget test draws every picture.
    Cost: the test must reach every screen.
 9. Are the names right?
-   Options: `lv::memory`, `lv::within`, `lv::one_of`, `lv::tasks`, `lv::page`; or `lv::layout`, `lv::budget`, `lv::union_of`.
+   Options: `crui::memory`, `crui::within`, `crui::one_of`, `crui::tasks`, `crui::page`; or `crui::layout`, `crui::budget`, `crui::union_of`.
    Recommendation: the first set.
    Cost: none yet.
 10. Who ends the parts of a static layout?
-    Options: `lv::application` ends them before `lv_deinit`; the layout is a member of the application; nobody.
+    Options: `crui::application` ends them before `lv_deinit`; the layout is a member of the application; nobody.
     Recommendation: the application, through the layout it was given.
-    Cost: one pointer in `lv::application`, and an `end()` on the layout.
+    Cost: one pointer in `crui::application`, and an `end()` on the layout.
 
 ## What the owner decided
 
@@ -499,7 +499,7 @@ Decided 2026-11-18, in an interview over the list above.
 
 | # | Decision |
 |---|---|
-| 1 | A typed layout, `lv::memory<parts...>`, whose total size is a constant of the compiler. |
+| 1 | A typed layout, `crui::memory<parts...>`, whose total size is a constant of the compiler. |
 | 2 | LVGL keeps its allocator and takes its pool from the layout, through CMake definitions. |
 | 3 | The size of LVGL's heap comes from one CMake setting, and a test checks that the layout agrees. |
 | 4 | After start the program uses no system heap, and LVGL's heap is a fixed part with a tested limit. A study of LVGL's allocations in each frame follows. |
@@ -507,8 +507,8 @@ Decided 2026-11-18, in an interview over the list above.
 | 6 | Not decided. Shrinking task frames and sizing them is studied first. |
 | 7 | An awaited task that gets no frame ends the whole spawned task, and the program is told. |
 | 8 | A checked build stops when a picture does not fit, and the budget test draws every picture. The layout also gets a part for decoding, sized from the largest picture. |
-| 9 | The names are `lv::memory`, `lv::lvgl_heap`, `lv::band`, `lv::one_of` and `lv::tasks`. |
-| 10 | `lv::application` ends the parts in reverse order, before LVGL shuts down. |
+| 9 | The names are `crui::memory`, `crui::lvgl_heap`, `crui::band`, `crui::one_of` and `crui::tasks`. |
+| 10 | `crui::application` ends the parts in reverse order, before LVGL shuts down. |
 
 Three studies follow from these answers.
 The first is where LVGL allocates while it draws, and whether layers and draw tasks can get fixed buffers.

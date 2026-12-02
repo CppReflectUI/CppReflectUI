@@ -1,12 +1,12 @@
-// lv::theme: the styles every widget of a kind starts with, kept in read-only memory.
+// crui::theme: the styles every widget of a kind starts with, kept in read-only memory.
 
-#include <lv/lv.hpp>
-#include <lv/theme.hpp>
+#include <crui/crui.hpp>
+#include <crui/theme.hpp>
 
 #include "check.hpp"
 
-// The header says that it was read: a name that lv/detail/missing.hpp declares for it then takes the real definition.
-static_assert(lv::detail::included<"lv/theme.hpp">);
+// The header says that it was read: a name that crui/detail/missing.hpp declares for it then takes the real definition.
+static_assert(crui::detail::included<"crui/theme.hpp">);
 
 #include <cstddef>
 #include <cstdint>
@@ -15,44 +15,44 @@ static_assert(lv::detail::included<"lv/theme.hpp">);
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr char tokens_json[] = {
 #embed "tokens.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 constexpr lv_color_t ground{.blue = 12, .green = 11, .red = 10};
 constexpr lv_color_t lime{.blue = 58, .green = 255, .red = 212};
 
-constexpr auto mine = lv::theme({
-    .arc = {.style = {.arc_width = lv::raw(8 * px)}, .style_indicator = {.arc_color = lv::raw(lime), .arc_width = lv::raw(6 * px)}},
-    .bar = {.style = {.radius = lv::raw(1 * px)}},
+constexpr auto mine = crui::theme({
+    .arc = {.style = {.arc_width = crui::raw(8 * px)}, .style_indicator = {.arc_color = crui::raw(lime), .arc_width = crui::raw(6 * px)}},
+    .bar = {.style = {.radius = crui::raw(1 * px)}},
     .button = {.style = {.bg_color = tok.color.primary,
-                         .pad_all = lv::raw(20 * px),
-                         .pad_left = lv::raw(3 * px),
-                         .radius = lv::raw(0 * px),
-                         .size = {lv::raw(90), lv::raw(40)}},
-               .style_pressed = {.radius = lv::raw(5 * px)}},
-    .obj = {.style = {.border_width = lv::raw(0 * px), .pad_gap = lv::raw(7 * px)}},
-    .screen = {.style = {.bg_color = lv::raw(ground)}},
-    .toggle = {.style = {.radius = lv::raw(2 * px)}},
+                         .pad_all = crui::raw(20 * px),
+                         .pad_left = crui::raw(3 * px),
+                         .radius = crui::raw(0 * px),
+                         .size = {crui::raw(90), crui::raw(40)}},
+               .style_pressed = {.radius = crui::raw(5 * px)}},
+    .obj = {.style = {.border_width = crui::raw(0 * px), .pad_gap = crui::raw(7 * px)}},
+    .screen = {.style = {.bg_color = crui::raw(ground)}},
+    .toggle = {.style = {.radius = crui::raw(2 * px)}},
 });
 
-constexpr auto nothing = lv::theme({});
+constexpr auto nothing = crui::theme({});
 
-static_assert(!mine.empty() && nothing.empty() && lv::theme_styles{}.empty());
-static_assert(std::is_trivially_copyable_v<lv::theme_styles> && sizeof(lv::theme_styles) == 2 * sizeof(void*));
+static_assert(!mine.empty() && nothing.empty() && crui::theme_styles{}.empty());
+static_assert(std::is_trivially_copyable_v<crui::theme_styles> && sizeof(crui::theme_styles) == 2 * sizeof(void*));
 
 // Every style property without an LV_STYLE_* id is a shorthand that a theme can spell
 // out. A new one in a later LVGL fails here, not in a user's theme.
 // A template, because GCC 16.2 warns that `i` shadows itself in a plain function.
 template <class D = void>
 consteval bool every_shorthand_is_known() {
-  template for (constexpr auto i : lv::detail::indices<lv::detail::style_members<D>.size()>) {
-    if constexpr (lv::detail::style_ids<D>[i] == std::meta::info{})
-      if (lv::detail::style_name<D>(i) != "enabled" &&  // not a value: see tests/fail/theme_not_a_value.cpp
-          !lv::detail::is_shorthand<D>(i))
+  template for (constexpr auto i : crui::detail::indices<crui::detail::style_members<D>.size()>) {
+    if constexpr (crui::detail::style_ids<D>[i] == std::meta::info{})
+      if (crui::detail::style_name<D>(i) != "enabled" &&  // not a value: see tests/fail/theme_not_a_value.cpp
+          !crui::detail::is_shorthand<D>(i))
         return false;
   }
   return true;
@@ -60,20 +60,20 @@ consteval bool every_shorthand_is_known() {
 static_assert(every_shorthand_is_known());
 
 // A node of a tree still has the last word.
-constexpr auto ui = lv::box[lv::button({.id = "plain"}), lv::button({.id = "own", .style = {.radius = lv::raw(9 * px)}})];
+constexpr auto ui = crui::box[crui::button({.id = "plain"}), crui::button({.id = "own", .style = {.radius = crui::raw(9 * px)}})];
 
-constinit lv::frame<64, 48> frame;
-constinit lv::band<64, 48, 8> band;
+constinit crui::frame<64, 48> frame;
+constinit crui::band<64, 48, 8> band;
 constinit int sent = 0;
 
-void changed(lv::area) {}
-void send(lv::area, std::span<const std::byte>) { ++sent; }
+void changed(crui::area) {}
+void send(crui::area, std::span<const std::byte>) { ++sent; }
 
 struct frame_panel {
-  void operator()(lv::area) {}
+  void operator()(crui::area) {}
 };
 struct band_panel {
-  void operator()(lv::area, std::span<const std::byte>) {}
+  void operator()(crui::area, std::span<const std::byte>) {}
 };
 
 bool same(lv_color_t a, lv_color_t b) { return a.red == b.red && a.green == b.green && a.blue == b.blue; }
@@ -86,7 +86,7 @@ std::size_t used_bytes() {
   return m.total_size - m.free_size;
 }
 
-void styles_each_kind(lv::display& display) {
+void styles_each_kind(crui::display& display) {
   lv_obj_t* screen = display.screen().raw();
   check(same(lv_obj_get_style_bg_color(screen, LV_PART_MAIN), ground));
 
@@ -124,8 +124,8 @@ void styles_each_kind(lv::display& display) {
   lv_obj_clean(screen);
 }
 
-void a_node_overrides(lv::display& display) {
-  auto root = lv::mount<ui>(display.screen());
+void a_node_overrides(crui::display& display) {
+  auto root = crui::mount<ui>(display.screen());
   check(root.has_value());
   if (!root) return;
   check(radius(root->get<"plain">().raw()) == 0);
@@ -134,7 +134,7 @@ void a_node_overrides(lv::display& display) {
 
 // The styles are constants: a themed widget takes no more of LVGL's heap than a
 // plain one, apart from the list of its styles.
-void costs_no_heap_for_styles(lv::display& display) {
+void costs_no_heap_for_styles(crui::display& display) {
   lv_obj_t* screen = display.screen().raw();
   const auto before = used_bytes();
   lv_obj_t* arc = lv_arc_create(screen);
@@ -145,11 +145,11 @@ void costs_no_heap_for_styles(lv::display& display) {
 }
 
 void with_theme() {
-  lv::application app;
-  { lv::display first{app, frame}; }  // LVGL makes its own theme once, and keeps it
+  crui::application app;
+  { crui::display first{app, frame}; }  // LVGL makes its own theme once, and keeps it
   const auto start = used_bytes();
   {
-    lv::display display{app, frame, mine};
+    crui::display display{app, frame, mine};
     check(lv_display_get_theme(display.raw()) != lv_theme_default_get());
     styles_each_kind(display);
     a_node_overrides(display);
@@ -159,35 +159,35 @@ void with_theme() {
 }
 
 void without_theme() {
-  lv::application app;
-  lv::display plain{app, frame};
+  crui::application app;
+  crui::display plain{app, frame};
   check(radius(lv_button_create(plain.screen().raw())) != 0);
   lv_theme_t* lvgls = lv_display_get_theme(plain.raw());
 
   // A theme that sets nothing changes nothing.
-  lv::display empty{app, band, &send, nothing};
+  crui::display empty{app, band, &send, nothing};
   check(lv_display_get_theme(empty.raw()) == lvgls);
 }
 
 // The theme is the last argument of every way to make a display.
 void every_display_takes_one() {
-  lv::application app;
+  crui::application app;
   frame_panel on_frame;
   band_panel on_band;
   {
-    lv::display display{app, frame, &changed, mine};
+    crui::display display{app, frame, &changed, mine};
     check(radius(lv_button_create(display.screen().raw())) == 0);
   }
   {
-    lv::display display{app, frame, on_frame, mine};
+    crui::display display{app, frame, on_frame, mine};
     check(radius(lv_button_create(display.screen().raw())) == 0);
   }
   {
-    lv::display display{app, band, &send, mine};
+    crui::display display{app, band, &send, mine};
     check(radius(lv_button_create(display.screen().raw())) == 0);
   }
   {
-    lv::display display{app, band, on_band, mine};
+    crui::display display{app, band, on_band, mine};
     check(radius(lv_button_create(display.screen().raw())) == 0);
   }
 }

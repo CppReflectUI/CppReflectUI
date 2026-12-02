@@ -5,7 +5,7 @@
 // as the C original does. tests/examples_get_started.cpp checks that each one
 // renders the same pixels as the original.
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 namespace get_started {
 
@@ -15,11 +15,11 @@ constexpr char tokens_json[] = {
 };
 
 // Every color, radius and opacity of these examples.
-inline constexpr auto tok = lv::tokens<tokens_json>;
+inline constexpr auto tok = crui::tokens<tokens_json>;
 
-void hello_world(lv::obj screen);  // lv_example_get_started_hello_world
-void slider(lv::obj screen);       // lv_example_get_started_slider
-void styles(lv::obj screen);       // lv_example_get_started_styles
-void button(lv::obj screen);       // lv_example_get_started_button
+void hello_world(crui::obj screen);  // lv_example_get_started_hello_world
+void slider(crui::obj screen);       // lv_example_get_started_slider
+void styles(crui::obj screen);       // lv_example_get_started_styles
+void button(crui::obj screen);       // lv_example_get_started_button
 
 }  // namespace get_started

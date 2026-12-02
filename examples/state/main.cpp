@@ -3,9 +3,9 @@
 //
 //   state    writes state.png
 
-#include <lv/lv.hpp>
-#include <lv/png.hpp>
-#include <lv/signal.hpp>
+#include <crui/crui.hpp>
+#include <crui/png.hpp>
+#include <crui/signal.hpp>
 
 #include <mp-units/systems/si.h>
 
@@ -13,14 +13,14 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 using namespace mp_units::si::unit_symbols;
 
 //! [smallest]
-constinit lv::state cups{lv::counter{2}};  // a value that widgets follow
+constinit crui::state cups{crui::counter{2}};  // a value that widgets follow
 
 constexpr auto cups_text =
-  lv::label({.text = lv::bind(cups, "{} cups")});  // shows it, and follows it
+  crui::label({.text = crui::bind(cups, "{} cups")});  // shows it, and follows it
 //! [smallest]
 
 //! [typed]
@@ -29,9 +29,9 @@ struct strength {                                 // a value with a name: a stru
   int value;
 };
 
-constinit lv::state chosen{drink::lungo};
-constinit lv::state bold{strength{3}};
-constinit lv::state beans{60 * g};  // a measure: a quantity with its unit
+constinit crui::state chosen{drink::lungo};
+constinit crui::state bold{strength{3}};
+constinit crui::state beans{60 * g};  // a measure: a quantity with its unit
 //! [typed]
 
 //! [computed]
@@ -41,69 +41,70 @@ constexpr auto least_dose = 12 * g;  // the dose of the mildest cup
 constexpr auto dose_step  = 2 * g;   // what one step of strength adds
 
 // Values made from states, and from each other. They store nothing; binding one makes it follow.
-constinit lv::computed dose{[](strength s) { return least_dose + s.value * dose_step; }, bold};
-constinit lv::computed needed{[](lv::counter c, grams d) { return c.value * d; }, cups, dose};
-constinit lv::computed enough{[](grams n, grams b) { return n <= b; }, needed, beans};
+constinit crui::computed dose{[](strength s) { return least_dose + s.value * dose_step; }, bold};
+constinit crui::computed needed{[](crui::counter c, grams d) { return c.value * d; }, cups, dose};
+constinit crui::computed enough{[](grams n, grams b) { return n <= b; }, needed, beans};
 //! [computed]
 
 //! [effect]
 grams grinder_dose{};  // what the grinder is set to: outside the screen
 
 // An action that follows a value: it runs at start() and after every change of `needed`.
-constinit lv::effect grinder{[](grams n) { grinder_dose = n; }, needed};
+constinit crui::effect grinder{[](grams n) { grinder_dose = n; }, needed};
 //! [effect]
 
 //! [part]
 // A count between two buttons. The part names its state as a template argument: a handler in a
 // constant tree captures nothing, so each lambda names the state itself.
 template <auto& Count>
-  requires lv::dependency<std::remove_cvref_t<decltype(Count)>>
-constexpr auto stepper(lv::tree_node auto shown) {
-  return lv::row(
-    {.flex_align = {"center", "center", "center"}, .size = {lv::size_content, lv::size_content}},
-    lv::button({.on_clicked = [] { --Count; }}, lv::label({.text = "-"})),
+  requires crui::dependency<std::remove_cvref_t<decltype(Count)>>
+constexpr auto stepper(crui::tree_node auto shown) {
+  return crui::row(
+    {.flex_align = {"center", "center", "center"},
+     .size       = {crui::size_content, crui::size_content}},
+    crui::button({.on_clicked = [] { --Count; }}, crui::label({.text = "-"})),
     shown,
-    lv::button({.on_clicked = [] { ++Count; }}, lv::label({.text = "+"}))
+    crui::button({.on_clicked = [] { ++Count; }}, crui::label({.text = "+"}))
   );
 }
 //! [part]
 
 //! [tree]
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::dropdown({
-    .options  = lv::options_of<drink>,
-    .selected = lv::bind(chosen),
+  crui::dropdown({
+    .options  = crui::options_of<drink>,
+    .selected = crui::bind(chosen),
     .width    = 140 * px,
   }),
   stepper<cups>(cups_text),
-  lv::slider({
+  crui::slider({
     .range = {1, 5},
-    .value = lv::bind(bold),
+    .value = crui::bind(bold),
     .width = 200 * px,
-  }),                                                    // follows, and writes back
-  lv::label({.text = lv::bind(dose)}),                   // a quantity shows its unit: "18 g"
-  lv::label({.text = lv::bind(needed, "{} g in all")}),  // a format shows the number only
-  lv::label({.hidden = lv::bind(enough), .text = "Not enough beans"})
+  }),                                                        // follows, and writes back
+  crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
+  crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
+  crui::label({.hidden = crui::bind(enough), .text = "Not enough beans"})
 );
 //! [tree]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame, lv::signal::dark};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame, crui::signal::dark};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   //! [start]
   grinder.start();  // runs now, and after every change of `needed`
   //! [start]
   //! [change]
-  cups = lv::counter{4};  // the count, the total, the warning and the grinder follow
+  cups = crui::counter{4};  // the count, the total, the warning and the grinder follow
   //! [change]
   app.step();
   if (grinder_dose != needed.get() || enough.get()) return 2;
-  return lv::write_png(display.screen(), "state.png") ? 0 : 3;
+  return crui::write_png(display.screen(), "state.png") ? 0 : 3;
 }

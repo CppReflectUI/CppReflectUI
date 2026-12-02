@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Tests of tools/check_eager.py. Run: python3 tools/test_check_eager.py
 
-Each eager case is one of the seven that lv/theme.hpp, lv/scaled_font.hpp and
-lv/encoded_image.hpp held until 2026-11-19, cut down; each fixed form is the same line as it
+Each eager case is one of the seven that crui/theme.hpp, crui/scaled_font.hpp and
+crui/encoded_image.hpp held until 2026-11-19, cut down; each fixed form is the same line as it
 is now."""
 
 import pathlib

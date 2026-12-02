@@ -10,26 +10,28 @@ using namespace widgets;
 constexpr const char* said[] = {
   "Selected: Berlin", "Selected: Paris", "Selected: Tokyo", "Selected: Sydney"
 };
-constinit lv::state<const char*> status{said[0]};
+constinit crui::state<const char*> status{said[0]};
 
-void show_choice(lv::event e) { status = said[e.target<lv::view<"dropdown">>().get<"selected">()]; }
+void show_choice(crui::event e) {
+  status = said[e.target<crui::view<"dropdown">>().get<"selected">()];
+}
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
   //! [list]
-  lv::dropdown(
+  crui::dropdown(
     {.options = {"Berlin", "Paris", "Tokyo", "Sydney"}, .on_value_changed = &show_choice}
   ),
   //! [list]
-  lv::label({.text = lv::bind(status)})
+  crui::label({.text = crui::bind(status)})
 );
 
 }  // namespace
 
-void widgets::dropdown_event(lv::obj screen) {
+void widgets::dropdown_event(crui::obj screen) {
   status = said[0];  // as the C example: every time it is built it starts at the first
-  lv::place<ui>(screen);
+  crui::place<ui>(screen);
 }

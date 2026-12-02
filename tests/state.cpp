@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <mp-units/systems/international.h>
 #include <mp-units/systems/si.h>
@@ -10,7 +10,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 using namespace mp_units::si::unit_symbols;
 
@@ -18,51 +18,51 @@ using namespace mp_units::si::unit_symbols;
 inline constexpr struct rpm final : mp_units::named_unit<"rpm", mp_units::one / mp_units::si::minute> {
 } rpm;
 using speed_t = mp_units::quantity<mp_units::si::kilo<mp_units::si::metre> / mp_units::si::hour, int>;
-static_assert(lv::detail::integer_quantity<speed_t>);
+static_assert(crui::detail::integer_quantity<speed_t>);
 // A text binding shows a quantity with its unit; a percent sign in the unit is escaped.
-static_assert(std::string_view(lv::detail::quantity_format<speed_t>) == "%d km/h");
+static_assert(std::string_view(crui::detail::quantity_format<speed_t>) == "%d km/h");
 static_assert(std::string_view(
-                  lv::detail::quantity_format<mp_units::quantity<mp_units::percent, int>>) == "%d %%");
-static_assert(!lv::detail::unit_quantity<int> && !lv::detail::unit_quantity<lv::angle>);
+                  crui::detail::quantity_format<mp_units::quantity<mp_units::percent, int>>) == "%d %%");
+static_assert(!crui::detail::unit_quantity<int> && !crui::detail::unit_quantity<crui::angle>);
 
 // A count or an index is a struct with one member.
 struct trip_id {
   std::uint16_t value;
 };
-static_assert(lv::detail::strong_value<trip_id> && lv::detail::strong_value<lv::angle>);
-static_assert(!lv::detail::strong_value<int> && !lv::detail::strong_value<lv_color_t>);
+static_assert(crui::detail::strong_value<trip_id> && crui::detail::strong_value<crui::angle>);
+static_assert(!crui::detail::strong_value<int> && !crui::detail::strong_value<lv_color_t>);
 
 // Constant-initialized globals: no subject exists until something binds to them.
-constinit lv::state speed{40 * km / h};
-static_assert(std::is_same_v<decltype(speed), lv::state<speed_t>>);
-constinit lv::state revs{800 * rpm};
-constinit lv::state<bool> hidden{false};
-constinit lv::state<const char*> title{"Trip"};
-constinit lv::state<lv_flex_flow_t> flow{LV_FLEX_FLOW_COLUMN};
+constinit crui::state speed{40 * km / h};
+static_assert(std::is_same_v<decltype(speed), crui::state<speed_t>>);
+constinit crui::state revs{800 * rpm};
+constinit crui::state<bool> hidden{false};
+constinit crui::state<const char*> title{"Trip"};
+constinit crui::state<lv_flex_flow_t> flow{LV_FLEX_FLOW_COLUMN};
 
-constexpr auto ui = lv::column({.flex_flow = lv::bind(flow), .size = {320 * px, 240 * px}})[
-    lv::label({.id = "title", .text = lv::bind(title)}),
-    lv::label({.id = "reading", .text = lv::bind(speed)}),  // shown with its unit
-    lv::label({.id = "custom", .text = lv::bind(speed, "now {}")}),
-    lv::label({.id = "revs", .text = lv::bind(revs)}),
-    lv::arc({.id = "dial", .range = {0, 240}, .value = lv::bind(speed)}),
-    lv::bar({.id = "bar", .range = {0, 240}, .value = lv::bind(speed)}),
-    lv::label({.id = "extra", .text = "x", .user_data = nullptr})];
+constexpr auto ui = crui::column({.flex_flow = crui::bind(flow), .size = {320 * px, 240 * px}})[
+    crui::label({.id = "title", .text = crui::bind(title)}),
+    crui::label({.id = "reading", .text = crui::bind(speed)}),  // shown with its unit
+    crui::label({.id = "custom", .text = crui::bind(speed, "now {}")}),
+    crui::label({.id = "revs", .text = crui::bind(revs)}),
+    crui::arc({.id = "dial", .range = {0, 240}, .value = crui::bind(speed)}),
+    crui::bar({.id = "bar", .range = {0, 240}, .value = crui::bind(speed)}),
+    crui::label({.id = "extra", .text = "x", .user_data = nullptr})];
 
 int c_side_value = -1;
 void c_observer(lv_observer_t*, lv_subject_t* s) { c_side_value = lv_subject_get_int(s); }
 
-void counters(lv::obj screen) {
-  static constinit lv::state clicks{lv::counter{}};
-  static_assert(lv::detail::strong_value<lv::counter>);
+void counters(crui::obj screen) {
+  static constinit crui::state clicks{crui::counter{}};
+  static_assert(crui::detail::strong_value<crui::counter>);
 
-  auto l = screen.add<"label">().set({.text = lv::bind(clicks, "{} clicks")});
+  auto l = screen.add<"label">().set({.text = crui::bind(clicks, "{} clicks")});
   ++clicks;
   clicks += 4;
-  check(clicks.get() == lv::counter{5} && clicks.number() == 5);
+  check(clicks.get() == crui::counter{5} && clicks.number() == 5);
   --clicks;
   clicks -= 1;
-  clicks.update([](lv::counter c) { return c += 2; });
+  clicks.update([](crui::counter c) { return c += 2; });
   check(clicks.number() == 5);
   check(std::strcmp(l.get<"text">(), "5 clicks") == 0);
 
@@ -72,7 +72,7 @@ void counters(lv::obj screen) {
 
 void before_binding() {
   // A state works as a plain value before any subject exists.
-  lv::state<trip_id> local{trip_id{1}};
+  crui::state<trip_id> local{trip_id{1}};
   local = trip_id{2};
   check(local.get().value == 2);
 
@@ -83,7 +83,7 @@ void before_binding() {
 
 // A bool is read from the subject as "not zero", whatever C code wrote there.
 void bool_through_a_subject() {
-  lv::state<bool> on{false};
+  crui::state<bool> on{false};
   lv_subject_t* s = on.raw();
   check(!on.get());
   on = true;
@@ -96,7 +96,7 @@ void bool_through_a_subject() {
 
 // reset() keeps what C code wrote last and deletes the subject; the next use makes a new one.
 void reset_keeps_the_value() {
-  lv::state<trip_id> local{trip_id{1}};
+  crui::state<trip_id> local{trip_id{1}};
   lv_subject_set_int(local.raw(), 8);
   static int seen = 0;
   local.observe([](trip_id t) { seen = t.value; });
@@ -107,8 +107,8 @@ void reset_keeps_the_value() {
   check(lv_subject_get_int(local.raw()) == 9);
 }
 
-void widgets_follow(lv::obj screen) {
-  auto root = lv::mount<ui>(screen);
+void widgets_follow(crui::obj screen) {
+  auto root = crui::mount<ui>(screen);
   check(root.has_value());
   if (!root) return;
 
@@ -157,38 +157,38 @@ void widgets_follow(lv::obj screen) {
 // LVGL names the bind function of a roller and of a dropdown lv_<widget>_bind_value,
 // and their setter lv_<widget>_set_selected. A bind function that matches no setter
 // belongs to the only property the widget sets and gets as a plain integer.
-static_assert(lv::detail::binder_of(^^lv_roller_set_selected) == ^^lv_roller_bind_value);
-static_assert(lv::detail::binder_of(^^lv_dropdown_set_selected) == ^^lv_dropdown_bind_value);
+static_assert(crui::detail::binder_of(^^lv_roller_set_selected) == ^^lv_roller_bind_value);
+static_assert(crui::detail::binder_of(^^lv_dropdown_set_selected) == ^^lv_dropdown_bind_value);
 // No getter: the row count is not the roller's value.
-static_assert(lv::detail::binder_of(^^lv_roller_set_visible_row_count) == std::meta::info{});
+static_assert(crui::detail::binder_of(^^lv_roller_set_visible_row_count) == std::meta::info{});
 // Not an integer: a text, a bool and an enum.
-static_assert(lv::detail::binder_of(^^lv_roller_set_options) == std::meta::info{});
-static_assert(lv::detail::binder_of(^^lv_dropdown_set_selected_highlight) == std::meta::info{});
-static_assert(lv::detail::binder_of(^^lv_dropdown_set_dir) == std::meta::info{});
+static_assert(crui::detail::binder_of(^^lv_roller_set_options) == std::meta::info{});
+static_assert(crui::detail::binder_of(^^lv_dropdown_set_selected_highlight) == std::meta::info{});
+static_assert(crui::detail::binder_of(^^lv_dropdown_set_dir) == std::meta::info{});
 // A name that matches still comes first.
-static_assert(lv::detail::binder_of(^^lv_arc_set_value) == ^^lv_arc_bind_value);
-static_assert(lv::detail::binder_of(^^lv_slider_set_value) == ^^lv_slider_bind_value);
+static_assert(crui::detail::binder_of(^^lv_arc_set_value) == ^^lv_arc_bind_value);
+static_assert(crui::detail::binder_of(^^lv_slider_set_value) == ^^lv_slider_bind_value);
 // obj's bind functions all match a setter or take more than a subject.
-static_assert(lv::detail::binder_of(^^lv_obj_set_checked) == ^^lv_obj_bind_checked);
-static_assert(lv::detail::binder_of(^^lv_obj_set_x) == std::meta::info{});
+static_assert(crui::detail::binder_of(^^lv_obj_set_checked) == ^^lv_obj_bind_checked);
+static_assert(crui::detail::binder_of(^^lv_obj_set_x) == std::meta::info{});
 // Several integer properties that set and get: none of them is the one a binder means.
-static_assert(lv::detail::only_integer_setter("lv_obj_") == std::meta::info{});
+static_assert(crui::detail::only_integer_setter("lv_obj_") == std::meta::info{});
 // lv_obj_bind_bool and the like match no setter, but take more than a subject.
-static_assert(lv::detail::unmatched_binder("lv_obj_") == std::meta::info{});
-static_assert(lv::detail::unmatched_binder("lv_roller_") == ^^lv_roller_bind_value);
-static_assert(lv::detail::only_integer_setter("lv_roller_") == ^^lv_roller_set_selected);
+static_assert(crui::detail::unmatched_binder("lv_obj_") == std::meta::info{});
+static_assert(crui::detail::unmatched_binder("lv_roller_") == ^^lv_roller_bind_value);
+static_assert(crui::detail::only_integer_setter("lv_roller_") == ^^lv_roller_set_selected);
 
 struct choice {
   std::int32_t value;
 };
-constinit lv::state<choice> weekday{choice{1}};
+constinit crui::state<choice> weekday{choice{1}};
 
-constexpr auto week = lv::roller({.id = "week", .options = {"Mon\nTue\nWed", "normal"},
-                                  .selected = lv::bind(weekday)});
+constexpr auto week = crui::roller({.id = "week", .options = {"Mon\nTue\nWed", "normal"},
+                                  .selected = crui::bind(weekday)});
 
 // A roller and a dropdown follow a state, and write the user's choice back to it.
-void choices_follow_a_state(lv::obj screen) {
-  auto root = lv::mount<week>(screen);
+void choices_follow_a_state(crui::obj screen) {
+  auto root = crui::mount<week>(screen);
   check(root.has_value());
   auto roller = root->get<"week">();
   check(lv_roller_get_selected(roller.raw()) == 1);
@@ -198,8 +198,8 @@ void choices_follow_a_state(lv::obj screen) {
   lv_obj_send_event(roller.raw(), LV_EVENT_VALUE_CHANGED, nullptr);
   check(weekday.get().value == 0);
 
-  lv::state<choice> pick{choice{2}};
-  auto dropdown = screen.add<"dropdown">().set({.options = "A\nB\nC", .selected = lv::bind(pick)});
+  crui::state<choice> pick{choice{2}};
+  auto dropdown = screen.add<"dropdown">().set({.options = "A\nB\nC", .selected = crui::bind(pick)});
   check(lv_dropdown_get_selected(dropdown.raw()) == 2);
   pick = choice{1};
   check(lv_dropdown_get_selected(dropdown.raw()) == 1);
@@ -209,24 +209,24 @@ void choices_follow_a_state(lv::obj screen) {
   lv_obj_delete(dropdown.raw());
 }
 
-// mp-units has a `deg` of its own, so CppReflectUI's is written lv::deg in this file.
+// mp-units has a `deg` of its own, so CppReflectUI's is written crui::deg in this file.
 // An angle follows a state of its own kind: tenths of a degree for an image, whole
-// degrees for an arc. (A state of lv::angle on the image's rotation does not
+// degrees for an arc. (A state of crui::angle on the image's rotation does not
 // compile: see tests/fail/bind_angle_to_decidegrees.cpp.)
-void angles_follow_a_state(lv::obj screen) {
-  lv::state turn{22.5 * lv::deg};
-  static_assert(std::same_as<decltype(turn), lv::state<lv::decidegrees>>);
-  auto image = screen.add<"image">().set({.rotation = lv::bind(turn)});
+void angles_follow_a_state(crui::obj screen) {
+  crui::state turn{22.5 * crui::deg};
+  static_assert(std::same_as<decltype(turn), crui::state<crui::decidegrees>>);
+  auto image = screen.add<"image">().set({.rotation = crui::bind(turn)});
   check(lv_image_get_rotation(image.raw()) == 225);
-  turn = 90 * lv::deg;
+  turn = 90 * crui::deg;
   check(lv_image_get_rotation(image.raw()) == 900);
-  check(turn.get() == 90 * lv::deg && turn.number() == 900);
+  check(turn.get() == 90 * crui::deg && turn.number() == 900);
   lv_obj_delete(image.raw());
 
-  lv::state quarter{90 * lv::deg};
-  auto arc = screen.add<"arc">().set({.rotation = lv::bind(quarter)});
+  crui::state quarter{90 * crui::deg};
+  auto arc = screen.add<"arc">().set({.rotation = crui::bind(quarter)});
   check(lv_arc_get_rotation(arc.raw()) == 90);
-  quarter = 180 * lv::deg;
+  quarter = 180 * crui::deg;
   check(lv_arc_get_rotation(arc.raw()) == 180);
   lv_obj_delete(arc.raw());
 }
@@ -259,17 +259,17 @@ void observers() {
 
 // A state that is a local object: its address is not a constant, so the binding is
 // made at run time and not folded into the program by the compiler.
-void binding_to_a_local_state(lv::obj screen) {
-  lv::state local{lv::counter{2}};
-  auto l = screen.add<"label">().set({.text = lv::bind(local, "n={}")});
+void binding_to_a_local_state(crui::obj screen) {
+  crui::state local{crui::counter{2}};
+  auto l = screen.add<"label">().set({.text = crui::bind(local, "n={}")});
   check(std::strcmp(l.get<"text">(), "n=2") == 0);
   ++local;
   check(std::strcmp(l.get<"text">(), "n=3") == 0);
   lv_obj_delete(l.raw());
 }
 
-void runtime_binding(lv::obj screen) {
-  auto l = screen.add<"label">().set({.text = lv::bind(speed, "{}")});
+void runtime_binding(crui::obj screen) {
+  auto l = screen.add<"label">().set({.text = crui::bind(speed, "{}")});
   speed = 5 * km / h;
   check(std::strcmp(l.get<"text">(), "5") == 0);
 
@@ -279,8 +279,8 @@ void runtime_binding(lv::obj screen) {
   check(speed.get().numerical_value_in(km / h) == 6);
 }
 
-void survives_a_deleted_tree(lv::obj screen) {
-  { auto root = lv::mount<ui>(screen); }
+void survives_a_deleted_tree(crui::obj screen) {
+  { auto root = crui::mount<ui>(screen); }
   speed = 77 * km / h;
   hidden = true;
   check(speed.get().numerical_value_in(km / h) == 77 && hidden.get());
@@ -291,7 +291,7 @@ void survives_a_deleted_tree(lv::obj screen) {
 int main() {
   lv_init();
   lv_test_display_create(320, 240);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
 
   before_binding();
   bool_through_a_subject();

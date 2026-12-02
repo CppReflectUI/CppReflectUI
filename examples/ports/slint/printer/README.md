@@ -40,14 +40,14 @@ The compiler works on one page at a time, with the project's normal limit for co
 
 | File | What it holds |
 |---|---|
-| `shell.cpp` | The window, the side bar, and the `lv::shown` nodes that follow `active_page` and `active_subpage` |
+| `shell.cpp` | The window, the side bar, and the `crui::shown` nodes that follow `active_page` and `active_subpage` |
 | `home_page.cpp`, `settings_page.cpp`, `ink_page.cpp` | The three pages of the side bar |
 | `print_page.cpp`, `copy.cpp`, `scan.cpp`, `usb_page.cpp` | The four sub-pages |
 | `queue.cpp`, `queue_column.hpp` | The jobs, and the column of cards that the home page nests |
 | `parts.hpp` | Components: icon button, spin box, choice, back header |
 | `fonts.hpp`, `icons.hpp`, `tokens.json` | Inter, the pictures, and the design tokens |
 
-- A page's file gives the shell one function, such as `mount_copy(lv::obj)`, and the shell owns what it returns.
+- A page's file gives the shell one function, such as `mount_copy(crui::obj)`, and the shell owns what it returns.
 - The state a page owns, such as the number of copies, lives in that page's file. It keeps its value while the page is away.
 - Colors, sizes, durations and curves are tokens. The one exception is the arrow in `images/down.png`, whose color is in the picture.
 - A font is made where it is used, so a page pays for the sizes it shows.

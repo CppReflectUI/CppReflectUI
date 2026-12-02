@@ -5,7 +5,7 @@
     python3 tools/format_ui.py --check examples            list the files that would change; exit 1 if any
 
 A tree is written with a trailing comma in every property list that is to be laid out one property per
-line (`lv::label({.id = "a", .text = "x",})`), and without it where the list stays on one line. clang-format
+line (`crui::label({.id = "a", .text = "x",})`), and without it where the list stays on one line. clang-format
 does the layout from that comma. It does not document this: tests/test_format_ui.py pins what it does, so
 that a new clang-format shows a change. After clang-format, a pass joins `.style =` and the `{` that it
 puts on the next line into `.style = {`, and moves the block left; another gives such a line one space
@@ -112,7 +112,7 @@ def tighten_blocks(text: str) -> str:
     return "\n".join(lines)
 
 
-# The units of lv::units. clang-format reads `b * px` after a comma as a declaration of a pointer
+# The units of crui::units. clang-format reads `b * px` after a comma as a declaration of a pointer
 # and writes `b* px`; it is a product, and the pass writes the spaces back.
 UNITS = r"(?:px|pct|ms|sec|min|deg)"
 POINTER_LOOK = re.compile(r"(?<=[\w)\]])\* (" + UNITS + r")\b")

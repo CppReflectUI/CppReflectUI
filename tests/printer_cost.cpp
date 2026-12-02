@@ -5,8 +5,8 @@
 
 #include "check.hpp"
 
-#include <lv/lv.hpp>
-#include <lv/shown.hpp>
+#include <crui/crui.hpp>
+#include <crui/shown.hpp>
 #include <pages.hpp>
 #include <queue.hpp>
 #include <scenes.hpp>
@@ -19,7 +19,7 @@ namespace {
 
 using namespace printer;
 
-constinit lv::frame<window_width, window_height> frame;
+constinit crui::frame<window_width, window_height> frame;
 
 lv_mem_monitor_t heap() {
   lv_mem_monitor_t m;
@@ -32,13 +32,13 @@ std::size_t used_bytes() {
   return m.total_size - m.free_size;
 }
 
-void collect(lv_obj_t* w, std::vector<lv::weak<lv::obj>>& out) {
-  out.emplace_back(lv::obj{w});
+void collect(lv_obj_t* w, std::vector<crui::weak<crui::obj>>& out) {
+  out.emplace_back(crui::obj{w});
   for (std::uint32_t i = 0; i < lv_obj_get_child_count(w); ++i) collect(lv_obj_get_child(w, static_cast<std::int32_t>(i)), out);
 }
 
-std::size_t widgets(lv::obj screen) {
-  std::vector<lv::weak<lv::obj>> all;
+std::size_t widgets(crui::obj screen) {
+  std::vector<crui::weak<crui::obj>> all;
   collect(screen.raw(), all);
   return all.size();
 }
@@ -52,11 +52,11 @@ struct change {
 
 // Runs `f`, and tells which widgets of the screen it deleted and made.
 template <class F>
-change measured(lv::application& app, lv::obj screen, F f) {
+change measured(crui::application& app, crui::obj screen, F f) {
   // The drawing makes and frees heap blocks of its own, so it is stopped while the change runs.
   app.step();
   lv_timer_pause(lv_display_get_refr_timer(lv_display_get_default()));
-  std::vector<lv::weak<lv::obj>> before;
+  std::vector<crui::weak<crui::obj>> before;
   collect(screen.raw(), before);
   const lv_mem_monitor_t was = heap();
   f();
@@ -74,9 +74,9 @@ void show(const char* what, const change& c) {
   std::printf("%-22s deleted %2zu, made %2zu, blocks %+ld, bytes %+ld\n", what, c.deleted, c.made, c.blocks, c.bytes);
 }
 
-void a_second(lv::application& app) {
+void a_second(crui::application& app) {
   for (int step = 0; step < 100; ++step) {
-    app.advance(10 * lv::ms);
+    app.advance(10 * crui::ms);
     app.step();
   }
 }
@@ -84,32 +84,32 @@ void a_second(lv::application& app) {
 // The heap in use at the moment the settings page is complete: the peak of a switch to it. The
 // settings page of the port, with this probe as what runs when it is shown.
 std::size_t peak_of_switch = 0;
-void probe(lv::detail::shown_slot&) { peak_of_switch = used_bytes(); }
-constinit lv::page probed_settings{};
+void probe(crui::detail::shown_slot&) { peak_of_switch = used_bytes(); }
+constinit crui::page probed_settings{};
 
 enum class probe_page { home, settings };
-constinit lv::state<probe_page> probe_current{probe_page::home};
-constexpr auto probe_ui = lv::group({.size = {page_width * lv::px, window_height * lv::px}})[
-    lv::shown(probe_current)[lv::is<probe_page::home>(home_page), lv::is<probe_page::settings>(probed_settings)]];
+constinit crui::state<probe_page> probe_current{probe_page::home};
+constexpr auto probe_ui = crui::group({.size = {page_width * crui::px, window_height * crui::px}})[
+    crui::shown(probe_current)[crui::is<probe_page::home>(home_page), crui::is<probe_page::settings>(probed_settings)]];
 
-// Switches from the home page to the settings page with lv::shown, which deletes the old page
+// Switches from the home page to the settings page with crui::shown, which deletes the old page
 // first, and tells the peak heap above the empty host. One page is left.
-void switch_home_to_settings(lv::obj screen, std::size_t& before, std::size_t& peak, std::size_t& left) {
+void switch_home_to_settings(crui::obj screen, std::size_t& before, std::size_t& peak, std::size_t& left) {
   probed_settings = settings_page;
   probed_settings.on_shown = &probe;
   probe_current = probe_page::home;
-  lv::mounted<probe_ui> host;
+  crui::mounted<probe_ui> host;
   before = used_bytes();
   check(host.mount(screen).has_value());
   probe_current = probe_page::settings;
-  lv::settle();
+  crui::settle();
   peak = peak_of_switch;
   left = lv_obj_get_child_count(host.root().raw());
 }
 
 // Both pages built at once, as a switch that builds before it deletes would hold them.
-void both_pages(lv::obj screen, std::size_t& before, std::size_t& peak) {
-  lv::owned<lv::obj> host{lv::obj{lv_obj_create(screen.raw())}};
+void both_pages(crui::obj screen, std::size_t& before, std::size_t& peak) {
+  crui::owned<crui::obj> host{crui::obj{lv_obj_create(screen.raw())}};
   alignas(std::max_align_t) static std::byte first[512];
   alignas(std::max_align_t) static std::byte second[512];
   check(home_page.size <= sizeof first && settings_page.size <= sizeof second);
@@ -123,9 +123,9 @@ void both_pages(lv::obj screen, std::size_t& before, std::size_t& peak) {
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  const lv::obj screen = display.screen();
+  crui::application app;
+  crui::display display{app, frame};
+  const crui::obj screen = display.screen();
   const std::size_t empty = used_bytes();
   check(start(screen));
   play(app, scenes[0]);
@@ -165,7 +165,7 @@ int main() {
     switch_home_to_settings(screen, before_switch, peak_switch, left);
     both_pages(screen, before_both, peak_both);
   }
-  std::printf("home to settings with lv::shown: peak heap %zu bytes, %zu above the empty host\n", peak_switch,
+  std::printf("home to settings with crui::shown: peak heap %zu bytes, %zu above the empty host\n", peak_switch,
               peak_switch - before_switch);
   std::printf("home and settings at once: peak heap %zu bytes, %zu above the empty host\n", peak_both,
               peak_both - before_both);

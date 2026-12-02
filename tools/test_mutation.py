@@ -19,7 +19,7 @@ import mutation_plan as plan  # noqa: E402
 import mutation_summary as summary  # noqa: E402
 
 CONFIG = {"default": {"tests": ".", "targets": None},
-          "headers": {"include/lv/a.hpp": {"tests": "^a$", "targets": "a"}}}
+          "headers": {"include/crui/a.hpp": {"tests": "^a$", "targets": "a"}}}
 
 
 def git(root, *args):
@@ -30,17 +30,17 @@ def git(root, *args):
 def repository():
     """A repository with two commits: the second changes a.hpp, adds detail/b.hpp, deletes c.hpp."""
     root = pathlib.Path(tempfile.mkdtemp())
-    (root / "include/lv/detail").mkdir(parents=True)
-    (root / "include/lv/a.hpp").write_text("1\n")
-    (root / "include/lv/c.hpp").write_text("1\n")
-    (root / "include/lv/data.json").write_text("1\n")
+    (root / "include/crui/detail").mkdir(parents=True)
+    (root / "include/crui/a.hpp").write_text("1\n")
+    (root / "include/crui/c.hpp").write_text("1\n")
+    (root / "include/crui/data.json").write_text("1\n")
     git(root, "init", "-q")
     git(root, "add", ".")
     git(root, "commit", "-qm", "base")
-    (root / "include/lv/a.hpp").write_text("2\n")
-    (root / "include/lv/detail/b.hpp").write_text("1\n")
-    (root / "include/lv/data.json").write_text("2\n")
-    (root / "include/lv/c.hpp").unlink()
+    (root / "include/crui/a.hpp").write_text("2\n")
+    (root / "include/crui/detail/b.hpp").write_text("1\n")
+    (root / "include/crui/data.json").write_text("2\n")
+    (root / "include/crui/c.hpp").unlink()
     git(root, "add", "-A")
     git(root, "commit", "-qm", "change")
     return root
@@ -49,11 +49,11 @@ def repository():
 class Plan(unittest.TestCase):
     def test_lists_changed_headers_that_still_exist(self):
         root = repository()
-        self.assertEqual(plan.changed_headers("HEAD~1", root), ["include/lv/a.hpp", "include/lv/detail/b.hpp"])
+        self.assertEqual(plan.changed_headers("HEAD~1", root), ["include/crui/a.hpp", "include/crui/detail/b.hpp"])
 
     def test_a_header_whose_name_could_be_read_as_a_command_ends_the_plan(self):
         root = repository()
-        (root / "include/lv/x$(id).hpp").write_text("1\n")
+        (root / "include/crui/x$(id).hpp").write_text("1\n")
         git(root, "add", "-A")
         git(root, "commit", "-qm", "odd name")
         with self.assertRaises(SystemExit) as stopped:
@@ -69,14 +69,14 @@ class Plan(unittest.TestCase):
     def test_a_listed_header_gets_its_tests_and_an_unlisted_one_the_default(self):
         root = repository()
         shards = plan.plan("HEAD~1", CONFIG, root)["matrix"]["include"]
-        self.assertEqual(shards[0], {"name": "a", "header": "include/lv/a.hpp", "tests": "^a$", "targets": "a",
+        self.assertEqual(shards[0], {"name": "a", "header": "include/crui/a.hpp", "tests": "^a$", "targets": "a",
                                      "fallback": False, "logic": False, "part": "", "jobs": 2})
-        self.assertEqual(shards[1], {"name": "detail-b", "header": "include/lv/detail/b.hpp", "tests": ".",
+        self.assertEqual(shards[1], {"name": "detail-b", "header": "include/crui/detail/b.hpp", "tests": ".",
                                      "targets": "", "fallback": True, "logic": False, "part": "", "jobs": 2})
 
     def test_a_header_with_parts_is_one_shard_for_each_part_and_keeps_its_logic_flag(self):
         config = {"default": CONFIG["default"], "headers": {
-            "include/lv/a.hpp": {"tests": "^a$", "targets": "a", "logic": True, "parts": 2}}}
+            "include/crui/a.hpp": {"tests": "^a$", "targets": "a", "logic": True, "parts": 2}}}
         shards = plan.plan("HEAD~1", config, repository())["matrix"]["include"]
         self.assertEqual([(s["name"], s["part"], s["logic"]) for s in shards[:2]],
                          [("a-1of2", "1/2", True), ("a-2of2", "2/2", True)])
@@ -85,12 +85,12 @@ class Plan(unittest.TestCase):
     def test_the_real_config_splits_the_slow_headers_and_runs_five_headers_logic_only(self):
         headers = json.loads(plan.CONFIG.read_text())["headers"]
         logic = sorted(h for h, c in headers.items() if c.get("logic"))
-        self.assertEqual(logic, ["include/lv/look.hpp", "include/lv/one_of.hpp", "include/lv/style.hpp",
-                                 "include/lv/tree.hpp", "include/lv/values.hpp"])
+        self.assertEqual(logic, ["include/crui/look.hpp", "include/crui/one_of.hpp", "include/crui/style.hpp",
+                                 "include/crui/tree.hpp", "include/crui/values.hpp"])
         self.assertEqual({h: c["parts"] for h, c in headers.items() if "parts" in c},
-                         {"include/lv/look.hpp": 3, "include/lv/props.hpp": 3, "include/lv/tokens.hpp": 4,
-                          "include/lv/shown.hpp": 3, "include/lv/detail/missing.hpp": 3})
-        self.assertEqual({h: c["jobs"] for h, c in headers.items() if "jobs" in c}, {"include/lv/look.hpp": 1})
+                         {"include/crui/look.hpp": 3, "include/crui/props.hpp": 3, "include/crui/tokens.hpp": 4,
+                          "include/crui/shown.hpp": 3, "include/crui/detail/missing.hpp": 3})
+        self.assertEqual({h: c["jobs"] for h, c in headers.items() if "jobs" in c}, {"include/crui/look.hpp": 1})
 
     def test_github_output_lines(self):
         root = repository()
@@ -103,7 +103,7 @@ class Plan(unittest.TestCase):
 
     def test_every_header_of_include_lv_has_its_own_tests_and_none_falls_back_to_all_tests(self):
         config = json.loads(plan.CONFIG.read_text())["headers"]
-        headers = sorted(p.relative_to(plan.ROOT).as_posix() for p in (plan.ROOT / "include/lv").rglob("*.hpp"))
+        headers = sorted(p.relative_to(plan.ROOT).as_posix() for p in (plan.ROOT / "include/crui").rglob("*.hpp"))
         self.assertEqual([h for h in headers if h not in config], [])
 
     def test_the_real_config_names_a_test_for_every_listed_header(self):
@@ -145,7 +145,7 @@ class MappingMatchesTheTests(unittest.TestCase):
         # A mutant that only a test outside the list kills is reported as a survivor. The umbrella
         # headers name a few tests on purpose, a heavy test (ports, examples) costs too much for
         # each mutant, and no_default_theme exists only in the preset host-v96-no-theme.
-        umbrella = {"include/lv/lv.hpp", "include/lv/all.hpp"}
+        umbrella = {"include/crui/crui.hpp", "include/crui/all.hpp"}
         heavy = re.compile(r"^(ports_|example|large_tree|fuzz|no_default_theme$)|_printer$")
         _, targets = registered_tests()
         config = json.loads(plan.CONFIG.read_text())
@@ -199,7 +199,7 @@ class AcceptedFile(unittest.TestCase):
                                '  {"header": "b", "mutant": "1  ->  2", "reason": "r"}\n]\n')
 
     def test_the_triaged_mutant_of_runtime_hpp_is_matched_as_the_run_describes_it(self):
-        accepted = mutation.accepted_for(str(plan.TOOLS / "mutation_accepted.json"), "include/lv/runtime.hpp")
+        accepted = mutation.accepted_for(str(plan.TOOLS / "mutation_accepted.json"), "include/crui/runtime.hpp")
         self.assertIn(mutation.mutant_text("line 507: }  ->  continue; }"), accepted)
 
 
@@ -357,7 +357,7 @@ class CommentMutants(unittest.TestCase):
 
 class Result(unittest.TestCase):
     def row(self, **kw):
-        base = {"header": "include/lv/a.hpp", "since": "abc", "mutants": 10, "judged": 10, "complete": True,
+        base = {"header": "include/crui/a.hpp", "since": "abc", "mutants": 10, "judged": 10, "complete": True,
                 "killed": 9, "survived": 0, "accepted": 1, "invalid": 0, "survivors": []}
         return {**base, **kw}
 

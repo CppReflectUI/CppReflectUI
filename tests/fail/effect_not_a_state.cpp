@@ -1,5 +1,5 @@
-#include <lv/lv.hpp>
-constinit lv::state clicks{lv::counter{}};
-constinit lv::state<bool> on{false};
+#include <crui/crui.hpp>
+constinit crui::state clicks{crui::counter{}};
+constinit crui::state<bool> on{false};
 // Every dependency is the state itself; the second one here is a pointer to it.
-constinit lv::effect log{[](lv::counter, bool) {}, clicks, &on};
+constinit crui::effect log{[](crui::counter, bool) {}, clicks, &on};

@@ -1,4 +1,4 @@
 #include <cstdio>
 #include <meta>
-import lv;
-int main() { auto l = lv::make_label(); lv::label_set<"text">(l, "from module"); std::printf("%s\n", lv::text(l)); }
+import crui;
+int main() { auto l = crui::make_label(); crui::label_set<"text">(l, "from module"); std::printf("%s\n", crui::text(l)); }

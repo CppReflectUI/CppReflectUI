@@ -1,7 +1,7 @@
-#include <lv/lv.hpp>
-#include <lv/pointer.hpp>
+#include <crui/crui.hpp>
+#include <crui/pointer.hpp>
 // A platform object that only attaches is no feeder: the pointer takes it as the function of a polled one.
 struct half {
-  void attach(lv::pointer_feed) {}
+  void attach(crui::pointer_feed) {}
 };
-void run(lv::display& d, half& h) { lv::pointer mouse{d, h}; }
+void run(crui::display& d, half& h) { crui::pointer mouse{d, h}; }

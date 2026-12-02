@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-constinit lv::state clicks{lv::counter{}};
-constinit lv::effect log{[](const char*) {}, clicks};
+#include <crui/crui.hpp>
+constinit crui::state clicks{crui::counter{}};
+constinit crui::effect log{[](const char*) {}, clicks};

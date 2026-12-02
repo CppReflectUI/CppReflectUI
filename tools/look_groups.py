@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Reports the component groups of a token file that no source names in an lv::look.
+"""Reports the component groups of a token file that no source names in an crui::look.
 
     python3 tools/look_groups.py tokens.json src/ [more files or folders] [--ignore tile.usb]
 
 A component group is a group of the token file whose entries are named for style properties
-(`radius`, `bg_color`, ...): the groups that lv::look turns into a style. The token file holds
+(`radius`, `bg_color`, ...): the groups that crui::look turns into a style. The token file holds
 nothing of ours: it is a plain Design Tokens file that design tools open. Groups of primitive and
 semantic tokens (`color`, `space`, `text`) have no entry named for a style property, and are
 never reported. A group named like an LVGL state or part (`checked`, `knob`) is a layer of the look
-above it, which lv::look takes along, so it is reported only through its parent. A group that sets a
+above it, which crui::look takes along, so it is reported only through its parent. A group that sets a
 style property only in its layers is a look too, and so is a group named like a part that no look holds.
 
-A source uses a group when it names it in lv::look<"a.b">, in a list such as lv::look<"a a.b">,
-or by lv::look_of<"a", E>, which uses every sibling group named `a-...` (`a-print`, `a-scan`): the
+A source uses a group when it names it in crui::look<"a.b">, in a list such as crui::look<"a a.b">,
+or by crui::look_of<"a", E>, which uses every sibling group named `a-...` (`a-print`, `a-scan`): the
 compiler picks it by the name of an enumerator, which this tool cannot read. Only code counts: a
 look in a comment or inside another string literal uses nothing. A name is compared as the compiler
 reads it, a C++ member name for each part of the path (`tile_print` for `tile-print`); the report
@@ -34,10 +34,10 @@ from token_stubs import member_name  # noqa: E402  (the one copy of the compiler
 
 REFERENCE = ROOT / "docs" / "reference" / "lvgl-v9.6.0.json"
 SOURCE_SUFFIXES = (".cpp", ".hpp", ".h", ".cc", ".cxx", ".ipp")
-# The code just before a look's string: lv::look<, lv::look_of< or lv::mode_look<, with any space.
-LOOK_HEAD = re.compile(r"\blv\s*::\s*(look|look_of|mode_look)\s*<\s*$")
+# The code just before a look's string: crui::look<, crui::look_of< or crui::mode_look<, with any space.
+LOOK_HEAD = re.compile(r"\bcrui\s*::\s*(look|look_of|mode_look)\s*<\s*$")
 RAW_PREFIX = re.compile(r"(?:\b|^)(?:u8|u|U|L)?R$")
-# How much code before a string is enough to see lv::look_of< in it, with some space.
+# How much code before a string is enough to see crui::look_of< in it, with some space.
 CODE_KEPT = 64
 LAYER_ENUMS = ("lv_part_t", "lv_state_t")
 
@@ -74,7 +74,7 @@ VENDOR_KEY = "io.github.cppreflectui"
 
 
 def has_style_entry(group: dict, styles: set[str]) -> bool:
-    """An entry named for a style property, or vendor data under $extensions (include/lv/tokens.hpp)."""
+    """An entry named for a style property, or vendor data under $extensions (include/crui/tokens.hpp)."""
     if isinstance(group.get("$extensions"), dict) and VENDOR_KEY in group["$extensions"]:
         return True
     return any(key in styles and not is_group(value) for key, value in group.items() if not key.startswith("$"))
@@ -97,7 +97,7 @@ def is_look(group: dict, styles: set[str], layers: set[str]) -> bool:
 
 def component_groups(tokens: dict, styles: set[str], layers: set[str]) -> list[str]:
     """The paths of the component groups. A group named for a part or a state is a layer of the
-    look above it, and lv::look takes it along; where no look holds it, it is a look of its own."""
+    look above it, and crui::look takes it along; where no look holds it, it is a look of its own."""
     found = []
 
     def visit(node: dict, prefix: str, in_a_look: bool) -> None:
@@ -157,8 +157,8 @@ def opens_literal(text: str, i: int) -> bool:
 
 
 def look_strings(text: str):
-    """(look or look_of, the text of its string) for each string literal that follows lv::look< or
-    lv::look_of< in code: not in a comment, and not inside another string."""
+    """(look or look_of, the text of its string) for each string literal that follows crui::look< or
+    crui::look_of< in code: not in a comment, and not inside another string."""
     code = ""
     i = 0
     while i < len(text):
@@ -182,7 +182,7 @@ def canonical(path: str) -> str:
 
 
 def uses_in(text: str) -> tuple[set[str], set[str]]:
-    """The group paths named in `text`, and the prefixes named by lv::look_of, both canonical."""
+    """The group paths named in `text`, and the prefixes named by crui::look_of, both canonical."""
     used, prefixes = set(), set()
     for kind, contents in look_strings(text):
         if kind in ("look", "mode_look"):
@@ -193,7 +193,7 @@ def uses_in(text: str) -> tuple[set[str], set[str]]:
 
 
 def is_variant_of(path: str, prefix: str) -> bool:
-    """Whether `path` is a sibling group of `prefix` that lv::look_of<prefix, E> may name: prefix-name.
+    """Whether `path` is a sibling group of `prefix` that crui::look_of<prefix, E> may name: prefix-name.
     The compiler follows prefix + "-" + the enumerator's name, so both are compared as it reads them."""
     *parent, last = path.split(".")
     *prefix_parent, prefix_last = prefix.split(".")
@@ -219,7 +219,7 @@ def unused_groups(tokens: dict, files: list[pathlib.Path], styles: set[str], lay
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Reports the component groups that no source names in an lv::look.")
+    parser = argparse.ArgumentParser(description="Reports the component groups that no source names in an crui::look.")
     parser.add_argument("tokens", help="the token file")
     parser.add_argument("sources", nargs="+", help="source files or folders")
     parser.add_argument("--reference", default=str(REFERENCE), help="reference data of the LVGL in use")
@@ -233,7 +233,7 @@ def main(argv: list[str]) -> int:
         print(f"look_groups: {error}", file=sys.stderr)
         return 2
     for path in unused:
-        print(f"{args.tokens}: the group '{path}' is named by no lv::look")
+        print(f"{args.tokens}: the group '{path}' is named by no crui::look")
     print(f"{len(component_groups(tokens, styles, layers))} component groups, {len(unused)} unused")
     return 1 if unused else 0
 

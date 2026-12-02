@@ -2,9 +2,9 @@
 
 A theme gives every widget of a kind its look, so a screen needs no styles of its own. Signal comes with CppReflectUI, and you make your own from a token file.
 
-Header: `<lv/theme.hpp>`; `<lv/look.hpp>`, `<lv/mode_look.hpp>` and `<lv/pointer.hpp>` where the examples use them; `<lv/signal.hpp>`, `<lv/signal_type.hpp>`, `<lv/signal_fonts.hpp>`, `<lv/signal_lamps.hpp>`, `<lv/signal_motion.hpp>` and `<lv/signal_gesture.hpp>` for Signal.
+Header: `<crui/theme.hpp>`; `<crui/look.hpp>`, `<crui/mode_look.hpp>` and `<crui/pointer.hpp>` where the examples use them; `<crui/signal.hpp>`, `<crui/signal_type.hpp>`, `<crui/signal_fonts.hpp>`, `<crui/signal_lamps.hpp>`, `<crui/signal_motion.hpp>` and `<crui/signal_gesture.hpp>` for Signal.
 
-`lv::theme` is in its own header: `#include <lv/theme.hpp>`; Signal's themes are in `<lv/signal.hpp>` (see [Which header](which-header.md)).
+`crui::theme` is in its own header: `#include <crui/theme.hpp>`; Signal's themes are in `<crui/signal.hpp>` (see [Which header](which-header.md)).
 
 | Signal, dark | A theme of your own |
 |---|---|
@@ -14,18 +14,18 @@ Both pictures show this screen. It has no style in it.
 
 <!-- snippet: examples/theme/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({.text = "Battery"}),
-  lv::arc(
+  crui::label({.text = "Battery"}),
+  crui::arc(
     {
       .range = {0, 100},
       .size  = {110 * px, 110 * px},
       .value = 72,
     },
-    lv::label({.align = "center", .text = "72 %"})
+    crui::label({.align = "center", .text = "72 %"})
   ),
-  lv::button(lv::label({.text = "Charge"}))
+  crui::button(crui::label({.text = "Charge"}))
 );
 ```
 
@@ -34,14 +34,14 @@ constexpr auto ui = lv::column(
 Signal is the design system of this project. Include it and give it to the display:
 
 ```cpp
-#include <lv/signal.hpp>
+#include <crui/signal.hpp>
 
-lv::display display{app, frame, lv::signal::dark};
+crui::display display{app, frame, crui::signal::dark};
 ```
 
-- `lv::signal::dark` is for indoor devices and OLED screens. `lv::signal::day` is for screens read in sunlight.
+- `crui::signal::dark` is for indoor devices and OLED screens. `crui::signal::day` is for screens read in sunlight.
 - The theme covers the screen, boxes, buttons, arcs and bars. The other widgets keep LVGL's look.
-- Signal's tokens are there for your own styles: `lv::signal::dark_tokens.color.muted`.
+- Signal's tokens are there for your own styles: `crui::signal::dark_tokens.color.muted`.
 - A button moves its background and its text to a new state together, pressed or checked, in Signal's press time (`motion.duration.press`, 120 ms) along `motion.ease.out`. LVGL's own theme, which lies under Signal's, would move only the background, and 70 ms late: a segment just checked then showed the new text on the old background.
 
 ## Use Signal's typefaces
@@ -51,45 +51,45 @@ Signal sets numbers and titles in Barlow Condensed and everything else in Barlow
 ![Signal with its typefaces. The title LIVING ROOM, the reading 21.5 degrees in large condensed digits, a line of text and a lime button that says HOLD](media/theme-signal-type.png)
 
 ```cpp
-#include <lv/signal_type.hpp>
+#include <crui/signal_type.hpp>
 
-lv::display display{app, frame, lv::signal::dark_with_type};
+crui::display display{app, frame, crui::signal::dark_with_type};
 ```
 
-- `lv::signal::dark_with_type` and `lv::signal::day_with_type` are `dark` and `day` with Signal's fonts.
+- `crui::signal::dark_with_type` and `crui::signal::day_with_type` are `dark` and `day` with Signal's fonts.
 - All text is `body`: Barlow at 16 px. The text of a button is `label`: Barlow Condensed at 16 px.
 - Text is inherited. A label in a box takes the font of the screen, and a label in a button takes the font of the button.
-- The two fonts are `lv::signal::body_font` and `lv::signal::label_font`, for a style of your own.
+- The two fonts are `crui::signal::body_font` and `crui::signal::label_font`, for a style of your own.
 - The fonts have no glyph for LVGL's symbols. A widget that draws one, such as the arrow of a drop-down list, shows an empty box in its place.
 
-The larger styles are yours to make, once each, in the file that shows them. `lv::signal::type` is Signal's typeface, and `lv::signal::type_tokens` is its typography.
+The larger styles are yours to make, once each, in the file that shows them. `crui::signal::type` is Signal's typeface, and `crui::signal::type_tokens` is its typography.
 
 <!-- snippet: examples/signal_type/main.cpp fonts -->
 ```cpp
 // A copy: a reference to the tokens would keep the token file in the program.
-constexpr auto text = lv::signal::type_tokens.text;
+constexpr auto text = crui::signal::type_tokens.text;
 
-constexpr auto title = lv::signal::type(text.title);  // 24 px, the space to the tilde
+constexpr auto title = crui::signal::type(text.title);  // 24 px, the space to the tilde
 constexpr auto reading =
-  lv::signal::numerals(text.numeral_l);  // 72 px, the sixteen characters of a reading
+  crui::signal::numerals(text.numeral_l);  // 72 px, the sixteen characters of a reading
 ```
 
 <!-- snippet: examples/signal_type/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {
     .flex_align = {"center", "center", "center"},
     .size       = {320 * px, 240 * px},
-    .style      = {.pad_gap = lv::signal::dark_tokens.space._2},
+    .style      = {.pad_gap = crui::signal::dark_tokens.space._2},
   },
-  lv::label(
-    {.text = "LIVING ROOM", .style = lv::style({.text_font = title}) | text.title}
+  crui::label(
+    {.text = "LIVING ROOM", .style = crui::style({.text_font = title}) | text.title}
   ),  // and its spacing
-  lv::label({
+  crui::label({
     .text  = "21.5°",
     .style = {.text_font = reading},
   }),
-  lv::label({.text = "Heating to 22 degrees."}), lv::button(lv::label({.text = "HOLD"}))
+  crui::label({.text = "Heating to 22 degrees."}), crui::button(crui::label({.text = "HOLD"}))
 );
 ```
 
@@ -107,21 +107,21 @@ target_link_libraries(app PRIVATE cppreflectui::signal_type)
 ```
 
 ```cpp
-#include <lv/signal_fonts.hpp>      // instead of <lv/signal_type.hpp>
+#include <crui/signal_fonts.hpp>      // instead of <crui/signal_type.hpp>
 
-lv::display display{app, frame, lv::signal::dark_with_type};
-lv::label({.text = "21.5", .style = {.text_font = lv::font_of<"text.numeral-m", lv::signal::type_design>}})
+crui::display display{app, frame, crui::signal::dark_with_type};
+crui::label({.text = "21.5", .style = {.text_font = crui::font_of<"text.numeral-m", crui::signal::type_design>}})
 ```
 
-- The names are those of `lv/signal_type.hpp`: `dark_with_type`, `day_with_type`, `body_font`, `label_font`, `type_tokens`. The fonts are the same glyphs, and the pictures are the same pixels. Include one of the two headers in a program, not both: the second stops the build and says so.
+- The names are those of `crui/signal_type.hpp`: `dark_with_type`, `day_with_type`, `body_font`, `label_font`, `type_tokens`. The fonts are the same glyphs, and the pictures are the same pixels. Include one of the two headers in a program, not both: the second stops the build and says so.
 - The library draws the eight text styles of Signal, each in a file of its own (`lib/signal_type`). `title`, `label`, `body` and `caption` have the characters from the space to the tilde; the four `numeral-*` sizes have the sixteen of `numerals`. The linker takes only the fonts that the program names.
 - A file that includes the header draws nothing: 78 G instructions instead of 250 G for the same screen. The library pays once, 108 G to 118 G for each font, side by side.
-- `lv::signal::type` and `lv::signal::numerals` exist only in `lv/signal_type.hpp`, since they hold the font files.
-- A font of the library is named with the design of Signal, `lv::font_of<"text.title", lv::signal::type_design>`. The build stops, before the link, when a file names one and the program links no library that draws it: `the font 'text.title' of the design lv::signal::type_design has no file that draws it. Link the library that draws it`.
+- `crui::signal::type` and `crui::signal::numerals` exist only in `crui/signal_type.hpp`, since they hold the font files.
+- A font of the library is named with the design of Signal, `crui::font_of<"text.title", crui::signal::type_design>`. The build stops, before the link, when a file names one and the program links no library that draws it: `the font 'text.title' of the design crui::signal::type_design has no file that draws it. Link the library that draws it`.
 
 ### What the typefaces cost
 
-Measured once on one machine, with `-Os` for the flash. The 208 px rows were measured again once the compiler drew fonts glyph by glyph. The compile time comes on top of `lv/signal.hpp`.
+Measured once on one machine, with `-Os` for the flash. The 208 px rows were measured again once the compiler drew fonts glyph by glyph. The compile time comes on top of `crui/signal.hpp`.
 
 | Font | Characters | Compile time | In flash |
 |---|---|---|---|
@@ -135,8 +135,8 @@ Measured once on one machine, with `-Os` for the flash. The 208 px rows were mea
 | `type` at `numeral-xl`, 104 px | 95 | about 21 s | 123 KB |
 | `type` at `numeral-2xl`, 208 px | 95 | about 34 s | 480 KB |
 
-- This cost is why the fonts are not in `lv/signal.hpp`. Include `lv/signal_type.hpp` in one file, and make each larger font once.
-- `title` and `label` are capitals with wide spacing. The themes space the text of a button; for a style of your own, merge the token: `lv::style({.text_font = title}) | text.title`.
+- This cost is why the fonts are not in `crui/signal.hpp`. Include `crui/signal_type.hpp` in one file, and make each larger font once.
+- `title` and `label` are capitals with wide spacing. The themes space the text of a button; for a style of your own, merge the token: `crui::style({.text_font = title}) | text.title`.
 - A numeral style with all 95 characters takes six times the flash of `numerals`. Use `type` for it only when the reading has letters.
 - `numeral-2xl` is 208 px. `type` makes it too, but 95 characters of that size take 480 KB of flash and 5.4 GB of memory in the compiler. Use `numerals` for it.
 
@@ -146,23 +146,23 @@ The law defines the colour of some tell-tale lamps: direction indicators and lig
 Signal has a colour for each, in each theme, and they are in a header of their own:
 
 ```cpp
-#include <lv/signal_lamps.hpp>
+#include <crui/signal_lamps.hpp>
 
-constexpr auto indicator = lv::signal::lamps.dark.green;  // lamps.day.green, lamps.dark.blue, lamps.day.blue
+constexpr auto indicator = crui::signal::lamps.dark.green;  // lamps.day.green, lamps.dark.blue, lamps.day.blue
 ```
 
 - A lamp colour is never a value, a state or a control. Normal has no colour in Signal.
-- The colours are in `include/lv/signal/lamps.json`, written from the design file by `tools/signal_tokens.py`: every colour named `lamp-...` goes there, and not into the files of the themes.
-- The header costs about 0.3 G instructions of compile time in the file that includes it. `lv/signal.hpp` and `lv/signal_type.hpp` do not include it, so a program without tell-tales pays nothing.
+- The colours are in `include/crui/signal/lamps.json`, written from the design file by `tools/signal_tokens.py`: every colour named `lamp-...` goes there, and not into the files of the themes.
+- The header costs about 0.3 G instructions of compile time in the file that includes it. `crui/signal.hpp` and `crui/signal_type.hpp` do not include it, so a program without tell-tales pays nothing.
 
 ### Motion
 
 Signal's durations and easings are the same in every theme, and they are in a header of their own:
 
 ```cpp
-#include <lv/signal_motion.hpp>
+#include <crui/signal_motion.hpp>
 
-co_await lv::animate(view, {.value = {0, 100}}, lv::signal::motion.duration.settle, *lv::signal::motion.ease.out);
+co_await crui::animate(view, {.value = {0, 100}}, crui::signal::motion.duration.settle, *crui::signal::motion.ease.out);
 ```
 
 | Token | Value | For |
@@ -175,20 +175,20 @@ co_await lv::animate(view, {.value = {0, 100}}, lv::signal::motion.duration.sett
 | `motion.ease.back` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | a small overshoot that comes back: a selection, a confirmed press |
 
 - `ease.back` leaves [0, 1] in y, as an overshoot does. LVGL's curves take y from -32 up to 32.
-- The tokens are in `include/lv/signal/motion.json`, written from the motion section of the design file by `tools/signal_tokens.py`: a token named `duration-...` or `ease-...` goes there, and not into the files of the themes.
-- `lv/signal.hpp` reads the tokens, because its buttons take the press from them; this header names them.
+- The tokens are in `include/crui/signal/motion.json`, written from the motion section of the design file by `tools/signal_tokens.py`: a token named `duration-...` or `ease-...` goes there, and not into the files of the themes.
+- `crui/signal.hpp` reads the tokens, because its buttons take the press from them; this header names them.
 
 ### Gestures
 
 Signal's gesture limits are LVGL's own defaults, in a header of their own, and a pointer takes them:
 
 ```cpp
-#include <lv/signal_gesture.hpp>
+#include <crui/signal_gesture.hpp>
 
-lv::pointer mouse{display, lv::signal::gesture};
+crui::pointer mouse{display, crui::signal::gesture};
 ```
 
-`gesture.swipe_distance` is 50 px, `gesture.swipe_speed` 3 px in each read of 33 ms, `gesture.scroll_limit` 10 px and `gesture.long_press` 400 ms. They are written from the gesture section of the design file into `include/lv/signal/gesture.json` by `tools/signal_tokens.py`. The design file is the repository's copy of Signal in Claude Design: the skill `skills/sync-signal` compares the two, and writes a change back only with the owner's yes. See [Swipes and holds](gestures.md).
+`gesture.swipe_distance` is 50 px, `gesture.swipe_speed` 3 px in each read of 33 ms, `gesture.scroll_limit` 10 px and `gesture.long_press` 400 ms. They are written from the gesture section of the design file into `include/crui/signal/gesture.json` by `tools/signal_tokens.py`. The design file is the repository's copy of Signal in Claude Design: the skill `skills/sync-signal` compares the two, and writes a change back only with the owner's yes. See [Swipes and holds](gestures.md).
 
 ## Make your own
 
@@ -200,10 +200,10 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 constexpr auto paper =
-  lv::theme(
+  crui::theme(
     {
       .arc = {
         .style           = {.arc_color = tok.color.rule, .arc_width = tok.stroke.ring},
@@ -242,7 +242,7 @@ The values are design tokens, as in every style. The token file of this example 
 | Member | Styles |
 |---|---|
 | `screen` | A widget without a parent |
-| `obj` | A plain box: `lv::box`, `lv::column`, `lv::row` |
+| `obj` | A plain box: `crui::box`, `crui::column`, `crui::row` |
 | `arc`, `bar`, `button`, `label`, ... | The widget LVGL calls by that name |
 | `toggle` | LVGL's switch: `switch` is a C++ keyword |
 
@@ -251,34 +251,34 @@ The members are in alphabetical order, as designated initializers need.
 ## Style a part in a state
 
 A member styles one part or one state: `style_knob` is the knob, `style_pressed` is the widget while pressed.
-For a part in a state, such as the knob while pressed, put a selector into `style` with `lv::on`.
+For a part in a state, such as the knob while pressed, put a selector into `style` with `crui::on`.
 
 ```cpp
-constexpr auto mine = lv::theme({
-    .slider = {.style = lv::style({.bg_color = tok.color.rule})
-                        | lv::on("knob", "pressed", {.bg_color = tok.color.accent})
-                        | lv::on("indicator", "checked", {.bg_color = tok.color.ink})},
+constexpr auto mine = crui::theme({
+    .slider = {.style = crui::style({.bg_color = tok.color.rule})
+                        | crui::on("knob", "pressed", {.bg_color = tok.color.accent})
+                        | crui::on("indicator", "checked", {.bg_color = tok.color.ink})},
 });
 ```
 
 - The first name is a part: `main`, `scrollbar`, `indicator`, `knob`, `selected`, `items`, `cursor`.
 - The second name is a state: `default`, `checked`, `focused`, `pressed`, `disabled` and the others of LVGL.
-- With one name, `lv::on` styles a part in the default state, or a state of the main part.
+- With one name, `crui::on` styles a part in the default state, or a state of the main part.
 - A wrong name stops the build, and the message lists the right ones.
 - A selector goes in `style` only. It names its own part, so `style_knob` cannot hold one.
-- A node of a tree takes selectors the same way: `.style = base | lv::on("knob", "pressed", {...})`.
+- A node of a tree takes selectors the same way: `.style = base | crui::on("knob", "pressed", {...})`.
 
 The compiler makes a constant style of each selector, as it does for the rest of the theme.
 A selector costs no heap, and equal selectors share one style.
 
 ### Signal and selectors
 
-Signal's themes are one description in `lv/signal.hpp`, the function `themed`.
+Signal's themes are one description in `crui/signal.hpp`, the function `themed`.
 A part in a state goes into its `style` members the same way, with Signal's tokens.
 A ring with a knob that lights up while it is dragged would read:
 
 ```cpp
-.arc = {.style = lv::style({.arc_color = Tok.color.line}) | lv::on("knob", "pressed", {.bg_color = Tok.color.active})},
+.arc = {.style = crui::style({.arc_color = Tok.color.line}) | crui::on("knob", "pressed", {.bg_color = Tok.color.active})},
 ```
 
 Both Signal headers build their themes from that one description, so a selector added there reaches `dark`, `day` and the themes with fonts.
@@ -289,18 +289,18 @@ The theme is the last argument of a display. This function draws the screen with
 
 <!-- snippet: examples/theme/main.cpp draw -->
 ```cpp
-bool draw(lv::application& app, lv::theme_styles theme, const char* file) {
-  lv::display display{app, frame, theme};
-  auto root = lv::mount<ui>(display.screen());
-  return root && lv::write_png(display.screen(), file);
+bool draw(crui::application& app, crui::theme_styles theme, const char* file) {
+  crui::display display{app, frame, theme};
+  auto root = crui::mount<ui>(display.screen());
+  return root && crui::write_png(display.screen(), file);
 }
 ```
 
 <!-- snippet: examples/theme/main.cpp main -->
 ```cpp
 int main() {
-  lv::application app;
-  if (!draw(app, lv::signal::dark, "theme_signal.png")) return 1;
+  crui::application app;
+  if (!draw(app, crui::signal::dark, "theme_signal.png")) return 1;
   if (!draw(app, paper, "theme_paper.png")) return 2;
   return 0;
 }
@@ -308,54 +308,54 @@ int main() {
 
 ## A display that follows a state
 
-A display can follow a state: the theme of its value is the display's theme, and setting the state restyles every widget in place. Signal has the state's enum, `lv::signal::mode`, with `day` and `dark`.
+A display can follow a state: the theme of its value is the display's theme, and setting the state restyles every widget in place. Signal has the state's enum, `crui::signal::mode`, with `day` and `dark`.
 
 <!-- snippet: examples/theme_follow/main.cpp mode -->
 ```cpp
-constinit lv::state mode{lv::signal::mode::day};
+constinit crui::state mode{crui::signal::mode::day};
 ```
 
 The themes are given to the display after it is made, in the order of the enumerators:
 
 <!-- snippet: examples/theme_follow/main.cpp follow -->
 ```cpp
-  display.follow(mode, {lv::signal::day, lv::signal::dark});  // day first, as the enum has it
+  display.follow(mode, {crui::signal::day, crui::signal::dark});  // day first, as the enum has it
 ```
 
 A row of the Service screen flips it: the dropdown lists the enum and follows the state.
 
 <!-- snippet: examples/theme_follow/main.cpp tree -->
 ```cpp
-constexpr auto service = lv::column(
-  {.size = {320 * px, 240 * px}}, lv::label({.text = "Service"}),
-  lv::row(
-    lv::label({.text = "Display"}), lv::dropdown({
-                                      .options  = lv::options_of<lv::signal::mode>,
-                                      .selected = lv::bind(mode),
-                                    })
+constexpr auto service = crui::column(
+  {.size = {320 * px, 240 * px}}, crui::label({.text = "Service"}),
+  crui::row(
+    crui::label({.text = "Display"}), crui::dropdown({
+                                        .options  = crui::options_of<crui::signal::mode>,
+                                        .selected = crui::bind(mode),
+                                      })
   ),
-  lv::button({.id = "start"}, lv::label({.text = "Start"})),
-  lv::arc({.id = "ring", .size = {80 * px, 80 * px}, .value = 60})
+  crui::button({.id = "start"}, crui::label({.text = "Start"})),
+  crui::arc({.id = "ring", .size = {80 * px, 80 * px}, .value = 60})
 );
 ```
 
 <!-- snippet: examples/theme_follow/main.cpp flip -->
 ```cpp
-  mode = lv::signal::mode::dark;  // every widget of the display changes in place
+  mode = crui::signal::mode::dark;  // every widget of the display changes in place
 ```
 
-- It changes what a **theme** gives: the screen, boxes, buttons, arcs, bars and the text they inherit. A node's own `.style`, with a token written in it, is constant and does not follow, and neither does a plain look: they stay as they are. Take the colors of a screen from the theme if the screen is to follow, or give its looks a token file for each mode with `lv::mode_look` ([Looks](looks.md#a-look-that-follows-the-mode)).
+- It changes what a **theme** gives: the screen, boxes, buttons, arcs, bars and the text they inherit. A node's own `.style`, with a token written in it, is constant and does not follow, and neither does a plain look: they stay as they are. Take the colors of a screen from the theme if the screen is to follow, or give its looks a token file for each mode with `crui::mode_look` ([Looks](looks.md#a-look-that-follows-the-mode)).
 - The styles of the new theme take the place of the old ones where they stand in each widget's list, so a look or a node's style that was added after the theme still wins over it. Nothing is allocated or freed by a switch, in either direction, once LVGL has drawn the screen once (its own first change of a drawn screen makes a few things of its own).
 - The themes must have one shape: the same widgets and parts in the same order. Themes made by one description, as Signal's `day` and `dark` are, have. Themes of another shape end the program in `follow` with a contract violation, since adding and removing styles would allocate and move the theme's styles after the others.
 - The display restyles the active screen and LVGL's three layers. A screen that is not loaded keeps the theme it was made with until it is built again.
-- A widget made after the switch gets the new theme. A `lv::group` removes all styles of its widget, the theme's too, and holds none; the widgets in it do.
+- A widget made after the switch gets the new theme. A `crui::group` removes all styles of its widget, the theme's too, and holds none; the widgets in it do.
 - Call `follow` once, before the screens are built, as a theme given to the constructor is. A display that was made with a theme of the same shape follows from that theme.
 - Themes with different fonts change the fonts too, and the layout follows. Signal's `day_with_type` and `dark_with_type` share theirs.
 
 ## What a theme costs
 
 - **No heap.** The compiler works the theme out, and its styles are constants in read-only memory. LVGL keeps a pointer to each.
-- **Compile time.** A file that makes a theme compiles about a second longer. `lv/signal.hpp` makes two themes: about two seconds. Include it in one file.
+- **Compile time.** A file that makes a theme compiles about a second longer. `crui/signal.hpp` makes two themes: about two seconds. Include it in one file.
 
 ## Drop LVGL's own theme
 
@@ -371,8 +371,8 @@ The option is off by default.
 
 - A theme is applied after LVGL's own theme. It only says what differs. Without LVGL's theme (see above) it is the whole look.
 - A node still has the last word: its `.style` wins over the theme for the same part and state.
-- A style for a state wins over one for the default state, wherever it comes from. A theme's `lv::on("knob", "pressed", ...)` beats a node's `.style_knob` while the knob is pressed. This is how LVGL picks a style.
-- A shorthand (`pad_all`, `pad_hor`, `margin_ver`, `size`) is held as the properties it stands for. One rule decides when a style says a property twice, in a theme, in `lv::on`, in a node's `.style` and in a look alike: a long form (`pad_left`) beats a shorthand that covers it, and a narrower shorthand (`pad_hor`) beats a wider one (`pad_all`), in whatever order they are written.
+- A style for a state wins over one for the default state, wherever it comes from. A theme's `crui::on("knob", "pressed", ...)` beats a node's `.style_knob` while the knob is pressed. This is how LVGL picks a style.
+- A shorthand (`pad_all`, `pad_hor`, `margin_ver`, `size`) is held as the properties it stands for. One rule decides when a style says a property twice, in a theme, in `crui::on`, in a node's `.style` and in a look alike: a long form (`pad_left`) beats a shorthand that covers it, and a narrower shorthand (`pad_hor`) beats a wider one (`pad_all`), in whatever order they are written.
 - A widget gets the styles of its own kind only. A slider does not get those of `bar`.
 - A member styles one part or one state. A part in a state is a selector in `style`: see above.
 - A display takes its theme when it is made. It changes it only by following a state (above), to a theme of the same shape.

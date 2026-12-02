@@ -4,12 +4,12 @@
 //   lists    writes lists.png
 
 //! [includes]
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 //! [includes]
-#include <lv/png.hpp>
+#include <crui/png.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 namespace {
 
@@ -17,7 +17,7 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 //! [model]
 struct track_id {
@@ -27,20 +27,20 @@ struct track_id {
 struct track {
   track_id id;  // names the row
   const char* title;
-  lv::counter plays;
+  crui::counter plays;
 };
 
-constinit lv::list<track, 8> tracks;       // room for eight rows
-constinit lv::state current{track_id{0}};  // the selected row; no track has the id 0
+constinit crui::list<track, 8> tracks;       // room for eight rows
+constinit crui::state current{track_id{0}};  // the selected row; no track has the id 0
 //! [model]
 
 //! [row]
 // One row: a button that is checked while it is the selected one. state_trickle hands that
 // state to the labels, which style themselves for it.
-constexpr auto track_row = lv::button(
+constexpr auto track_row = crui::button(
   {
     .flex_flow     = "row",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
     .style = {
       .bg_color = tok.color.row,
@@ -49,14 +49,14 @@ constexpr auto track_row = lv::button(
     },
     .style_checked = {.bg_color = tok.color.selected},
   },
-  lv::label({
+  crui::label({
     .flex_grow     = 1,
-    .text          = lv::bind(&track::title),
+    .text          = crui::bind(&track::title),
     .style         = {.text_color = tok.color.text},
     .style_checked = {.text_color = tok.color.on_selected},
   }),
-  lv::label({
-    .text          = lv::bind(&track::plays, "{} plays"),
+  crui::label({
+    .text          = crui::bind(&track::plays, "{} plays"),
     .style         = {.text_color = tok.color.quiet},
     .style_checked = {.text_color = tok.color.on_selected},
   })
@@ -64,30 +64,30 @@ constexpr auto track_row = lv::button(
 //! [row]
 
 //! [tree]
-constinit lv::computed has_tracks{
-  [](lv::counter n) { return n.value > 0; },
+constinit crui::computed has_tracks{
+  [](crui::counter n) { return n.value > 0; },
   tracks.count(),
 };
 
 // Shown while the list is empty.
-constexpr auto empty_note = lv::label({
-  .hidden = lv::bind(has_tracks),
+constexpr auto empty_note = crui::label({
+  .hidden = crui::bind(has_tracks),
   .text   = "No tracks",
   .style  = {.text_color = tok.color.quiet},
 });
 
 // One row per track; the selected one is checked.
-constexpr auto track_list = lv::group(
+constexpr auto track_list = crui::group(
   {
     .flex_flow = "column",
-    .size      = {100 * pct, lv::size_content},
+    .size      = {100 * pct, crui::size_content},
     .style     = {.pad_gap = tok.space.gap},
   },
-  lv::each(tracks, &track::id, {.selected = lv::bind(current)}, track_row)
+  crui::each(tracks, &track::id, {.selected = crui::bind(current)}, track_row)
 );
 
 // Groups: boxes without the theme's look, laid out as columns.
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
     .size      = {320 * px, 240 * px},
@@ -102,15 +102,15 @@ constexpr auto ui = lv::group(
 );
 //! [tree]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 //! [rows]
 // The playlist to start with, in one constant.
 constexpr track playlist[] = {
-  {{4}, "Overture", lv::counter{0}},
-  {{1}, "Intro", lv::counter{3}},
-  {{2}, "Northern Lights", lv::counter{1}},
-  {{3}, "Harbour", lv::counter{12}}
+  {{4}, "Overture", crui::counter{0}},
+  {{1}, "Intro", crui::counter{3}},
+  {{2}, "Northern Lights", crui::counter{1}},
+  {{3}, "Harbour", crui::counter{12}}
 };
 //! [rows]
 
@@ -123,9 +123,9 @@ void play(std::size_t row) {
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   //! [fill]
   if (!tracks.assign(playlist)) return 2;  // builds a row for each track: full, or no memory
@@ -136,5 +136,5 @@ int main() {
   current = track_id{2};  // selects Northern Lights
   //! [move]
   app.step();
-  return lv::write_png(display.screen(), "lists.png") ? 0 : 3;
+  return crui::write_png(display.screen(), "lists.png") ? 0 : 3;
 }

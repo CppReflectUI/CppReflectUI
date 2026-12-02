@@ -3,49 +3,49 @@
 //
 //   theme_follow    writes theme_follow_day.png and theme_follow_dark.png
 
-#include <lv/lv.hpp>
-#include <lv/png.hpp>
-#include <lv/signal.hpp>
+#include <crui/crui.hpp>
+#include <crui/png.hpp>
+#include <crui/signal.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 namespace {
 
 //! [mode]
-constinit lv::state mode{lv::signal::mode::day};
+constinit crui::state mode{crui::signal::mode::day};
 //! [mode]
 
 //! [tree]
-constexpr auto service = lv::column(
-  {.size = {320 * px, 240 * px}}, lv::label({.text = "Service"}),
-  lv::row(
-    lv::label({.text = "Display"}), lv::dropdown({
-                                      .options  = lv::options_of<lv::signal::mode>,
-                                      .selected = lv::bind(mode),
-                                    })
+constexpr auto service = crui::column(
+  {.size = {320 * px, 240 * px}}, crui::label({.text = "Service"}),
+  crui::row(
+    crui::label({.text = "Display"}), crui::dropdown({
+                                        .options  = crui::options_of<crui::signal::mode>,
+                                        .selected = crui::bind(mode),
+                                      })
   ),
-  lv::button({.id = "start"}, lv::label({.text = "Start"})),
-  lv::arc({.id = "ring", .size = {80 * px, 80 * px}, .value = 60})
+  crui::button({.id = "start"}, crui::label({.text = "Start"})),
+  crui::arc({.id = "ring", .size = {80 * px, 80 * px}, .value = 60})
 );
 //! [tree]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
+  crui::application app;
+  crui::display display{app, frame};
   //! [follow]
-  display.follow(mode, {lv::signal::day, lv::signal::dark});  // day first, as the enum has it
+  display.follow(mode, {crui::signal::day, crui::signal::dark});  // day first, as the enum has it
   //! [follow]
-  auto root = lv::mount<service>(display.screen());
+  auto root = crui::mount<service>(display.screen());
   if (!root) return 1;
   app.step();
-  if (!lv::write_png(display.screen(), "theme_follow_day.png")) return 2;
+  if (!crui::write_png(display.screen(), "theme_follow_day.png")) return 2;
   //! [flip]
-  mode = lv::signal::mode::dark;  // every widget of the display changes in place
+  mode = crui::signal::mode::dark;  // every widget of the display changes in place
   //! [flip]
   app.step();
-  return lv::write_png(display.screen(), "theme_follow_dark.png") ? 0 : 3;
+  return crui::write_png(display.screen(), "theme_follow_dark.png") ? 0 : 3;
 }

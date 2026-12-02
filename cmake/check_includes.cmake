@@ -1,5 +1,5 @@
 # Checks at build time that each file of a program includes the header of every name of
-# CppReflectUI it uses (docs/which-header.md): "main.cpp:12: lv::list needs #include <lv/list.hpp>".
+# CppReflectUI it uses (docs/which-header.md): "main.cpp:12: crui::list needs #include <crui/list.hpp>".
 #
 # Every target that links CppReflectUI, in any directory of the build, gets the check with no line of
 # its own: a call deferred to the end of the top directory finds the targets. A program that

@@ -2,7 +2,7 @@
 
 A dropdown and a roller show a list of options. LVGL takes the list as one text with a line break between the options. CppReflectUI takes the options as a list, and the compiler joins them.
 
-Header: `<lv/lv.hpp>`, the core.
+Header: `<crui/crui.hpp>`, the core.
 
 ## A list of texts
 
@@ -10,7 +10,7 @@ Write each option as an item.
 
 <!-- snippet: examples/lvgl/widgets/dropdown_event.cpp list -->
 ```cpp
-  lv::dropdown(
+  crui::dropdown(
     {.options = {"Berlin", "Paris", "Tokyo", "Sydney"}, .on_value_changed = &show_choice}
   ),
 ```
@@ -27,14 +27,14 @@ A roller takes the list and its mode. Put the list in braces of its own.
 
 <!-- snippet: examples/lvgl/widgets/roller_options.cpp roller -->
 ```cpp
-constexpr auto normal = lv::roller({
+constexpr auto normal = crui::roller({
   .options           = {{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}, "normal"},
   .selected          = {0, false},
   .visible_row_count = 3,
   .width             = 120 * px,
 });
 
-constexpr auto infinite = lv::roller({
+constexpr auto infinite = crui::roller({
   .options           = {{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}, "infinite"},
   .selected          = {2, false},
   .visible_row_count = 3,
@@ -46,21 +46,21 @@ constexpr auto infinite = lv::roller({
 
 ## The options of an enum
 
-`lv::options_of<E>` makes one option for each enumerator of `E`, in the order they are declared. The text of an option is the name of its enumerator.
+`crui::options_of<E>` makes one option for each enumerator of `E`, in the order they are declared. The text of an option is the name of its enumerator.
 
 <!-- snippet: examples/lvgl/widgets/dropdown_bind_value.cpp enum -->
 ```cpp
 enum class fruit { Apple, Banana, Cherry, Date, Elderberry };
-constinit lv::state<fruit> chosen{fruit::Apple};
+constinit crui::state<fruit> chosen{fruit::Apple};
 ```
 
-A state of the enum follows the choice with `.selected = lv::bind(state)`, in both directions: the user's choice sets the enumerator, and a change of the state shows in the widget.
+A state of the enum follows the choice with `.selected = crui::bind(state)`, in both directions: the user's choice sets the enumerator, and a change of the state shows in the widget.
 
 <!-- snippet: examples/lvgl/widgets/dropdown_bind_value.cpp bound -->
 ```cpp
-  lv::dropdown({
-    .options  = lv::options_of<fruit>,
-    .selected = lv::bind(chosen),
+  crui::dropdown({
+    .options  = crui::options_of<fruit>,
+    .selected = crui::bind(chosen),
     .width    = 160 * px,
   }),
 ```
@@ -71,25 +71,25 @@ A state that holds an index (a struct with one integer member) works with every 
 
 ## Leaving enumerators out
 
-`lv::but` names the enumerators that are left out. The places count the options that are there, and the mapping respects it. If the state holds an enumerator that is left out, the widget keeps what it shows.
+`crui::but` names the enumerators that are left out. The places count the options that are there, and the mapping respects it. If the state holds an enumerator that is left out, the widget keeps what it shows.
 
 <!-- snippet: examples/options/main.cpp but -->
 ```cpp
 // The sheets of this printer's tray: A5 is left out, so the list has three options.
-constexpr auto tray = lv::options_of<sheet, lv::but<sheet::a5>>;
+constexpr auto tray = crui::options_of<sheet, crui::but<sheet::a5>>;
 ```
 
-`lv::but` is the one that `lv::for_each` takes: both leave out the same enumerators.
+`crui::but` is the one that `crui::for_each` takes: both leave out the same enumerators.
 
 ## Other texts
 
-The name of an enumerator is rarely the text to show. Specialize `lv::option_text` for the enum to give the texts. The function runs in the compiler.
+The name of an enumerator is rarely the text to show. Specialize `crui::option_text` for the enum to give the texts. The function runs in the compiler.
 
 <!-- snippet: examples/options/main.cpp texts -->
 ```cpp
 // The texts of an enum's options, given instead of the names of its enumerators.
 template <>
-struct lv::option_text<sheet> {
+struct crui::option_text<sheet> {
   static consteval const char* of(sheet s) {
     switch (s) {
       case sheet::a4:

@@ -4,7 +4,7 @@
 // Both are built on a fresh screen, the same steps are applied to both (a click,
 // a new value, some time), and a picture is taken of each.
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -59,15 +59,15 @@ picture render(Build build, Act act) {
   lv_obj_t* previous = lv_screen_active();
   lv_obj_t* screen = lv_obj_create(nullptr);
   lv_screen_load(screen);
-  build(lv::obj{screen});
-  act(lv::obj{screen});
+  build(crui::obj{screen});
+  act(crui::obj{screen});
   picture result{lv_snapshot_take(screen, LV_COLOR_FORMAT_ARGB8888)};
   lv_screen_load(previous);
   lv_obj_delete(screen);
   return result;
 }
 
-inline void nothing(lv::obj) {}
+inline void nothing(crui::obj) {}
 
 // The widget number `index` of class `kind` under `root`, counted depth first, or null.
 inline lv_obj_t* find_widget(lv_obj_t* root, const lv_obj_class_t* kind, int& index) {
@@ -79,14 +79,14 @@ inline lv_obj_t* find_widget(lv_obj_t* root, const lv_obj_class_t* kind, int& in
   return nullptr;
 }
 
-inline lv_obj_t* nth(lv::obj root, const lv_obj_class_t* kind, int index = 0) {
+inline lv_obj_t* nth(crui::obj root, const lv_obj_class_t* kind, int index = 0) {
   lv_obj_t* found = find_widget(root.raw(), kind, index);
   check(found != nullptr);
   return found;
 }
 
 // Clicks the first button found under `root`, searching depth first.
-inline void click_first_button(lv::obj root) {
+inline void click_first_button(crui::obj root) {
   lv_obj_send_event(nth(root, &lv_button_class), LV_EVENT_CLICKED, nullptr);
 }
 
@@ -102,7 +102,7 @@ inline void pass_time(std::uint32_t ms) {
 // two pictures are the same.
 template <class Port, class Act>
 void same_pixels(const char* name, void (*original)(), Port port, Act act) {
-  const auto c_version = render([&](lv::obj) { original(); }, act);
+  const auto c_version = render([&](crui::obj) { original(); }, act);
   const auto ported = render(port, act);
   const long at = c_version.first_difference(ported);
   check(c_version.valid() && ported.valid());

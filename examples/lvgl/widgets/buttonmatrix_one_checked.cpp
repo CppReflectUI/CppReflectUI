@@ -8,12 +8,12 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The weekdays. Every key can be checked, one at a time, and Tuesday is.
 constexpr const char* const days[] = {"Mon", "Tue", "Wed", "Thu", "Fri", nullptr};
 
-constexpr auto ui = lv::widget<"buttonmatrix">({
+constexpr auto ui = crui::widget<"buttonmatrix">({
   .align           = "center",
   .button_ctrl     = {1, "checked"},
   .button_ctrl_all = "checkable",
@@ -24,4 +24,4 @@ constexpr auto ui = lv::widget<"buttonmatrix">({
 
 }  // namespace
 
-void widgets::buttonmatrix_one_checked(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::buttonmatrix_one_checked(crui::obj screen) { crui::place<ui>(screen); }

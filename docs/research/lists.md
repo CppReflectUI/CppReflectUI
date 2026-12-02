@@ -13,11 +13,11 @@ The owner decided the scope: four slices, rows named by stable keys, a fixed-cap
 
 | Question | Answer | Evidence |
 |---|---|---|
-| How is a list written? | `lv::each(tracks, &track::id)[row template]`, over a `constinit lv::list<track, 20>` | `tests/lists.cpp` |
+| How is a list written? | `crui::each(tracks, &track::id)[row template]`, over a `constinit crui::list<track, 20>` | `tests/lists.cpp` |
 | What does one change touch? | The widgets of its own row. Insert at the front of 19 rows deletes and sets no other row | "Measured here" |
-| How does a row show its values? | `lv::bind(&track::title)` in the row template. Text is shown from the row itself, not copied | `tests/lists.cpp` |
-| What does a row cost? | The widgets of its template. lv::each adds nothing per row, and one block per view | "Measured here" |
-| How is a row selected? | `.selected = lv::bind(current)`: a state of the key's type. The selected row is `checked` | `tests/lists_selection.cpp` |
+| How does a row show its values? | `crui::bind(&track::title)` in the row template. Text is shown from the row itself, not copied | `tests/lists.cpp` |
+| What does a row cost? | The widgets of its template. crui::each adds nothing per row, and one block per view | "Measured here" |
+| How is a row selected? | `.selected = crui::bind(current)`: a state of the key's type. The selected row is `checked` | `tests/lists_selection.cpp` |
 | What if the list is full? | `insert()` returns `list_error::full` and changes nothing | `tests/lists.cpp` |
 
 ## Measured here
@@ -27,20 +27,20 @@ GCC 16.2 on macOS arm64, LVGL v9.6.0, the `host-v96` build. Heap is LVGL's, read
 | What | Result | How |
 |---|---|---|
 | Heap of a row of two labels, mounted as a tree for each row | 1094 bytes | `measures_the_heap_per_row` in `tests/lists.cpp` |
-| The same row through lv::each | 960 bytes | same |
+| The same row through crui::each | 960 bytes | same |
 | Heap of a printer queue card, mounted again for each job as the port does | 6345 bytes | `tests/lists_printer.cpp` |
-| The same card through lv::each, with its tap task | 6145 bytes | same |
-| What lv::each keeps for one view of a list of 20, without rows | 200 bytes | `heap_of_view` in `tests/lists.cpp` |
-| Cards deleted when the first job gains a percent, of 6 | 6 remounted, 0 with lv::each | `tests/lists_printer.cpp` |
-| Cards deleted when a job is added | 6 remounted, 0 with lv::each | same |
-| Cards deleted when the second job is cancelled | 7 remounted, 1 with lv::each | same |
+| The same card through crui::each, with its tap task | 6145 bytes | same |
+| What crui::each keeps for one view of a list of 20, without rows | 200 bytes | `heap_of_view` in `tests/lists.cpp` |
+| Cards deleted when the first job gains a percent, of 6 | 6 remounted, 0 with crui::each | `tests/lists_printer.cpp` |
+| Cards deleted when a job is added | 6 remounted, 0 with crui::each | same |
+| Cards deleted when the second job is cancelled | 7 remounted, 1 with crui::each | same |
 | Code of one row mounted once | 1040 bytes of `__text` | `size -m`, `-Os`, one file per case |
-| Code of one list with lv::each and five changes | 4260 bytes | same |
+| Code of one list with crui::each and five changes | 4260 bytes | same |
 | Code of a second list in the same file | 1384 more | same |
 | Compile cost of `tests/large_tree.cpp`, before | 89.60 to 89.76 G instructions; 5,768,554 constexpr operations | `cc1plus` under `/usr/bin/time -l`; bisecting `-fconstexpr-ops-limit` with `-fsyntax-only` |
 | The same, after | 90.04 to 90.17 G instructions, about 0.4 percent more; 5,768,554 constexpr operations | same |
-| Parsing `lv/lv.hpp`, which now includes `lv/list.hpp` | 33.31 G instructions with it and without it | an empty file that includes it |
-| `lv/list.hpp` with `<ranges>`, `<iterator>` and `<algorithm>`, as first written | 0.55 G instructions more in every file | same |
+| Parsing `crui/crui.hpp`, which now includes `crui/list.hpp` | 33.31 G instructions with it and without it | an empty file that includes it |
+| `crui/list.hpp` with `<ranges>`, `<iterator>` and `<algorithm>`, as first written | 0.55 G instructions more in every file | same |
 
 What the numbers mean:
 
@@ -72,7 +72,7 @@ The last row means the guard of `tests/large_tree.cpp` does not stop a build tod
 
 ## The design
 
-### The model: `lv::list<T, N>`
+### The model: `crui::list<T, N>`
 
 - A fixed number of cells, chosen at compile time, and a permutation of small numbers that orders them.
 - A row keeps its address from insert to erase. `move()` and `insert()` shift the numbers, never the rows.
@@ -80,13 +80,13 @@ The last row means the guard of `tests/large_tree.cpp` does not stop a build tod
 - A change reports one of: inserted, erased, moved, changed, reset (from `assign()` and `clear()`).
 - A full list is data, not a bug: a Start button can fill a print queue. `insert()` returns `std::expected` with `list_error::full`.
 - An index out of range, or a change while views follow one, is a bug: a `pre`.
-- `count()` is the number of rows as an `lv::state<lv::counter>`. A computed of it hides a "No tracks" label.
+- `count()` is the number of rows as an `crui::state<crui::counter>`. A computed of it hides a "No tracks" label.
 
-### The view: `lv::each`
+### The view: `crui::each`
 
 - A structural node of the constant tree. It builds no widget of its own: its rows are children of the widget that holds it.
-- `lv::column` holds a list from top to bottom, `lv::row` one from left to right. The flex layout gives each row its own size.
-- A widget holds one `lv::each` at most, with any other children before and after it. The rows start at a fixed child number.
+- `crui::column` holds a list from top to bottom, `crui::row` one from left to right. The flex layout gives each row its own size.
+- A widget holds one `crui::each` at most, with any other children before and after it. The rows start at a fixed child number.
 - The view keeps a block on LVGL's heap: the key of each row and a link into the list's watchers. The holder's deletion frees it.
 - Insert builds one row, erase deletes one, move calls `lv_obj_move_to_index`, a change sets the bound properties of one row again.
 - `assign()` keeps the widgets of every key it finds again, and moves them into place.
@@ -95,8 +95,8 @@ The last row means the guard of `tests/large_tree.cpp` does not stop a build tod
 
 ### Bindings to the fields of a row
 
-- `lv::bind(&track::title)` makes a constant that holds the member pointer and a reader. It fills the pointers that a state binding fills, and `follows` says it is a row field.
-- So `lv::arg` keeps its size, and a large tree pays nothing for it.
+- `crui::bind(&track::title)` makes a constant that holds the member pointer and a reader. It fills the pointers that a state binding fills, and `follows` says it is a row field.
+- So `crui::arg` keeps its size, and a large tree pays nothing for it.
 - A node outside a row template refuses such a binding at compile time. `view.set()` at run time breaks a contract.
 - A field follows the rules of a state: a quantity, a named value, an enum, a bool, a color, a pointer, or a text.
 
@@ -105,22 +105,22 @@ The last row means the guard of `tests/large_tree.cpp` does not stop a build tod
 - A row template is a constant tree, so every style of a node works, from read-only memory, shared by all rows.
 - The selected row gets LVGL's `checked` state. `.style_checked` on any node of the template styles it.
 - `.state_trickle = true` hands the state to the children of a node, so the label of a selected row restyles too.
-- `.checked = lv::bind(&job::printing)` gives a row the same state from a field: one template for two looks.
+- `.checked = crui::bind(&job::printing)` gives a row the same state from a field: one template for two looks.
 - A click on a row, or the focus moving to it, selects it. A button row joins the default group, so keys move the selection.
-- Once `lv::on` (style selectors) lands, it can name the checked state of a row instead of `.style_checked`.
+- Once `crui::on` (style selectors) lands, it can name the checked state of a row instead of `.style_checked`.
 
 ### What happens to a row when it goes
 
 - Its widgets are deleted. LVGL removes their handlers, observers and animations with them.
-- A task started with `lv::spawn(work, row)` ends: `.on_row` is the place to start one.
-- Its ids need no memory: `lv::row_view<card>{row}.get<"title">()` follows the template from the row's root.
+- A task started with `crui::spawn(work, row)` ends: `.on_row` is the place to start one.
+- Its ids need no memory: `crui::row_view<card>{row}.get<"title">()` follows the template from the row's root.
 - A state bound in the row template stops following with the widget, as LVGL's observers do.
 
 ### What the other parts needed
 
 - `tree.hpp`: a trait for structural nodes, `operator[]` accepting them, `build` handing them over, and ids not collected below them.
 - `tree.hpp`: `apply_node` skips a row field and refuses one outside a row template.
-- `values.hpp`: a type for a row binding, and `follows` of `lv::arg` as a number: nothing, a state, or a row field.
+- `values.hpp`: a type for a row binding, and `follows` of `crui::arg` as a number: nothing, a state, or a row field.
 - `props.hpp`: `from_number`, the conversion a subject used, now shared with row fields.
 - `state.hpp` and `owned.hpp`: unchanged. The block of a view does not live in `mounted`, so the new storage of `mounted` can take it later.
 
@@ -137,21 +137,21 @@ struct track_id {
 struct track {
   track_id id;
   const char* title;
-  lv::counter plays;
+  crui::counter plays;
 };
 
-constinit lv::list<track, 20> tracks;  // room for 20 rows
+constinit crui::list<track, 20> tracks;  // room for 20 rows
 ```
 
 <!-- snippet: tests/lists.cpp row -->
 ```cpp
 constexpr auto track_row =
-    lv::row({.size = {100 * pct, lv::size_content}})[
-        lv::label({.id = "title", .text = lv::bind(&track::title)}),
-        lv::label({.id = "plays", .text = lv::bind(&track::plays, "{} plays")})];
+    crui::row({.size = {100 * pct, crui::size_content}})[
+        crui::label({.id = "title", .text = crui::bind(&track::title)}),
+        crui::label({.id = "plays", .text = crui::bind(&track::plays, "{} plays")})];
 
-constexpr auto playlist = lv::column({.size = {320 * px, 240 * px}})[
-    lv::each(tracks, &track::id)[track_row]];
+constexpr auto playlist = crui::column({.size = {320 * px, 240 * px}})[
+    crui::each(tracks, &track::id)[track_row]];
 ```
 
 Slice 2, the selected row:
@@ -167,19 +167,19 @@ struct song {
   const char* title;
 };
 
-constinit lv::list<song, 8> songs;
-constinit lv::state<song_id> current{song_id{0}};  // no song has the id 0
+constinit crui::list<song, 8> songs;
+constinit crui::state<song_id> current{song_id{0}};  // no song has the id 0
 
 // A row is checked while it is the selected one. state_trickle hands the state to its
 // children, so that the label styles itself for it too.
-constexpr auto song_row = lv::button({.size = {100 * pct, lv::size_content}, .state_trickle = true,
+constexpr auto song_row = crui::button({.size = {100 * pct, crui::size_content}, .state_trickle = true,
                                       .style = {.bg_color = tok.color.card},
                                       .style_checked = {.bg_color = tok.color.primary}})[
-    lv::label({.style = {.text_color = tok.color.text}, .style_checked = {.text_color = tok.color.surface},
-               .text = lv::bind(&song::title)})];
+    crui::label({.style = {.text_color = tok.color.text}, .style_checked = {.text_color = tok.color.surface},
+               .text = crui::bind(&song::title)})];
 
-constexpr auto picker = lv::column({.size = {320 * px, 240 * px}})[
-    lv::each(songs, &song::id, {.selected = lv::bind(current)})[song_row]];
+constexpr auto picker = crui::column({.size = {320 * px, 240 * px}})[
+    crui::each(songs, &song::id, {.selected = crui::bind(current)})[song_row]];
 ```
 
 Slices 3 and 4 are sketches. They compiled with `-fsyntax-only` against the headers of slices 1 and 2, with prototypes that do nothing (`measured`, the file is not in the repository).
@@ -188,10 +188,10 @@ Slice 3, the pull model: a count and a function that gives row i. A recycling vi
 
 ```cpp
 const song& song_at(std::size_t i) { return catalog[i]; }
-constinit lv::rows<song> library{&song_at, 500};
+constinit crui::rows<song> library{&song_at, 500};
 
-constexpr auto browser = lv::column({.size = {320 * px, 240 * px}})[
-    lv::each_visible(library, &song::id, {.row_size = 40 * px})[song_row]];
+constexpr auto browser = crui::column({.size = {320 * px, 240 * px}})[
+    crui::each_visible(library, &song::id, {.row_size = 40 * px})[song_row]];
 
 library.resize(480);   // tells the views
 library.changed(12);   // a view refills row 12 if it shows it
@@ -205,30 +205,30 @@ library.changed(12);   // a view refills row 12 if it shows it
 Slice 4, views that sort and filter a list without copying a row:
 
 ```cpp
-constinit lv::sorted by_title{tracks, [](const track& a, const track& b) { return std::strcmp(a.title, b.title) < 0; }};
-constinit lv::filtered unplayed{tracks, [](const track& t) { return t.plays.value == 0; }};
+constinit crui::sorted by_title{tracks, [](const track& a, const track& b) { return std::strcmp(a.title, b.title) < 0; }};
+constinit crui::filtered unplayed{tracks, [](const track& t) { return t.plays.value == 0; }};
 
-constexpr auto both = lv::row[
-    lv::column[lv::each(by_title, &track::id)[track_row]],
-    lv::column[lv::each(unplayed, &track::id)[track_row]]];
+constexpr auto both = crui::row[
+    crui::column[crui::each(by_title, &track::id)[track_row]],
+    crui::column[crui::each(unplayed, &track::id)[track_row]]];
 ```
 
 - A view holds the numbers of the list's rows in its own order: one or two bytes a row, at the list's capacity.
 - It watches the list and reports its own changes. A changed row moves in a sorted view, and enters or leaves a filtered one.
-- `lv::each` takes it unchanged: the sketch satisfies the same `row_source` concept as `lv::list`.
+- `crui::each` takes it unchanged: the sketch satisfies the same `row_source` concept as `crui::list`.
 
 ## Open choices, with a recommendation
 
 | Choice | Options | Recommendation |
 |---|---|---|
-| Name of the model | `lv::list`, `lv::rows`, `lv::fixed_list` | `lv::list`: the owner's sketch, and LVGL's list widget is gone on master |
-| Name of the view | `lv::each`, `lv::for_each`, `lv::repeat` | `lv::each`: short, and Svelte and Solid use it |
-| Name of the row handle | `lv::row_view`, `lv::row_of`, `lv::entry` | `lv::row_view`; `lv::row` is the flex row already |
+| Name of the model | `crui::list`, `crui::rows`, `crui::fixed_list` | `crui::list`: the owner's sketch, and LVGL's list widget is gone on master |
+| Name of the view | `crui::each`, `crui::for_each`, `crui::repeat` | `crui::each`: short, and Svelte and Solid use it |
+| Name of the row handle | `crui::row_view`, `crui::row_of`, `crui::entry` | `crui::row_view`; `crui::row` is the flex row already |
 | The selected state | `checked`, a user state, a state chosen per list | `checked`: LVGL's list example uses it, and `.style_checked` exists |
 | Selection and a `.checked` field in one list | refuse, allow | refuse at compile time in a later change; today both write one state |
-| Plain integer keys | refuse, allow | refuse, as for a state; `lv::config::raw_integer_state` allows them |
-| Where the list lives | a global now, a member of a component later | a global now; `lv::each(&playlist::tracks, ...)` needs the instance that `lv::use` brings |
-| `lv::when` | build it now, later | later: a hidden flag bound to `count()` covers "No tracks" without a new node |
+| Plain integer keys | refuse, allow | refuse, as for a state; `crui::config::raw_integer_state` allows them |
+| Where the list lives | a global now, a member of a component later | a global now; `crui::each(&playlist::tracks, ...)` needs the instance that `crui::use` brings |
+| `crui::when` | build it now, later | later: a hidden flag bound to `count()` covers "No tracks" without a new node |
 | `assign()` without memory | the view shows nothing until the next change, or undoes | show nothing: undoing a whole assign needs a second copy of the rows |
 | Pool size of a recycling view | from the size at mount, fixed at compile time | at mount, with `.pool` to fix it |
 | Two lists in one widget | refuse, allow | refuse: each list's rows start at a fixed child number |

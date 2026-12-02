@@ -1,5 +1,5 @@
 {
- "$description": "Groups that lv::look must refuse, one mistake each. tests/fail/look_*.cpp names them.",
+ "$description": "Groups that crui::look must refuse, one mistake each. tests/fail/look_*.cpp names them.",
  "color": {
   "$type": "color",
   "red": {

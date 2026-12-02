@@ -1,6 +1,6 @@
-// The only file that decodes the photo "latte-72": the drinks and the cup name it with lv::image_of.
+// The only file that decodes the photo "latte-72": the drinks and the cup name it with crui::image_of.
 
-#include <lv/image.hpp>
+#include <crui/image.hpp>
 
 namespace {
 
@@ -11,4 +11,4 @@ constexpr unsigned char latte_png[] = {
 }  // namespace
 
 template <>
-const lv::decoded_image lv::image_object<"latte-72"> = *lv::image_file<latte_png>;
+const crui::decoded_image crui::image_object<"latte-72"> = *crui::image_file<latte_png>;

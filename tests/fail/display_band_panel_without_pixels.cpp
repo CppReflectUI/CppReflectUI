@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
-lv::band<320, 240, 24> band;
-void changed(lv::area);
-void f(lv::application& app) { lv::display display{app, band, &changed}; }
+#include <crui/crui.hpp>
+crui::band<320, 240, 24> band;
+void changed(crui::area);
+void f(crui::application& app) { crui::display display{app, band, &changed}; }

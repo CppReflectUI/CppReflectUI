@@ -14,26 +14,26 @@ namespace treadmill {
 
 // The states the pages bind to. They are defined here and declared in state.hpp: the address of an
 // inline variable is not a constant under a sanitizer, and a binding needs it as one.
-constinit lv::state<look> active_look{look::light};
-constinit lv::state<lv::counter> heart_rate{lv::counter{0}};
-constinit lv::state<lv::counter> elevation{lv::counter{0}};
-constinit lv::state<lv::counter> incline{lv::counter{0}};
-constinit lv::state<speed_t> speed{speed_t{}};
-constinit lv::state<seconds_t> elapsed{seconds_t{}};
-constinit lv::state<seconds_t> pace{seconds_t{}};
-constinit lv::state<bool> clock_running{false};
-constinit lv::state<bool> auto_mode{false};
-constinit lv::state<bool> paused{false};
-constinit lv::state<bool> runner_moving{false};
-constinit lv::state<lv::counter> runner_frame{lv::counter{0}};
-constinit lv::state<const char*> time_text{"00:00"};
-constinit lv::state<const char*> pace_text{"0:00"};
-constinit lv::state<const char*> speed_text{"0.0"};
+constinit crui::state<look> active_look{look::light};
+constinit crui::state<crui::counter> heart_rate{crui::counter{0}};
+constinit crui::state<crui::counter> elevation{crui::counter{0}};
+constinit crui::state<crui::counter> incline{crui::counter{0}};
+constinit crui::state<speed_t> speed{speed_t{}};
+constinit crui::state<seconds_t> elapsed{seconds_t{}};
+constinit crui::state<seconds_t> pace{seconds_t{}};
+constinit crui::state<bool> clock_running{false};
+constinit crui::state<bool> auto_mode{false};
+constinit crui::state<bool> paused{false};
+constinit crui::state<bool> runner_moving{false};
+constinit crui::state<crui::counter> runner_frame{crui::counter{0}};
+constinit crui::state<const char*> time_text{"00:00"};
+constinit crui::state<const char*> pace_text{"0:00"};
+constinit crui::state<const char*> speed_text{"0.0"};
 constinit manual_mode_t manual_mode{&is_manual, auto_mode};
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 using mp_units::si::unit_symbols::s;
 
 // ---- the numbers, as the original moves them -----------------------------------------
@@ -71,8 +71,8 @@ int next_random(int below) {
 
 bool going_up = true;  // auto mode: the incline rises until it is nearly at its top
 
-int count_of(const lv::state<lv::counter>& c) { return c.get().value; }
-int tenths_of(const lv::state<speed_t>& v) { return v.get().numerical_value_in(tenth_mph); }
+int count_of(const crui::state<crui::counter>& c) { return c.get().value; }
+int tenths_of(const crui::state<speed_t>& v) { return v.get().numerical_value_in(tenth_mph); }
 
 // How long a mile takes at this speed and incline.
 seconds_t pace_for(int speed_in_tenths, int incline_in_percent) {
@@ -87,16 +87,16 @@ seconds_t pace_for(int speed_in_tenths, int incline_in_percent) {
 
 // One second of counting: a new heart rate, a second more, and the pace and the height that follow.
 void calculate() {
-  heart_rate = lv::counter{bpm_lowest + next_random(bpm_spread)};
+  heart_rate = crui::counter{bpm_lowest + next_random(bpm_spread)};
   elapsed    = elapsed.get() + 1 * s;
   pace       = pace_for(tenths_of(speed), count_of(incline));
-  elevation  = lv::counter{count_of(incline) * feet_per_percent / percent_most};
+  elevation  = crui::counter{count_of(incline) * feet_per_percent / percent_most};
 }
 
 // The dot starts its lap, from the beginning unless the machine was paused.
 void begin_track() {
   if (runner_moving.get()) return;
-  if (!paused.get()) runner_frame = lv::counter{0};
+  if (!paused.get()) runner_frame = crui::counter{0};
   runner_moving = true;
 }
 
@@ -104,8 +104,8 @@ void begin_track() {
 void automate() {
   begin_track();
   const int direction = going_up ? 1 : -1;
-  elevation           = lv::counter{count_of(elevation) + direction};
-  incline             = lv::counter{count_of(incline) + direction};
+  elevation           = crui::counter{count_of(elevation) + direction};
+  incline             = crui::counter{count_of(incline) + direction};
   speed               = speed.get() + direction * speed_t{auto_speed_step * tenth_mph};
   if (going_up && count_of(incline) > auto_incline_top)
     going_up = false;
@@ -162,9 +162,9 @@ void show_speed(speed_t v) {
   speed_text = speed_buffer;
 }
 
-constinit lv::effect time_follows{&show_time, elapsed};
-constinit lv::effect pace_follows{&show_pace, pace};
-constinit lv::effect speed_follows{&show_speed, speed};
+constinit crui::effect time_follows{&show_time, elapsed};
+constinit crui::effect pace_follows{&show_pace, pace};
+constinit crui::effect speed_follows{&show_speed, speed};
 
 // ---- the track's timeline ------------------------------------------------------------
 
@@ -232,11 +232,11 @@ void pause() {
 void stop() {
   clock_running = false;
   runner_moving = false;
-  runner_frame  = lv::counter{0};
+  runner_frame  = crui::counter{0};
   auto_mode     = false;
-  heart_rate    = lv::counter{0};
-  elevation     = lv::counter{0};
-  incline       = lv::counter{0};
+  heart_rate    = crui::counter{0};
+  elevation     = crui::counter{0};
+  incline       = crui::counter{0};
   elapsed       = 0 * s;
   pace          = 0 * s;
   speed         = speed_t{};
@@ -249,11 +249,11 @@ void toggle_mode() {
 }
 
 void flatter() {
-  if (count_of(incline) > percent_least) incline = lv::counter{count_of(incline) - 1};
+  if (count_of(incline) > percent_least) incline = crui::counter{count_of(incline) - 1};
 }
 
 void steeper() {
-  if (count_of(incline) < percent_most) incline = lv::counter{count_of(incline) + 1};
+  if (count_of(incline) < percent_most) incline = crui::counter{count_of(incline) + 1};
 }
 
 void slower() {
@@ -268,27 +268,27 @@ bool start_readouts() {
   return time_follows.start() && pace_follows.start() && speed_follows.start();
 }
 
-lv::task<> run_clock() {
+crui::task<> run_clock() {
   for (;;) {
-    co_await lv::sleep(1000 * ms);
+    co_await crui::sleep(1000 * ms);
     if (clock_running.get()) calculate();
   }
 }
 
-lv::task<> run_auto() {
+crui::task<> run_auto() {
   for (;;) {
-    co_await lv::sleep(1000 * ms);
+    co_await crui::sleep(1000 * ms);
     if (auto_mode.get()) automate();
   }
 }
 
-lv::task<> follow_runner(lv::view<"image"> runner) {
+crui::task<> follow_runner(crui::view<"image"> runner) {
   for (;;) {
     const spot at = runner_at(runner_frame.get().value);
     runner.set({.x = (track_view.x + at.x) * px, .y = (track_view.y + at.y) * px});
-    co_await lv::sleep(tick_ms * ms);
+    co_await crui::sleep(tick_ms * ms);
     if (runner_moving.get())
-      runner_frame = lv::counter{(runner_frame.get().value + frames_per_tick) % lap_frames};
+      runner_frame = crui::counter{(runner_frame.get().value + frames_per_tick) % lap_frames};
   }
 }
 

@@ -3,10 +3,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // Whether the panel has its dark look. The button flips it.
-constinit lv::state<bool> dark{false};
+constinit crui::state<bool> dark{false};
 
 void flip_theme() {
   dark.update([](bool now) { return !now; });
@@ -16,17 +16,17 @@ void flip_theme() {
 // flag is set (lv_obj_bind_style). A style cannot follow a state here. Instead the
 // panel's checked state follows the flag, and the dark look is its style for that
 // state. The picture is the same; the panel is also "checked" for anyone who asks.
-constexpr auto dark_look = lv::style({
+constexpr auto dark_look = crui::style({
   .bg_color     = tok.panel.dark.fill,
   .border_color = tok.panel.dark.border,
   .text_color   = tok.panel.dark.text,
 });
 
-constexpr auto ui = lv::group(
-  {.flex_flow = "column", .style = centered | lv::style({.pad_row = tok.gap.lg})},
-  lv::box(
+constexpr auto ui = crui::group(
+  {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
+  crui::box(
     {
-      .checked = lv::bind(dark),
+      .checked = crui::bind(dark),
       .size    = {240 * px, 120 * px},
       .style = {
         .border_width = tok.panel.border_width,
@@ -35,11 +35,13 @@ constexpr auto ui = lv::group(
       },
       .style_checked = dark_look,
     },
-    lv::label({.align = "center", .text = "Panel content"})
+    crui::label({.align = "center", .text = "Panel content"})
   ),
-  lv::button({.on_clicked = &flip_theme}, lv::label({.align = "center", .text = "Toggle theme"}))
+  crui::button(
+    {.on_clicked = &flip_theme}, crui::label({.align = "center", .text = "Toggle theme"})
+  )
 );
 
 }  // namespace
 
-void widgets::obj_bind_style(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::obj_bind_style(crui::obj screen) { crui::place<ui>(screen); }

@@ -4,7 +4,7 @@
     lv_names | python3 tools/editor/inventory.py [--using FILE]
 
 `lv_names` (tools/editor/names.cpp) prints the public names by reflection: every
-member of namespace lv and of the namespaces in it, apart from lv::detail. For each
+member of namespace crui and of the namespaces in it, apart from crui::detail. For each
 name this tool asks two things:
 
     is it declared in the hand-written stubs (tools/editor/stubs)?
@@ -30,12 +30,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 STUBS = ROOT / "tools" / "editor" / "stubs"
 USES = ROOT / "tests" / "editor" / "api_uses.cpp"
 COMMENT = re.compile(r"//[^\n]*")
-HEADERS = ["lv/all.hpp", "lv/host.hpp", "lv/mcp.hpp", "lv/png.hpp", "lv/signal.hpp", "lv/signal_gesture.hpp", "lv/signal_lamps.hpp", "lv/signal_motion.hpp", "lv/signal_type.hpp", "lv/ui_scheduler.hpp"]
+HEADERS = ["crui/all.hpp", "crui/host.hpp", "crui/mcp.hpp", "crui/png.hpp", "crui/signal.hpp", "crui/signal_gesture.hpp", "crui/signal_lamps.hpp", "crui/signal_motion.hpp", "crui/signal_type.hpp", "crui/ui_scheduler.hpp"]
 
 
 def public_names(text: str) -> list[str]:
     """The names lv_names printed, each once. A name the compiler made up starts with two underscores."""
-    names = [line.strip() for line in text.splitlines() if line.strip().startswith("lv::")]
+    names = [line.strip() for line in text.splitlines() if line.strip().startswith("crui::")]
     return sorted({name for name in names if not name.rsplit("::", 1)[1].startswith("__")})
 
 
@@ -51,8 +51,8 @@ def namespace_of(name: str) -> str:
 def is_declared(name: str, stubs: dict[str, str]) -> bool:
     """Whether a stub that opens the name's namespace has the name as a word."""
     space, last = namespace_of(name), name.rsplit("::", 1)[1]
-    inner = space.removeprefix("lv").removeprefix("::")
-    opens = re.compile(rf"namespace (lv::)?{re.escape(inner)}\b" if inner else r"namespace lv\b")
+    inner = space.removeprefix("crui").removeprefix("::")
+    opens = re.compile(rf"namespace (crui::)?{re.escape(inner)}\b" if inner else r"namespace crui\b")
     word = re.compile(rf"\b{re.escape(last)}\b")
     return any(opens.search(text) and word.search(text) for text in stubs.values())
 
@@ -60,7 +60,7 @@ def is_declared(name: str, stubs: dict[str, str]) -> bool:
 def is_used(name: str, uses: str) -> bool:
     """Whether the uses file names it: in full, or after a using-directive for a unit."""
     full = re.compile(rf"\b{re.escape(name)}\b")
-    short = name.replace("lv::units::", "lv::")
+    short = name.replace("crui::units::", "crui::")
     return bool(full.search(uses) or re.search(rf"\b{re.escape(short)}\b", uses))
 
 

@@ -6,8 +6,8 @@
 namespace {
 
 void same_screen() {
-  const auto written_out = render([](lv::obj parent) { check(lv::place<looks::before::ui>(parent).raw()); }, nothing);
-  const auto with_looks = render([](lv::obj parent) { check(lv::place<looks::ui>(parent).raw()); }, nothing);
+  const auto written_out = render([](crui::obj parent) { check(crui::place<looks::before::ui>(parent).raw()); }, nothing);
+  const auto with_looks = render([](crui::obj parent) { check(crui::place<looks::ui>(parent).raw()); }, nothing);
   const long at = written_out.first_difference(with_looks);
   check(written_out.valid() && with_looks.valid());
   check(at == -1);
@@ -17,9 +17,9 @@ void same_screen() {
 }  // namespace
 
 int main() {
-  lv::application app;
-  constinit static lv::frame<320, 240> frame;
-  lv::display display{app, frame};
+  crui::application app;
+  constinit static crui::frame<320, 240> frame;
+  crui::display display{app, frame};
   same_screen();
   return failures;
 }

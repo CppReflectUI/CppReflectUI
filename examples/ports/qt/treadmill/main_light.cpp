@@ -9,11 +9,11 @@ constexpr auto ui = main_screen<tok.theme.light, pictures::incline, pictures::sp
 
 }  // namespace
 
-lv::owned<lv::obj> mount_main_light(lv::obj parent) {
-  auto built = lv::mount<ui>(parent);
+crui::owned<crui::obj> mount_main_light(crui::obj parent) {
+  auto built = crui::mount<ui>(parent);
   if (!built) return {};
-  lv::spawn(follow_runner(built->get<"runner">()), built->get<"runner">());
-  return lv::owned<lv::obj>{built->detach()};
+  crui::spawn(follow_runner(built->get<"runner">()), built->get<"runner">());
+  return crui::owned<crui::obj>{built->detach()};
 }
 
 }  // namespace treadmill

@@ -6,7 +6,7 @@
 #include "shell.hpp"
 #include "state.hpp"
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <array>
 
@@ -47,10 +47,10 @@ inline constexpr std::array scenes{
 inline constexpr int step_ms = 10;
 
 // Does what the scene says and lets LVGL run.
-inline void play(lv::application& app, const scene& s) {
+inline void play(crui::application& app, const scene& s) {
   if (s.act != nullptr) s.act();
   for (int elapsed_ms = 0; elapsed_ms < s.wait_ms; elapsed_ms += step_ms) {
-    app.advance(step_ms * lv::ms);
+    app.advance(step_ms * crui::ms);
     app.step();
   }
 }

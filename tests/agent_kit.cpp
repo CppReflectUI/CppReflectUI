@@ -1,9 +1,9 @@
 // The agent kit: the tree dump, the PNG of a screen, and the MCP server that
 // lets an agent load a screen, change it and check the result.
 
-#include <lv/lv.hpp>
-#include <lv/mcp.hpp>
-#include <lv/runtime.hpp>
+#include <crui/crui.hpp>
+#include <crui/mcp.hpp>
+#include <crui/runtime.hpp>
 
 #include "check.hpp"
 
@@ -17,8 +17,8 @@
 
 namespace {
 
-using ui = lv::runtime<"obj", "label", "arc", "button">;
-using server = lv::mcp::server<"obj", "label", "arc", "button">;
+using ui = crui::runtime<"obj", "label", "arc", "button">;
+using server = crui::mcp::server<"obj", "label", "arc", "button">;
 
 bool has(std::string_view text, std::string_view part) {
   return text.find(part) != std::string_view::npos;
@@ -26,7 +26,7 @@ bool has(std::string_view text, std::string_view part) {
 
 // A reply is one line of JSON.
 bool one_json_line(std::string_view reply) {
-  return !has(reply, "\n") && lv::json::value::parse(reply).has_value();
+  return !has(reply, "\n") && crui::json::value::parse(reply).has_value();
 }
 
 std::string read_file(const std::string& path) {
@@ -59,7 +59,7 @@ struct picture {
 };
 
 // Whether the PNG file at `path`, read by LVGL's own decoder, has the pixels of `of`.
-bool file_shows(const std::string& path, lv::obj of) {
+bool file_shows(const std::string& path, crui::obj of) {
   const picture expected{of.raw()};
   lv_obj_t* image = lv_image_create(lv_layer_top());
   lv_image_set_src(image, ("A:" + path).c_str());
@@ -71,13 +71,13 @@ bool file_shows(const std::string& path, lv::obj of) {
 void json_text() {
   std::string text;
   auto sink = [&](std::string_view piece) { text += piece; };
-  lv::json::write_string(sink, std::string{"a\"b\\c\n\r\t\x01z"});
+  crui::json::write_string(sink, std::string{"a\"b\\c\n\r\t\x01z"});
   check(text == R"("a\"b\\c\n\r\t\u0001z")");
   text.clear();
-  lv::json::write_string(sink, std::string{"\x1f \x7f"});
+  crui::json::write_string(sink, std::string{"\x1f \x7f"});
   check(text == "\"\\u001f \x7f\"");
   text.clear();
-  lv::json::write_number(sink, std::stoll("-9223372036854775807"));
+  crui::json::write_number(sink, std::stoll("-9223372036854775807"));
   check(text == "-9223372036854775807");
 }
 
@@ -87,7 +87,7 @@ void the_writer_writes_only_well_formed_utf8() {
   const auto written = [](std::string_view bytes) {
     std::string text;
     auto sink = [&](std::string_view piece) { text += piece; };
-    lv::json::write_string(sink, std::string{bytes});
+    crui::json::write_string(sink, std::string{bytes});
     return text.substr(1, text.size() - 2);
   };
   const auto replaced = [](std::size_t bytes) {
@@ -100,14 +100,14 @@ void the_writer_writes_only_well_formed_utf8() {
         "\xed\x80\x80", "\xed\x9f\xbf", "\xee\x80\x80", "\xef\xbf\xbf", "\xf0\x90\x80\x80", "\xf0\xbf\xbf\xbf",
         "\xf1\x80\x80\x80", "\xf3\xbf\xbf\xbf", "\xf4\x80\x80\x80", "\xf4\x8f\xbf\xbf", "\xf0\x9f\x98\x80"}) {
     check(written(character) == character);
-    check(lv::json::detail::well_formed(std::string{character}));
+    check(crui::json::detail::well_formed(std::string{character}));
   }
   for (const char* broken :
        {"\x80", "\xbf", "\xc0\x80", "\xc1\xbf", "\xe0\x9f\xbf", "\xe0\xc0\x80", "\xed\xa0\x80", "\xed\xbf\xbf",
         "\xf0\x8f\xbf\xbf", "\xf0\xc0\x80\x80", "\xf4\x90\x80\x80", "\xf5\x80\x80\x80", "\xff",
         "\xc2\xc0", "\xe1\x80\xc0", "\xf1\x80\x80\xc0", "\xf1\x80\xc0\x80"}) {
     check(written(broken) == replaced(std::strlen(broken)));
-    check(!lv::json::detail::well_formed(std::string{broken}));
+    check(!crui::json::detail::well_formed(std::string{broken}));
   }
   // A character cut short at the end, and one cut by an ASCII byte.
   check(written(std::string{"a\xc3"}) == "a" + replaced(1));
@@ -117,11 +117,11 @@ void the_writer_writes_only_well_formed_utf8() {
   check(written(std::string{"\xe1\x7f\x80"}) == replaced(1) + "\x7f" + replaced(1));
   check(written(std::string{"\xf4\x7f\x80\x80"}) == replaced(1) + "\x7f" + replaced(2));
   check(written(std::string{"\xf1\x80\x80\"z"}) == replaced(3) + "\\\"z");
-  check(!lv::json::detail::well_formed(std::string{"ok\xe2\x82"}));
-  check(lv::json::detail::well_formed(std::string{}) && lv::json::detail::well_formed(std::string{"ok\xe2\x82\xac"}));
+  check(!crui::json::detail::well_formed(std::string{"ok\xe2\x82"}));
+  check(crui::json::detail::well_formed(std::string{}) && crui::json::detail::well_formed(std::string{"ok\xe2\x82\xac"}));
 
   // A cut steps back to the start of the character it would split.
-  using lv::json::detail::utf8_prefix;
+  using crui::json::detail::utf8_prefix;
   const std::string euro = "ab\xe2\x82\xac";
   check(utf8_prefix(euro, 2) == "ab" && utf8_prefix(euro, 3) == "ab" && utf8_prefix(euro, 4) == "ab");
   check(utf8_prefix(euro, 5) == euro && utf8_prefix(euro, 9) == euro && utf8_prefix(euro, 0).empty());
@@ -132,7 +132,7 @@ void the_writer_writes_only_well_formed_utf8() {
   check(utf8_prefix(continuations, 4).size() == 1 && utf8_prefix(continuations, 3).empty());
 }
 
-void tree_dump(lv::obj screen) {
+void tree_dump(crui::obj screen) {
   auto loaded = ui::load(R"({"type": "column", "id": "root", "props": {"size": [200, 100]}, "children": [
       {"type": "label", "id": "title", "props": {"text": "say \"hi\""}},
       {"type": "arc", "id": "speedo", "props": {"range": [0, 240], "value": 120, "size": [50, 60]}},
@@ -142,8 +142,8 @@ void tree_dump(lv::obj screen) {
 
   std::string text;
   loaded->dump([&](std::string_view piece) { text += piece; });
-  check(lv::json::value::parse(text).has_value());
-  const lv::json::value root{text};
+  check(crui::json::value::parse(text).has_value());
+  const crui::json::value root{text};
   check(root["type"].string() == "obj" && root["id"].string() == "root");
   check(root["x"].number() == 0 && root["y"].number() == 0);
   check(root["width"].number() == 200 && root["height"].number() == 100);
@@ -173,17 +173,17 @@ void tree_dump(lv::obj screen) {
                    static_cast<lv_state_t>(LV_STATE_CHECKED | LV_STATE_FOCUSED));
   text.clear();
   loaded->dump([&](std::string_view piece) { text += piece; });
-  check(lv::json::value{text}["children"].at(1)["props"]["state"].number() ==
+  check(crui::json::value{text}["children"].at(1)["props"]["state"].number() ==
         (LV_STATE_CHECKED | LV_STATE_FOCUSED));
 
   // From the screen down, without ids; a widget of a kind that is not listed has
   // no type and the properties of obj.
-  using few = lv::runtime<"label">;
+  using few = crui::runtime<"label">;
   text.clear();
   few::dump(screen, [&](std::string_view piece) { text += piece; });
-  check(lv::json::value::parse(text).has_value());
-  const auto first = lv::json::value{text}["children"].at(0);
-  check(lv::json::value{text}["type"].text() == "null" && !first["id"]);
+  check(crui::json::value::parse(text).has_value());
+  const auto first = crui::json::value{text}["children"].at(0);
+  check(crui::json::value{text}["type"].text() == "null" && !first["id"]);
   check(first["children"].at(0)["type"].string() == "label");
   const auto arc = first["children"].at(1);
   check(arc["type"].text() == "null" && !arc["props"]["value"] && arc["props"]["width"].number() == 50);
@@ -191,13 +191,13 @@ void tree_dump(lv::obj screen) {
   // With the ids of a screen that is given.
   text.clear();
   ui::dump(screen, [&](std::string_view piece) { text += piece; }, &*loaded);
-  check(lv::json::value{text}["children"].at(0)["id"].string() == "root");
+  check(crui::json::value{text}["children"].at(0)["id"].string() == "root");
   check(loaded->id_of(loaded->find("speedo")) == "speedo");
-  check(loaded->id_of(screen).empty() && loaded->id_of(lv::obj{}).empty());
+  check(loaded->id_of(screen).empty() && loaded->id_of(crui::obj{}).empty());
 
   // A deleted screen is null.
   lv_obj_delete(loaded->root().raw());
-  check(loaded->id_of(lv::obj{}).empty());
+  check(loaded->id_of(crui::obj{}).empty());
   text.clear();
   loaded->dump([&](std::string_view piece) { text += piece; });
   check(text == "null");
@@ -207,16 +207,16 @@ void tree_dump(lv::obj screen) {
 void values() {
   std::string text;
   auto sink = [&](std::string_view piece) { text += piece; };
-  const auto out = lv::detail::erase_sink(sink);
-  lv::detail::write_value(out, lv_color_hex(static_cast<std::uint32_t>(std::stoul("1193722"))));
+  const auto out = crui::detail::erase_sink(sink);
+  crui::detail::write_value(out, lv_color_hex(static_cast<std::uint32_t>(std::stoul("1193722"))));
   check(text == R"("#1236fa")");
   text.clear();
   const char* missing = std::strlen(text.c_str()) == 0 ? nullptr : "x";
-  lv::detail::write_value(out, missing);
+  crui::detail::write_value(out, missing);
   check(text == "null");
 }
 
-void pictures(lv::obj screen, const std::string& dir) {
+void pictures(crui::obj screen, const std::string& dir) {
   auto loaded = ui::load(R"({"type": "column", "props": {"size": ["100%", "100%"]}, "children": [
       {"type": "label", "props": {"text": "Speed"}},
       {"type": "arc", "id": "speedo", "props": {"value": 40}}]})", screen);
@@ -225,31 +225,31 @@ void pictures(lv::obj screen, const std::string& dir) {
   // LVGL's own decoder reads the file back to the pixels of the screen.
   const std::string path = dir + "/agent_kit_screen.png";
   std::remove(path.c_str());
-  check(lv::write_png(screen, path.c_str()).has_value());
+  check(crui::write_png(screen, path.c_str()).has_value());
   check(read_file(path).starts_with(png_signature));
   check(file_shows(path, screen));
   // write_png replaces a file. write_new_png never does, and does not follow a link.
-  check(lv::write_png(screen, path.c_str()).has_value());
-  const auto again = lv::write_new_png(screen, path.c_str());
-  check(!again && again.error() == lv::png_error::file_exists);
+  check(crui::write_png(screen, path.c_str()).has_value());
+  const auto again = crui::write_new_png(screen, path.c_str());
+  check(!again && again.error() == crui::png_error::file_exists);
   const std::string fresh = dir + "/agent_kit_new.png";
   const std::string link = dir + "/agent_kit_link.png";
   const std::string target = dir + "/agent_kit_link_target.png";
   for (const auto& old : {fresh, link, target}) std::filesystem::remove(old);
-  check(lv::write_new_png(screen, fresh.c_str()).has_value() && file_shows(fresh, screen));
+  check(crui::write_new_png(screen, fresh.c_str()).has_value() && file_shows(fresh, screen));
   std::error_code no_link;
   std::filesystem::create_symlink(target, link, no_link);
   check(!no_link);
-  const auto through = lv::write_new_png(screen, link.c_str());
-  check(!through && through.error() == lv::png_error::file_exists);
+  const auto through = crui::write_new_png(screen, link.c_str());
+  check(!through && through.error() == crui::png_error::file_exists);
   check(!std::filesystem::exists(target));
-  const auto missing = lv::write_new_png(screen, (dir + "/no/such/dir/x.png").c_str());
-  check(!missing && missing.error() == lv::png_error::cannot_write);
+  const auto missing = crui::write_new_png(screen, (dir + "/no/such/dir/x.png").c_str());
+  check(!missing && missing.error() == crui::png_error::cannot_write);
   // Flat areas make it far smaller than its 320 * 240 * 4 bytes.
   check(read_file(path).size() < 40000);
 
   // One widget, with its own size.
-  const auto arc = lv::encode_png(loaded->find("speedo"));
+  const auto arc = crui::encode_png(loaded->find("speedo"));
   check(arc.has_value());
   if (arc) {
     const std::string_view bytes{reinterpret_cast<const char*>(arc->data()), arc->size()};
@@ -261,17 +261,17 @@ void pictures(lv::obj screen, const std::string& dir) {
   }
 
   // A file that cannot be written; a widget with nothing to draw.
-  const auto nowhere = lv::write_png(screen, (dir + "/no/such/dir/x.png").c_str());
-  check(!nowhere && nowhere.error() == lv::png_error::cannot_write);
+  const auto nowhere = crui::write_png(screen, (dir + "/no/such/dir/x.png").c_str());
+  check(!nowhere && nowhere.error() == crui::png_error::cannot_write);
   auto empty = screen.add<"obj">();
   lv_obj_set_size(empty.raw(), 0, 0);
-  const auto nothing = lv::write_png(empty, path.c_str());
-  check(!nothing && nothing.error() == lv::png_error::no_picture);
+  const auto nothing = crui::write_png(empty, path.c_str());
+  check(!nothing && nothing.error() == crui::png_error::no_picture);
   lv_obj_delete(empty.raw());
 }
 
 // Runs of every length the encoder treats differently, read back by LVGL.
-void picture_runs(lv::obj screen, const std::string& dir) {
+void picture_runs(crui::obj screen, const std::string& dir) {
   lv_obj_set_style_bg_color(screen.raw(), lv_color_hex(0x102030), 0);
   int x = 0;
   for (const int width : {1, 2, 3, 4, 63, 64, 65, 66, 1}) {
@@ -285,7 +285,7 @@ void picture_runs(lv::obj screen, const std::string& dir) {
   }
   const std::string path = dir + "/agent_kit_runs.png";
   std::remove(path.c_str());
-  check(lv::write_png(screen, path.c_str()).has_value());
+  check(crui::write_png(screen, path.c_str()).has_value());
   check(file_shows(path, screen));
   lv_obj_clean(screen.raw());
 }
@@ -302,19 +302,19 @@ std::string call(std::string_view id, std::string_view tool, std::string_view ar
 }
 
 // A client that starts with initialize: load, patch, dump, screenshot.
-void agent_changes_the_screen(lv::obj screen, const std::string& dir) {
+void agent_changes_the_screen(crui::obj screen, const std::string& dir) {
   server agent{screen, {.name = "test \"host\"", .version = "1.2", .screenshot_directory = dir}};
 
   const auto hello = agent.handle(R"({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params":
       {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}})");
   check(one_json_line(hello));
-  const auto hello_result = lv::json::value{hello}["result"];
-  check(lv::json::value{hello}["id"].text() == "1");
+  const auto hello_result = crui::json::value{hello}["result"];
+  check(crui::json::value{hello}["id"].text() == "1");
   check(hello_result["protocolVersion"].string() == "2025-06-18");
-  check(hello_result["capabilities"]["tools"].is(lv::json::kind::object));
+  check(hello_result["capabilities"]["tools"].is(crui::json::kind::object));
   check(hello_result["serverInfo"]["name"].text() == R"("test \"host\"")");
   check(hello_result["serverInfo"]["version"].string() == "1.2");
-  check(!hello_result["resultType"] && hello_result["instructions"].is(lv::json::kind::string));
+  check(!hello_result["resultType"] && hello_result["instructions"].is(crui::json::kind::string));
   // A revision we do not know is answered with the newest one that has a handshake.
   check(has(agent.handle(R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}})"),
             R"("protocolVersion":"2025-11-25")"));
@@ -330,15 +330,15 @@ void agent_changes_the_screen(lv::obj screen, const std::string& dir) {
         R"({"jsonrpc":"2.0","id":"p","result":{}})");
 
   const auto list = agent.handle(R"({"jsonrpc": "2.0", "id": "list-1", "method": "tools/list"})");
-  check(one_json_line(list) && lv::json::value{list}["id"].string() == "list-1");
-  const auto tools = lv::json::value{list}["result"]["tools"];
+  check(one_json_line(list) && crui::json::value{list}["id"].string() == "list-1");
+  const auto tools = crui::json::value{list}["result"]["tools"];
   check(tools.size() == 4);
   // The hints for a cache belong to the 2026-07-28 revision only.
-  check(!lv::json::value{list}["result"]["ttlMs"] && !lv::json::value{list}["result"]["cacheScope"]);
+  check(!crui::json::value{list}["result"]["ttlMs"] && !crui::json::value{list}["result"]["cacheScope"]);
   check(tools.at(0)["name"].string() == "load_document" && tools.at(1)["name"].string() == "apply_patch");
   check(tools.at(2)["name"].string() == "dump_tree" && tools.at(3)["name"].string() == "screenshot");
   for (std::size_t i = 0; i < tools.size(); ++i) {
-    check(tools.at(i)["description"].is(lv::json::kind::string));
+    check(tools.at(i)["description"].is(crui::json::kind::string));
     check(tools.at(i)["inputSchema"]["type"].string() == "object");
   }
   check(has(tools.at(0)["description"].string(), "Widgets: column, row, obj, label, arc, button."));
@@ -387,11 +387,11 @@ void agent_changes_the_screen(lv::obj screen, const std::string& dir) {
   // A screenshot as an image: the same file, in base64.
   const auto image = agent.handle(call("9", "screenshot", "{}"));
   check(one_json_line(image));
-  const auto content = lv::json::value{image}["result"]["content"].at(0);
+  const auto content = crui::json::value{image}["result"]["content"].at(0);
   check(content["type"].string() == "image" && content["mimeType"].string() == "image/png");
   std::string encoded;
   const std::string file = read_file(path);
-  lv::mcp::detail::append_base64(
+  crui::mcp::detail::append_base64(
       encoded, {reinterpret_cast<const std::uint8_t*>(file.data()), file.size()});
   check(content["data"].string() == encoded && content["data"].string().starts_with("iVBORw0KGgo"));
 
@@ -452,7 +452,7 @@ void agent_changes_the_screen(lv::obj screen, const std::string& dir) {
 }
 
 // A client of the 2026-07-28 revision: no handshake, every request says who asks.
-void requests_with_their_own_metadata(lv::obj screen) {
+void requests_with_their_own_metadata(crui::obj screen) {
   server agent{screen};
   constexpr std::string_view meta =
       R"("_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
@@ -469,21 +469,21 @@ void requests_with_their_own_metadata(lv::obj screen) {
 
   const auto discovered = request("server/discover");
   check(one_json_line(discovered));
-  const auto result = lv::json::value{discovered}["result"];
+  const auto result = crui::json::value{discovered}["result"];
   check(result["resultType"].string() == "complete");
   check(result["supportedVersions"].size() == 1 && result["supportedVersions"].at(0).string() == "2026-07-28");
-  check(result["capabilities"]["tools"].is(lv::json::kind::object));
+  check(result["capabilities"]["tools"].is(crui::json::kind::object));
   check(result["_meta"]["io.modelcontextprotocol/serverInfo"]["name"].string() == "cppreflectui");
-  check(result["instructions"].is(lv::json::kind::string));
+  check(result["instructions"].is(crui::json::kind::string));
   check(result["ttlMs"].text() == "0" && result["cacheScope"].string() == "public");
 
   const auto list_text = request("tools/list");
-  const lv::json::value list{list_text};
+  const crui::json::value list{list_text};
   check(list["result"]["resultType"].string() == "complete" && list["result"]["tools"].size() == 4);
   check(list["result"]["ttlMs"].text() == "0" && list["result"]["cacheScope"].string() == "public");
   const auto loaded_text =
       request("tools/call", R"("name": "load_document", "arguments": {"document": {"type": "label"}}, )");
-  const lv::json::value loaded{loaded_text};
+  const crui::json::value loaded{loaded_text};
   check(loaded["result"]["resultType"].string() == "complete");
   check(loaded["result"]["content"].at(0)["text"].string() == "loaded");
   check(loaded_text ==
@@ -494,45 +494,45 @@ void requests_with_their_own_metadata(lv::obj screen) {
   // This revision has no handshake and no ping, and an unknown method is unknown.
   for (const char* method : {"initialize", "ping", "resources/list", ""}) {
     const auto gone_text = request(method);
-    const lv::json::value gone{gone_text};
+    const crui::json::value gone{gone_text};
     check(one_json_line(gone_text) && gone["error"]["code"].number() == -32601);
     check(gone["error"]["message"].string() == "Method not found" && gone["id"].string() == "r");
   }
   // server/discover without the metadata is not a request of this revision.
   const auto bare_text = agent.handle(R"({"jsonrpc":"2.0","id":3,"method":"server/discover"})");
-  const lv::json::value bare{bare_text};
+  const crui::json::value bare{bare_text};
   check(bare["error"]["code"].number() == -32602 && bare["id"].text() == "3");
 
   // Another revision is refused with the ones we speak; so is a version that is no text.
   const auto other = agent.handle(R"({"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"_meta":
       {"io.modelcontextprotocol/protocolVersion":"2027-01-01","io.modelcontextprotocol/clientCapabilities":{}}}})");
   check(one_json_line(other));
-  const auto error = lv::json::value{other}["error"];
+  const auto error = crui::json::value{other}["error"];
   check(error["code"].number() == -32022 && error["message"].string() == "Unsupported protocol version");
   check(error["data"]["supported"].at(0).string() == "2026-07-28");
-  check(error["data"]["requested"].string() == "2027-01-01" && lv::json::value{other}["id"].text() == "4");
+  check(error["data"]["requested"].string() == "2027-01-01" && crui::json::value{other}["id"].text() == "4");
   const auto number_text = agent.handle(
       R"({"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":7}}})");
-  const lv::json::value number{number_text};
+  const crui::json::value number{number_text};
   check(number["error"]["code"].number() == -32022 && number["error"]["data"]["requested"].string().empty());
   // The capabilities are required.
   const auto no_capabilities_text = agent.handle(
       R"({"jsonrpc":"2.0","id":5,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}})");
-  const lv::json::value no_capabilities{no_capabilities_text};
+  const crui::json::value no_capabilities{no_capabilities_text};
   check(no_capabilities["error"]["code"].number() == -32602 && no_capabilities["id"].text() == "5");
   // A notification of another revision is still not answered.
   check(agent.handle(R"({"jsonrpc":"2.0","method":"x","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"1"}}})").empty());
 }
 
 // Whatever arrives, the answer is a JSON-RPC error on one line.
-void refuses(lv::obj screen) {
+void refuses(crui::obj screen) {
   server agent{screen};
   const auto expect = [&](std::string_view message, int code, std::string_view id) {
     const auto reply = agent.handle(message);
     check(one_json_line(reply));
-    const lv::json::value r{reply};
+    const crui::json::value r{reply};
     check(r["jsonrpc"].string() == "2.0" && r["error"]["code"].number() == code);
-    check(r["id"].text() == id && r["error"]["message"].is(lv::json::kind::string) && !r["result"]);
+    check(r["id"].text() == id && r["error"]["message"].is(crui::json::kind::string) && !r["result"]);
   };
   expect("", -32700, "null");
   expect("{", -32700, "null");
@@ -587,10 +587,10 @@ constexpr std::string_view replacement = "\xef\xbf\xbd";  // U+FFFD in UTF-8
 
 // A strict JSON client rejects a reply that is not UTF-8, so text from the client
 // goes back well-formed: a character intact, a byte that is no character replaced.
-void replies_are_well_formed_utf8(lv::obj screen) {
+void replies_are_well_formed_utf8(crui::obj screen) {
   server agent{screen};
   const auto message_of = [&](std::string_view reply) {
-    return std::string{lv::json::value{reply}["error"]["message"].string()};
+    return std::string{crui::json::value{reply}["error"]["message"].string()};
   };
   // A valid emoji in a tool name echoes intact; an invalid byte becomes the replacement.
   const auto emoji = agent.handle(call("4", "\xf0\x9f\x98\x80", "{}"));
@@ -600,8 +600,8 @@ void replies_are_well_formed_utf8(lv::obj screen) {
         message_of(broken) == "Unknown tool: x" + std::string{replacement} + std::string{replacement});
   // An id goes back as written, so one that is not UTF-8 is refused.
   const auto bad_id = agent.handle("{\"jsonrpc\":\"2.0\",\"id\":\"a\xff\",\"method\":\"ping\"}");
-  check(one_json_line(bad_id) && lv::json::value{bad_id}["error"]["code"].number() == -32600);
-  check(lv::json::value{bad_id}["id"].text() == "null" && !has(bad_id, "\xff"));
+  check(one_json_line(bad_id) && crui::json::value{bad_id}["error"]["code"].number() == -32600);
+  check(crui::json::value{bad_id}["id"].text() == "null" && !has(bad_id, "\xff"));
   // An excerpt is cut before a character, not inside it: here 197 x and a euro sign
   // that would straddle the cut.
   const auto cut = agent.handle(call("5", "load_document",
@@ -613,11 +613,11 @@ void replies_are_well_formed_utf8(lv::obj screen) {
 
 // A client cannot fill the directory the host allows: a server writes a limited
 // number of screenshot files, and then refuses with a reason the agent can read.
-void screenshot_files_stop_at_the_limit(lv::obj screen, const std::string& dir) {
+void screenshot_files_stop_at_the_limit(crui::obj screen, const std::string& dir) {
   const std::string shots = dir + "/screenshot_limit";
   std::filesystem::remove_all(shots);
   std::filesystem::create_directory(shots);
-  const auto limit = lv::mcp::detail::screenshot_file_limit;
+  const auto limit = crui::mcp::detail::screenshot_file_limit;
   {
     server agent{screen, {.screenshot_directory = shots}};
     // A refused name does not count.
@@ -656,11 +656,11 @@ struct file_size_limit {
 
 // A screenshot whose file was made but could not be written still counts: the file
 // stays in the directory, so the limit on files must hold for it too.
-void screenshot_files_that_fail_to_write_count_to_the_limit(lv::obj screen, const std::string& dir) {
+void screenshot_files_that_fail_to_write_count_to_the_limit(crui::obj screen, const std::string& dir) {
   const std::string shots = dir + "/screenshot_limit_failed";
   std::filesystem::remove_all(shots);
   std::filesystem::create_directory(shots);
-  const auto limit = lv::mcp::detail::screenshot_file_limit;
+  const auto limit = crui::mcp::detail::screenshot_file_limit;
   {
     server agent{screen, {.screenshot_directory = shots}};
     {
@@ -691,7 +691,7 @@ void lines() {
              "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}",  // the last line has no line feed
              in);
   std::rewind(in);
-  server agent{lv::screen_active()};
+  server agent{crui::screen_active()};
   agent.serve(in, out);
   std::rewind(out);
   std::string written;
@@ -746,8 +746,8 @@ std::string padded(std::string_view message, std::size_t size) {
 // over the limit is dropped up to its line feed and answered with one error, and the
 // session goes on.
 void a_line_over_the_limit_is_refused_and_the_session_goes_on() {
-  server agent{lv::screen_active()};
-  const auto limit = lv::mcp::detail::line_limit;
+  server agent{crui::screen_active()};
+  const auto limit = crui::mcp::detail::line_limit;
   const std::string refused =
       "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":"
       "\"Invalid Request: a message is longer than " + std::to_string(limit) + " bytes\"}}\n";
@@ -768,7 +768,7 @@ void a_line_over_the_limit_is_refused_and_the_session_goes_on() {
 // The line reader takes bytes from anything that gives them, here a text in memory,
 // and keeps no more than the limit of a line, whatever comes.
 void the_line_reader_keeps_at_most_the_limit() {
-  using lv::mcp::detail::line_status;
+  using crui::mcp::detail::line_status;
   constexpr std::size_t limit = 4;
   std::string_view input = "abcd\nabcde\n\nab\r\nabcdefgh";
   auto next = [&input] {
@@ -779,7 +779,7 @@ void the_line_reader_keeps_at_most_the_limit() {
   };
   std::string line;
   const auto read = [&](line_status expected, std::string_view text) {
-    check(lv::mcp::detail::read_line(next, line, limit) == expected && line.size() <= limit);
+    check(crui::mcp::detail::read_line(next, line, limit) == expected && line.size() <= limit);
     check(expected == line_status::too_long || line == text);
   };
   read(line_status::line, "abcd");
@@ -794,7 +794,7 @@ void the_line_reader_keeps_at_most_the_limit() {
 void base64() {
   const auto encode = [](std::string_view text) {
     std::string out;
-    lv::mcp::detail::append_base64(
+    crui::mcp::detail::append_base64(
         out, {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()});
     return out;
   };
@@ -815,7 +815,7 @@ int main(int argc, char** argv) {
 
   lv_init();
   lv_test_display_create(320, 240);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
 
   json_text();
   the_writer_writes_only_well_formed_utf8();

@@ -1,5 +1,5 @@
 {
- "$description": "Test tokens for lv::look: component groups named by the style properties they set.",
+ "$description": "Test tokens for crui::look: component groups named by the style properties they set.",
  "font": {
   "text": {
    "$type": "fontFamily",

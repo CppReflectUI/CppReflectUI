@@ -25,7 +25,7 @@ return match (coin) {
 - The arms need one result type, or an explicit `-> T`.
 - R6 dropped `let` patterns and the `<Type>` form. Do not mirror older revisions or `mpark/patterns`.
 
-What it means for us: `lv::match` mirrors `case pattern => arm` with `.then(handler)`. Library emulations cannot check exhaustiveness. Reflection over the enumerators can, so a missing case is a compile error.
+What it means for us: `crui::match` mirrors `case pattern => arm` with `.then(handler)`. Library emulations cannot check exhaustiveness. Reflection over the enumerators can, so a missing case is a compile error.
 
 ## Compile-time cost of reflection
 
@@ -71,7 +71,7 @@ How a header-only library takes configuration without macros. `source` 2026-11-1
 - The README states no placement rule. Every example puts the specialization before `main()`.
 - Its macros are opt-in. Version checked: 2.3.1.
 
-What it means for us: settings live in `lv::config` and need no macro.
+What it means for us: settings live in `crui::config` and need no macro.
 
 ## Coroutines on microcontrollers
 
@@ -98,7 +98,7 @@ Measured on Cortex-M4. `measured` 2026-11-15 with `tools/arm-run.sh`.
 
 - The slice: 267 KB of code and 73 KB of RAM. The screen costs 1,052 bytes and one task 128 bytes.
 - A task waiting for a click was 840 bytes, because `button.next()` was 624 bytes. That was fixed.
-- An animation task is 1,104 bytes, because the argument struct of `lv::animate` lives in the frame. Not fixed yet.
+- An animation task is 1,104 bytes, because the argument struct of `crui::animate` lives in the frame. Not fixed yet.
 - The default contract handler pulled in 12 KB of exception run time. The example supplies its own handler.
 
 If a platform cannot use coroutines:

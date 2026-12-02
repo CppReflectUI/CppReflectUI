@@ -64,13 +64,13 @@ function(cppreflectui_editor_clangd result stubs)
     "CompileFlags:\n"
     "  CompilationDatabase: \"${CMAKE_BINARY_DIR}\"\n"
     "  Compiler: \"${compiler}\"\n"
-    "  # The overlay leads <lv/...> and the design token files to the stubs.\n"
+    "  # The overlay leads <crui/...> and the design token files to the stubs.\n"
     "  Add:\n"
     "    - \"-ivfsoverlay\"\n"
     "    - \"${stubs}/overlay.yaml\"\n"
     "    - \"-idirafter\"\n"
     "    - \"${stubs}/fallback\"\n"
-    "    # The stubs as a search path too, so that clangd can write <lv/list.hpp> in its quick fix\n"
+    "    # The stubs as a search path too, so that clangd can write <crui/list.hpp> in its quick fix\n"
     "    # for a name whose header a file misses.\n"
     "    - \"-idirafter\"\n"
     "    - \"${stubs}\"\n"
@@ -119,11 +119,11 @@ function(cppreflectui_editor_support)
 
   # A file that includes every header of CppReflectUI, in the compile database and never built: clangd
   # indexes it, so that a name whose header a file misses gets the quick fix "Include
-  # <lv/list.hpp> for symbol lv::list" (docs/which-header.md).
+  # <crui/list.hpp> for symbol crui::list" (docs/which-header.md).
   if(NOT TARGET cppreflectui_editor_index)
     file(WRITE "${stubs}/index.cpp"
          "// Written by cppreflectui_editor_support(): every header of CppReflectUI, for clangd's index.\n"
-         "#include <lv/all.hpp>\n")
+         "#include <crui/all.hpp>\n")
     add_library(cppreflectui_editor_index OBJECT EXCLUDE_FROM_ALL "${stubs}/index.cpp")
     target_link_libraries(cppreflectui_editor_index PRIVATE cppreflectui::cppreflectui)
   endif()

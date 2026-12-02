@@ -1,6 +1,6 @@
 // `enabled` turns another style on and off. A constant style has no place for it.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
-constexpr auto s = lv::on("knob", {.enabled = {nullptr, true}});
+constexpr auto s = crui::on("knob", {.enabled = {nullptr, true}});
 
 int main() {}

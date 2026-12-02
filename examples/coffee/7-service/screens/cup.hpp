@@ -3,10 +3,10 @@
 // The page where the reader sets the strength and the size of the cup.
 // Its file defines it, and the shell shows it.
 
-#include <lv/shown.hpp>
+#include <crui/shown.hpp>
 
 namespace coffee {
 
-extern const lv::page cup_page;
+extern const crui::page cup_page;
 
 }  // namespace coffee

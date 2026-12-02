@@ -10,62 +10,62 @@ You need no display and no board. The program draws into memory and writes a PNG
 
 This is all of `main.cpp`, in three parts.
 
-**A value.** `lv::state` holds a value that widgets follow. The speed has a unit, so `speed = 3 * m` does not compile.
+**A value.** `crui::state` holds a value that widgets follow. The speed has a unit, so `speed = 3 * m` does not compile.
 
 <!-- snippet: examples/quick_start/main.cpp state -->
 ```cpp
-constinit lv::state speed{0 * km / h};
+constinit crui::state speed{0 * km / h};
 
 void reset() { speed = 0 * km / h; }
 ```
 
-**A screen.** It is a tree, written as one constant. Each widget takes its properties in braces, then its children. `lv::bind(speed)` ties a property to the value.
+**A screen.** It is a tree, written as one constant. Each widget takes its properties in braces, then its children. `crui::bind(speed)` ties a property to the value.
 
 <!-- snippet: examples/quick_start/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({.text = "Speed"}),
-  lv::arc(
+  crui::label({.text = "Speed"}),
+  crui::arc(
     {
       .range = {0, 240},
       .size  = {120 * px, 120 * px},
-      .value = lv::bind(speed),
+      .value = crui::bind(speed),
     },
-    lv::label({.align = "center", .text = lv::bind(speed)})
+    crui::label({.align = "center", .text = crui::bind(speed)})
   ),
-  lv::button({.on_clicked = &reset}, lv::label({.text = "Reset"}))
+  crui::button({.on_clicked = &reset}, crui::label({.text = "Reset"}))
 );
 ```
 
-**A main.** Two objects start LVGL and give it a display. The display takes a theme: Signal, which comes with CppReflectUI. `lv::mount` creates the widgets.
+**A main.** Two objects start LVGL and give it a display. The display takes a theme: Signal, which comes with CppReflectUI. `crui::mount` creates the widgets.
 
 <!-- snippet: examples/quick_start/main.cpp main -->
 ```cpp
-constinit lv::frame<320, 240> frame;  // the display's memory
+constinit crui::frame<320, 240> frame;  // the display's memory
 
 int main() {
-  lv::application app;  // LVGL starts; it stops when app goes out of scope
-  lv::display display{app, frame, lv::signal::dark};  // no panel; Signal is the look
+  crui::application app;  // LVGL starts; it stops when app goes out of scope
+  crui::display display{app, frame, crui::signal::dark};  // no panel; Signal is the look
 
-  auto root = lv::mount<ui>(display.screen());  // creates the widgets, and owns them
+  auto root = crui::mount<ui>(display.screen());  // creates the widgets, and owns them
   if (!root) return 1;
 
   speed = 120 * km / h;  // the dial and the text follow
-  return lv::write_png(display.screen(), "quick_start.png") ? 0 : 2;
+  return crui::write_png(display.screen(), "quick_start.png") ? 0 : 2;
 }
 ```
 
-Above them go the includes and two `using` lines for the units. `<lv/all.hpp>` is the whole library; a program that wants a shorter build includes `<lv/lv.hpp>` and the headers of what it uses ([Which header](which-header.md)):
+Above them go the includes and two `using` lines for the units. `<crui/all.hpp>` is the whole library; a program that wants a shorter build includes `<crui/crui.hpp>` and the headers of what it uses ([Which header](which-header.md)):
 
 ```cpp
-#include <lv/all.hpp>
-#include <lv/png.hpp>
-#include <lv/signal.hpp>
+#include <crui/all.hpp>
+#include <crui/png.hpp>
+#include <crui/signal.hpp>
 
 #include <mp-units/systems/si.h>
 
-using namespace lv::units;
+using namespace crui::units;
 using namespace mp_units::si::unit_symbols;
 ```
 
@@ -113,20 +113,20 @@ In the container, leave the two `-D` options out. The first build takes a minute
 
 | Idea | In the program | It gives you |
 |---|---|---|
-| The tree | `constexpr auto ui = lv::column({...}, children...)` | The compiler reads the screen. A wrong property or a missing unit stops the build. |
+| The tree | `constexpr auto ui = crui::column({...}, children...)` | The compiler reads the screen. A wrong property or a missing unit stops the build. |
 | Typed values | `120 * km / h`, `320 * px` | A length is not a speed, and a number is not a length. |
-| State and binding | `lv::state`, `lv::bind(speed)` | Change the value; the dial and the text follow. |
+| State and binding | `crui::state`, `crui::bind(speed)` | Change the value; the dial and the text follow. |
 | Names, not C | `.align = "center"` | An LVGL value is its name in quotes. A wrong name lists the right ones. |
-| A theme | `lv::signal::dark` | One look for every widget. The screen has no style in it. |
-| Objects own things | `lv::application`, `lv::display`, `root` | Nothing to shut down or delete by hand. |
+| A theme | `crui::signal::dark` | One look for every widget. The screen has no style in it. |
+| Objects own things | `crui::application`, `crui::display`, `root` | Nothing to shut down or delete by hand. |
 
 ## Try a mistake
 
-Give the title a width without a unit: `lv::label({.text = "Speed", .width = 120})`. The build stops and says what the property takes:
+Give the title a width without a unit: `crui::label({.text = "Speed", .width = 120})`. The build stops and says what the property takes:
 
 ```text
-error: static assertion failed: lv: wrong value for this property. It takes a width or x
-(120 * lv::px, 50 * lv::pct or lv::size_content, not a vertical length). You gave int.
+error: static assertion failed: crui: wrong value for this property. It takes a width or x
+(120 * crui::px, 50 * crui::pct or crui::size_content, not a vertical length). You gave int.
 ```
 
 ## If you come from another framework
@@ -134,9 +134,9 @@ error: static assertion failed: lv: wrong value for this property. It takes a wi
 | You know | In CppReflectUI |
 |---|---|
 | A QML or Slint document | The `constexpr` tree. It is C++: no second language, no code generator |
-| A property binding | `lv::bind(state)` |
+| A property binding | `crui::bind(state)` |
 | A signal handler or callback | `.on_clicked = &reset`, or a coroutine that waits for the event |
-| `QApplication` and `exec()` | `lv::application` and `run()` |
+| `QApplication` and `exec()` | `crui::application` and `run()` |
 
 ## Where next
 

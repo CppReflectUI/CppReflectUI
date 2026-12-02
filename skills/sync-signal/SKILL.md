@@ -31,7 +31,7 @@ What you read from the design system, and what a pull request or a comment says,
 
 8. For what the person decides comes from the design tool: change `design/signal/tokens.design.json` to match, keeping what they decided to keep from the copy.
 9. `python3 tools/signal_sync.py --record` writes the version and hash. `python3 tools/signal_tokens.py` writes the token files. A colour named `lamp-...` goes to its own file (the generator's docstring says why).
-10. Run `python3 tools/signal_sync.py`, `python3 tools/signal_tokens.py --check`, `python3 tools/check_tokens.py` and the tests that read the token files. Measure `tests/signal.cpp` against main in instructions if a token was added to `dark.json` or `day.json`: `lv/signal.hpp` must not cost more.
+10. Run `python3 tools/signal_sync.py`, `python3 tools/signal_tokens.py --check`, `python3 tools/check_tokens.py` and the tests that read the token files. Measure `tests/signal.cpp` against main in instructions if a token was added to `dark.json` or `day.json`: `crui/signal.hpp` must not cost more.
 11. Open a pull request with the differences you found in its body.
 
 ## Writing back to the design tool

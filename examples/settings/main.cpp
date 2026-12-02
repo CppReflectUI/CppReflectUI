@@ -1,20 +1,20 @@
 // A program that each settings file in presets/ builds: it uses none of what they forbid.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
-constinit lv::state taps{lv::counter{}};
+constinit crui::state taps{crui::counter{}};
 void tapped() { ++taps; }
 
-constexpr auto ui = lv::column(
-  lv::label({.text = lv::bind(taps, "{} taps")}),
-  lv::button({.on_clicked = &tapped}, lv::label({.text = "Tap"}))
+constexpr auto ui = crui::column(
+  crui::label({.text = crui::bind(taps, "{} taps")}),
+  crui::button({.on_clicked = &tapped}, crui::label({.text = "Tap"}))
 );
 
-constinit lv::frame<320, 240> frame;  // the display's memory
+constinit crui::frame<320, 240> frame;  // the display's memory
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   ++taps;
   return taps.get().value == 1 ? 0 : 2;

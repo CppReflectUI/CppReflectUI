@@ -11,7 +11,7 @@ The question here is narrower: how much of CppReflectUI depends on LVGL, and wha
 
 | Finding | Mark |
 |---|---|
-| 28 of the 81 headers in `include/lv/` and `include/lv/detail/` call an `lv_...()` function directly (a search for `lv_name(` in the source) | `measured` 2026-11-30 |
+| 28 of the 81 headers in `include/crui/` and `include/crui/detail/` call an `lv_...()` function directly (a search for `lv_name(` in the source) | `measured` 2026-11-30 |
 | The most calls: `display.hpp` 33, `shown.hpp` 30, `list.hpp` 28, `props.hpp` 26, `gesture.hpp` 24, `animate.hpp` 21, `state.hpp` 20, `task.hpp` 17 | `measured` 2026-11-30 |
 | No direct call: `tokens.hpp`, `token_types.hpp`, `look.hpp`, `style.hpp`, `theme.hpp`, `units.hpp`, `match.hpp`, `json.hpp`, `font.hpp`, `image.hpp`, `options.hpp`, `repeat.hpp`, `config.hpp` | `measured` 2026-11-30 |
 
@@ -38,7 +38,7 @@ A second library would need names a rule can read, or a hand-written table, whic
 |---|---|---|
 | Design tokens, their reader and the resolver | They read Design Tokens Format files and give typed values; nothing in them names LVGL | `source`, `tokens.hpp`, `resolver.hpp` |
 | Units and values | mp-units quantities and strict integers | `source`, `units.hpp`, `values.hpp` |
-| `lv::match`, settings, the JSON reader | Plain C++ | `source` |
+| `crui::match`, settings, the JSON reader | Plain C++ | `source` |
 | The shape of a tree: nodes, ids, children, typed `get<"id">` | The compiler works these out before any widget exists | `source`, `tree.hpp` (its `build` calls LVGL) |
 | The watcher list of a state | `detail::watch_node` is our own, and LVGL's subject exists only for `raw()` | `source`, CLAUDE.md |
 

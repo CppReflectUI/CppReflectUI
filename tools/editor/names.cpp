@@ -1,19 +1,19 @@
-// Prints the public names of CppReflectUI, one for each line: every member of namespace lv
-// and of the namespaces inside it, apart from lv::detail. Reflection lists them, so a
+// Prints the public names of CppReflectUI, one for each line: every member of namespace crui
+// and of the namespaces inside it, apart from crui::detail. Reflection lists them, so a
 // new public name is on the list without anyone adding it.
 //
 // tools/editor/inventory.py compares the list with the editor stubs (tools/editor/stubs)
 // and with tests/editor/api_uses.cpp. The test editor_names runs both.
 
-#include <lv/all.hpp>
-#include <lv/host.hpp>
-#include <lv/mcp.hpp>
-#include <lv/png.hpp>
-#include <lv/signal.hpp>
-#include <lv/signal_lamps.hpp>
-#include <lv/signal_motion.hpp>
-#include <lv/signal_type.hpp>
-#include <lv/ui_scheduler.hpp>
+#include <crui/all.hpp>
+#include <crui/host.hpp>
+#include <crui/mcp.hpp>
+#include <crui/png.hpp>
+#include <crui/signal.hpp>
+#include <crui/signal_lamps.hpp>
+#include <crui/signal_motion.hpp>
+#include <crui/signal_type.hpp>
+#include <crui/ui_scheduler.hpp>
 
 #include <cstdio>
 #include <meta>
@@ -42,7 +42,7 @@ consteval void collect(std::vector<std::string>& out, std::meta::info space, con
 
 consteval std::string_view public_names() {
   std::vector<std::string> names;
-  collect(names, ^^lv, "lv::");
+  collect(names, ^^crui, "crui::");
   std::string text;
   for (const auto& name : names) text += name + "\n";
   return std::define_static_string(text);

@@ -1,13 +1,13 @@
 // A part of CppReflectUI that needs allocation, in a project that does not allow it.
-#include <lv/config.hpp>
+#include <crui/config.hpp>
 
 template <>
-inline constexpr lv::config lv::cfg<lv::override>{.allow = {.allocation = false}};
+inline constexpr crui::config crui::cfg<crui::override>{.allow = {.allocation = false}};
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
-lv::task<> work() { co_return; }
+crui::task<> work() { co_return; }
 
 void use() {
-  lv::spawn(work());
+  crui::spawn(work());
 }

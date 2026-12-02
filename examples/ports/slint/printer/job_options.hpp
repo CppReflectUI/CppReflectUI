@@ -17,9 +17,9 @@ constexpr const char* job_name(job_kind kind) {
 template <job_kind Kind>
 struct job_options {
   //! [color]
-  static inline constinit lv::state<lv::counter> count{lv::counter{1}};
-  static inline constinit lv::state<bool> in_color{true};
-  static inline constinit lv::computed color_label{&color_name, in_color};
+  static inline constinit crui::state<crui::counter> count{crui::counter{1}};
+  static inline constinit crui::state<bool> in_color{true};
+  static inline constinit crui::computed color_label{&color_name, in_color};
   //! [color]
 
   //! [actions]

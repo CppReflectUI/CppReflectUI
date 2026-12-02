@@ -1,342 +1,342 @@
 {
-  "comment": "Each header names the tests that judge its mutants. A test is listed when it includes the header or is named after it, or when its source uses the most names that the header declares; compile-fail tests named after the header go in too. Heavy tests (ports, examples, fuzz, large_tree) are left out, and a header that nothing in tests names uses smoke and l1_views. Every header of include/lv must have an entry: test_mutation.py fails otherwise.",
+  "comment": "Each header names the tests that judge its mutants. A test is listed when it includes the header or is named after it, or when its source uses the most names that the header declares; compile-fail tests named after the header go in too. Heavy tests (ports, examples, fuzz, large_tree) are left out, and a header that nothing in tests names uses smoke and l1_views. Every header of include/crui must have an entry: test_mutation.py fails otherwise.",
   "default": {
     "tests": ".",
     "targets": null
   },
   "headers": {
-    "include/lv/values.hpp": {
+    "include/crui/values.hpp": {
       "tests": "^concepts$|^handlers$|^computed$|^values$|^state$|^l2_tree$|fail_part_|fail_handler_|fail_bind|fail_computed",
       "targets": "concepts handlers computed values state l2_tree",
       "logic": true
     },
-    "include/lv/view.hpp": {
+    "include/crui/view.hpp": {
       "tests": "^concepts$|^handlers$|^l1_views$|^l2_tree$|fail_part_|fail_handler_|fail_set_|^set_violation",
       "targets": "concepts handlers l1_views l2_tree set_violation"
     },
-    "include/lv/computed.hpp": {
+    "include/crui/computed.hpp": {
       "tests": "^concepts$|^computed$|fail_computed|fail_effect|fail_part_dependency|^mode_look_checked$",
       "targets": "concepts computed mode_look_checked"
     },
-    "include/lv/tree.hpp": {
+    "include/crui/tree.hpp": {
       "tests": "^concepts$|^handlers$|^l2_tree$|^call_form$|^mounted_storage$|mounted_storage_violation|fail_part_tree_node|fail_unknown_id|fail_duplicate_id|fail_mount|fail_place|fail_storage_kind|^look$|^start_style$|^options$|fail_options|^shown$|^shown_kept$|fail_shown_sibling|fail_children_",
       "targets": "concepts handlers l2_tree call_form mounted_storage look start_style options shown shown_kept",
       "logic": true
     },
-    "include/lv/style.hpp": {
+    "include/crui/style.hpp": {
       "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$",
       "targets": "no_flex concepts styles style_selectors start_style style_add mounted_storage",
       "logic": true
     },
-    "include/lv/state.hpp": {
+    "include/crui/state.hpp": {
       "tests": "^concepts$|^state$|^state_plain$|fail_bind|fail_state",
       "targets": "concepts state state_plain"
     },
-    "include/lv/list.hpp": {
+    "include/crui/list.hpp": {
       "tests": "^lists$|^lists_selection$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$",
       "targets": "lists lists_selection state_plain for_each mode_look"
     },
-    "include/lv/owned.hpp": {
+    "include/crui/owned.hpp": {
       "tests": "^l1_views$|^l2_tree$|fail_weak|fail_owned",
       "targets": "l1_views l2_tree"
     },
-    "include/lv/props.hpp": {
+    "include/crui/props.hpp": {
       "tests": "^l1_views$|^l2_tree$|^smoke$|^values$|^options$|fail_options|^props_order$|^reference_data$|^options_docs$|^setter_order$|options_violation|^set_violation|fail_set_names|^static_text$|^styles$",
       "targets": "l1_views l2_tree smoke values options props_order lv_reference options_docs setter_order set_violation static_text styles",
       "parts": 3
     },
-    "include/lv/runtime.hpp": {
+    "include/crui/runtime.hpp": {
       "tests": "^runtime_ui$|^json$|^fail_restrict_runtime$|^agent_kit$|^options$|^start_style$|^unsigned_values$",
       "targets": "runtime_ui json agent_kit options start_style unsigned_values"
     },
-    "include/lv/resolver.hpp": {
+    "include/crui/resolver.hpp": {
       "tests": "^resolved_tokens|fail_resolver|fail_missing_header_resolved_tokens$",
       "targets": "resolved_tokens resolved_tokens_values"
     },
-    "include/lv/tokens.hpp": {
+    "include/crui/tokens.hpp": {
       "tests": "^tokens$|^tokens_over|fail_token|^look$|^resolved_tokens",
       "targets": "tokens tokens_over tokens_over_values look resolved_tokens",
       "parts": 4
     },
-    "include/lv/look.hpp": {
+    "include/crui/look.hpp": {
       "tests": "^look$|^looks_example$|^fonts_split$|fail_look_|fail_font_of_|fail_font_draw_|^mounted_storage$|^tokens_over$",
       "targets": "look looks_example fonts_split mounted_storage tokens_over",
       "logic": true,
       "parts": 3,
       "jobs": 1
     },
-    "include/lv/detail/missing.hpp": {
+    "include/crui/detail/missing.hpp": {
       "tests": "fail_missing_header|^lists$|^look$|^one_of$|^theme$|^headers_data$|^pointer$|fail_pointer|^gesture$|^shown$|^for_each$|^resolved_tokens|fail_resolver",
       "targets": "lists look one_of theme lv_headers_reference pointer gesture shown for_each resolved_tokens resolved_tokens_values",
       "parts": 3
     },
-    "include/lv/one_of.hpp": {
+    "include/crui/one_of.hpp": {
       "tests": "^one_of$|one_of_violation|fail_one_of|fail_visit|^shown$",
       "targets": "one_of shown",
       "logic": true
     },
-    "include/lv/shown.hpp": {
+    "include/crui/shown.hpp": {
       "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$",
       "targets": "shown shown_transitions shown_direction shown_kept example_pages printer_cost",
       "parts": 3
     },
-    "include/lv/mode_look.hpp": {
+    "include/crui/mode_look.hpp": {
       "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$|fail_mode_look|fail_missing_header_mode_look|^tokens_over$",
       "targets": "mode_look mode_look_checked mode_look_edges tokens_over"
     },
-    "include/lv/detail/mode_look.hpp": {
+    "include/crui/detail/mode_look.hpp": {
       "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$",
       "targets": "mode_look mode_look_checked mode_look_edges"
     },
-    "include/lv/detail/enumerators.hpp": {
+    "include/crui/detail/enumerators.hpp": {
       "tests": "^theme_follow$|^shown_direction$",
       "targets": "theme_follow shown_direction"
     },
-    "include/lv/detail/deferred.hpp": {
+    "include/crui/detail/deferred.hpp": {
       "tests": "^deferred$|^shown$|^example_pages$",
       "targets": "deferred shown example_pages"
     },
-    "include/lv/detail/one_of_region.hpp": {
+    "include/crui/detail/one_of_region.hpp": {
       "tests": "^one_of_region$|^one_of$|one_of_violation",
       "targets": "one_of_region one_of"
     },
-    "include/lv/detail/style_add.hpp": {
+    "include/crui/detail/style_add.hpp": {
       "tests": "^style_add$|^mounted_storage$|^start_style$",
       "targets": "style_add mounted_storage start_style"
     },
-    "include/lv/pointer.hpp": {
+    "include/crui/pointer.hpp": {
       "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^signal_gesture$|^pointer_parts",
       "targets": "pointer window_app app_loop concepts gesture signal_gesture pointer_parts"
     },
-    "include/lv/detail/input_queue.hpp": {
+    "include/crui/detail/input_queue.hpp": {
       "tests": "^input_queue$|input_queue_violation|^pointer$|^window_app$",
       "targets": "input_queue pointer window_app"
     },
-    "include/lv/image.hpp": {
+    "include/crui/image.hpp": {
       "tests": "^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
       "targets": "image image_alone image_144 example_images_split"
     },
-    "include/lv/detail/png_reader.hpp": {
+    "include/crui/detail/png_reader.hpp": {
       "tests": "^image$|^image_alone$|fail_image",
       "targets": "image image_alone"
     },
-    "include/lv/all.hpp": {
+    "include/crui/all.hpp": {
       "tests": "^all_header$|^smoke$|^l1_views$|^fail_band_taller_than_screen$|^fail_font_glyph_too_tall$|^fail_part_handler_not_callable$|^fail_part_tree_handler_not_callable$|^fail_post_not_callable$|^fail_visit_arm_never_called$",
       "targets": "all_header smoke l1_views"
     },
-    "include/lv/animate.hpp": {
+    "include/crui/animate.hpp": {
       "tests": "^animate$|^animate_style$|animate_style_violation|^fail_animate_mixed_units$|^fail_animate_mixed_units_folded$|^fail_animate_needs_unit$|^fail_animate_not_a_number$|^fail_animate_one_end$|^fail_animate_size_content$|^fail_animate_style_plain_number$|^fail_in_",
       "targets": "animate animate_style animate_style_violation"
     },
-    "include/lv/application.hpp": {
+    "include/crui/application.hpp": {
       "tests": "^application$|^app_loop$|^concepts$|^fail_loop_temporary_application$",
       "targets": "application app_loop concepts"
     },
-    "include/lv/but.hpp": {
+    "include/crui/but.hpp": {
       "tests": "^options$|^fail_for_each_unknown_but$|^fail_options_but_other_enum$",
       "targets": "options"
     },
-    "include/lv/config.hpp": {
+    "include/crui/config.hpp": {
       "tests": "^settings$|^state_plain$|^fail_config_too_late$",
       "targets": "settings state_plain"
     },
-    "include/lv/detail/angle_docs.hpp": {
+    "include/crui/detail/angle_docs.hpp": {
       "tests": "^angle_units$|^options_docs$",
       "targets": "angle_units options_docs"
     },
-    "include/lv/detail/api.hpp": {
+    "include/crui/detail/api.hpp": {
       "tests": "^api_helpers$|^api_table$|^smoke$|^fail_encoded_image_not_a_picture$|^fail_unknown_property$|^fail_unknown_widget$",
       "targets": "api_helpers api_table smoke"
     },
-    "include/lv/detail/checked.hpp": {
+    "include/crui/detail/checked.hpp": {
       "tests": "^units$|^values$|^fail_each_selected_and_checked$",
       "targets": "units values"
     },
-    "include/lv/detail/coverage.hpp": {
+    "include/crui/detail/coverage.hpp": {
       "tests": "^font$|^signal_type$",
       "targets": "font signal_type"
     },
-    "include/lv/detail/embedded.hpp": {
+    "include/crui/detail/embedded.hpp": {
       "tests": "^image$|^font_bytes$",
       "targets": "image font_bytes"
     },
-    "include/lv/detail/enum_names.hpp": {
+    "include/crui/detail/enum_names.hpp": {
       "tests": "^enum_names$|^options$",
       "targets": "enum_names options"
     },
-    "include/lv/detail/fixed_string.hpp": {
+    "include/crui/detail/fixed_string.hpp": {
       "tests": "^l2_tree$|^values$",
       "targets": "l2_tree values"
     },
-    "include/lv/detail/nearest.hpp": {
+    "include/crui/detail/nearest.hpp": {
       "tests": "^nearest$|^smoke$|^l1_views$",
       "targets": "nearest smoke l1_views"
     },
-    "include/lv/detail/option_docs.hpp": {
+    "include/crui/detail/option_docs.hpp": {
       "tests": "^options_docs$|^options$",
       "targets": "options_docs options"
     },
-    "include/lv/detail/png.hpp": {
+    "include/crui/detail/png.hpp": {
       "tests": "^image$|^encoded_image$|^fail_encoded_image_needs_png$|^fail_image_not_a_png$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
       "targets": "image encoded_image"
     },
-    "include/lv/detail/settings.hpp": {
+    "include/crui/detail/settings.hpp": {
       "tests": "^settings$|^settings_file$|^fail_settings_amount_plain$|^fail_settings_both_forms$|^fail_settings_fraction$|^fail_settings_negative$|^fail_settings_not_bool$|^fail_settings_not_json$",
       "targets": "settings settings_file"
     },
-    "include/lv/detail/source.hpp": {
+    "include/crui/detail/source.hpp": {
       "tests": "^task$|^app_loop$|^fail_loop_not_a_source$",
       "targets": "task app_loop"
     },
-    "include/lv/detail/theme_styles.hpp": {
+    "include/crui/detail/theme_styles.hpp": {
       "tests": "^theme$|^signal$|^theme_restyle$|^theme_follow$",
       "targets": "theme signal theme_restyle theme_follow"
     },
-    "include/lv/detail/ttf.hpp": {
+    "include/crui/detail/ttf.hpp": {
       "tests": "^scaled_font$|^font$|^fail_scaled_font_needs_ttf$|^fail_scaled_font_raw_needs_ttf$",
       "targets": "scaled_font font"
     },
-    "include/lv/detail/watch.hpp": {
+    "include/crui/detail/watch.hpp": {
       "tests": "^watchers$|^app_loop$",
       "targets": "watchers app_loop"
     },
-    "include/lv/display.hpp": {
+    "include/crui/display.hpp": {
       "tests": "^app_loop$|^app_loop_violation_|^application$|^theme_follow$|^theme_follow_violation_|^theme_restyle$|^fail_display_band_panel_without_pixels$|^fail_display_frame_temporary_panel$|^fail_pointer_temporary_display$",
       "targets": "app_loop application theme_follow theme_restyle"
     },
-    "include/lv/dump.hpp": {
+    "include/crui/dump.hpp": {
       "tests": "^runtime_ui$|^fail_dump_loaded_not_a_sink$|^fail_dump_not_a_sink$",
       "targets": "runtime_ui"
     },
-    "include/lv/easing.hpp": {
+    "include/crui/easing.hpp": {
       "tests": "^animate$",
       "targets": "animate"
     },
-    "include/lv/encoded_image.hpp": {
+    "include/crui/encoded_image.hpp": {
       "tests": "^encoded_image$|^fail_encoded_image_cut$|^fail_encoded_image_empty$|^fail_encoded_image_needs_jpeg$|^fail_encoded_image_needs_png$|^fail_encoded_image_not_a_picture$|^fail_encoded_image_progressive$",
       "targets": "encoded_image"
     },
-    "include/lv/event.hpp": {
+    "include/crui/event.hpp": {
       "tests": "^handlers$|^l1_views$|^fail_part_event_handler_capturing_lambda$",
       "targets": "handlers l1_views"
     },
-    "include/lv/events.hpp": {
+    "include/crui/events.hpp": {
       "tests": "^handlers$|^l1_views$",
       "targets": "handlers l1_views"
     },
-    "include/lv/font.hpp": {
+    "include/crui/font.hpp": {
       "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$",
       "targets": "concepts font font_bytes look font_extra icons_font"
     },
-    "include/lv/host.hpp": {
+    "include/crui/host.hpp": {
       "tests": "^application$|^app_loop$",
       "targets": "application app_loop"
     },
-    "include/lv/json.hpp": {
+    "include/crui/json.hpp": {
       "tests": "^json$|^fail_settings_not_json$",
       "targets": "json"
     },
-    "include/lv/json_writer.hpp": {
+    "include/crui/json_writer.hpp": {
       "tests": "^json$|^runtime_ui$",
       "targets": "json runtime_ui"
     },
-    "include/lv/lv.hpp": {
+    "include/crui/crui.hpp": {
       "tests": "^smoke$|^l1_views$",
       "targets": "smoke l1_views"
     },
-    "include/lv/match.hpp": {
+    "include/crui/match.hpp": {
       "tests": "^match$|^state$|^fail_match_bad_handler$|^fail_match_duplicate_case$|^fail_match_missing_case$|^fail_match_needs_otherwise$|^fail_match_not_an_arm$|^fail_match_not_an_enumerator$",
       "targets": "match state"
     },
-    "include/lv/mcp.hpp": {
+    "include/crui/mcp.hpp": {
       "tests": "^agent_kit$|^fail_restrict_mcp_serve$|^fail_restrict_mcp_server$",
       "targets": "agent_kit"
     },
-    "include/lv/options.hpp": {
+    "include/crui/options.hpp": {
       "tests": "^options$|^options_docs$|^fail_options_but_other_enum$|^fail_options_empty_item$|^fail_options_enum_state_elsewhere$|^fail_options_line_break$|^fail_options_not_an_enum$|^fail_options_other_enum$",
       "targets": "options options_docs"
     },
-    "include/lv/png.hpp": {
+    "include/crui/png.hpp": {
       "tests": "^encoded_image$|^image$|^fail_encoded_image_needs_png$|^fail_image_not_a_png$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
       "targets": "encoded_image image"
     },
-    "include/lv/repeat.hpp": {
+    "include/crui/repeat.hpp": {
       "tests": "^concepts$|^for_each$|^look$|^lists$|^fail_part_repeat_capturing_lambda$|^call_form$|^shown$",
       "targets": "concepts for_each look lists call_form shown"
     },
-    "include/lv/scaled_font.hpp": {
+    "include/crui/scaled_font.hpp": {
       "tests": "^scaled_font$|^fail_scaled_font_bound_to_number$|^fail_scaled_font_needs_ttf$|^fail_scaled_font_plain_size$|^fail_scaled_font_raw_needs_ttf$",
       "targets": "scaled_font"
     },
-    "include/lv/signal_motion_file.hpp": {
+    "include/crui/signal_motion_file.hpp": {
       "tests": "^signal$|^signal_motion$",
       "targets": "signal signal_motion"
     },
-    "include/lv/signal.hpp": {
+    "include/crui/signal.hpp": {
       "tests": "^signal$|^signal_lamps$|^signal_type$|^fail_signal_numerals_not_a_numeral$|^mode_look_checked$|^resolved_tokens$|^resolved_tokens_values$|^theme_follow$",
       "targets": "signal signal_lamps signal_type mode_look_checked resolved_tokens resolved_tokens_values theme_follow"
     },
-    "include/lv/signal_fonts.hpp": {
+    "include/crui/signal_fonts.hpp": {
       "tests": "^signal_linked$|^fail_signal_fonts_and_type$|^fail_signal_type_and_fonts$",
       "targets": "signal_linked"
     },
-    "include/lv/signal_type_design.hpp": {
+    "include/crui/signal_type_design.hpp": {
       "tests": "^signal_linked$",
       "targets": "signal_linked"
     },
-    "include/lv/signal_lamps.hpp": {
+    "include/crui/signal_lamps.hpp": {
       "tests": "^signal_lamps$",
       "targets": "signal_lamps"
     },
-    "include/lv/signal_motion.hpp": {
+    "include/crui/signal_motion.hpp": {
       "tests": "^signal_motion$|^mode_look_checked$",
       "targets": "signal_motion mode_look_checked"
     },
-    "include/lv/signal_type.hpp": {
+    "include/crui/signal_type.hpp": {
       "tests": "^signal_type$|^font_bytes$|^fail_signal_fonts_and_type$|^fail_signal_type_and_fonts$",
       "targets": "signal_type font_bytes"
     },
-    "include/lv/task.hpp": {
+    "include/crui/task.hpp": {
       "tests": "^task$|^app_loop$|^fail_restrict_spawn$|^fail_restrict_spawn_owned$",
       "targets": "task app_loop"
     },
-    "include/lv/theme.hpp": {
+    "include/crui/theme.hpp": {
       "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$",
       "targets": "look start_style style_selectors signal mode_look theme theme_follow theme_restyle"
     },
-    "include/lv/token_types.hpp": {
+    "include/crui/token_types.hpp": {
       "tests": "^tokens$|^concepts$",
       "targets": "tokens concepts"
     },
-    "include/lv/ui_scheduler.hpp": {
+    "include/crui/ui_scheduler.hpp": {
       "tests": "^ui_scheduler$|^settings$|^fail_restrict_ui_scheduler$|^fail_restrict_post$",
       "targets": "ui_scheduler settings"
     },
-    "include/lv/units.hpp": {
+    "include/crui/units.hpp": {
       "tests": "^units$|^fail_animate_mixed_units$|^fail_animate_mixed_units_folded$|^fail_units_bool_count$|^fail_units_count_too_large$|^fail_units_count_too_large_folded$|^fail_units_decidegrees_not_tenths$",
       "targets": "units"
     },
-    "include/lv/detail/json_fault.hpp": {
+    "include/crui/detail/json_fault.hpp": {
       "tests": "^json_fault$|^settings$|^fail_settings_not_json$",
       "targets": "json_fault settings"
     },
-    "include/lv/detail/setter_order.hpp": {
+    "include/crui/detail/setter_order.hpp": {
       "tests": "^setter_order$",
       "targets": "setter_order"
     },
-    "include/lv/icons.hpp": {
+    "include/crui/icons.hpp": {
       "tests": "^icons$|^icons_font$|^icons_search$|fail_icon_",
       "targets": "icons icons_font icons_search"
     },
-    "include/lv/gesture.hpp": {
+    "include/crui/gesture.hpp": {
       "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped|fail_missing_header_swiped$|fail_missing_header_hold$|^signal_gesture$",
       "targets": "gesture gesture_internals signal_gesture"
     },
-    "include/lv/signal_gesture.hpp": {
+    "include/crui/signal_gesture.hpp": {
       "tests": "^signal_gesture$",
       "targets": "signal_gesture"
     },
-    "include/lv/icons_font.hpp": {
+    "include/crui/icons_font.hpp": {
       "tests": "^icons_font$",
       "targets": "icons_font"
     }

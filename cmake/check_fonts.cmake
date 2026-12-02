@@ -1,7 +1,7 @@
 # Checks at build time that every font that a program names has a file that draws it
-# (include/lv/look.hpp, lv::font_of): "main.cpp:12: the font 'text.title' has no file that draws
+# (include/crui/look.hpp, crui::font_of): "main.cpp:12: the font 'text.title' has no file that draws
 # it. Add font_text_title.cpp with ...", and every picture that it names has a file that defines it
-# (include/lv/image.hpp, lv::image_of). Without it the link says it, with the mangled name of a
+# (include/crui/image.hpp, crui::image_of). Without it the link says it, with the mangled name of a
 # variable template.
 #
 # Every executable that links CppReflectUI gets the check with no line of its own, as the includes do

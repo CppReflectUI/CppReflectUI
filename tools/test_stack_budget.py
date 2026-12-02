@@ -8,8 +8,8 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import stack_budget as tool  # noqa: E402
 
-LINE = "/src/examples/mcu/set_probe.cpp:6:24:void set_value(lv::view<lv::detail::fixed<4>{arc}>, int)\tBYTES\tstatic"
-OTHER = "/src/include/lv/props.hpp:534:6:void lv::detail::write_back(lv_event_t*)\t16\tstatic"
+LINE = "/src/examples/mcu/set_probe.cpp:6:24:void set_value(crui::view<crui::detail::fixed<4>{arc}>, int)\tBYTES\tstatic"
+OTHER = "/src/include/crui/props.hpp:534:6:void crui::detail::write_back(lv_event_t*)\t16\tstatic"
 
 
 class Budget(unittest.TestCase):
@@ -28,8 +28,8 @@ class Budget(unittest.TestCase):
         self.assertEqual(len(tool.over_budget(OTHER)), 1)
 
     def test_other_functions_do_not_count(self):
-        self.assertEqual(tool.frames(OTHER)["/src/include/lv/props.hpp:534:6:void lv::detail::write_back(lv_event_t*)"], 16)
-        self.assertFalse(tool.probed("void lv::detail::write_back(lv_event_t*)"))
+        self.assertEqual(tool.frames(OTHER)["/src/include/crui/props.hpp:534:6:void crui::detail::write_back(lv_event_t*)"], 16)
+        self.assertFalse(tool.probed("void crui::detail::write_back(lv_event_t*)"))
 
 
 if __name__ == "__main__":

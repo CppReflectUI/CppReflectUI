@@ -1,8 +1,8 @@
-// The start of lv::group, lv::row and lv::column: one constant style at the bottom of the cascade.
+// The start of crui::group, crui::row and crui::column: one constant style at the bottom of the cascade.
 
-#include <lv/lv.hpp>
-#include <lv/runtime.hpp>
-#include <lv/theme.hpp>
+#include <crui/crui.hpp>
+#include <crui/runtime.hpp>
+#include <crui/theme.hpp>
 
 #include "check.hpp"
 
@@ -10,30 +10,30 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
-lv::application* the_app = nullptr;
+crui::application* the_app = nullptr;
 
-constinit lv::frame<320, 240> frame;
-constinit lv::frame<64, 48> small_frame;
+constinit crui::frame<320, 240> frame;
+constinit crui::frame<64, 48> small_frame;
 
 // LVGL keeps one entry in a widget's list of styles for each style it adds.
 constexpr std::size_t style_entry = 16;
 
 std::int32_t layout_of(lv_obj_t* o) { return lv_obj_get_style_prop(o, LV_PART_MAIN, LV_STYLE_LAYOUT).num; }
 
-constexpr auto group_ui = lv::group({.id = "g"});
-constexpr auto row_ui = lv::row({.id = "r"});
-constexpr auto column_ui = lv::column({.id = "c"});
-constexpr auto own_width_ui = lv::group({.id = "g", .width = 30 * px});
-constexpr auto own_flow_ui = lv::row({.id = "r", .flex_flow = "column"});
-constexpr auto plain_ui = lv::box({});
+constexpr auto group_ui = crui::group({.id = "g"});
+constexpr auto row_ui = crui::row({.id = "r"});
+constexpr auto column_ui = crui::column({.id = "c"});
+constexpr auto own_width_ui = crui::group({.id = "g", .width = 30 * px});
+constexpr auto own_flow_ui = crui::row({.id = "r", .flex_flow = "column"});
+constexpr auto plain_ui = crui::box({});
 
 // The start of each kind, as the cascade sees it.
 void each_kind_starts_with_its_style() {
-  auto g = lv::mount<group_ui>(lv::screen_active());
-  auto r = lv::mount<row_ui>(lv::screen_active());
-  auto c = lv::mount<column_ui>(lv::screen_active());
+  auto g = crui::mount<group_ui>(crui::screen_active());
+  auto r = crui::mount<row_ui>(crui::screen_active());
+  auto c = crui::mount<column_ui>(crui::screen_active());
   check(g.has_value() && r.has_value() && c.has_value());
   if (!g || !r || !c) return;
   lv_obj_update_layout(lv_screen_active());
@@ -46,8 +46,8 @@ void each_kind_starts_with_its_style() {
 
 // The node's own property beats the start.
 void the_nodes_own_property_beats_the_start() {
-  auto g = lv::mount<own_width_ui>(lv::screen_active());
-  auto r = lv::mount<own_flow_ui>(lv::screen_active());
+  auto g = crui::mount<own_width_ui>(crui::screen_active());
+  auto r = crui::mount<own_flow_ui>(crui::screen_active());
   check(g.has_value() && r.has_value());
   if (!g || !r) return;
   lv_obj_update_layout(lv_screen_active());
@@ -60,8 +60,8 @@ void the_nodes_own_property_beats_the_start() {
 void a_style_added_later_beats_the_start() {
   static constexpr lv_style_const_prop_t narrow_props[] = {{.prop = LV_STYLE_WIDTH, .value = {.num = 40}},  // C API
                                                            {.prop = LV_STYLE_PROP_INV, .value = {.num = 0}}};
-  static const lv_style_t narrow = lv::detail::const_style(narrow_props);
-  auto g = lv::mount<group_ui>(lv::screen_active());
+  static const lv_style_t narrow = crui::detail::const_style(narrow_props);
+  auto g = crui::mount<group_ui>(crui::screen_active());
   check(g.has_value());
   if (!g) return;
   lv_obj_add_style(g->root().raw(), &narrow, LV_PART_MAIN);
@@ -71,11 +71,11 @@ void a_style_added_later_beats_the_start() {
 
 // A theme is applied when the widget is made, before the start: the start beats it, as a local
 // default did. A theme cannot turn a row into a column.
-constexpr auto flow_theme = lv::theme({.obj = {.style = {.flex_flow = "column"}}});
+constexpr auto flow_theme = crui::theme({.obj = {.style = {.flex_flow = "column"}}});
 
 void the_start_beats_a_theme() {
-  lv::display display{*the_app, small_frame, flow_theme};
-  auto r = lv::mount<row_ui>(display.screen());
+  crui::display display{*the_app, small_frame, flow_theme};
+  auto r = crui::mount<row_ui>(display.screen());
   check(r.has_value());
   if (!r) return;
   check(lv_obj_get_style_flex_flow(r->root().raw(), LV_PART_MAIN) == LV_FLEX_FLOW_ROW);
@@ -84,7 +84,7 @@ void the_start_beats_a_theme() {
 // Where the start lives. It is no local style, as LVGL's own theme and class defaults are none:
 // lv_obj_get_local_style_prop does not find it, the cascade does.
 void the_start_is_no_local_style() {
-  auto g = lv::mount<group_ui>(lv::screen_active());
+  auto g = crui::mount<group_ui>(crui::screen_active());
   check(g.has_value());
   if (!g) return;
   lv_style_value_t v{};
@@ -95,7 +95,7 @@ void the_start_is_no_local_style() {
 // Removing the theme's styles keeps the start; removing every style removes it, as it removes a
 // local style and the theme's: the row then stops laying its children out, as it did before.
 void what_removes_the_start() {
-  auto r = lv::mount<row_ui>(lv::screen_active());
+  auto r = crui::mount<row_ui>(crui::screen_active());
   check(r.has_value());
   if (!r) return;
   lv_obj_t* o = r->root().raw();
@@ -120,21 +120,21 @@ std::size_t heap_of_mounted(auto mounted) {
 // The start is a constant style: a row costs one entry in LVGL's list of styles beyond a box, and
 // a group, which drops the theme's styles, no more than a box.
 void the_start_costs_one_style_entry() {
-  heap_of_mounted([] { return lv::mount<plain_ui>(lv::screen_active()); });  // LVGL's first-use state
-  const auto box = heap_of_mounted([] { return lv::mount<plain_ui>(lv::screen_active()); });
-  const auto group = heap_of_mounted([] { return lv::mount<group_ui>(lv::screen_active()); });
-  const auto row = heap_of_mounted([] { return lv::mount<row_ui>(lv::screen_active()); });
+  heap_of_mounted([] { return crui::mount<plain_ui>(crui::screen_active()); });  // LVGL's first-use state
+  const auto box = heap_of_mounted([] { return crui::mount<plain_ui>(crui::screen_active()); });
+  const auto group = heap_of_mounted([] { return crui::mount<group_ui>(crui::screen_active()); });
+  const auto row = heap_of_mounted([] { return crui::mount<row_ui>(crui::screen_active()); });
   std::printf("heap: a box %zu bytes, a group %zu, a row %zu\n", box, group, row);
   check(group <= box);
   check(row <= box + style_entry);
 }
 
 // A row or a column read from a document at run time starts in the same way.
-using document = lv::runtime<"obj">;
+using document = crui::runtime<"obj">;
 
 void a_document_row_starts_in_the_same_way() {
   auto doc = document::load(R"({"type": "row", "id": "r", "children": [{"type": "column", "id": "c"}]})",
-                            lv::screen_active());
+                            crui::screen_active());
   check(doc.has_value());
   if (!doc) return;
   lv_obj_t* r = doc->find("r").raw();
@@ -147,9 +147,9 @@ void a_document_row_starts_in_the_same_way() {
 }  // namespace
 
 int main() {
-  lv::application app;
+  crui::application app;
   the_app = &app;
-  lv::display display{app, frame};
+  crui::display display{app, frame};
   the_start_costs_one_style_entry();  // first: other tests move the heap's free blocks
   each_kind_starts_with_its_style();
   the_nodes_own_property_beats_the_start();

@@ -20,12 +20,12 @@ The port shows the layout the demo uses at 800 x 480, landscape: the bottom bar 
 
 | Screen | What it shows | CppReflectUI it uses | Gap |
 |---|---|---|---|
-| Rooms | A card per room: icon, name, floor, temperature, humidity, an on switch | `lv::list` of rooms with `lv::each`, `lv::bind(&room::field)`, a look per card | None |
-| Thermostat Control | A dial for the set temperature of the chosen room, its mode, its power | An arc bound to a temperature state, a dropdown of rooms, a dropdown of modes (`lv::options_of`) | The mode buttons: one checked by a state of an enum (see the gaps below) |
+| Rooms | A card per room: icon, name, floor, temperature, humidity, an on switch | `crui::list` of rooms with `crui::each`, `crui::bind(&room::field)`, a look per card | None |
+| Thermostat Control | A dial for the set temperature of the chosen room, its mode, its power | An arc bound to a temperature state, a dropdown of rooms, a dropdown of modes (`crui::options_of`) | The mode buttons: one checked by a state of an enum (see the gaps below) |
 | Schedule | A calendar, and times for each room | A calendar, rollers for hours and minutes | The calendar's header is an `add_` child: the port waits for it |
 | Stats | Temperature, humidity and energy over twelve months, per room | A chart, a dropdown of rooms | A chart's series is an `add_` child: the port waits for it |
 | Settings | Power, mode and the room's options | Switches and buttons bound to states | None |
-| Bottom bar | The five views | `lv::shown` of pages in other files, a state of an enum for the view | None |
+| Bottom bar | The five views | `crui::shown` of pages in other files, a state of an enum for the view | None |
 
 The theme button of the original switches light and dark while the program runs. A look cannot follow a state yet (`gap-runtime-theming` on the status page), so the port has the dark look only.
 
@@ -34,7 +34,7 @@ The theme button of the original switches light and dark while the program runs.
 | State | Type | Where |
 |---|---|---|
 | The view on screen | `enum class view { rooms, control, schedule, stats, settings }` | `state.hpp`: the bottom bar and the shell |
-| The rooms | `lv::list<room, 8>`, a room with a named id, its texts, a mode enum, `bool` power, temperatures as mp-units quantities, humidity as a percentage | `state.hpp`: every screen reads it |
+| The rooms | `crui::list<room, 8>`, a room with a named id, its texts, a mode enum, `bool` power, temperatures as mp-units quantities, humidity as a percentage | `state.hpp`: every screen reads it |
 | The chosen room | `room_id` | `state.hpp` |
 | A simulated room temperature | a task per screen that moves the temperature toward the set one | `screens/control.cpp`, its root as owner |
 
@@ -47,7 +47,7 @@ The layout of the owner's decision "Projects split into files" (`documentation.m
 ```
 examples/ports/qt/thermostat/
   main.cpp            starts the application, mounts the shell
-  shell.cpp .hpp      the header, the bottom bar, lv::shown of the screens
+  shell.cpp .hpp      the header, the bottom bar, crui::shown of the screens
   state.hpp           the rooms, the chosen room, the view
   screens/            rooms, control, schedule, stats, settings: a screen and its own states each
   parts/              a room card, a mode button, a labelled value
@@ -65,7 +65,7 @@ examples/ports/qt/thermostat/
 
 ## The owner's decisions (2026-11-22)
 
-- The thermostat waits for the `add_` children: node kinds of their own for each parent (`lv::tab`, `lv::menu_page`, `lv::series`, `lv::list_item`), not built yet. Then it is ported with all five screens. The media player goes first.
+- The thermostat waits for the `add_` children: node kinds of their own for each parent (`crui::tab`, `crui::menu_page`, `crui::series`, `crui::list_item`), not built yet. Then it is ported with all five screens. The media player goes first.
 - The icons are converted to PNG. `NOTICE.md` gets one entry for each set with its licence text: Phosphor Icons under CC-BY-4.0, Google's Material icons under Apache-2.0, as font-rs has.
 - One look. Switching light and dark at run time is a known gap, named in the port's README.
 - No plumbing to work around a gap. Each one below is recorded, and the port uses the best form that exists today; the ones that matter go to the owner as features.
@@ -75,5 +75,5 @@ examples/ports/qt/thermostat/
 | Gap | The form today |
 |---|---|
 | A calendar header and a chart series are `add_` children | None: the port waits for them |
-| A group of buttons, one checked by a state of an enum (the modes) | A dropdown of the modes, `lv::options_of<mode>`, bound to the state. The README says that the original shows a row of round buttons |
+| A group of buttons, one checked by a state of an enum (the modes) | A dropdown of the modes, `crui::options_of<mode>`, bound to the state. The README says that the original shows a row of round buttons |
 | Light and dark at run time | One look |

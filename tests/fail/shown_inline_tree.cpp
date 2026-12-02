@@ -1,6 +1,6 @@
-#include <lv/lv.hpp>
-#include <lv/shown.hpp>
+#include <crui/crui.hpp>
+#include <crui/shown.hpp>
 enum class page { home, settings };
-constinit lv::state<page> current{page::home};
-constexpr auto ui = lv::group()[lv::shown(current)[lv::is<page::home>(lv::label()), lv::otherwise()]];
-void f(lv::obj parent) { auto root = lv::mount<ui>(parent); }
+constinit crui::state<page> current{page::home};
+constexpr auto ui = crui::group()[crui::shown(current)[crui::is<page::home>(crui::label()), crui::otherwise()]];
+void f(crui::obj parent) { auto root = crui::mount<ui>(parent); }

@@ -5,7 +5,7 @@
 namespace printer {
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr int percent_done = 100;
 
@@ -80,9 +80,9 @@ void cancel_job(job_id id) {
     if (queue[i].id.value == id.value) return queue.erase(i);
 }
 
-lv::task<> run_queue() {
+crui::task<> run_queue() {
   for (;;) {
-    co_await lv::sleep(1000 * ms);
+    co_await crui::sleep(1000 * ms);
     print_a_second();
   }
 }

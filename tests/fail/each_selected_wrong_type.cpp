@@ -1,5 +1,5 @@
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 struct track_id {
   int value;
 };
@@ -9,6 +9,6 @@ struct page {
 struct track {
   track_id id;
 };
-constinit lv::list<track, 4> tracks;
-constinit lv::state current{page{0}};
-constexpr auto ui = lv::column(lv::each(tracks, &track::id, {.selected = lv::bind(current)}, lv::label()));
+constinit crui::list<track, 4> tracks;
+constinit crui::state current{page{0}};
+constexpr auto ui = crui::column(crui::each(tracks, &track::id, {.selected = crui::bind(current)}, crui::label()));

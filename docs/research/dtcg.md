@@ -111,7 +111,7 @@ The draft does not move the percentage forward. `source`
 So there are two candidate shapes, and the editors have not chosen.
 A unit `{"value": 50, "unit": "%"}` extends dimension.
 A string `"50%"` extends number.
-Our reader accepts both today for a dimension (`include/lv/tokens.hpp` 289 to 290, `tests/tokens.cpp` 85 to 86). `source`
+Our reader accepts both today for a dimension (`include/crui/tokens.hpp` 289 to 290, `tests/tokens.cpp` 85 to 86). `source`
 
 ### Which tools read a percentage
 
@@ -131,7 +131,7 @@ No tool reads a percentage as a DTCG dimension today. `reasoned` from the rows a
 2. **Opacity is not a percentage problem.** `number` from 0 to 1 is standard, and every tool reads it.
    The looks already use it.
 3. **A size in percent stays in the tree**, as `docs/research/less-boilerplate.md` decided, until the standard has a form.
-4. **A named setting admits the form we guess**: `lv::config::tokens_percent_unit`, off by default.
+4. **A named setting admits the form we guess**: `crui::config::tokens_percent_unit`, off by default.
    It accepts `{"value": 50, "unit": "%"}` and nothing else.
    The string `"50%"` is never accepted, because a number token must be a JSON number.
 5. **Which properties.** LVGL's documentation allows a percentage for `width`, `height`, `min_*`, `max_*`, `x`, `y`, `transform_width`, `transform_height`, `translate_x` and `translate_y`.
@@ -143,11 +143,11 @@ No tool reads a percentage as a DTCG dimension today. `reasoned` from the rows a
 The messages:
 
 ```text
-lv: design tokens: 'space.half' is 50% of its parent. Design Tokens Format 2025.10 has no percentage
-(its section 8.8 lists one as not yet written). Keep the size in the tree (50 * lv::pct), or set
-lv::config::tokens_percent_unit to read {"value": 50, "unit": "%"}, which design tools may reject.
+crui: design tokens: 'space.half' is 50% of its parent. Design Tokens Format 2025.10 has no percentage
+(its section 8.8 lists one as not yet written). Keep the size in the tree (50 * crui::pct), or set
+crui::config::tokens_percent_unit to read {"value": 50, "unit": "%"}, which design tools may reject.
 
-lv: design tokens: 'pad_all' takes pixels. LVGL accepts a percentage only for width, height, min and
+crui: design tokens: 'pad_all' takes pixels. LVGL accepts a percentage only for width, height, min and
 max sizes, x, y, translate_* and transform_width/height.
 ```
 
@@ -194,13 +194,13 @@ Yes, with one restriction that decides the naming.
 }
 ```
 
-A look would be `lv::look<"tile-print">`, whole by itself, where today it is `lv::look<"tile tile.print">`.
+A look would be `crui::look<"tile-print">`, whole by itself, where today it is `crui::look<"tile tile.print">`.
 `pressed` is inherited, because groups merge by path. `reasoned` from 6.4.3.
 
 The second plain form needs no `$extends`.
 Keep `tile` and `tile.print` as they are, as two groups of overrides, and combine them in our code.
 Every tool reads that file, because it uses no inheritance.
-Our rule that `lv::look<"tile tile.print">` stacks them is our convention, which no tool needs to know.
+Our rule that `crui::look<"tile tile.print">` stacks them is our convention, which no tool needs to know.
 
 Which is safer for design tools: the second.
 Only Terrazzo and Penpot are documented to read `$extends`.
@@ -245,7 +245,7 @@ Three ways remain. `reasoned`
 
 1. **A bundled document.** The resolver's section 7 describes bundling: replace each `$ref` with the file's contents.
    A tool writes `x.bundle.resolver.json`, and we embed that one file.
-2. **A file map.** The project embeds each file and names it: `lv::resolver<resolver_json, files>`, where `files` pairs a path with its embedded array.
+2. **A file map.** The project embeds each file and names it: `crui::resolver<resolver_json, files>`, where `files` pairs a path with its embedded array.
    A path the map lacks is a compile error.
 3. **Inline sources only.** The resolver names no file.
    Simple, but design tools usually write files.
@@ -275,7 +275,7 @@ Permutations multiply (the resolver's 4.1.5.4: contexts per modifier multiplied)
 ## Answer 3: what in our files and reader is outside the standard
 
 Measured with the official `format.json`, after a pre-pass that gives each token its group's `$type`.
-Without the pre-pass, three of six files tried (`include/lv/signal/day.json`, `examples/lists/tokens.json`, `examples/theme/tokens.json`) pass although their colours are hex strings.
+Without the pre-pass, three of six files tried (`include/crui/signal/day.json`, `examples/lists/tokens.json`, `examples/theme/tokens.json`) pass although their colours are hex strings.
 The schema checks a value only when the token names its own type ([issue 439](https://github.com/design-tokens/community-group/issues/439), open). `measured`
 
 ### In the token files
@@ -285,8 +285,8 @@ Composite sub-values count the strings inside typography, border and shadow valu
 
 | File | Tokens | `"#rrggbb"` colours | `"8px"` dimensions | String sub-values of composites | First line |
 |---|---|---|---|---|---|
-| `include/lv/signal/day.json`, `dark.json` | 29 each | 15 | 14 | 0 | 6 |
-| `include/lv/signal/type.json` | 10 | 0 | 0 | 16 | 17 |
+| `include/crui/signal/day.json`, `dark.json` | 29 each | 15 | 14 | 0 | 6 |
+| `include/crui/signal/type.json` | 10 | 0 | 0 | 16 | 17 |
 | `examples/lists/tokens.json` | 11 | 6 | 4 | 0 | 5 |
 | `examples/theme/tokens.json` | 14 | 5 | 7 | 0 | 5 |
 | `examples/fonts/tokens.json` | 5 | 0 | 0 | 6 | 10 |
@@ -313,7 +313,7 @@ The generator leaves out `radius-face` and every non-pixel length.
 That file is our own authoring format, which is allowed if it is not a file for design tools.
 See decision 9. `source`
 
-### In the reader, `include/lv/tokens.hpp`
+### In the reader, `include/crui/tokens.hpp`
 
 | Line | What it does | The standard says | Replacement |
 |---|---|---|---|
@@ -337,7 +337,7 @@ Where the standard has no replacement, the table says "None", and the decision l
 ## Answer 4: a plan
 
 Each slice is one pull request, with a compile-fail test per new error.
-Settings are fields of `lv::config` (`include/lv/config.hpp`), because the project allows no macros.
+Settings are fields of `crui::config` (`include/crui/config.hpp`), because the project allows no macros.
 
 | # | Slice | What it enables | Compile-time checks it adds | Stable or draft risk, and its setting |
 |---|---|---|---|---|
@@ -354,9 +354,9 @@ Settings are fields of `lv::config` (`include/lv/config.hpp`), because the proje
 The legacy error of slice 2:
 
 ```text
-lv: design tokens: 'space.gap' is written "8px". Design Tokens Format 2025.10 writes a dimension as
+crui: design tokens: 'space.gap' is written "8px". Design Tokens Format 2025.10 writes a dimension as
 {"value": 8, "unit": "px"}. Run tools/dtcg_fix.py on the token file, or set
-lv::config::tokens_legacy_values while the files convert.
+crui::config::tokens_legacy_values while the files convert.
 ```
 
 What stays behind a setting: slice 2's legacy forms, slice 8's percent and slice 9's pointer.
@@ -396,7 +396,7 @@ The widgets example grows by about 120 values.
    Recommendation: behind a setting, removed one release after the conversion.
    Cost: two forms in the reader for that time.
 5. **How are look variants written?**
-   Options: stacked groups, `lv::look<"tile tile.print">`, which uses no `$extends`; sibling groups with `$extends`, `lv::look<"tile-print">`; both.
+   Options: stacked groups, `crui::look<"tile tile.print">`, which uses no `$extends`; sibling groups with `$extends`, `crui::look<"tile-print">`; both.
    Recommendation: stacked groups now; `$extends` as a later addition when a design tool that reads it is in use.
    Cost: no inheritance in the file, so design tools show `tile.print` as a partial group.
 6. **What is the key under `$extensions`?**
@@ -440,8 +440,8 @@ Decided 2026-11-18, in an interview over the list above.
 | 1 | A percentage rides in `$extensions`, under our reverse-domain key. The `$value` stays a `px` value that a design tool can show. |
 | 2 | An LVGL enumerator of a look is in `$extensions` under the same key. `"$type": "string"` goes. |
 | 3 | All token files move to the object forms of 2025.10 now, with a rewrite tool. |
-| 4 | The old string forms are read only with `lv::config::tokens_legacy_values`, for one release. |
-| 5 | A variant is a sibling group. It may use `$extends`, and the tree may also stack two groups: `lv::look<"tile tile-print">`. |
+| 4 | The old string forms are read only with `crui::config::tokens_legacy_values`, for one release. |
+| 5 | A variant is a sibling group. It may use `$extends`, and the tree may also stack two groups: `crui::look<"tile tile-print">`. |
 | 6 | The key in `$extensions` is a reverse domain. |
 | 7 | A colour in any space of the standard is converted to sRGB by the compiler. Alpha sets the matching opacity property. A colour outside sRGB is a compile error. |
 | 8 | Modes are one file each for now. A bundled resolver document comes later. |
@@ -494,7 +494,7 @@ Written 2026-11-19, after the object forms were merged.
 Status: open. The owner chose to note it and skip it for now.
 
 Instructions retired, minimum of three runs, `tools/compile_report.py`.
-The probe is a file that only embeds Signal's `day.json` (29 tokens) and reads one token, compared with a file that only includes `<lv/lv.hpp>`.
+The probe is a file that only embeds Signal's `day.json` (29 tokens) and reads one token, compared with a file that only includes `<crui/crui.hpp>`.
 
 | What | Cost | Mark |
 |---|---|---|

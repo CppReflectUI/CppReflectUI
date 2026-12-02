@@ -3,7 +3,7 @@
 // What the pages read and write. Each is one object for the whole program: a page's file
 // binds to it, and the shell follows it.
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 namespace printer {
 
@@ -11,8 +11,8 @@ namespace printer {
 enum class page { home, settings, ink };
 enum class subpage { none, print, scan, copy, usb };
 
-inline constinit lv::state<page> active_page{page::home};
-inline constinit lv::state<subpage> active_subpage{subpage::none};
+inline constinit crui::state<page> active_page{page::home};
+inline constinit crui::state<subpage> active_subpage{subpage::none};
 
 inline void open_print() { active_subpage = subpage::print; }
 inline void open_scan() { active_subpage = subpage::scan; }
@@ -23,11 +23,11 @@ inline void close_subpage() { active_subpage = subpage::none; }
 
 // A number the user can raise and lower between 1 and 100, as Copies and Scans.
 //! [counter]
-constexpr lv::counter one_fewer(lv::counter n) {
-  return n.value > 1 ? lv::counter{n.value - 1} : n;
+constexpr crui::counter one_fewer(crui::counter n) {
+  return n.value > 1 ? crui::counter{n.value - 1} : n;
 }
-constexpr lv::counter one_more(lv::counter n) {
-  return n.value < 100 ? lv::counter{n.value + 1} : n;
+constexpr crui::counter one_more(crui::counter n) {
+  return n.value < 100 ? crui::counter{n.value + 1} : n;
 }
 //! [counter]
 

@@ -23,23 +23,23 @@ constexpr auto job_page(
   const Fonts& fonts
 ) {
   using options = job_options<Kind>;
-  return lv::group(
+  return crui::group(
     {
       .size  = {100 * pct, 100 * pct},
       .style = {.bg_color = tok.window.background, .bg_opa = tok.solid},
     },
     back_header(title, "Choose Settings", fonts.title, fonts.body),
-    lv::group(
+    crui::group(
       {
         .flex_flow = "column",
-        .size      = {100 * pct, lv::size_content},
+        .size      = {100 * pct, crui::size_content},
         .y         = header_height * px,
         .style     = {.pad_all = tok.space.edge, .pad_gap = tok.space.card},
       },
-      lv::group(
+      crui::group(
         {
           .flex_flow = "row",
-          .size      = {100 * pct, lv::size_content},
+          .size      = {100 * pct, crui::size_content},
           .style     = {.pad_gap = tok.space.card},
         },
         spin_box("Copies", options::count, &options::fewer, &options::more, fonts.body),
@@ -47,19 +47,19 @@ constexpr auto job_page(
           options::color_label, item_width, control_height, &options::toggle_color, fonts.body
         )
       ),
-      lv::group(
+      crui::group(
         {
           .flex_flow = "row",
-          .size      = {100 * pct, lv::size_content},
+          .size      = {100 * pct, crui::size_content},
           .style     = {.pad_gap = tok.space.card},
         },
         choice("Quality", "Best\nMedium\nDraft", fonts.label),
         choice(second_name, second_options, fonts.label)
       ),
-      lv::group(
+      crui::group(
         {
           .flex_flow = "row",
-          .size      = {100 * pct, lv::size_content},
+          .size      = {100 * pct, crui::size_content},
           .style     = {.pad_gap = tok.space.card},
         },
         choice("Paper Size", "Original\nA4", fonts.label),

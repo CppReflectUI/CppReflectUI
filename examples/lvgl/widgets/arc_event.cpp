@@ -3,7 +3,7 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // What the arc reports as its value.
 struct arc_value {
@@ -12,27 +12,29 @@ struct arc_value {
 
 // The label follows this; the arc's event handler writes it.
 // The C example writes the label's text in its handler instead.
-constinit lv::state<arc_value> reading{};
+constinit crui::state<arc_value> reading{};
 
-void show_value(lv::event e) { reading = arc_value{e.target<lv::view<"arc">>().get<"value">()}; }
+void show_value(crui::event e) {
+  reading = arc_value{e.target<crui::view<"arc">>().get<"value">()};
+}
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
-  lv::arc({
+  crui::arc({
     .id               = "dial",
     .size             = {150 * px, 150 * px},
     .on_value_changed = &show_value,
   }),
-  lv::label({.text = lv::bind(reading, "Value: {}")})
+  crui::label({.text = crui::bind(reading, "Value: {}")})
 );
 
 }  // namespace
 
-void widgets::arc_event(lv::obj screen) {
-  auto built = lv::mount<ui>(screen);
+void widgets::arc_event(crui::obj screen) {
+  auto built = crui::mount<ui>(screen);
   if (!built) return;
   // An arc has no value until one is set, and LVGL reports that as -32768. The C
   // example shows this number at the start, so the label starts from the arc too.

@@ -2,7 +2,7 @@
 
 A program names one settings file, `cppreflectui.json`, and every file of the program reads it. It says what the program may use, how strict CppReflectUI is, and what the compiler may do. A part of CppReflectUI that the file forbids is a compile error that names the key.
 
-Header: `<lv/lv.hpp>`, the core.
+Header: `<crui/crui.hpp>`, the core.
 
 ## The file
 
@@ -42,22 +42,22 @@ The program itself does not change. This one builds with each of the three prese
 <!-- snippet: examples/settings/main.cpp -->
 ```cpp
 // A program that each settings file in presets/ builds: it uses none of what they forbid.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
-constinit lv::state taps{lv::counter{}};
+constinit crui::state taps{crui::counter{}};
 void tapped() { ++taps; }
 
-constexpr auto ui = lv::column(
-  lv::label({.text = lv::bind(taps, "{} taps")}),
-  lv::button({.on_clicked = &tapped}, lv::label({.text = "Tap"}))
+constexpr auto ui = crui::column(
+  crui::label({.text = crui::bind(taps, "{} taps")}),
+  crui::button({.on_clicked = &tapped}, crui::label({.text = "Tap"}))
 );
 
-constinit lv::frame<320, 240> frame;  // the display's memory
+constinit crui::frame<320, 240> frame;  // the display's memory
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   ++taps;
   return taps.get().value == 1 ? 0 : 2;
@@ -68,18 +68,18 @@ int main() {
 
 | Key | What needs it in CppReflectUI |
 |---|---|
-| `allow.allocation` | `lv::spawn` (a task's frame), `lv::ui_scheduler::post`, `lv::encode_png` and `lv::write_png`, `lv::mcp::server` |
-| `allow.threads` | `lv::ui_scheduler` |
-| `allow.files` | `lv::write_png`, `lv::write_new_png`, `lv::mcp::server::serve` |
-| `allow.floating_point` | `lv::runtime`, which reads the numbers of a document as `double` |
-| `allow.shadowed_tokens` | `lv::tokens_over`, when a token of the project's file has the path of a token in a file it refers to: the project's token wins ([Design tokens](tokens.md#name-the-tokens-of-another-file)) |
+| `allow.allocation` | `crui::spawn` (a task's frame), `crui::ui_scheduler::post`, `crui::encode_png` and `crui::write_png`, `crui::mcp::server` |
+| `allow.threads` | `crui::ui_scheduler` |
+| `allow.files` | `crui::write_png`, `crui::write_new_png`, `crui::mcp::server::serve` |
+| `allow.floating_point` | `crui::runtime`, which reads the numbers of a document as `double` |
+| `allow.shadowed_tokens` | `crui::tokens_over`, when a token of the project's file has the path of a token in a file it refers to: the project's token wins ([Design tokens](tokens.md#name-the-tokens-of-another-file)) |
 
 A restriction changes no code: a test compiles one file with none of them and with all five, and compares the objects.
 
 The message names what needs the feature and the key that forbids it:
 
 ```text
-error: static assertion failed: lv: lv::ui_scheduler needs threads, and this project does not
+error: static assertion failed: crui: crui::ui_scheduler needs threads, and this project does not
 allow them (allow.threads in cppreflectui.json).
 ```
 
@@ -96,7 +96,7 @@ A limit is a value and a unit, as in design token files: `{"value": 4096, "unit"
 A misspelled key, a wrong type and a wrong unit stop the build with the file's name and what is valid:
 
 ```text
-error: static assertion failed: lv: cppreflectui.json: unknown key 'thread' in allow. Did you mean
+error: static assertion failed: crui: cppreflectui.json: unknown key 'thread' in allow. Did you mean
 'threads'? The keys of allow: allocation, threads, files, floating_point, shadowed_tokens.
 ```
 
@@ -108,11 +108,11 @@ A library built elsewhere with another file is found before the link: each objec
 
 ## Without CMake, or without a file
 
-A build without CMake, or a CMake build that names no file, gets the defaults. It changes a setting with a specialization of `lv::cfg`, in a header that every file includes right after `<lv/lv.hpp>`:
+A build without CMake, or a CMake build that names no file, gets the defaults. It changes a setting with a specialization of `crui::cfg`, in a header that every file includes right after `<crui/crui.hpp>`:
 
 ```cpp
 template <>
-inline constexpr lv::config lv::cfg<lv::override>{.rules = {.raw_style_values = true}};
+inline constexpr crui::config crui::cfg<crui::override>{.rules = {.raw_style_values = true}};
 ```
 
 A project uses the file or this specialization, not both. With a file, the header that CMake writes defines the specialization itself, so a second one is a compile error that names the file.

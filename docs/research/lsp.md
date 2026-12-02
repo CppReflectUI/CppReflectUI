@@ -23,7 +23,7 @@ The machine was under heavy load (load average over 100), so times are CPU user 
 | Upstream Clang lists expansion statements (P1306) as "Clang 23 (Partial)". | [Clang C++ status](https://clang.llvm.org/cxx_status.html) | `source` |
 | Clang 23.1.5 ignores `-freflection` ("argument unused") and has no `<meta>` header. | spike: `clang++ -std=c++26 -freflection` | `measured` |
 | Clang 23.1.5 rejects `pre(...)` on a declaration. It accepts `#embed`, a string as template argument, a `consteval` constructor and a simple `template for`. | spike: `c1.cpp`, `c2.cpp`, `c3.cpp` | `measured` |
-| clangd 23.1.5 on a real CppReflectUI file stops at the first error in the headers. No call of `lv::column` resolves after that. | spike: `clangd --check=small.cpp` | `measured` |
+| clangd 23.1.5 on a real CppReflectUI file stops at the first error in the headers. No call of `crui::column` resolves after that. | spike: `clangd --check=small.cpp` | `measured` |
 | The Bloomberg fork implements P2996 and calls itself experimental; crashes are expected; not for production. | [clang-p2996](https://github.com/bloomberg/clang-p2996) | `summary` |
 | A clangd can be built from the fork. An open issue (April 2026) reports that code compiles while clangd crashes on it. No maintainer reply. | [issue 275](https://github.com/bloomberg/clang-p2996/issues/275) | `source` |
 | An earlier clangd crash on a spliced expansion statement was closed in April 2025. | [issue 104](https://github.com/bloomberg/clang-p2996/issues?q=clangd) | `summary` |
@@ -62,7 +62,7 @@ The machine was under heavy load (load average over 100), so times are CPU user 
 
 | Finding | Link | Mark |
 |---|---|---|
-| With a plain stub struct, clangd completes designated members inside `lv::label({.` through a call operator. | spike: `stub/drive.py` | `measured` |
+| With a plain stub struct, clangd completes designated members inside `crui::label({.` through a call operator. | spike: `stub/drive.py` | `measured` |
 | Each item carries the member's type and its `///` comment. Answer time: 8 to 11 ms. | spike: `stub/drive.py` | `measured` |
 | Hover on `.align` shows the doc comment, the type and the default value. | spike: `stub/drive.py` | `measured` |
 | Completion inside `"cen` returns an empty list. | spike: `stub/drive.py` | `measured` |
@@ -70,7 +70,7 @@ The machine was under heavy load (load average over 100), so times are CPU user 
 | That error reads "call to consteval function ... is not a constant expression". Our text is at best in a note. | spike: `ce/use.cpp` | `measured` |
 | `.clangd` supports `CompileFlags: Add, Remove, Compiler, CompilationDatabase`, and `If: PathMatch` per file. | [clangd config](https://clangd.llvm.org/config) | `source` |
 | `Add: [-I stubs]` alone does not redirect: the flag is appended after the real include path. | spike: `redir/` | `measured` |
-| `Remove: [-I<exact real path>]` plus `Add: [-I<stubs>]` redirects `<lv/lv.hpp>`. Zero errors. | spike: `redir/` | `measured` |
+| `Remove: [-I<exact real path>]` plus `Add: [-I<stubs>]` redirects `<crui/crui.hpp>`. Zero errors. | spike: `redir/` | `measured` |
 | `Remove` matches a prefix only when the value ends in `*`. `-I*/real` does not match. | [clangd config](https://clangd.llvm.org/config), spike | `measured` |
 | A Clang VFS overlay (`-ivfsoverlay`) maps the real header file to the stub file. Zero errors. | spike: `redir/vfs.yaml` | `measured` |
 | `Remove: [-freflection, -fconstexpr-ops-limit=*]` is needed; clangd warns about the second flag. | spike: `redir/` | `measured` |
@@ -80,7 +80,7 @@ Measured on 2026-11-16 with the stubs of `tools/editor` (the whole public API), 
 
 | Finding | Link | Mark |
 |---|---|---|
-| A VFS overlay with a `directory-remap` of `include/lv` redirects every `<lv/...>` header. No `Remove: [-I...]` is needed. | `tools/editor/generate.py`, test `editor_support` | `measured` |
+| A VFS overlay with a `directory-remap` of `include/crui` redirects every `<crui/...>` header. No `Remove: [-I...]` is needed. | `tools/editor/generate.py`, test `editor_support` | `measured` |
 | `#embed "tokens.json"` goes through the overlay too: Clang embeds the file the overlay names. | spike, test `editor_support` | `measured` |
 | `clangd --check` on the quick start: preamble built in 1.8 s, 0 errors. On the theme example: 0 errors. | test `editor_support` | `measured` |
 | Over LSP: 2.4 s from opening the file to its diagnostics, about 100 ms for a completion list of 100 items, 1 ms for a hover. | scratch script that drives clangd | `measured` |
@@ -88,7 +88,7 @@ Measured on 2026-11-16 with the stubs of `tools/editor` (the whole public API), 
 | `clang++ -fsyntax-only` with the stubs: quick start 1.5 s user (mp-units is most of it), theme example 0.3 s. | `/usr/bin/time -p` | `measured` |
 | The generated header is 1.1 MB and 21,600 lines for LVGL v9.6.0; all stubs together are 1.2 MB. | `wc` | `measured` |
 | A wrong quoted name gives two errors in a `constexpr` variable: one at the literal, one at the variable. | `tests/editor/wrong_enumerator.cpp` | `measured` |
-| Clang warns (`-Wundefined-internal`) about a declared-only function of a template whose arguments have no linkage. A stub needs bodies. | `tools/editor/stubs/lv/stub.hpp` | `measured` |
+| Clang warns (`-Wundefined-internal`) about a declared-only function of a template whose arguments have no linkage. A stub needs bodies. | `tools/editor/stubs/crui/stub.hpp` | `measured` |
 | Clang only warns about designated initializers out of order. `-Werror=reorder-init-list` makes it an error, as in GCC. | `tests/editor/unknown_member.cpp` | `measured` |
 | libc++ of LLVM 23 has no `<contracts>`. A fallback header behind `-idirafter` lets `examples/mcu/slice.cpp` parse. | `tools/editor/fallback/contracts` | `measured` |
 | Linux arm64 in a container (`gcc:16`, Debian 13): Clang takes libstdc++ 14 from `/usr/lib/gcc`, not GCC 16's from `/usr/local`. | `clang++ -v` in the image of `.github/ci-image/editor` | `measured` |
@@ -100,7 +100,7 @@ What breaks in a stub, and what does not:
 
 | Construct | In a stub for Clang 23 | Mark |
 |---|---|---|
-| `lv::widget<"spinbox">` (string as template argument) | Works | `measured` |
+| `crui::widget<"spinbox">` (string as template argument) | Works | `measured` |
 | `#embed` | Works, as an extension with a warning | `measured` |
 | `consteval` checks | Work; the message is poor | `measured` |
 | `template for` | Simple case compiles; upstream calls it partial | `measured` |
@@ -109,7 +109,7 @@ What breaks in a stub, and what does not:
 
 Limits of the idea:
 
-- The stub must mirror every public name: views, `lv::bind`, `lv::state`, `lv::mount`, tokens, units. Any gap is a false error in the editor.
+- The stub must mirror every public name: views, `crui::bind`, `crui::state`, `crui::mount`, tokens, units. Any gap is a false error in the editor.
 - The project bans `#if`, so the switch is an include path or a VFS overlay, never a macro.
 - Token structs depend on the user's JSON file. The stub generator must run in the user's build, per token file.
 - Two LVGL versions give two stub sets. The generator must run per configuration.
@@ -138,13 +138,13 @@ Options for `.align = "cen|"`:
 
 | Option | Works? | Note |
 |---|---|---|
-| (a) Constants in the stub (`lv::align::center`) | Yes in clangd | Contradicts the owner's choice of quoted names. Not proposed |
+| (a) Constants in the stub (`crui::align::center`) | Yes in clangd | Contradicts the owner's choice of quoted names. Not proposed |
 | (b) Own small server next to clangd | Yes | Needs the property left of `=`. A backward token scan finds `.align =` |
 | (c) clangd extension or attribute | No | Nothing found |
-| (d) tree-sitter for context | Yes | Finds the enclosing `lv::arc({` reliably; adds a dependency |
+| (d) tree-sitter for context | Yes | Finds the enclosing `crui::arc({` reliably; adds a dependency |
 | (e) Stub repeats the name check in `consteval` | Diagnostics only | Error within milliseconds in clangd; no completion |
 
-What option (b) must resolve: the widget (`lv::arc`), the member (`.align`, also nested `.style = {.bg_color = `), then the value type.
+What option (b) must resolve: the widget (`crui::arc`), the member (`.align`, also nested `.style = {.bg_color = `), then the value type.
 
 The nested and positional cases need care: `.flex_align = {"center", "center", "center"}` has three enumerator types by position.
 
@@ -152,17 +152,17 @@ The nested and positional cases need care: `.flex_align = {"center", "center", "
 
 | Finding | Link | Mark |
 |---|---|---|
-| `#include <meta>` alone: 0.29 s. `#include <lv/lv.hpp>` alone: 3.3 s. | spike: `meta.cpp`, `inc.cpp` | `measured` |
+| `#include <meta>` alone: 0.29 s. `#include <crui/crui.hpp>` alone: 3.3 s. | spike: `meta.cpp`, `inc.cpp` | `measured` |
 | A five-widget tree with `-fsyntax-only`: 7.2 s. | spike: `small.cpp` | `measured` |
 | `examples/theme/main.cpp` with `-fsyntax-only`: 11.4 s. | spike | `measured` |
-| A precompiled header of `lv/lv.hpp` builds with `-freflection`: 5.0 s, 163 MB. | spike: `lvpch/` | `measured` |
+| A precompiled header of `crui/crui.hpp` builds with `-freflection`: 5.0 s, 163 MB. | spike: `lvpch/` | `measured` |
 | With that header: the small tree 4.5 s, the theme example 7.8 s. About one third less. | spike | `measured` |
 | A file with an error costs the same as a clean one (4.5 s with the header). | spike: `bad.cpp` | `measured` |
 | The printer demo screen takes about 176 s. No check-on-save loop can hide that. | `docs/research/cpp26.md` | `measured` |
 | Modules: reflection in a module template fails in the importer; the eager table form passes. | `spikes/README.md` | `measured` |
 | Modules were about 2.2 times slower than a plain include in GCC 16. | [Vittorio Romeo](https://isocpp.org/blog/2026/03/the-hidden-compile-time-cost-of-cpp26-reflection-vittorio-romeo) | `summary` |
-| One wrong enumerator prints the same `lv:` error four times, then "dereferencing a null pointer". | spike: `bad.cpp` | `measured` |
-| GCC reports the error at `include/lv/detail/api.hpp:53`. The user's line is only in "in 'constexpr' expansion of" notes. | spike: `bad.cpp` | `measured` |
+| One wrong enumerator prints the same `crui:` error four times, then "dereferencing a null pointer". | spike: `bad.cpp` | `measured` |
+| GCC reports the error at `include/crui/detail/api.hpp:53`. The user's line is only in "in 'constexpr' expansion of" notes. | spike: `bad.cpp` | `measured` |
 | The text output names the exact literal: `bad.cpp:4:54`, with the caret under `"centre"`. | spike: `bad.cpp` | `measured` |
 | The SARIF file does not contain that location. For `bad.cpp` it has only the include chain, line 1. | spike: `bad.sarif` | `measured` |
 | LSP diagnostics carry `relatedInformation` and `codeDescription.href`; code actions can attach to a diagnostic. | [LSP 3.17](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/) | `recalled` |
@@ -170,7 +170,7 @@ The nested and positional cases need care: `.flex_align = {"center", "center", "
 What follows for a check-on-save loop:
 
 - Parse GCC's text output, not SARIF, until SARIF carries the constexpr expansion context. Use `-fdiagnostics-plain-output`.
-- Move each `lv:` error to the outermost user location in its expansion notes. Drop duplicates and the null-pointer follow-up.
+- Move each `crui:` error to the outermost user location in its expansion notes. Drop duplicates and the null-pointer follow-up.
 - Show the first sentence as the message. Put the "Its values: a, b, c" list into quick fixes, nearest spelling first.
 - Keep a precompiled header per flag set, rebuilt when a header or the token file changes.
 - Expect 4 to 8 s per save for a normal screen. This is a second tier, not typing feedback.
@@ -188,7 +188,7 @@ What follows for a check-on-save loop:
 | A plugin can also ship an MCP server (`.mcp.json`) and a `PostToolUse` hook on `Write|Edit`. | [plugin components](https://code.claude.com/docs/en/plugins/components.md) | `source` |
 | Generic bridges expose a language server's hover, completion and diagnostics as MCP tools. | [lsp-mcp](https://github.com/tritlo/lsp-mcp) | `summary` |
 | Svelte and Next.js ship an MCP tool that checks code or explains compile errors. | `docs/research/agent-docs.md` | `source` |
-| CppReflectUI has an MCP server in `include/lv/mcp.hpp`. It drives a running UI: `load_document`, `apply_patch`, `dump_tree`, `screenshot`. | repository | `source` |
+| CppReflectUI has an MCP server in `include/crui/mcp.hpp`. It drives a running UI: `load_document`, `apply_patch`, `dump_tree`, `screenshot`. | repository | `source` |
 | That server runs inside the application. A code checker is a different process; it should be a separate tool. | repository | `source` |
 | No generated reference data (widgets, properties, value names as JSON) exists in the repository yet. | repository | `source` |
 
@@ -196,7 +196,7 @@ One engine can serve both. The core is two functions: `check(file)` and `complet
 
 The LSP front maps them to `publishDiagnostics` and `textDocument/completion`. The MCP front maps them to two tools.
 
-A command-line front (`lv-check file.cpp`) serves hooks, CI and agents without MCP.
+A command-line front (`crui-check file.cpp`) serves hooks, CI and agents without MCP.
 
 ## 7. Libraries and hookups
 
@@ -234,7 +234,7 @@ Token names are the exception: they come from the user's JSON file, which the se
 - Whether `EXPERIMENTAL_SARIF_SOCKET` carries the constexpr expansion notes. Not tried; the SARIF file does not.
 - All timings were taken on a loaded machine. Repeat them on an idle one before quoting them.
 - The stub spike used a hand-written stub of one widget. The real API (binds, nested styles, tokens, units) was not stubbed.
-- Whether clangd shows the thrown `lv:` text of a failed `consteval` call in a note. Only the main message was read.
+- Whether clangd shows the thrown `crui:` text of a failed `consteval` call in a note. Only the main message was read.
 - No source was found that describes this stub technique for reflection code. We would be first.
 
 ## What it means for us
@@ -243,13 +243,13 @@ Token names are the exception: they come from the user's JSON file, which the se
    - What: a small GCC-built tool prints plain C++20 headers from our own reflection; `.clangd` or an editor compile database points at them.
    - Delivers: member completion with docs (10 ms), hover, go to definition, in every clangd editor and in Claude Code's `clangd-lsp`.
    - Delivers partly: wrong quoted values as errors, if the stub repeats the name check in `consteval`. The message is clangd's, not ours.
-   - Does not deliver: completion inside `"..."`, our long `lv:` messages, quick fixes.
+   - Does not deliver: completion inside `"..."`, our long `crui:` messages, quick fixes.
    - Cost: the generator, a stub for every hand-written public type, a CMake step per LVGL version and token file.
    - Risk: stub and real API drift apart, and the editor then lies. A test must compile every example against both.
 
-2. **Architecture B: our own `lv` language server beside clangd, on top of A.**
+2. **Architecture B: our own `crui` language server beside clangd, on top of A.**
    - What: one small server with two tiers. Tier 1 answers from reference data in milliseconds. Tier 2 runs GCC on save.
-   - Delivers: completion of quoted values and token names, hover on them, real `lv:` diagnostics at the user's line, quick fixes from the value lists.
+   - Delivers: completion of quoted values and token names, hover on them, real `crui:` diagnostics at the user's line, quick fixes from the value lists.
    - Latency: tier 1 in milliseconds; tier 2 in 4 to 8 s per file with a precompiled header.
    - Editors: VS Code (own extension), Neovim and Helix (config only), Zed (extension). JetBrains through LSP4IJ is not confirmed.
    - Agents: Claude Code takes one server per extension. Either ours proxies clangd, or agents use the fronts in C.
@@ -257,25 +257,25 @@ Token names are the exception: they come from the user's JSON file, which the se
    - Risk: context detection in nested and positional cases; two servers reporting the same error twice.
 
 3. **Architecture C: one engine, three fronts (LSP, MCP, command line).**
-   - What: the engine of B as a library with `check(file)` and `complete(file, position)`. Fronts: the LSP server, an MCP server, `lv-check`.
-   - Delivers for agents: "check this file" and "what can I write here" as MCP tools, and a `PostToolUse` hook that runs `lv-check`.
+   - What: the engine of B as a library with `check(file)` and `complete(file, position)`. Fronts: the LSP server, an MCP server, `crui-check`.
+   - Delivers for agents: "check this file" and "what can I write here" as MCP tools, and a `PostToolUse` hook that runs `crui-check`.
    - Delivers for people: the same as B. CI gets the same checker.
    - Cost: little above B, if the engine is a library from the start.
    - Risk: scope. Without A the member completion is missing for people; C complements A, it does not replace it.
 
 4. **Before any of this: try CLion 2026.2 on the quick start (one hour).**
-   - If its engine completes `lv::arc({.` from the real headers, CLion users need nothing from us.
+   - If its engine completes `crui::arc({.` from the real headers, CLion users need nothing from us.
    - It does not help VS Code, Neovim or agents, so A to C stay relevant.
 
 5. **Suggested order.**
    - First A, because it is the cheapest route to member completion and it also improves agents through `clangd-lsp`.
-   - Then the engine of C with the command line and MCP fronts, because agents gain most from the true `lv:` errors.
+   - Then the engine of C with the command line and MCP fronts, because agents gain most from the true `crui:` errors.
    - Then the LSP front and the VS Code extension for string completion.
 
 6. **The spike that settles the biggest unknown.**
    - Question: can a reflection-driven generator produce stubs that make clangd accept the real examples with zero errors?
    - Do: generate stubs for the widgets, style and tokens used by `examples/quick_start/main.cpp` and `examples/theme/main.cpp`.
-   - Pass: `clangd --check` reports zero errors on both, completion inside `lv::arc({.` lists the real members with docs.
+   - Pass: `clangd --check` reports zero errors on both, completion inside `crui::arc({.` lists the real members with docs.
    - Also measure: generator run time, stub size, clangd preamble time (the hand stub took 0.6 s in total).
    - Second spike, smaller: tier 1 context detection on those two files, as a script that prints the value type at each quoted literal.
 

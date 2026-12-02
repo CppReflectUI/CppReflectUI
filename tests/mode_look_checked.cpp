@@ -1,11 +1,11 @@
 // A mode look with a checked layer on two buttons whose checked state follows computeds of the state that the
 // display follows: after the switch, each button shows the layer of its own state, background and text, in the
 // new mode (the segments of the coffee machine's service page).
-#include <lv/computed.hpp>
-#include <lv/lv.hpp>
-#include <lv/mode_look.hpp>
-#include <lv/signal.hpp>
-#include <lv/signal_motion.hpp>
+#include <crui/computed.hpp>
+#include <crui/crui.hpp>
+#include <crui/mode_look.hpp>
+#include <crui/signal.hpp>
+#include <crui/signal_motion.hpp>
 
 #include "check.hpp"
 
@@ -14,7 +14,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr char day_json[] = {
 #embed "mode_checked_day.json"
@@ -22,8 +22,8 @@ constexpr char day_json[] = {
 constexpr char dark_json[] = {
 #embed "mode_checked_dark.json"
     , 0};
-constexpr auto day_tokens = lv::tokens<day_json>;
-constexpr auto dark_tokens = lv::tokens<dark_json>;
+constexpr auto day_tokens = crui::tokens<day_json>;
+constexpr auto dark_tokens = crui::tokens<dark_json>;
 
 struct day_design {};
 struct dark_design {};
@@ -31,29 +31,29 @@ struct dark_design {};
 }  // namespace
 
 template <>
-inline constexpr lv::design_of<decltype(day_tokens)> lv::design<day_design>{.tokens = day_tokens};
+inline constexpr crui::design_of<decltype(day_tokens)> crui::design<day_design>{.tokens = day_tokens};
 template <>
-inline constexpr lv::design_of<decltype(dark_tokens)> lv::design<dark_design>{.tokens = dark_tokens};
+inline constexpr crui::design_of<decltype(dark_tokens)> crui::design<dark_design>{.tokens = dark_tokens};
 template <>
-inline constexpr lv::mode_designs_of<day_design, dark_design> lv::mode_designs<lv::override>{};
+inline constexpr crui::mode_designs_of<day_design, dark_design> crui::mode_designs<crui::override>{};
 
 namespace {
 
-using lv::signal::mode;
-constinit lv::state<mode> current{mode::day};
+using crui::signal::mode;
+constinit crui::state<mode> current{mode::day};
 
 template <mode M>
-constinit lv::computed in_mode{[](mode m) { return m == M; }, current};
+constinit crui::computed in_mode{[](mode m) { return m == M; }, current};
 
 template <mode M>
 constexpr auto segment(const char* id) {
-  return lv::button({.id = id, .checked = lv::bind(in_mode<M>), .look = lv::mode_look<"choice">, .on_clicked = [] { current = M; }},
-                    lv::label({.text = id}));
+  return crui::button({.id = id, .checked = crui::bind(in_mode<M>), .look = crui::mode_look<"choice">, .on_clicked = [] { current = M; }},
+                    crui::label({.text = id}));
 }
 
-constexpr auto ui = lv::row({.size = {200 * px, 60 * px}}, segment<mode::day>("day"), segment<mode::dark>("dark"));
+constexpr auto ui = crui::row({.size = {200 * px, 60 * px}}, segment<mode::day>("day"), segment<mode::dark>("dark"));
 
-constinit lv::frame<200, 60> frame;
+constinit crui::frame<200, 60> frame;
 
 constexpr lv_color_t rgb(std::uint32_t h) {
   return {.blue = static_cast<std::uint8_t>(h), .green = static_cast<std::uint8_t>(h >> 8), .red = static_cast<std::uint8_t>(h >> 16)};
@@ -90,7 +90,7 @@ bool both_on_the_way(lv_obj_t* o, look from, look to) {
 }
 
 // Signal moves a button's background and text to a new state together, in its press time.
-constexpr int press_ms = static_cast<int>(lv::signal::motion.duration.press->raw());
+constexpr int press_ms = static_cast<int>(crui::signal::motion.duration.press->raw());
 constexpr int tick_ms = 10;
 constexpr int done_ms = press_ms + tick_ms;
 
@@ -110,10 +110,10 @@ void tap(lv_obj_t* o) {
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame, lv::signal::day};
-  display.follow(current, {lv::signal::day, lv::signal::dark});
-  auto w = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame, crui::signal::day};
+  display.follow(current, {crui::signal::day, crui::signal::dark});
+  auto w = crui::mount<ui>(display.screen());
   check(w.has_value());
   if (!w) return 1;
   lv_obj_t* day = w->get<"day">().raw();

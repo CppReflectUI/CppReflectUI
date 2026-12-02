@@ -13,15 +13,15 @@
        {"key": "floating_point", "type": "boolean", "default": true,
         "description": "Floating-point arithmetic while the program runs. The compiler still uses it to make fonts, pictures and tokens."},
        {"key": "shadowed_tokens", "type": "boolean", "default": true,
-        "description": "A token of a file read with lv::tokens_over at the path of a token in a file it refers to. The file's own token wins for every alias; false makes it a compile error that names both."}
+        "description": "A token of a file read with crui::tokens_over at the path of a token in a file it refers to. The file's own token wins for every alias; false makes it a compile error that names both."}
      ]},
     {"key": "rules",
      "description": "The library's own strictness. Everything is strict by default.",
      "settings": [
        {"key": "raw_style_values", "type": "boolean", "default": false,
-        "description": "Plain values such as 8 * lv::px in styles, beside design tokens."},
+        "description": "Plain values such as 8 * crui::px in styles, beside design tokens."},
        {"key": "raw_integer_state", "type": "boolean", "default": false,
-        "description": "A state, a computed value or a row field of a plain integer, beside a quantity, an lv::counter or a named type."},
+        "description": "A state, a computed value or a row field of a plain integer, beside a quantity, an crui::counter or a named type."},
        {"key": "tokens_legacy_values", "type": "boolean", "default": false,
         "description": "The forms of a token value from before the Design Tokens Format 2025.10: \"#3366ff\" for a color, \"8px\" or a bare number for a dimension, \"200ms\" for a duration. Only for the time a project's files convert: tools/dtcg_fix.py rewrites a token file."}
      ]},

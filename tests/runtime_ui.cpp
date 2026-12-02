@@ -1,7 +1,7 @@
 #include <string>
 #include <algorithm>
-#include <lv/lv.hpp>
-#include <lv/runtime.hpp>
+#include <crui/crui.hpp>
+#include <crui/runtime.hpp>
 
 #include "check.hpp"
 
@@ -11,15 +11,15 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 // The slice screen, once as a compile-time tree and once as a document.
-constexpr auto tree = lv::column(
+constexpr auto tree = crui::column(
     {.flex_align = {LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER},
      .size = {320 * px, 240 * px}})[
-    lv::label({.id = "title", .text = "Speed"}),
-    lv::arc({.id = "speedo", .range = {0, 240}, .size = {110 * px, 110 * px}, .value = 120}),
-    lv::button({.id = "reset"})[lv::label({.text = "Reset"})]];
+    crui::label({.id = "title", .text = "Speed"}),
+    crui::arc({.id = "speedo", .range = {0, 240}, .size = {110 * px, 110 * px}, .value = 120}),
+    crui::button({.id = "reset"})[crui::label({.text = "Reset"})]];
 
 constexpr std::string_view document = R"({
   "type": "column",
@@ -31,7 +31,7 @@ constexpr std::string_view document = R"({
       {"type": "label", "props": {"text": "Reset"}}]}
   ]})";
 
-using ui = lv::runtime<"obj", "label", "arc", "button">;
+using ui = crui::runtime<"obj", "label", "arc", "button">;
 
 std::size_t free_bytes() {
   lv_mem_monitor_t m;
@@ -57,10 +57,10 @@ struct picture {
 
 picture take() { return picture{lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_ARGB8888)}; }
 
-void same_pixels_as_the_tree(lv::obj screen) {
+void same_pixels_as_the_tree(crui::obj screen) {
   lv_draw_buf_t* from_tree = nullptr;
   {
-    auto mounted = lv::mount<tree>(screen);
+    auto mounted = crui::mount<tree>(screen);
     from_tree = lv_snapshot_take(screen.raw(), LV_COLOR_FORMAT_ARGB8888);
   }
   const picture expected{from_tree};
@@ -71,16 +71,16 @@ void same_pixels_as_the_tree(lv::obj screen) {
   check(take().same_as(expected));
 
   // Ids, and changing properties by id.
-  auto speedo = lv::view<"arc">{loaded->find("speedo").raw()};
+  auto speedo = crui::view<"arc">{loaded->find("speedo").raw()};
   check(speedo && speedo.get<"value">() == 120 && speedo.get<"max_value">() == 240);
   check(!loaded->find("nope"));
   check(loaded->apply(R"({"speedo": {"value": 60}, "title": {"text": "Trip"}})").has_value());
   check(speedo.get<"value">() == 60);
-  check(std::strcmp(lv::view<"label">{loaded->find("title").raw()}.get<"text">(), "Trip") == 0);
+  check(std::strcmp(crui::view<"label">{loaded->find("title").raw()}.get<"text">(), "Trip") == 0);
   check(!take().same_as(expected));
 }
 
-void styles_and_units(lv::obj screen) {
+void styles_and_units(crui::obj screen) {
   auto loaded = ui::load(R"({"type": "obj", "id": "box", "props": {
       "size": ["50%", "content"], "align": "center",
       "style": {"bg_color": "#112233", "bg_opa": "50%", "radius": "8px", "border_width": 2},
@@ -108,7 +108,7 @@ void styles_and_units(lv::obj screen) {
                        screen);
   check(more.has_value());
   if (more) {
-    check(lv::view<"arc">{more->find("a").raw()}.get<"rotation">() == 90 * deg);
+    check(crui::view<"arc">{more->find("a").raw()}.get<"rotation">() == 90 * deg);
     check(more->find("o").get<"style_anim_duration">(LV_PART_MAIN) == 500);
     check(more->find("p").get<"style_anim_duration">(LV_PART_MAIN) == 250);
     check(more->find("q").get<"style_anim_duration">(LV_PART_MAIN) == 300);
@@ -121,27 +121,27 @@ void styles_and_units(lv::obj screen) {
 }
 
 // What a document may set as text, and which kinds of value a property can be read as.
-using lv::detail::readable;
-static_assert(readable<lv::length> && readable<lv::horizontal> && readable<lv::vertical> && readable<lv::angle>);
-static_assert(readable<lv::decidegrees> && readable<lv::duration> && readable<lv::opa> && readable<lv_color_t>);
-static_assert(readable<const char*> && readable<lv::option_list> && readable<lv_align_t>);
-static_assert(readable<lv::strict<int>> && readable<lv::styled<lv::length>> && readable<lv::nonnegative<lv::length>>);
+using crui::detail::readable;
+static_assert(readable<crui::length> && readable<crui::horizontal> && readable<crui::vertical> && readable<crui::angle>);
+static_assert(readable<crui::decidegrees> && readable<crui::duration> && readable<crui::opa> && readable<lv_color_t>);
+static_assert(readable<const char*> && readable<crui::option_list> && readable<lv_align_t>);
+static_assert(readable<crui::strict<int>> && readable<crui::styled<crui::length>> && readable<crui::nonnegative<crui::length>>);
 static_assert(!readable<int> && !readable<double> && !readable<bool> && !readable<std::string_view>);
-static_assert(!readable<lv_obj_t*> && !readable<lv::styled<int>>);
+static_assert(!readable<lv_obj_t*> && !readable<crui::styled<int>>);
 
-using list_ui = lv::runtime<"obj", "dropdown", "roller", "slider", "arc", "button", "switch">;
+using list_ui = crui::runtime<"obj", "dropdown", "roller", "slider", "arc", "button", "switch">;
 
 // A list of options is copied into the buffer next to it, up to one less than its size.
-static_assert(sizeof(lv::detail::json_value<lv::option_list>{}.text) == lv::detail::text_capacity);
-void option_lists_are_copied(lv::obj screen) {
+static_assert(sizeof(crui::detail::json_value<crui::option_list>{}.text) == crui::detail::text_capacity);
+void option_lists_are_copied(crui::obj screen) {
   const auto dropdown_with = [](std::size_t n) {
     return R"({"type": "dropdown", "id": "d", "props": {"options": ")" + std::string(n, 'o') + R"("}})";
   };
-  auto fits = list_ui::load(dropdown_with(lv::detail::text_capacity - 1), screen);
+  auto fits = list_ui::load(dropdown_with(crui::detail::text_capacity - 1), screen);
   check(fits.has_value());
-  if (fits) check(std::strlen(lv_dropdown_get_options(fits->find("d").raw())) == lv::detail::text_capacity - 1);
-  check(!list_ui::load(dropdown_with(lv::detail::text_capacity), screen).has_value());
-  check(!list_ui::load(dropdown_with(lv::detail::text_capacity + 1), screen).has_value());
+  if (fits) check(std::strlen(lv_dropdown_get_options(fits->find("d").raw())) == crui::detail::text_capacity - 1);
+  check(!list_ui::load(dropdown_with(crui::detail::text_capacity), screen).has_value());
+  check(!list_ui::load(dropdown_with(crui::detail::text_capacity + 1), screen).has_value());
   check(!list_ui::load(R"({"type": "dropdown", "props": {"options": 3}})", screen).has_value());
   check(!list_ui::load(R"({"type": "dropdown", "props": {"options": ["a", "b"]}})", screen).has_value());
 
@@ -159,7 +159,7 @@ void option_lists_are_copied(lv::obj screen) {
 }
 
 // Only a column and a row are flex containers; every other kind of widget is not, whatever its name sorts as.
-void only_a_column_and_a_row_lay_out(lv::obj screen) {
+void only_a_column_and_a_row_lay_out(crui::obj screen) {
   auto widgets = list_ui::load(R"({"type": "obj", "children": [
       {"type": "arc", "id": "arc"}, {"type": "button", "id": "button"}, {"type": "dropdown", "id": "dropdown"},
       {"type": "obj", "id": "obj"}, {"type": "roller", "id": "roller"}, {"type": "slider", "id": "slider"},
@@ -171,10 +171,10 @@ void only_a_column_and_a_row_lay_out(lv::obj screen) {
 }
 
 // What a document must not be able to do.
-void rejects(lv::obj screen, bool holds_heap) {
+void rejects(crui::obj screen, bool holds_heap) {
   const auto before = lv_obj_get_child_count(screen.raw());
   const auto heap = free_bytes();
-  const auto expect = [&](std::string_view doc, lv::load_error error, std::string_view at) {
+  const auto expect = [&](std::string_view doc, crui::load_error error, std::string_view at) {
     const auto r = ui::load(doc, screen);
     check(!r.has_value());
     if (!r) {
@@ -184,29 +184,29 @@ void rejects(lv::obj screen, bool holds_heap) {
     check(lv_obj_get_child_count(screen.raw()) == before);  // nothing stays behind
   };
 
-  expect(R"({"type": "label")", lv::load_error::malformed, R"({"type": "label")");
-  expect(R"({"props": {}})", lv::load_error::malformed, R"({"props": {}})");
-  expect(R"({"type": "chart"})", lv::load_error::unknown_widget, "chart");            // exists in LVGL, not allowed here
-  expect(R"({"type": "label", "props": {"txt": "x"}})", lv::load_error::unknown_property, "txt");
-  expect(R"({"type": "arc", "props": {"value": "many"}})", lv::load_error::bad_value, R"("many")");
-  expect(R"({"type": "arc", "props": {"value": 1.5}})", lv::load_error::bad_value, "1.5");
-  expect(R"({"type": "arc", "props": {"value": true}})", lv::load_error::bad_value, "true");
-  expect(R"({"type": "arc", "props": {"range": [0]}})", lv::load_error::bad_value, "[0]");
-  expect(R"({"type": "arc", "props": {"range": [0, 240, 5]}})", lv::load_error::bad_value, "[0, 240, 5]");
-  expect(R"({"type": "obj", "props": {"width": "12em"}})", lv::load_error::bad_value, R"("12em")");
-  expect(R"({"type": "obj", "props": {"align": "middle"}})", lv::load_error::bad_value, R"("middle")");
-  expect(R"({"type": "obj", "props": {"align": "centxr"}})", lv::load_error::bad_value, R"("centxr")");
+  expect(R"({"type": "label")", crui::load_error::malformed, R"({"type": "label")");
+  expect(R"({"props": {}})", crui::load_error::malformed, R"({"props": {}})");
+  expect(R"({"type": "chart"})", crui::load_error::unknown_widget, "chart");            // exists in LVGL, not allowed here
+  expect(R"({"type": "label", "props": {"txt": "x"}})", crui::load_error::unknown_property, "txt");
+  expect(R"({"type": "arc", "props": {"value": "many"}})", crui::load_error::bad_value, R"("many")");
+  expect(R"({"type": "arc", "props": {"value": 1.5}})", crui::load_error::bad_value, "1.5");
+  expect(R"({"type": "arc", "props": {"value": true}})", crui::load_error::bad_value, "true");
+  expect(R"({"type": "arc", "props": {"range": [0]}})", crui::load_error::bad_value, "[0]");
+  expect(R"({"type": "arc", "props": {"range": [0, 240, 5]}})", crui::load_error::bad_value, "[0, 240, 5]");
+  expect(R"({"type": "obj", "props": {"width": "12em"}})", crui::load_error::bad_value, R"("12em")");
+  expect(R"({"type": "obj", "props": {"align": "middle"}})", crui::load_error::bad_value, R"("middle")");
+  expect(R"({"type": "obj", "props": {"align": "centxr"}})", crui::load_error::bad_value, R"("centxr")");
   // A unit needs its number; a color needs '#' and six hex digits.
-  expect(R"({"type": "arc", "props": {"rotation": "deg"}})", lv::load_error::bad_value, R"("deg")");
-  expect(R"({"type": "obj", "props": {"width": "px"}})", lv::load_error::bad_value, R"("px")");
-  expect(R"({"type": "obj", "props": {"style": {"anim_duration": "ms"}}})", lv::load_error::bad_value, R"("ms")");
-  expect(R"({"type": "obj", "props": {"style": {"bg_color": "x112233"}}})", lv::load_error::bad_value, R"("x112233")");
-  expect(R"({"type": "obj", "props": {"style": {"bg_color": "#11223g"}}})", lv::load_error::bad_value, R"("#11223g")");
-  expect(R"({"type": "obj", "props": {"style": {"bg_color": "!112233"}}})", lv::load_error::bad_value, R"("!112233")");
-  expect(R"({"type": "obj", "props": {"style": {"bg_color": "#1122334"}}})", lv::load_error::bad_value, R"("#1122334")");
-  expect(R"({"type": "obj", "props": {"style": {"bg_color": "#11223"}}})", lv::load_error::bad_value, R"("#11223")");
-  expect(R"({"type": "obj", "props": {"width": "5$"}})", lv::load_error::bad_value, R"("5$")");
-  expect(R"({"type": "obj", "props": {"width": "5!"}})", lv::load_error::bad_value, R"("5!")");
+  expect(R"({"type": "arc", "props": {"rotation": "deg"}})", crui::load_error::bad_value, R"("deg")");
+  expect(R"({"type": "obj", "props": {"width": "px"}})", crui::load_error::bad_value, R"("px")");
+  expect(R"({"type": "obj", "props": {"style": {"anim_duration": "ms"}}})", crui::load_error::bad_value, R"("ms")");
+  expect(R"({"type": "obj", "props": {"style": {"bg_color": "x112233"}}})", crui::load_error::bad_value, R"("x112233")");
+  expect(R"({"type": "obj", "props": {"style": {"bg_color": "#11223g"}}})", crui::load_error::bad_value, R"("#11223g")");
+  expect(R"({"type": "obj", "props": {"style": {"bg_color": "!112233"}}})", crui::load_error::bad_value, R"("!112233")");
+  expect(R"({"type": "obj", "props": {"style": {"bg_color": "#1122334"}}})", crui::load_error::bad_value, R"("#1122334")");
+  expect(R"({"type": "obj", "props": {"style": {"bg_color": "#11223"}}})", crui::load_error::bad_value, R"("#11223")");
+  expect(R"({"type": "obj", "props": {"width": "5$"}})", crui::load_error::bad_value, R"("5$")");
+  expect(R"({"type": "obj", "props": {"width": "5!"}})", crui::load_error::bad_value, R"("5!")");
   {
     // "row" and "column" are flex containers in that direction; other widgets are not.
     auto flows = ui::load(R"({"type": "row", "id": "r", "children": [
@@ -224,13 +224,13 @@ void rejects(lv::obj screen, bool holds_heap) {
     const auto label_with = [](std::size_t n) {
       return R"({"type": "label", "id": "t", "props": {"text": ")" + std::string(n, 'x') + R"("}})";
     };
-    auto fits = ui::load(label_with(lv::detail::text_capacity - 1), screen);
+    auto fits = ui::load(label_with(crui::detail::text_capacity - 1), screen);
     check(fits.has_value());
     if (fits)
-      check(std::strlen(lv::view<"label">{fits->find("t").raw()}.get<"text">()) ==
-            lv::detail::text_capacity - 1);
-    check(!ui::load(label_with(lv::detail::text_capacity), screen).has_value());
-    check(!ui::load(label_with(lv::detail::text_capacity + 1), screen).has_value());
+      check(std::strlen(crui::view<"label">{fits->find("t").raw()}.get<"text">()) ==
+            crui::detail::text_capacity - 1);
+    check(!ui::load(label_with(crui::detail::text_capacity), screen).has_value());
+    check(!ui::load(label_with(crui::detail::text_capacity + 1), screen).has_value());
 
     // Zero is a time; black is a color; a screen without ids has no widget called "".
     auto zero = ui::load(R"({"type": "obj", "id": "z", "props": {"style":
@@ -249,11 +249,11 @@ void rejects(lv::obj screen, bool holds_heap) {
     check(longest.has_value() && longest->find(std::string(ui::id_length, 'i')));
     check(longest.has_value() && !longest->find(std::string(ui::id_length - 1, 'i')));
     const auto too_long = ui::load(with_id(ui::id_length + 1), screen);
-    check(!too_long.has_value() && too_long.error().error == lv::load_error::id_too_long);
+    check(!too_long.has_value() && too_long.error().error == crui::load_error::id_too_long);
     // An id is a string that is not empty.
     for (const char* bad : {R"({"type": "obj", "id": ""})", R"({"type": "obj", "id": 5})"}) {
       const auto refused = ui::load(bad, screen);
-      check(!refused.has_value() && refused.error().error == lv::load_error::malformed);
+      check(!refused.has_value() && refused.error().error == crui::load_error::malformed);
     }
     // Exactly as many ids as a screen keeps are taken, and all of them are found;
     // one more is refused.
@@ -270,72 +270,72 @@ void rejects(lv::obj screen, bool holds_heap) {
       check(!full->find("w" + std::to_string(ui::id_capacity)) && !full->find(""));
     }
     const auto over = ui::load(with_ids(ui::id_capacity + 1), screen);
-    check(!over.has_value() && over.error().error == lv::load_error::too_many_ids);
+    check(!over.has_value() && over.error().error == crui::load_error::too_many_ids);
     auto anonymous = ui::load(R"({"type": "obj"})", screen);
     check(anonymous.has_value() && !anonymous->find(""));
   }
-  expect(R"({"type": "obj", "props": {"style": {"bg_color": "red"}}})", lv::load_error::bad_value, R"("red")");
-  expect(R"({"type": "obj", "props": {"style": {"colour": "#000000"}}})", lv::load_error::unknown_property, "colour");
-  expect(R"({"type": "arc", "props": {"rotation": "90rad"}})", lv::load_error::bad_value, R"("90rad")");
+  expect(R"({"type": "obj", "props": {"style": {"bg_color": "red"}}})", crui::load_error::bad_value, R"("red")");
+  expect(R"({"type": "obj", "props": {"style": {"colour": "#000000"}}})", crui::load_error::unknown_property, "colour");
+  expect(R"({"type": "arc", "props": {"rotation": "90rad"}})", crui::load_error::bad_value, R"("90rad")");
   // An angle in tenths of a degree: not finer than a tenth, not another unit, not
   // more than fits, and not a word.
-  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": 22.55}}})", lv::load_error::bad_value, "22.55");
-  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": "22.5rad"}}})", lv::load_error::bad_value, R"("22.5rad")");
-  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": 1e12}}})", lv::load_error::bad_value, "1e12");
-  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": "deg"}}})", lv::load_error::bad_value, R"("deg")");
-  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": true}}})", lv::load_error::bad_value, "true");
-  expect(R"({"type": "obj", "props": {"style": {"anim_duration": "5min"}}})", lv::load_error::bad_value, R"("5min")");
-  expect(R"({"type": "obj", "props": {"style": {"anim_duration": -5}}})", lv::load_error::bad_value, "-5");
-  expect(R"({"type": "obj", "props": {"style": {"bg_opa": 0.5}}})", lv::load_error::bad_value, "0.5");
+  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": 22.55}}})", crui::load_error::bad_value, "22.55");
+  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": "22.5rad"}}})", crui::load_error::bad_value, R"("22.5rad")");
+  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": 1e12}}})", crui::load_error::bad_value, "1e12");
+  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": "deg"}}})", crui::load_error::bad_value, R"("deg")");
+  expect(R"({"type": "obj", "props": {"style": {"transform_rotation": true}}})", crui::load_error::bad_value, "true");
+  expect(R"({"type": "obj", "props": {"style": {"anim_duration": "5min"}}})", crui::load_error::bad_value, R"("5min")");
+  expect(R"({"type": "obj", "props": {"style": {"anim_duration": -5}}})", crui::load_error::bad_value, "-5");
+  expect(R"({"type": "obj", "props": {"style": {"bg_opa": 0.5}}})", crui::load_error::bad_value, "0.5");
   // Handlers and pointers cannot come from a document.
-  expect(R"({"type": "button", "props": {"on_clicked": "reset"}})", lv::load_error::unknown_property, "on_clicked");
-  expect(R"({"type": "obj", "props": {"user_data": 1}})", lv::load_error::unknown_property, "user_data");
+  expect(R"({"type": "button", "props": {"on_clicked": "reset"}})", crui::load_error::unknown_property, "on_clicked");
+  expect(R"({"type": "obj", "props": {"user_data": 1}})", crui::load_error::unknown_property, "user_data");
   // A text setter that keeps the pointer it is given must not be reachable: the
   // document's text is gone after the call. The copying one works.
-  expect(R"({"type": "label", "props": {"text_static": "x"}})", lv::load_error::unknown_property, "text_static");
+  expect(R"({"type": "label", "props": {"text_static": "x"}})", crui::load_error::unknown_property, "text_static");
   expect(R"({"type": "column", "children": [{"type": "label", "id": "a"}, {"type": "arc", "id": "a"}]})",
-         lv::load_error::duplicate_id, "a");
+         crui::load_error::duplicate_id, "a");
   // A failure deep in the tree removes the widgets built before it.
   expect(R"({"type": "column", "children": [{"type": "label"}, {"type": "arc", "props": {"nope": 1}}]})",
-         lv::load_error::unknown_property, "nope");
+         crui::load_error::unknown_property, "nope");
 
   auto ok = ui::load(document, screen);
   check(ok.has_value());
   if (ok) {
     const auto r = ok->apply(R"({"missing": {"value": 1}})");
-    check(!r && r.error().error == lv::load_error::unknown_id && r.error().at == "missing");
+    check(!r && r.error().error == crui::load_error::unknown_id && r.error().at == "missing");
     const auto bad = ok->apply(R"({"speedo": {"value": "x"}})");
-    check(!bad && bad.error().error == lv::load_error::bad_value);
+    check(!bad && bad.error().error == crui::load_error::bad_value);
 
     // A widget that was deleted behind the loader's back is not touched again, and
     // the ids of the others still reach the right widgets although positions moved.
     lv_obj_delete(ok->find("title").raw());
     check(!ok->find("title"));
     const auto gone = ok->apply(R"({"title": {"text": "x"}})");
-    check(!gone && gone.error().error == lv::load_error::unknown_id);
+    check(!gone && gone.error().error == crui::load_error::unknown_id);
     check(ok->apply(R"({"speedo": {"value": 33}})").has_value());
-    check(lv::view<"arc">{ok->find("speedo").raw()}.get<"value">() == 33);
+    check(crui::view<"arc">{ok->find("speedo").raw()}.get<"value">() == 33);
   }
   ok = {};
   if (holds_heap) check(free_bytes() == heap);
 }
 
 // Widgets whose setters take unsigned numbers, or allocate once per row.
-using counted = lv::runtime<"table", "scale", "chart">;
+using counted = crui::runtime<"table", "scale", "chart">;
 
 // Expects `doc` to be refused as a bad value at `at`, leaving nothing behind.
-void expect_bad_value(std::string_view doc, std::string_view at, lv::obj screen) {
+void expect_bad_value(std::string_view doc, std::string_view at, crui::obj screen) {
   const auto before = lv_obj_get_child_count(screen.raw());
   const auto r = counted::load(doc, screen);
-  check(!r.has_value() && r.error().error == lv::load_error::bad_value && r.error().at == at);
+  check(!r.has_value() && r.error().error == crui::load_error::bad_value && r.error().at == at);
   check(lv_obj_get_child_count(screen.raw()) == before);
 }
 
 // A table's rows and columns are limited: LVGL allocates rows times columns cells
 // and does not report a failed allocation, so 4000000000 rows crashed the next layout.
-void limit_table_rows_and_columns(lv::obj screen) {
+void limit_table_rows_and_columns(crui::obj screen) {
   const auto heap = free_bytes();
-  constexpr auto most = lv::detail::most_table_rows_or_columns;
+  constexpr auto most = crui::detail::most_table_rows_or_columns;
   const std::string n = std::to_string(most);
   const std::string over = std::to_string(most + 1);
   {
@@ -351,7 +351,7 @@ void limit_table_rows_and_columns(lv::obj screen) {
       check(lv_table_get_row_count(at_limit->find("t").raw()) == most + 1);
       check(lv_table_get_column_count(at_limit->find("t").raw()) == most + 1);
       const auto patched = at_limit->apply(R"({"t": {"row_count": )" + over + "}}");
-      check(!patched && patched.error().error == lv::load_error::bad_value);
+      check(!patched && patched.error().error == crui::load_error::bad_value);
       check(lv_table_get_row_count(at_limit->find("t").raw()) == most + 1);
     }
   }
@@ -377,8 +377,8 @@ void limit_table_rows_and_columns(lv::obj screen) {
 // A chart's points are limited. A document cannot add a series, but its program
 // can: then LVGL reallocates the series to the new count, and when that failed
 // (100000000 points) the next refresh read the null array.
-void limit_chart_points(lv::obj screen) {
-  constexpr auto most = lv::detail::most_chart_points;
+void limit_chart_points(crui::obj screen) {
+  constexpr auto most = crui::detail::most_chart_points;
   // The limit the header documents: a chart takes 1024 points, a table 64 rows.
   check(counted::load(R"({"type": "chart", "props": {"point_count": 1024}})", screen).has_value());
   check(counted::load(R"({"type": "table", "props": {"row_count": 64, "column_count": 64}})", screen).has_value());
@@ -392,7 +392,7 @@ void limit_chart_points(lv::obj screen) {
   for (const std::string& count : {std::to_string(most + 1), std::string("100000000")}) {
     const std::string patch = R"({"c": {"point_count": )" + count + "}}";
     const auto r = chart->apply(patch);  // the failure is a view into the patch
-    check(!r && r.error().error == lv::load_error::bad_value && r.error().at == count);
+    check(!r && r.error().error == crui::load_error::bad_value && r.error().at == count);
   }
   lv_refr_now(nullptr);
   check(lv_chart_get_point_count(chart->find("c").raw()) == most);
@@ -401,7 +401,7 @@ void limit_chart_points(lv::obj screen) {
 // The other counts need no limit, and get none. LVGL keeps a scale's ticks in 15
 // bits and draws at most 32767 division lines of a chart (an int16_t loop), so
 // the largest counts draw without a crash, in a fraction of a second.
-void capability_other_counts_take_their_whole_type(lv::obj screen) {
+void capability_other_counts_take_their_whole_type(crui::obj screen) {
   lv_refr_now(nullptr);  // the first refresh allocates what every later one reuses
   const auto heap = free_bytes();
   for (const char* most : {"32767", "4294967295"}) {
@@ -423,8 +423,8 @@ void capability_other_counts_take_their_whole_type(lv::obj screen) {
 
 // A setter's parameter type is checked, not only the property's: a negative angle
 // for lv_scale_set_angle_range(uint32_t) would arrive as about four billion.
-// Without the check such a widget did not even compile in an lv::runtime.
-void defect_unsigned_parameter_refuses_negative(lv::obj screen) {
+// Without the check such a widget did not even compile in an crui::runtime.
+void defect_unsigned_parameter_refuses_negative(crui::obj screen) {
   auto fits = counted::load(R"({"type": "scale", "id": "s", "props": {"angle_range": 270}})", screen);
   check(fits.has_value() && lv_scale_get_angle_range(fits->find("s").raw()) == 270);
   expect_bad_value(R"({"type": "scale", "props": {"angle_range": -1}})", "-1", screen);
@@ -436,7 +436,7 @@ void defect_unsigned_parameter_refuses_negative(lv::obj screen) {
 // took 141 s in the Debug build. Now that takes well under a second, so the
 // bound below holds on a loaded machine and under the sanitizers, and the old
 // code misses it by minutes.
-void limit_document_is_read_in_linear_time(lv::obj screen) {
+void limit_document_is_read_in_linear_time(crui::obj screen) {
   constexpr std::size_t members = 20000;
   constexpr std::size_t children = 2000;
   constexpr auto bound = std::chrono::seconds{10};
@@ -454,7 +454,7 @@ void limit_document_is_read_in_linear_time(lv::obj screen) {
   if (loaded) {
     check(lv_obj_get_child_count(loaded->root().raw()) == children);
     check(loaded->apply("{" + patch + "}").has_value());
-    check(lv::view<"arc">{loaded->find("a").raw()}.get<"value">() == 2);
+    check(crui::view<"arc">{loaded->find("a").raw()}.get<"value">() == 2);
   }
   check(std::chrono::steady_clock::now() - start < bound);
 }
@@ -463,11 +463,11 @@ void limit_document_is_read_in_linear_time(lv::obj screen) {
 // value. The cast of such a double is undefined: 1e99 for a width became
 // INT32_MAX on Arm, and only -fsanitize=float-cast-overflow
 // reported it. 0e999 is zero times infinity: NaN.
-void defect_number_outside_integer_is_refused(lv::obj screen) {
+void defect_number_outside_integer_is_refused(crui::obj screen) {
   const auto heap = free_bytes();
   const auto refused = [&](std::string_view doc, std::string_view at) {
     const auto r = ui::load(doc, screen);
-    check(!r.has_value() && r.error().error == lv::load_error::bad_value && r.error().at == at);
+    check(!r.has_value() && r.error().error == crui::load_error::bad_value && r.error().at == at);
   };
   refused(R"({"type": "obj", "props": {"size": [1e99, "10px"]}})", R"([1e99, "10px"])");
   refused(R"({"type": "obj", "props": {"width": "99999999999999999999px"}})", R"("99999999999999999999px")");
@@ -492,8 +492,8 @@ void defect_number_outside_integer_is_refused(lv::obj screen) {
                            screen);
   check(extremes.has_value());
   if (extremes) {
-    check(lv::view<"arc">{extremes->find("high").raw()}.get<"value">() == 2147483647);
-    check(lv::view<"arc">{extremes->find("low").raw()}.get<"value">() == -2147483648);
+    check(crui::view<"arc">{extremes->find("high").raw()}.get<"value">() == 2147483647);
+    check(crui::view<"arc">{extremes->find("low").raw()}.get<"value">() == -2147483648);
   }
   extremes = {};
   check(free_bytes() == heap);
@@ -503,59 +503,59 @@ void defect_number_outside_integer_is_refused(lv::obj screen) {
 
 int main() {
   // Enumerators are named in full or by their last part, in any letter case.
-  static_assert(lv::detail::names_enumerator("center", "LV_ALIGN_CENTER"));
-  static_assert(lv::detail::names_enumerator("TOP_MID", "LV_ALIGN_TOP_MID"));
-  static_assert(lv::detail::names_enumerator("LV_ALIGN_CENTER", "LV_ALIGN_CENTER"));
+  static_assert(crui::detail::names_enumerator("center", "LV_ALIGN_CENTER"));
+  static_assert(crui::detail::names_enumerator("TOP_MID", "LV_ALIGN_TOP_MID"));
+  static_assert(crui::detail::names_enumerator("LV_ALIGN_CENTER", "LV_ALIGN_CENTER"));
   // Every character counts, and the name must follow an underscore.
-  static_assert(!lv::detail::names_enumerator("centxr", "LV_ALIGN_CENTER"));
-  static_assert(!lv::detail::names_enumerator("centeR_", "LV_ALIGN_CENTER"));
-  static_assert(!lv::detail::names_enumerator("enter", "LV_ALIGN_CENTER"));
-  static_assert(!lv::detail::names_enumerator("", "LV_ALIGN_CENTER"));
-  static_assert(!lv::detail::names_enumerator("XLV_ALIGN_CENTER", "LV_ALIGN_CENTER"));
-  static_assert(!lv::detail::names_enumerator("centeq", "LV_ALIGN_CENTER"));
-  static_assert(!lv::detail::names_enumerator("centes", "LV_ALIGN_CENTER"));
-  static_assert(lv::detail::lower_char('A') == 'a' && lv::detail::lower_char('Z') == 'z');
-  static_assert(lv::detail::lower_char('@') == '@' && lv::detail::lower_char('[') == '[');
+  static_assert(!crui::detail::names_enumerator("centxr", "LV_ALIGN_CENTER"));
+  static_assert(!crui::detail::names_enumerator("centeR_", "LV_ALIGN_CENTER"));
+  static_assert(!crui::detail::names_enumerator("enter", "LV_ALIGN_CENTER"));
+  static_assert(!crui::detail::names_enumerator("", "LV_ALIGN_CENTER"));
+  static_assert(!crui::detail::names_enumerator("XLV_ALIGN_CENTER", "LV_ALIGN_CENTER"));
+  static_assert(!crui::detail::names_enumerator("centeq", "LV_ALIGN_CENTER"));
+  static_assert(!crui::detail::names_enumerator("centes", "LV_ALIGN_CENTER"));
+  static_assert(crui::detail::lower_char('A') == 'a' && crui::detail::lower_char('Z') == 'z');
+  static_assert(crui::detail::lower_char('@') == '@' && crui::detail::lower_char('[') == '[');
   // Hex digits, at each end of each range.
-  static_assert(lv::detail::hex_value('0') == 0 && lv::detail::hex_value('9') == 9);
-  static_assert(lv::detail::hex_value('a') == 10 && lv::detail::hex_value('f') == 15);
-  static_assert(lv::detail::hex_value('A') == 10 && lv::detail::hex_value('F') == 15);
-  static_assert(lv::detail::hex_value('g') == -1 && lv::detail::hex_value('`') == -1);
-  static_assert(lv::detail::hex_value('/') == -1 && lv::detail::hex_value(':') == -1);
+  static_assert(crui::detail::hex_value('0') == 0 && crui::detail::hex_value('9') == 9);
+  static_assert(crui::detail::hex_value('a') == 10 && crui::detail::hex_value('f') == 15);
+  static_assert(crui::detail::hex_value('A') == 10 && crui::detail::hex_value('F') == 15);
+  static_assert(crui::detail::hex_value('g') == -1 && crui::detail::hex_value('`') == -1);
+  static_assert(crui::detail::hex_value('/') == -1 && crui::detail::hex_value(':') == -1);
   // Rounding is to the nearest whole number, away from zero at one half.
-  static_assert(lv::detail::rounded_i32(2.5) == 3 && lv::detail::rounded_i32(2.4) == 2);
-  static_assert(lv::detail::rounded_i32(-1.5) == -2 && lv::detail::rounded_i32(-2.4) == -2);
-  static_assert(lv::detail::rounded_i32(-0.4) == 0 && lv::detail::rounded_i32(0) == 0);
-  static_assert(lv::detail::rounded_i32(0.6) == 1 && lv::detail::rounded_i32(0.4) == 0);
+  static_assert(crui::detail::rounded_i32(2.5) == 3 && crui::detail::rounded_i32(2.4) == 2);
+  static_assert(crui::detail::rounded_i32(-1.5) == -2 && crui::detail::rounded_i32(-2.4) == -2);
+  static_assert(crui::detail::rounded_i32(-0.4) == 0 && crui::detail::rounded_i32(0) == 0);
+  static_assert(crui::detail::rounded_i32(0.6) == 1 && crui::detail::rounded_i32(0.4) == 0);
   // A cast to an integer is defined when the whole part fits, and never for NaN.
-  static_assert(lv::detail::castable_to<std::int32_t>(2147483647.9));
-  static_assert(!lv::detail::castable_to<std::int32_t>(2147483648.0));
-  static_assert(lv::detail::castable_to<std::int32_t>(-2147483648.9));
-  static_assert(!lv::detail::castable_to<std::int32_t>(-2147483649.0));
-  static_assert(lv::detail::castable_to<std::uint32_t>(-0.9) && !lv::detail::castable_to<std::uint32_t>(-1.0));
-  static_assert(lv::detail::castable_to<std::uint32_t>(4294967295.0));
-  static_assert(!lv::detail::castable_to<std::uint32_t>(4294967296.0));
-  static_assert(!lv::detail::castable_to<std::int32_t>(std::numeric_limits<double>::quiet_NaN()));
-  static_assert(!lv::detail::castable_to<std::int32_t>(std::numeric_limits<double>::infinity()));
-  static_assert(!lv::detail::castable_to<std::int32_t>(-std::numeric_limits<double>::infinity()));
-  static_assert(lv::detail::rounded_i32(2147483646.5) == 2147483647);
-  static_assert(!lv::detail::rounded_i32(2147483647.5));
-  static_assert(lv::detail::rounded_i32(-2147483647.5) == -2147483648);
-  static_assert(!lv::detail::rounded_i32(-2147483648.5));
+  static_assert(crui::detail::castable_to<std::int32_t>(2147483647.9));
+  static_assert(!crui::detail::castable_to<std::int32_t>(2147483648.0));
+  static_assert(crui::detail::castable_to<std::int32_t>(-2147483648.9));
+  static_assert(!crui::detail::castable_to<std::int32_t>(-2147483649.0));
+  static_assert(crui::detail::castable_to<std::uint32_t>(-0.9) && !crui::detail::castable_to<std::uint32_t>(-1.0));
+  static_assert(crui::detail::castable_to<std::uint32_t>(4294967295.0));
+  static_assert(!crui::detail::castable_to<std::uint32_t>(4294967296.0));
+  static_assert(!crui::detail::castable_to<std::int32_t>(std::numeric_limits<double>::quiet_NaN()));
+  static_assert(!crui::detail::castable_to<std::int32_t>(std::numeric_limits<double>::infinity()));
+  static_assert(!crui::detail::castable_to<std::int32_t>(-std::numeric_limits<double>::infinity()));
+  static_assert(crui::detail::rounded_i32(2147483646.5) == 2147483647);
+  static_assert(!crui::detail::rounded_i32(2147483647.5));
+  static_assert(crui::detail::rounded_i32(-2147483647.5) == -2147483648);
+  static_assert(!crui::detail::rounded_i32(-2147483648.5));
   // The tables of properties have no empty slot either.
-  static_assert(std::ranges::none_of(lv::detail::property_table<"obj">,
+  static_assert(std::ranges::none_of(crui::detail::property_table<"obj">,
                                      [](const auto& e) { return e.name.empty(); }));
-  static_assert(std::ranges::none_of(lv::detail::property_table<"arc">,
+  static_assert(std::ranges::none_of(crui::detail::property_table<"arc">,
                                      [](const auto& e) { return e.name.empty(); }));
   // The table of style properties has no empty slot.
-  static_assert(!lv::detail::style_slots<>.empty());
-  static_assert(std::ranges::none_of(lv::detail::style_slots<>,
+  static_assert(!crui::detail::style_slots<>.empty());
+  static_assert(std::ranges::none_of(crui::detail::style_slots<>,
                                      [](const auto& slot) { return slot.name.empty(); }));
-  static_assert(!lv::detail::names_enumerator("enter", "LV_ALIGN_CENTER"));
+  static_assert(!crui::detail::names_enumerator("enter", "LV_ALIGN_CENTER"));
 
   lv_init();
   lv_test_display_create(320, 240);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
 
   same_pixels_as_the_tree(screen);
   styles_and_units(screen);

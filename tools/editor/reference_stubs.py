@@ -1,15 +1,15 @@
 """The part of the editor stubs that comes from the reference data.
 
-`header(reference)` returns the text of lv/generated.hpp: for one LVGL version, the
+`header(reference)` returns the text of crui/generated.hpp: for one LVGL version, the
 structs that reflection makes in a real build, written out as plain C++.
 
     enums        a type for each enum, which knows the names code writes in quotes
-    style        lv::stub::style_t, one member for each style property
-    props        lv::stub::props_<widget>, one member for each property, event and style
-    animatable   lv::stub::animatable_<widget>, the properties lv::animate can run
+    style        crui::stub::style_t, one member for each style property
+    props        crui::stub::props_<widget>, one member for each property, event and style
+    animatable   crui::stub::animatable_<widget>, the properties crui::animate can run
     getters      which LVGL function view.get<"name">() calls
-    events       lv::stub::events, what view.next() returns
-    theme        lv::stub::look and lv::stub::theme_spec, what lv::theme takes
+    events       crui::stub::events, what view.next() returns
+    theme        crui::stub::look and crui::stub::theme_spec, what crui::theme takes
 
 Uses the standard library only.
 """
@@ -19,24 +19,24 @@ import re
 # What a value's `write` text starts with, and the C++ type that takes such a value.
 # The longer of two texts that start alike comes first.
 UNITS = [
-    ("a list of options", "lv::option_list"),
-    ("true or false", "lv::strict<bool>"),
-    ("a whole number", "lv::strict<std::int32_t>"),
-    ("a length", "lv::length"),
-    ("a width or x", "lv::horizontal"),
-    ("a height or y", "lv::vertical"),
-    ("an angle in whole degrees", "lv::angle"),
-    ("an angle", "lv::decidegrees"),
-    ("a time", "lv::duration"),
-    ("an opacity", "lv::opa"),
+    ("a list of options", "crui::option_list"),
+    ("true or false", "crui::strict<bool>"),
+    ("a whole number", "crui::strict<std::int32_t>"),
+    ("a length", "crui::length"),
+    ("a width or x", "crui::horizontal"),
+    ("a height or y", "crui::vertical"),
+    ("an angle in whole degrees", "crui::angle"),
+    ("an angle", "crui::decidegrees"),
+    ("a time", "crui::duration"),
+    ("an opacity", "crui::opa"),
     ("a color", "lv_color_t"),
-    ("lv::detail::mode_look_ref", "lv::stub::mode_look_ref"),
+    ("crui::detail::mode_look_ref", "crui::stub::mode_look_ref"),
 ]
 FONT = "a font from a typography token"
 TOKEN = "a design token"
-ANIMATABLE = {"lv::strict<std::int32_t>", "lv::length", "lv::horizontal", "lv::vertical", "lv::angle", "lv::decidegrees",
-              "lv::opa"}
-ANGLES = {"lv::angle", "lv::decidegrees"}
+ANIMATABLE = {"crui::strict<std::int32_t>", "crui::length", "crui::horizontal", "crui::vertical", "crui::angle", "crui::decidegrees",
+              "crui::opa"}
+ANGLES = {"crui::angle", "crui::decidegrees"}
 C_TYPE = re.compile(r"(const )?(unsigned )?[A-Za-z_]\w*( const)?[ *]*(const)?[*]*")
 C_FUNCTION = re.compile(r"void \(\*\)\(([A-Za-z_]\w*\*?)?\)")
 MOST_NAMES_IN_A_COMMENT = 48
@@ -61,9 +61,9 @@ def c_type(text: str) -> str | None:
 def value_type(write: str) -> str:
     """The C++ type of one value of a property, from how the reference says to write it."""
     if write.startswith(FONT):
-        return "lv::styled<const lv_font_t*>"
+        return "crui::styled<const lv_font_t*>"
     if write.startswith(TOKEN) and ", holding " in write:
-        return f"lv::styled<{value_type(write.split(', holding ', 1)[1])}>"
+        return f"crui::styled<{value_type(write.split(', holding ', 1)[1])}>"
     for start, unit in UNITS:
         if write.startswith(start):
             return unit
@@ -82,7 +82,7 @@ def member_type(member: dict) -> str:
         return f"stub::enum_arg<{', '.join(enum_names_type(take['enum']) for take in takes)}>"
     values = [f"stub::name_of<{enum_names_type(take['enum'])}>" if "enum" in take else value_type(take["write"])
               for take in takes]
-    return f"lv::arg<{', '.join(values)}>"
+    return f"crui::arg<{', '.join(values)}>"
 
 
 def names_text(names: list[str]) -> str:
@@ -126,13 +126,13 @@ def props_member(member: dict, enums: dict) -> str:
     """One member of a props struct, with its doc comment."""
     kind, name = member.get("kind", "property"), member["name"]
     if kind == "style":
-        return f"  /// The style of the widget {style_part(name)}: design tokens, or a named lv::style.\n  style_t {name}{{}};"
+        return f"  /// The style of the widget {style_part(name)}: design tokens, or a named crui::style.\n  style_t {name}{{}};"
     if kind == "event":
-        takes = "an lv::swipe, the direction" if name in HANDLERS_OF_AN_EVENT else "nothing, or an lv::event"
+        takes = "an crui::swipe, the direction" if name in HANDLERS_OF_AN_EVENT else "nothing, or an crui::event"
         return (f"  /// Called on {event_enumerator(name)}: a function, or a lambda without captures.\n"
-                f"  /// It takes {takes}.\n  lv::handler {name}{{}};")
+                f"  /// It takes {takes}.\n  crui::handler {name}{{}};")
     if kind == "id":
-        return '  /// A name for this node: root->get<"name">() is its view after lv::mount.\n  id_name id{};'
+        return '  /// A name for this node: root->get<"name">() is its view after crui::mount.\n  id_name id{};'
     return f"{property_comment(member, enums)}\n  {member_type(member)} {name}{{}};"
 
 
@@ -147,7 +147,7 @@ def enum_struct(enum: str, names: list[str]) -> str:
 
 
 def property_group(name: str) -> int:
-    """0 for the id, 1 for properties, 2 for styles, 3 for handlers: include/lv/props.hpp, property_group."""
+    """0 for the id, 1 for properties, 2 for styles, 3 for handlers: include/crui/props.hpp, property_group."""
     if name == "id":
         return 0
     if name == "look" or name == "style" or name.startswith("style_"):
@@ -171,7 +171,7 @@ def style_struct(reference: dict) -> str:
     members = "\n".join(f"{property_comment(member, reference['enums'])}\n  {member_type(member)} {member['name']}{{}};"
                         for member in reference["style"])
     return ("/// A style: one member for each style property of LVGL, in alphabetical order.\n"
-            "/// A design value takes a design token or lv::raw(...).\n"
+            "/// A design value takes a design token or crui::raw(...).\n"
             f"struct style_t {{\n{members}\n}};")
 
 
@@ -184,7 +184,7 @@ def props_struct(reference: dict, widget: str) -> str:
 
 
 def animatable_type(member: dict) -> str | None:
-    """The type of a property that lv::animate can run: one number, or nothing."""
+    """The type of a property that crui::animate can run: one number, or nothing."""
     takes = member.get("takes", [])
     if member.get("kind", "property") != "property" or len(takes) != 1 or "enum" in takes[0]:
         return None
@@ -193,20 +193,20 @@ def animatable_type(member: dict) -> str | None:
 
 
 def style_animatable_type(member: dict) -> str | None:
-    """The type of a style property that lv::animate can run: a design value of one number, or nothing."""
+    """The type of a style property that crui::animate can run: a design value of one number, or nothing."""
     takes = member.get("takes", [])
     if len(takes) != 1 or "enum" in takes[0]:
         return None
     value = value_type(takes[0]["write"])
-    if not value.startswith("lv::styled<"):
+    if not value.startswith("crui::styled<"):
         return None
-    unit = value.removeprefix("lv::styled<").removesuffix(">")
+    unit = value.removeprefix("crui::styled<").removesuffix(">")
     return unit if unit in ANIMATABLE else None
 
 
 def animatable_struct(reference: dict, widget: str) -> str:
-    """The properties of `widget` that lv::animate runs: its setters of one number, then the style properties
-    that no setter of it names. The widget "" is the struct of lv::in: the style properties alone."""
+    """The properties of `widget` that crui::animate runs: its setters of one number, then the style properties
+    that no setter of it names. The widget "" is the struct of crui::in: the style properties alone."""
     lines = []
     names = set()
     for member in members_of(reference, widget) if widget else []:
@@ -214,16 +214,16 @@ def animatable_struct(reference: dict, widget: str) -> str:
         if unit is not None:
             names.add(member["name"])
             lines.append(f"  /// From and to: {member['takes'][0]['write']}. Animates {member['sets']}.\n"
-                         f"  lv::from_to<{unit}> {member['name']}{{}};")
+                         f"  crui::from_to<{unit}> {member['name']}{{}};")
     for member in reference["style"]:
         unit = style_animatable_type(member)
         if unit is not None and member["name"] not in names:
-            lines.append(f"  /// From and to: a {unit.removeprefix('lv::')}. Animates the style property {member['name']}.\n"
-                         f"  lv::from_to<{unit}> {member['name']}{{}};")
+            lines.append(f"  /// From and to: a {unit.removeprefix('crui::')}. Animates the style property {member['name']}.\n"
+                         f"  crui::from_to<{unit}> {member['name']}{{}};")
     name = identifier(widget) if widget else "style"
     members = "\n".join(lines)
-    what = f'"{widget}"' if widget else "a part and a state (lv::in)"
-    return (f'/// The properties of {what} that lv::animate can run, each with its two ends.\n'
+    what = f'"{widget}"' if widget else "a part and a state (crui::in)"
+    return (f'/// The properties of {what} that crui::animate can run, each with its two ends.\n'
             f"struct animatable_{name} {{\n{members}\n}};\n"
             f'template <>\nstruct animatable_for<"{widget}"> {{\n  using type = animatable_{name};\n}};')
 
@@ -256,8 +256,8 @@ def events_struct(reference: dict) -> str:
             continue
         code = event_enumerator(member["name"])
         name = "gone" if code == "LV_EVENT_DELETE" else member["name"].removeprefix("on_")
-        lines.append(f"  /// {code}: co_await it, or give it to lv::first with .then(handler).\n"
-                     f"  lv::event_ref<{code}> {name};")
+        lines.append(f"  /// {code}: co_await it, or give it to crui::first with .then(handler).\n"
+                     f"  crui::event_ref<{code}> {name};")
     members = "\n".join(lines)
     return f"/// The events of a widget by name: what view.next() returns.\nstruct events {{\n{members}\n}};"
 
@@ -276,20 +276,20 @@ def theme_structs(reference: dict) -> str:
     return ("/// What a theme says about one kind of widget: a style for the widget, and one\n"
             "/// for each of its parts and states.\n"
             f"struct look {{\n{styles}\n}};\n\n"
-            "/// What lv::theme takes: one member for each kind of widget, in alphabetical order.\n"
+            "/// What crui::theme takes: one member for each kind of widget, in alphabetical order.\n"
             f"struct theme_spec {{\n{members}\n}};")
 
 
 def header(reference: dict, source: str) -> str:
-    """The text of lv/generated.hpp for the reference data `reference`, read from `source`."""
+    """The text of crui/generated.hpp for the reference data `reference`, read from `source`."""
     enums = [enum_struct(enum, names) for enum, names in reference["enums"].items()]
     widgets = widgets_of(reference)
     parts = [
         "#pragma once",
         f"// Written by tools/editor/generate.py from {source} (LVGL {reference['lvgl']}).\n"
         "// For editors only: it says what reflection generates in a real build. Do not edit.",
-        "#include <lv/events.hpp>\n#include <lv/stub.hpp>\n#include <lv/values.hpp>\n\n#include <string_view>",
-        "namespace lv::stub {",
+        "#include <crui/events.hpp>\n#include <crui/stub.hpp>\n#include <crui/values.hpp>\n\n#include <string_view>",
+        "namespace crui::stub {",
         *enums,
         style_struct(reference),
         *[props_struct(reference, widget) for widget in widgets],
@@ -297,6 +297,6 @@ def header(reference: dict, source: str) -> str:
         *getters(reference),
         events_struct(reference),
         theme_structs(reference),
-        "}  // namespace lv::stub",
+        "}  // namespace crui::stub",
     ]
     return "\n\n".join(parts) + "\n"

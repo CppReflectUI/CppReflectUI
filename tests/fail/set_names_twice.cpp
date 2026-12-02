@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 // One property named twice.
-void f(lv::view<"arc"> arc) { arc.set<"value", "value">(10, 20); }
+void f(crui::view<"arc"> arc) { arc.set<"value", "value">(10, 20); }

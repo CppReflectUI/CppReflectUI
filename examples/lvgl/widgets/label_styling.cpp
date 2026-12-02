@@ -5,7 +5,7 @@ namespace {
 using namespace widgets;
 
 // A pill: a filled label with round ends.
-constexpr auto badge = lv::style({
+constexpr auto badge = crui::style({
   .bg_color   = tok.label.badge.fill,
   .bg_opa     = tok.opacity.opaque,
   .pad_hor    = tok.label.badge.pad_hor,
@@ -15,7 +15,7 @@ constexpr auto badge = lv::style({
 });
 
 // A call-out: a border, a halo around it (the outline) and a shadow below.
-constexpr auto callout = lv::style({
+constexpr auto callout = crui::style({
                            .bg_color      = tok.label.callout.fill,
                            .bg_opa        = tok.opacity.opaque,
                            .outline_color = tok.label.callout.halo.color,
@@ -29,11 +29,11 @@ constexpr auto callout = lv::style({
                          }) |
                          tok.label.callout.border | tok.label.callout.shadow;
 
-constexpr auto ui = lv::group(
-  {.flex_flow = "column", .style = centered | lv::style({.pad_row = tok.gap.lg})},
-  lv::label({.text = "NEW", .style = badge}), lv::label({.text = "Heads up", .style = callout})
+constexpr auto ui = crui::group(
+  {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
+  crui::label({.text = "NEW", .style = badge}), crui::label({.text = "Heads up", .style = callout})
 );
 
 }  // namespace
 
-void widgets::label_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::label_styling(crui::obj screen) { crui::place<ui>(screen); }

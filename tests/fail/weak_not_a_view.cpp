@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-lv::weak<int> w;
+#include <crui/crui.hpp>
+crui::weak<int> w;

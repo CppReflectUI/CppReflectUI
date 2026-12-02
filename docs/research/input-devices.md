@@ -12,13 +12,13 @@ The question comes from the WebAssembly spike (branch `spike/wasm-native`).
 Its `examples/wasm/platform.cpp` calls `lv_indev_create`, `lv_indev_set_type` and `lv_indev_set_read_cb` for a pointer.
 CppReflectUI has no type for an input device, so a program that owns its display has to call LVGL's C API.
 The window examples have the same gap: `examples/ports/slint/printer/window.cpp` calls `lv_sdl_mouse_create`.
-The status page plans the row "A window display without C": an SDL window and a mouse as objects of `lv::`.
+The status page plans the row "A window display without C": an SDL window and a mouse as objects of `crui::`.
 
 ## Short answers
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Can a pointer be an object of `lv::`, like `lv::display`? | Yes: one LVGL input device with a read function of ours, made in the constructor and deleted in the destructor | Sketch, LVGL's API |
+| Can a pointer be an object of `crui::`, like `crui::display`? | Yes: one LVGL input device with a read function of ours, made in the constructor and deleted in the destructor | Sketch, LVGL's API |
 | What does an input device cost? | 488 bytes in 2 blocks of LVGL's heap on a 64-bit host: the device and its read timer. The same on both versions | Sketch |
 | Why did the spike miss short presses? | LVGL reads the state at each tick of a 33 ms timer. A press and a release between two ticks are never seen | Sketch: 0 clicks |
 | Can that be fixed once, in the library? | Yes: the device keeps a small queue of samples and drains it in one read with `continue_reading` | Sketch: 1 click, 2 clicks, a whole drag |
@@ -47,8 +47,8 @@ All rows are `source`, read in both versions; they agree unless a row says other
 
 From our code, also `source`:
 
-- `lv::display` (`include/lv/display.hpp`) takes the application, a frame or a band, and a panel function or a named object, and keeps a pointer to the object. A temporary is a compile error.
-- `lv::application` (`include/lv/application.hpp`) owns LVGL's lifetime and the step; `advance()` is safe in an interrupt.
+- `crui::display` (`include/crui/display.hpp`) takes the application, a frame or a band, and a panel function or a named object, and keeps a pointer to the object. A temporary is a compile error.
+- `crui::application` (`include/crui/application.hpp`) owns LVGL's lifetime and the step; `advance()` is safe in an interrupt.
 - `tests/lists_selection.cpp` calls `lv_group_create` and `lv_group_set_default` itself: no type of ours makes a group.
 - The spike's page holds a press for 50 ms before the release (`tools/wasm/page/index.html`, `MIN_HOLD_MS`); `web-target.md` records it.
 
@@ -71,7 +71,7 @@ Every number was the same on both versions.
 
 ## The design rule
 
-The input device is the counterpart of `lv::display`.
+The input device is the counterpart of `crui::display`.
 
 - The program owns it, declared after the display, and it ends before the display.
 - It is tied to one display, given in the constructor.
@@ -84,7 +84,7 @@ The input device is the counterpart of `lv::display`.
 
 | | F1 A value set each step (the spike) | F2 A function the device calls (LVGL's way) | F3 Samples pushed into a queue |
 |---|---|---|---|
-| Platform code | `pointer = {x, y, down}` before `step()` | `lv::pointer mouse{display, &read_touch}`; `read_touch()` returns the state | `mouse.press(at)`, `mouse.move(to)`, `mouse.release()` |
+| Platform code | `pointer = {x, y, down}` before `step()` | `crui::pointer mouse{display, &read_touch}`; `read_touch()` returns the state | `mouse.press(at)`, `mouse.move(to)`, `mouse.release()` |
 | A short press | Lost unless held for one read period: every platform repeats the spike's 50 ms hold | Lost the same way | Kept: measured |
 | Latency of a press | Up to 33 ms | Up to 33 ms | The next step: the push makes the read timer ready |
 | From an interrupt | No: the value is read by LVGL's timer while it changes | The function runs in LVGL's step, not in the interrupt | Yes, with a queue of one producer and one consumer |
@@ -101,32 +101,32 @@ Recommended: F3 for events (browser, SDL, an interrupt of a touch controller), w
 
 | | T1 One class per kind | T2 One template over the kind | T3 One class, the kind as a run-time value |
 |---|---|---|---|
-| Use site | `lv::pointer mouse{display}` | `lv::input<lv::pointer> mouse{display}` | `lv::input mouse{display, "pointer"}` |
+| Use site | `crui::pointer mouse{display}` | `crui::input<crui::pointer> mouse{display}` | `crui::input mouse{display, "pointer"}` |
 | A keypad call on a pointer | Not declared: a compile error | Not declared, through a constraint | A contract violation at run time |
 | Open-closed | A new kind is a new class over a shared detail queue | A new kind is a new sample type | A new kind changes the class |
 | Editor completion | Only what the kind has | Only what the kind has, through stubs per kind | Everything |
 
 Recommended: T1, with one detail template for the queue and the read function that every kind uses (the open-closed part).
 
-- `lv::pointer`, then `lv::keypad` and `lv::encoder`, read like `lv::display` and `lv::frame`.
-- The shared part is `detail::input_queue<Sample, Capacity>`, as `detail::one_of_region` is the shared part of `lv::one_of`.
+- `crui::pointer`, then `crui::keypad` and `crui::encoder`, read like `crui::display` and `crui::frame`.
+- The shared part is `detail::input_queue<Sample, Capacity>`, as `detail::one_of_region` is the shared part of `crui::one_of`.
 
 ## C. What a sample is
 
-- A position is `lv::point{x, y}` in pixels of the display, beside `lv::area`.
-- A pointer sample is a position and a state, `lv::pressed` or `lv::released`, never a bare bool.
+- A position is `crui::point{x, y}` in pixels of the display, beside `crui::area`.
+- A pointer sample is a position and a state, `crui::pressed` or `crui::released`, never a bare bool.
 - `mouse.feed(at, state)` is the one call a platform needs; `press(at)`, `move(to)` and `release()` are short forms of it for code that has events.
 - A key is LVGL's key by name in quotes, as enumerators are written elsewhere: `keys.press("enter")`; a character is `keys.press('a')`.
-- An encoder step count is `lv::counter`, signed by direction: `knob.turn(lv::counter{-2})`.
+- An encoder step count is `crui::counter`, signed by direction: `knob.turn(crui::counter{-2})`.
 - A full queue keeps presses and releases and merges moves; when it still has no room, the push returns false. That is input from outside, so it is no contract.
 
 ## D. Focus for keypad and encoder
 
 A keypad or an encoder does nothing without a group, and CppReflectUI has no group today.
 
-| | G1 The display makes a default group | G2 A type `lv::focus` the program declares | G3 The keypad makes its own group |
+| | G1 The display makes a default group | G2 A type `crui::focus` the program declares | G3 The keypad makes its own group |
 |---|---|---|---|
-| Use site | `lv::keypad keys{display}` | `lv::focus order{display}; lv::keypad keys{display, order}` | `lv::keypad keys{display}` |
+| Use site | `crui::keypad keys{display}` | `crui::focus order{display}; crui::keypad keys{display, order}` | `crui::keypad keys{display}` |
 | Widgets join it | Every focusable widget, as LVGL's default group does | The same, through the default it sets | The same |
 | Two keypads on one display | Share it | Share it, or one each | One each: the focus differs per device |
 | Cost | One group on LVGL's heap per display, made when the first keypad is | One per declared object | One per keypad |
@@ -139,11 +139,11 @@ Recommended: G1 for this slice, G2 when a program needs two orders.
 
 LVGL's SDL driver makes its own display and its own mouse.
 
-| | W1 Wrap LVGL's driver | W2 Our own SDL adapter feeding `lv::pointer` |
+| | W1 Wrap LVGL's driver | W2 Our own SDL adapter feeding `crui::pointer` |
 |---|---|---|
-| Use site | `lv::sdl_window window{app, 320, 240}`, with its mouse inside | `lv::sdl_window window{app, frame}` and `lv::pointer mouse{window.display()}` fed from SDL's events |
+| Use site | `crui::sdl_window window{app, 320, 240}`, with its mouse inside | `crui::sdl_window window{app, frame}` and `crui::pointer mouse{window.display()}` fed from SDL's events |
 | Code of ours | Small: a constructor and a destructor, behind an option `CPPREFLECTUI_SDL` found by reflection | An event loop of ours, and a texture upload |
-| The display | LVGL's own, not an `lv::display` | An `lv::display` like every other |
+| The display | LVGL's own, not an `crui::display` | An `crui::display` like every other |
 | Short presses | As LVGL's driver handles them | Through the queue |
 
 Recommended: W1 first, because the window examples only need it to drop their two C calls; W2 when an application must treat the window like any other display.
@@ -162,13 +162,13 @@ These are sketches of the proposal, not code that compiles today.
 A browser page, the spike's platform file without C:
 
 ```cpp
-constinit lv::frame<480, 360> picture;
-lv::application app{{.clock = &page_clock}};
-lv::display display{app, picture, &changed};
-lv::pointer mouse{display};                       // a queue of 16 samples by default
+constinit crui::frame<480, 360> picture;
+crui::application app{{.clock = &page_clock}};
+crui::display display{app, picture, &changed};
+crui::pointer mouse{display};                       // a queue of 16 samples by default
 
 extern "C" void web_pointer(std::int32_t x, std::int32_t y, std::int32_t down) {
-  mouse.feed({x, y}, down ? lv::pressed : lv::released);   // a press of 5 ms is still a click
+  mouse.feed({x, y}, down ? crui::pressed : crui::released);   // a press of 5 ms is still a click
 }
 extern "C" std::uint32_t web_step(std::uint32_t now) { page_time = now; return app.step().ms; }
 ```
@@ -176,19 +176,19 @@ extern "C" std::uint32_t web_step(std::uint32_t now) { page_time = now; return a
 An SDL window, wrapping LVGL's driver (W1):
 
 ```cpp
-lv::application app{lv::host};
-lv::sdl_window window{app, 800, 480};             // LVGL's window and its mouse; needs CPPREFLECTUI_SDL
-auto root = lv::mount<printer::ui>(window.screen());
+crui::application app{crui::host};
+crui::sdl_window window{app, 800, 480};             // LVGL's window and its mouse; needs CPPREFLECTUI_SDL
+auto root = crui::mount<printer::ui>(window.screen());
 return app.run();
 ```
 
 A touch panel on a microcontroller, polled (F2) or fed from its interrupt (F3):
 
 ```cpp
-lv::touch read_panel() { return gt911.touched() ? lv::touch{gt911.at(), lv::pressed} : lv::touch{}; }
-lv::pointer panel{display, &read_panel};          // polled at each read of LVGL
+crui::touch read_panel() { return gt911.touched() ? crui::touch{gt911.at(), crui::pressed} : crui::touch{}; }
+crui::pointer panel{display, &read_panel};          // polled at each read of LVGL
 
-lv::pointer<4> panel_queue{display};              // or a queue of 4, fed by the interrupt
+crui::pointer<4> panel_queue{display};              // or a queue of 4, fed by the interrupt
 void touch_interrupt() { panel_queue.feed(gt911.at(), gt911.state()); }
 ```
 
@@ -199,26 +199,26 @@ void touch_interrupt() { panel_queue.feed(gt911.at(), gt911.state()); }
    Recommendation: F3, with F2 as a second constructor for a polled device.
    Cost: a queue in each device object; 16 samples of a pointer are 192 bytes on a 64-bit host.
 2. One class per kind, one template, or one class with a run-time kind?
-   Recommendation: one class per kind over a shared detail queue: `lv::pointer`, later `lv::keypad` and `lv::encoder`.
+   Recommendation: one class per kind over a shared detail queue: `crui::pointer`, later `crui::keypad` and `crui::encoder`.
    Cost: a stub per kind for the editor.
 3. Is a press answered at the next step?
    Options: wait for LVGL's read timer; make it ready when a sample arrives.
    Recommendation: make it ready; measured to read with no time passed.
    Cost: input is read in the same step as it arrives, also in a busy step.
 4. Where does the focus group of a keypad live?
-   Options: G1 the display's default group; G2 a declared `lv::focus`; G3 one per keypad.
+   Options: G1 the display's default group; G2 a declared `crui::focus`; G3 one per keypad.
    Recommendation: G1 now, G2 when two orders are needed.
    Cost: one group on LVGL's heap per display that has a keypad.
 5. How does a window get its mouse?
-   Options: W1 wrap LVGL's SDL driver; W2 our own adapter feeding `lv::pointer`.
+   Options: W1 wrap LVGL's SDL driver; W2 our own adapter feeding `crui::pointer`.
    Recommendation: W1 first, behind `CPPREFLECTUI_SDL`.
-   Cost: the window's display is LVGL's, not an `lv::display`, until W2.
+   Cost: the window's display is LVGL's, not an `crui::display`, until W2.
 6. What happens when the queue is full?
    Options: drop the oldest; merge moves and refuse the rest; a contract violation.
    Recommendation: merge moves, keep presses and releases, and return false when there is still no room.
    Cost: a bool that a platform may ignore.
-7. The names: `lv::pointer` or `lv::mouse` and `lv::touch`; `lv::point`; `lv::pressed` and `lv::released`.
-   Recommendation: `lv::pointer` for both mouse and touch, as LVGL's kind is one; the rest as written above.
+7. The names: `crui::pointer` or `crui::mouse` and `crui::touch`; `crui::point`; `crui::pressed` and `crui::released`.
+   Recommendation: `crui::pointer` for both mouse and touch, as LVGL's kind is one; the rest as written above.
 
 ## What was compiled, and what was reasoned
 
@@ -245,17 +245,17 @@ The number is the decision it answers.
 
 | # | Decision |
 |---|---|
-| 1 | A queue the platform pushes into, plus a polled form: `lv::pointer mouse{display}` with `press`, `move`, `release` and `feed`, and `lv::pointer panel{display, &read_panel}`. |
+| 1 | A queue the platform pushes into, plus a polled form: `crui::pointer mouse{display}` with `press`, `move`, `release` and `feed`, and `crui::pointer panel{display, &read_panel}`. |
 | 2 | One class per kind over a shared detail queue (`detail::input_queue`). |
 | 3 | A sample makes the read timer ready, so LVGL reads it at its next step. |
 | 4 | A later keypad uses the display's default group. |
-| 5 | Our own SDL adapter feeds `lv::pointer`; LVGL's SDL driver is not wrapped. The window, a device and a browser page give one application the same `lv::display` and `lv::pointer`. |
+| 5 | Our own SDL adapter feeds `crui::pointer`; LVGL's SDL driver is not wrapped. The window, a device and a browser page give one application the same `crui::display` and `crui::pointer`. |
 | 6 | A full queue merges a move into its newest sample, keeps every press and release, and `feed` returns false for a sample it cannot keep. |
-| 7 | The names `lv::pointer`, `lv::point`, `lv::pressed` and `lv::released`. |
+| 7 | The names `crui::pointer`, `crui::point`, `crui::pressed` and `crui::released`. |
 
 What the first pull request built, and what it measured on the host, `measured` 2026-11-19:
 
-- `lv::pointer` takes 496 bytes of LVGL's heap in `tests/pointer.cpp`, and gives them back when it ends; the sketch above measured 488 with another display.
+- `crui::pointer` takes 496 bytes of LVGL's heap in `tests/pointer.cpp`, and gives them back when it ends; the sketch above measured 488 with another display.
 - A press and a release fed before a step are one click, read in that step with no time passed; two are two; a press, two moves and a release drag a slider to its end.
 - A queue of 2 merges a third move, refuses a release, and the merged move still reaches the slider.
 - The polled form, with a function and with a lambda without captures, makes a click from two reads.
@@ -270,17 +270,17 @@ Decided 2026-11-19, after the owner read the window example of pull request 132.
 |---|---|
 | 8 | `main` ends with `return app.run();` on every platform. A platform object joins the application's loop and is polled before each step; `step()` stays for a host that owns the loop, such as the browser page. |
 | 9 | A close request of the window ends `run()` by default; the program can take it and decide to quit, to ignore it, or to hide the window. |
-| 10 | `window.hide()` and `window.show()` keep the display, its trees and their state. `lv::display` carries a `visible` state that the platform writes, with `display.show()` and `display.hide()` forwarded to a panel that has them, and `lv::display_of(view)`. |
+| 10 | `window.hide()` and `window.show()` keep the display, its trees and their state. `crui::display` carries a `visible` state that the platform writes, with `display.show()` and `display.hide()` forwarded to a panel that has them, and `crui::display_of(view)`. |
 | 11 | A task that belongs to a screen is spawned with the tree's root as its owner, so unmounting ends it and mounting again starts exactly one. |
 
 How it was built, and what was chosen where the decision left a choice, `measured` 2026-11-19 on the host with both LVGL versions where it says so:
 
-- A source joins with a member `lv::in_loop<Source>`: a node of an intrusive list in the application, filled in the source's constructor and unlinked in its destructor. Nothing is allocated; `tests/app_loop.cpp` checks the heap.
+- A source joins with a member `crui::in_loop<Source>`: a node of an intrusive list in the application, filled in the source's constructor and unlinked in its destructor. Nothing is allocated; `tests/app_loop.cpp` checks the heap.
 - `step()` polls every source in the order they joined, then runs LVGL. So a host that steps needs no second call, and the browser page did not change.
 - The wait between two steps is the first source's that can wait, else the application's `idle` function, else none. One source owns the wait because only one can block on its events; a second window would have its events read at the next step, at most 10 ms later with the SDL adapter. Several windows that each block are not supported by this rule; that would need a wait on several event sources at once.
 - A source may leave while the loop polls another one: the walk moves past it. A source that outlives its application leaves the loop when the application ends, and later ends without touching it. A temporary application is a compile error.
 - A hidden display draws what was marked before (`lv_refr_now`), then turns marking off (`lv_display_enable_invalidation`). Marking off alone was not enough: a layout change wakes the refresh, which then drew areas marked before the hide. While hidden the frame does not change; on show the whole screen is marked once. Of the visibility note's options this is "invalidation off", with one draw at the moment of hiding.
-- The visible state is observable without an allocation: a `detail::watch_list` in the display, told on each change, for the later pause of `lv::run` tasks.
+- The visible state is observable without an allocation: a `detail::watch_list` in the display, told on each change, for the later pause of `crui::run` tasks.
 
 ### The limits of the loop
 
@@ -289,7 +289,7 @@ Decided 2026-11-19 by the owner, on the known limits of the `app.run()` pull req
 | # | Decision | Open improvement, and what it would take |
 |---|---|---|
 | 12 | One source owns the wait between two steps: the first that joined and can wait. A second window's events are read at the next step, at most 10 ms late with the SDL adapter. Accepted. | A combined wait over all sources: each source gives what it waits on (a file descriptor, an SDL event queue, a semaphore), and the loop waits on all of them at once until the next step is due. |
-| 13 | The window's close decision is a function pointer, `window.on_close(&decide)`, returning `platform::close::quit`, `::ignore` or `::hide`. Left as it is for now. | A close request a task can await (`co_await` on the window), once the window becomes a type of `lv::` instead of example platform code. |
+| 13 | The window's close decision is a function pointer, `window.on_close(&decide)`, returning `platform::close::quit`, `::ignore` or `::hide`. Left as it is for now. | A close request a task can await (`co_await` on the window), once the window becomes a type of `crui::` instead of example platform code. |
 
-How a hidden display stops drawing becomes a project setting, decided 2026-11-19 from the visibility note: the default switches off marking, what the `app.run()` pull request built; the other value hides the screen object (1.09 M against 15 M instructions a second on the probe, at the price of a redraw on hide and on show). The setting comes with the settings feature and the `lv::run` pull request; `display::draw_while` in `include/lv/display.hpp` is the one place that chooses the method.
+How a hidden display stops drawing becomes a project setting, decided 2026-11-19 from the visibility note: the default switches off marking, what the `app.run()` pull request built; the other value hides the screen object (1.09 M against 15 M instructions a second on the probe, at the price of a redraw on hide and on show). The setting comes with the settings feature and the `crui::run` pull request; `display::draw_while` in `include/crui/display.hpp` is the one place that chooses the method.
 

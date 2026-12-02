@@ -3,10 +3,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The indicator follows a value between 100 and 200.
-constexpr auto by_value = lv::arc(
+constexpr auto by_value = crui::arc(
   {
     .bg_end_angle   = 45 * deg,
     .bg_start_angle = 135 * deg,
@@ -15,11 +15,11 @@ constexpr auto by_value = lv::arc(
     .size           = {120 * px, 120 * px},
     .value          = 145,
   },
-  lv::label({.align = "center", .text = "value"})
+  crui::label({.align = "center", .text = "value"})
 );
 
 // The indicator is given by its two angles, whatever the value is. No knob.
-constexpr auto by_angles = lv::arc(
+constexpr auto by_angles = crui::arc(
   {
     .bg_end_angle   = 45 * deg,
     .bg_start_angle = 135 * deg,
@@ -28,15 +28,15 @@ constexpr auto by_angles = lv::arc(
     .start_angle    = 210 * deg,
     .style_knob     = {.bg_opa = tok.opacity.none},
   },
-  lv::label({.align = "center", .text = "angles"})
+  crui::label({.align = "center", .text = "angles"})
 );
 
 }  // namespace
 
 // The screen itself is the row, as in the C example: the gap between the arcs is
 // the one the theme gives a screen. A tree has one root, so each arc is its own.
-void widgets::arc_set_angles(lv::obj screen) {
+void widgets::arc_set_angles(crui::obj screen) {
   screen.set({.flex_flow = "row", .style = spread_out});
-  lv::place<by_value>(screen);
-  lv::place<by_angles>(screen);
+  crui::place<by_value>(screen);
+  crui::place<by_angles>(screen);
 }

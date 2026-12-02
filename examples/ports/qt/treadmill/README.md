@@ -56,7 +56,7 @@ The compiler works on one page at a time, with the project's normal limit for co
 | `fonts.hpp`, `images.hpp`, `sizes.hpp`, `tokens.json` | Exo, the pictures, the places, and the design tokens |
 
 - The speed is an mp-units quantity in tenths of a mile an hour, and the time is a quantity in seconds. The incline, the heart rate and the elevation are counts.
-- A label that shows a time, a pace or a speed binds to a `lv::state<const char*>`. An `lv::effect` writes the text when the number changes.
+- A label that shows a time, a pace or a speed binds to a `crui::state<const char*>`. An `crui::effect` writes the text when the number changes.
 - The three looks are three token groups with the same names (`tok.theme.light`, `dark`, `sporty`). The tree is a template on one group.
 - A pressed button changes its rim and face through `style_pressed`, as the original shows its inner rectangle only while the button is up.
 - The heart rate in the original is random. Here a generator with a fixed start gives the same numbers in every run, so the pictures do not change.

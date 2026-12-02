@@ -3,53 +3,53 @@
 //
 //   signal_type    writes signal_type.png
 
-#include <lv/lv.hpp>
-#include <lv/png.hpp>
-#include <lv/signal_type.hpp>
+#include <crui/crui.hpp>
+#include <crui/png.hpp>
+#include <crui/signal_type.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 namespace {
 
 //! [readme]
 //! [fonts]
 // A copy: a reference to the tokens would keep the token file in the program.
-constexpr auto text = lv::signal::type_tokens.text;
+constexpr auto text = crui::signal::type_tokens.text;
 
-constexpr auto title = lv::signal::type(text.title);  // 24 px, the space to the tilde
+constexpr auto title = crui::signal::type(text.title);  // 24 px, the space to the tilde
 constexpr auto reading =
-  lv::signal::numerals(text.numeral_l);  // 72 px, the sixteen characters of a reading
+  crui::signal::numerals(text.numeral_l);  // 72 px, the sixteen characters of a reading
 //! [fonts]
 
 //! [tree]
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {
     .flex_align = {"center", "center", "center"},
     .size       = {320 * px, 240 * px},
-    .style      = {.pad_gap = lv::signal::dark_tokens.space._2},
+    .style      = {.pad_gap = crui::signal::dark_tokens.space._2},
   },
-  lv::label(
-    {.text = "LIVING ROOM", .style = lv::style({.text_font = title}) | text.title}
+  crui::label(
+    {.text = "LIVING ROOM", .style = crui::style({.text_font = title}) | text.title}
   ),  // and its spacing
-  lv::label({
+  crui::label({
     .text  = "21.5°",
     .style = {.text_font = reading},
   }),
-  lv::label({.text = "Heating to 22 degrees."}), lv::button(lv::label({.text = "HOLD"}))
+  crui::label({.text = "Heating to 22 degrees."}), crui::button(crui::label({.text = "HOLD"}))
 );
 //! [tree]
 //! [readme]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 }  // namespace
 
 //! [main]
 int main() {
-  lv::application app;
-  lv::display display{app, frame, lv::signal::dark_with_type};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame, crui::signal::dark_with_type};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
-  return lv::write_png(display.screen(), "signal_type.png") ? 0 : 2;
+  return crui::write_png(display.screen(), "signal_type.png") ? 0 : 2;
 }
 //! [main]

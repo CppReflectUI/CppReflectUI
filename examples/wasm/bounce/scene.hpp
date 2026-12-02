@@ -10,20 +10,20 @@
 //   bounce    the whole sequence: falls and rises that lose height and take less time
 //   slide     the sideways motion, so that the ball follows arcs
 //   shape     every frame: stretch with speed, squash after a hit, and the shadow
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <cmath>
 #include <cstdint>
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 constexpr int screen_width  = 320;
 constexpr int screen_height = 480;
@@ -38,7 +38,7 @@ constexpr int left          = 20;  // the box's x at the left and right ends of 
 constexpr int right         = screen_width - box - 20;
 
 // The sky and the ground fill the two halves of the screen.
-constexpr auto sky = lv::group({
+constexpr auto sky = crui::group({
   .id    = "sky",
   .size  = {100 * pct, 50 * pct},
   .style = {
@@ -49,7 +49,7 @@ constexpr auto sky = lv::group({
   },
 });
 
-constexpr auto ground_half = lv::group({
+constexpr auto ground_half = crui::group({
   .id    = "ground",
   .size  = {100 * pct, 50 * pct},
   .y     = 50 * pct,
@@ -64,7 +64,7 @@ constexpr auto ground_half = lv::group({
 // A soft shadow, as under the sun: a dark oval, and over it a clear widget that blurs
 // what is behind it. (LVGL's blur works on a widget's own drawing or on its backdrop,
 // not on its children.)
-constexpr auto shadow_oval = lv::group({
+constexpr auto shadow_oval = crui::group({
   .align = LV_ALIGN_CENTER,  // C API
   .size  = {ball * px, 14 * px},
   .style = {
@@ -74,7 +74,7 @@ constexpr auto shadow_oval = lv::group({
   },
 });
 
-constexpr auto shadow_frost = lv::group({
+constexpr auto shadow_frost = crui::group({
   .size  = {100 * pct, 100 * pct},
   .style = {
     .blur_backdrop = true,
@@ -83,7 +83,7 @@ constexpr auto shadow_frost = lv::group({
   },
 });
 
-constexpr auto shadow_piece = lv::group(
+constexpr auto shadow_piece = crui::group(
   {
     .id   = "shadow",
     .size = {shadow_box * px, (14 + 2 * margin) * px},
@@ -93,7 +93,7 @@ constexpr auto shadow_piece = lv::group(
 );
 
 // The box the ball is drawn in, and the ball.
-constexpr auto ball_body = lv::group({
+constexpr auto ball_body = crui::group({
   .id    = "body",
   .size  = {ball * px, ball * px},
   .style = {
@@ -105,7 +105,7 @@ constexpr auto ball_body = lv::group({
   },
 });
 
-constexpr auto ball_box = lv::group(
+constexpr auto ball_box = crui::group(
   {
     .id   = "box",
     .size = {box * px, box * px},
@@ -115,60 +115,60 @@ constexpr auto ball_box = lv::group(
   ball_body
 );
 
-constexpr auto scene = lv::group(sky, ground_half, shadow_piece, ball_box);
+constexpr auto scene = crui::group(sky, ground_half, shadow_piece, ball_box);
 
 // How hard the ball hit the ground last, fading out: 100 right after the first hit.
 int squash = 0;
 
 // The time a fall from this height takes. Under gravity it grows with the square root.
-lv::duration fall_time(int height) {
+crui::duration fall_time(int height) {
   return static_cast<int>(420.0 * std::sqrt(static_cast<double>(height) / drop_height)) * ms;
 }
 
 // One fall from `height`, or one rise to it.
-lv::task<> fall(lv::view<"obj"> box_view, int height) {
-  co_await lv::animate(
+crui::task<> fall(crui::view<"obj"> box_view, int height) {
+  co_await crui::animate(
     box_view, {.y = {(floor - height) * px, floor * px}}, fall_time(height), *tok.motion.fall
   );
   squash = 100 * height / drop_height;
 }
-lv::task<> rise(lv::view<"obj"> box_view, int height) {
-  co_await lv::animate(
+crui::task<> rise(crui::view<"obj"> box_view, int height) {
+  co_await crui::animate(
     box_view, {.y = {floor * px, (floor - height) * px}}, fall_time(height), *tok.motion.rise
   );
 }
 
 // The time the whole sequence of bounces takes, to move sideways at one speed meanwhile.
-lv::duration bounce_time() {
+crui::duration bounce_time() {
   std::uint32_t total = fall_time(drop_height).ms;
   for (int height = drop_height * 55 / 100; height > 3; height = height * 55 / 100)
     total += 2 * fall_time(height).ms;
-  return lv::duration{total};
+  return crui::duration{total};
 }
 
-lv::task<> slide(lv::view<"obj"> box_view, int from, int to) {
-  co_await lv::animate(box_view, {.x = {from * px, to * px}}, bounce_time());
+crui::task<> slide(crui::view<"obj"> box_view, int from, int to) {
+  co_await crui::animate(box_view, {.x = {from * px, to * px}}, bounce_time());
 }
 
-lv::task<> bounce(lv::view<"obj"> box_view) {
+crui::task<> bounce(crui::view<"obj"> box_view) {
   for (bool to_right = true;; to_right = !to_right) {
-    lv::spawn(slide(box_view, to_right ? left : right, to_right ? right : left));
+    crui::spawn(slide(box_view, to_right ? left : right, to_right ? right : left));
     co_await fall(box_view, drop_height);
     // Each bounce reaches 55 percent of the height before it, and so takes less time.
     for (int height = drop_height * 55 / 100; height > 3; height = height * 55 / 100) {
       co_await rise(box_view, height);
       co_await fall(box_view, height);
     }
-    co_await lv::sleep(700 * ms);
+    co_await crui::sleep(700 * ms);
     co_await rise(box_view, drop_height);  // picked up again
-    co_await lv::sleep(250 * ms);
+    co_await crui::sleep(250 * ms);
   }
 }
 
 // Every frame: the ball's shape from its speed and its last hit, and the shadow under it.
-lv::task<> shape(
-  lv::view<"obj"> box_view, lv::view<"obj"> body, lv::view<"obj"> shadow, lv::view<"obj"> oval,
-  lv::view<"obj"> frost
+crui::task<> shape(
+  crui::view<"obj"> box_view, crui::view<"obj"> body, crui::view<"obj"> shadow,
+  crui::view<"obj"> oval, crui::view<"obj"> frost
 ) {
   int last_y = lv_obj_get_y(box_view.raw());  // C API
   for (;;) {
@@ -197,22 +197,24 @@ lv::task<> shape(
     shadow.set({.x = (x + (box - shadow_box) / 2) * px});
     oval.set(
       {.width = shade * px,
-       .style = lv::style({.bg_opa = lv::raw((55 - 30 * above / drop_height) * pct)})}
+       .style = crui::style({.bg_opa = crui::raw((55 - 30 * above / drop_height) * pct)})}
     );
-    frost.set({.style = lv::style({.blur_radius = lv::raw((3 + 9 * above / drop_height) * px)})});
-    co_await lv::sleep(10 * ms);
+    frost.set(
+      {.style = crui::style({.blur_radius = crui::raw((3 + 9 * above / drop_height) * px)})}
+    );
+    co_await crui::sleep(10 * ms);
   }
 }
 
-void start_scene(lv::obj root) {
+void start_scene(crui::obj root) {
   // The tree is mounted: its children are in the order the tree lists them.
-  const lv::view<"obj"> shadow{lv_obj_get_child(root.raw(), 2)};    // C API
-  const lv::view<"obj"> box_view{lv_obj_get_child(root.raw(), 3)};  // C API
-  const lv::view<"obj"> body{lv_obj_get_child(box_view.raw(), 0)};  // C API
-  lv::spawn(bounce(box_view));
-  const lv::view<"obj"> oval{lv_obj_get_child(shadow.raw(), 0)};   // C API
-  const lv::view<"obj"> frost{lv_obj_get_child(shadow.raw(), 1)};  // C API
-  lv::spawn(shape(box_view, body, shadow, oval, frost));
+  const crui::view<"obj"> shadow{lv_obj_get_child(root.raw(), 2)};    // C API
+  const crui::view<"obj"> box_view{lv_obj_get_child(root.raw(), 3)};  // C API
+  const crui::view<"obj"> body{lv_obj_get_child(box_view.raw(), 0)};  // C API
+  crui::spawn(bounce(box_view));
+  const crui::view<"obj"> oval{lv_obj_get_child(shadow.raw(), 0)};   // C API
+  const crui::view<"obj"> frost{lv_obj_get_child(shadow.raw(), 1)};  // C API
+  crui::spawn(shape(box_view, body, shadow, oval, frost));
 }
 
 }  // namespace

@@ -1,6 +1,6 @@
 """The token files that a resolver document of the Design Tokens Format 2025.10 names.
 
-A project whose token file refers to the tokens of another file (lv::tokens_over, docs/tokens.md)
+A project whose token file refers to the tokens of another file (crui::tokens_over, docs/tokens.md)
 carries a resolver document beside it. The resolver merges its sets and the contexts of its
 modifiers in `resolutionOrder`, a later file winning on the same path, and resolves aliases after
 the merge (Resolver Module 2025.10, 4.1.6 and 6.3). Each combination of contexts is one ordered
@@ -9,7 +9,7 @@ list of files: the documents an alias of each of them is looked up in.
 Used by tools/check_tokens.py and tools/editor/generate.py, so that the checks, the editor stubs
 and the compiler resolve a reference the same way: in the last file of the list first, then in the
 ones before it. "Later wins" for a path in two files gives that order, for an alias of any file of
-the list; lv::tokens_over<project, a, b> looks in the project, then a, then b, as a resolver with
+the list; crui::tokens_over<project, a, b> looks in the project, then a, then b, as a resolver with
 the order b, a, project does.
 """
 
@@ -36,7 +36,7 @@ def _pointer(document: dict, ref: str) -> object:
 
 # Where CppReflectUI's CMake copies Signal's token files in a project's build tree, and where they are in this checkout.
 SIGNAL_PREFIX = "cppreflectui/signal/"
-SIGNAL_DIR = pathlib.Path(__file__).resolve().parents[2] / "include" / "lv" / "signal"
+SIGNAL_DIR = pathlib.Path(__file__).resolve().parents[2] / "include" / "crui" / "signal"
 
 
 def _file(base: pathlib.Path, ref: str) -> pathlib.Path:

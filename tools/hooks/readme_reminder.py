@@ -4,7 +4,7 @@
 Claude Code runs it before each Bash command (`.claude/settings.json`, PreToolUse) and gives it the
 hook's JSON on stdin. For `git commit` it reads the staged files, and with `-a` the changed ones too.
 For `gh pr create` it reads the files the branch changes against `origin/main`. When they touch
-`include/lv/`, `examples/` or `docs/docs.json` and not `README.md`, it prints the reminder as context
+`include/crui/`, `examples/` or `docs/docs.json` and not `README.md`, it prints the reminder as context
 for the agent, in the same form as the WebSearch hook.
 
 It never blocks: any other command, and any error, prints nothing and exits 0.
@@ -24,7 +24,7 @@ import subprocess
 import sys
 
 REMINDER = "CppReflectUI: syntax or feature change - check README.md and site/index.html"
-WATCHED = ("include/lv/", "examples/", "docs/docs.json")
+WATCHED = ("include/crui/", "examples/", "docs/docs.json")
 # git, with what its configuration could make it run turned off.
 GIT = ("git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "--no-optional-locks")
 DIFF = (*GIT, "diff", "--no-ext-diff", "--no-textconv", "--name-only")
