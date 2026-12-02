@@ -76,7 +76,7 @@ A fourth argument says how the value moves:
 
 - a name from `crui::ease`: LVGL's own paths and named curves, such as `crui::ease::in_quad`, `out_back` and `bounce`;
 - a `cubicBezier` design token, such as `*tok.motion.fall` above;
-- an `crui::bezier`, as in CSS.
+- a `crui::bezier`, as in CSS.
 
 Without it the value moves at one speed.
 

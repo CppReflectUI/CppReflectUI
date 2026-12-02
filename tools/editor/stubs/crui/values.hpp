@@ -74,7 +74,7 @@ class nonnegative {
 enum class swipe { left, right, up, down };
 
 /// An event handler in a props struct: a function, or a lambda without captures.
-/// It takes nothing, or an crui::event; `on_swiped` takes an crui::swipe.
+/// It takes nothing, or a crui::event; `on_swiped` takes a crui::swipe.
 struct handler {
   constexpr handler() = default;
 
@@ -102,7 +102,7 @@ struct text_format {
   consteval text_format(const char (&)[N]) {}
 };
 
-/// A font property bound to an crui::scaled_font: crui::bind(title).
+/// A font property bound to a crui::scaled_font: crui::bind(title).
 struct font_binding {};
 
 /// A text property bound to a state through a format: crui::bind(speed, "{} km/h").

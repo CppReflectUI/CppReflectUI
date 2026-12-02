@@ -31,7 +31,7 @@ using animatable_style = typename stub::animatable_for<"">::type;
 /// Runs one property of a widget from one value to another:
 ///   bool finished = co_await crui::animate(arc, {.value = {0, 100}}, 300 * crui::ms);
 /// The result is false when something stopped the animation. A fourth argument says
-/// how the value moves: crui::ease::in_quad, a cubicBezier token, or an crui::bezier.
+/// how the value moves: crui::ease::in_quad, a cubicBezier token, or a crui::bezier.
 template <detail::fixed W>
 detail::source<bool> animate(view<W> widget, const typename stub::animatable_for<W>::type& what, duration time,
                              const easing& how = {});

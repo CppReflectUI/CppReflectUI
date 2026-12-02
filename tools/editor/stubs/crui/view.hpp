@@ -34,7 +34,7 @@ inline constexpr bool is_view<view<W>> = true;
 template <class T>
 concept view_value = detail::is_view<T>;
 
-/// Something that handles an event: a function, or a lambda, that takes an crui::event or
+/// Something that handles an event: a function, or a lambda, that takes a crui::event or
 /// nothing. What view.on<>() takes and what a part passes on to `.on_clicked`.
 template <class F>
 concept event_handler = std::invocable<F&, event> || std::invocable<F&>;

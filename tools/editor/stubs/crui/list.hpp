@@ -23,7 +23,7 @@ inline constexpr bool included<"crui/list.hpp"> = true;
 
 namespace crui {
 
-/// Why a change to an crui::list did not happen, or is not shown.
+/// Why a change to a crui::list did not happen, or is not shown.
 enum class list_error {
   full,           // the list holds as many rows as it can; nothing changed
   out_of_memory,  // LVGL had no memory for a row's widgets

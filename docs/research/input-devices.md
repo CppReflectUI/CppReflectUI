@@ -143,7 +143,7 @@ LVGL's SDL driver makes its own display and its own mouse.
 |---|---|---|
 | Use site | `crui::sdl_window window{app, 320, 240}`, with its mouse inside | `crui::sdl_window window{app, frame}` and `crui::pointer mouse{window.display()}` fed from SDL's events |
 | Code of ours | Small: a constructor and a destructor, behind an option `CPPREFLECTUI_SDL` found by reflection | An event loop of ours, and a texture upload |
-| The display | LVGL's own, not an `crui::display` | An `crui::display` like every other |
+| The display | LVGL's own, not a `crui::display` | A `crui::display` like every other |
 | Short presses | As LVGL's driver handles them | Through the queue |
 
 Recommended: W1 first, because the window examples only need it to drop their two C calls; W2 when an application must treat the window like any other display.
@@ -212,7 +212,7 @@ void touch_interrupt() { panel_queue.feed(gt911.at(), gt911.state()); }
 5. How does a window get its mouse?
    Options: W1 wrap LVGL's SDL driver; W2 our own adapter feeding `crui::pointer`.
    Recommendation: W1 first, behind `CPPREFLECTUI_SDL`.
-   Cost: the window's display is LVGL's, not an `crui::display`, until W2.
+   Cost: the window's display is LVGL's, not a `crui::display`, until W2.
 6. What happens when the queue is full?
    Options: drop the oldest; merge moves and refuse the rest; a contract violation.
    Recommendation: merge moves, keep presses and releases, and return false when there is still no room.

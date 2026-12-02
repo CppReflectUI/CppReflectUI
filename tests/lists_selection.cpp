@@ -1,4 +1,4 @@
-// The selected row of an crui::each: a state of the key's type, set by a click or the focus,
+// The selected row of a crui::each: a state of the key's type, set by a click or the focus,
 // shown as the checked state of the row.
 
 #include <crui/list.hpp>

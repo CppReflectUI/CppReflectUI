@@ -423,7 +423,7 @@ void capability_other_counts_take_their_whole_type(crui::obj screen) {
 
 // A setter's parameter type is checked, not only the property's: a negative angle
 // for lv_scale_set_angle_range(uint32_t) would arrive as about four billion.
-// Without the check such a widget did not even compile in an crui::runtime.
+// Without the check such a widget did not even compile in a crui::runtime.
 void defect_unsigned_parameter_refuses_negative(crui::obj screen) {
   auto fits = counted::load(R"({"type": "scale", "id": "s", "props": {"angle_range": 270}})", screen);
   check(fits.has_value() && lv_scale_get_angle_range(fits->find("s").raw()) == 270);

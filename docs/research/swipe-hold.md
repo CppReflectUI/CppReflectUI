@@ -111,7 +111,7 @@ The device takes them in its constructor: `crui::pointer mouse{display, {.swipe_
 1. One wait gives the direction, with the filter by template arguments: `co_await crui::swiped(root)`, `co_await crui::swiped<crui::swipe::left, crui::swipe::right>(root)`, and the handler `.on_swiped = &handler` with `void handler(crui::swipe)`.
 2. The gesture fires at LVGL's 50 px while the finger is down.
 3. The thresholds are a token group `gesture`, given to `crui::pointer` in its constructor. Signal gets a `gesture` group with LVGL's defaults (`tools/signal_sync.py --record`; nothing is written back to Claude Design). The speed is a plain length for each read, documented with the read period.
-4. The hold's progress is an `crui::state<crui::percent>`.
+4. The hold's progress is a `crui::state<crui::percent>`.
 5. A percent that an arc follows through `crui::computed` is enough: no angle state.
 6. An explicit way to turn the swipe off for a subtree, which clears the bubble flag and so also stops a waiter above it. Its name and form are proposed in the pull request that builds it.
 

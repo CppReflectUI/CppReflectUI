@@ -21,7 +21,7 @@
        {"key": "raw_style_values", "type": "boolean", "default": false,
         "description": "Plain values such as 8 * crui::px in styles, beside design tokens."},
        {"key": "raw_integer_state", "type": "boolean", "default": false,
-        "description": "A state, a computed value or a row field of a plain integer, beside a quantity, an crui::counter or a named type."},
+        "description": "A state, a computed value or a row field of a plain integer, beside a quantity, a crui::counter or a named type."},
        {"key": "tokens_legacy_values", "type": "boolean", "default": false,
         "description": "The forms of a token value from before the Design Tokens Format 2025.10: \"#3366ff\" for a color, \"8px\" or a bare number for a dimension, \"200ms\" for a duration. Only for the time a project's files convert: tools/dtcg_fix.py rewrites a token file."}
      ]},

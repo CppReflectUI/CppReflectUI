@@ -240,7 +240,7 @@ template <class D = void>
 inline constexpr std::span<const std::meta::info> style_ids =
     std::define_static_array(style_column<D>(2));
 
-// What a font property that follows an crui::scaled_font points at: the font, whose first member
+// What a font property that follows a crui::scaled_font points at: the font, whose first member
 // is the function that makes it. The font sets the function where it is made, so that a style
 // needs nothing of crui/scaled_font.hpp, which only a program that binds a font includes.
 struct font_resolver {
@@ -568,7 +568,7 @@ consteval std::vector<lv_style_const_prop_t> plain_props(const S& s) {
     if constexpr (style_ids<D>[i] != std::meta::info{}) {
       if (s.[:style_members<D>[i]:].set) {
         if (s.[:style_members<D>[i]:].bound != nullptr)
-          fail("crui: a theme and an crui::on hold constants, and a font bound with crui::bind is drawn on the device. "
+          fail("crui: a theme and a crui::on hold constants, and a font bound with crui::bind is drawn on the device. "
                "Give them a font made by the compiler (crui::typeface), or bind the font in the widget's own style.");
         lv_style_const_prop_t p{};
         p.prop = static_cast<lv_style_prop_t>([:style_ids<D>[i]:]);
@@ -598,7 +598,7 @@ template <class S, class D>
 consteval void refuse_what_has_no_id(const S& s) {
   template for (constexpr std::size_t i : unheld_members<D>) {
     if (s.[:style_members<D>[i]:].set)
-      fail("crui: a theme or an crui::on cannot hold the style property '" + str(style_name<D>(i)) +
+      fail("crui: a theme or a crui::on cannot hold the style property '" + str(style_name<D>(i)) +
            "': LVGL keeps no value for it in a style. Leave it out, or set it in the node's own style.");
   }
 }
@@ -678,7 +678,7 @@ consteval std::array<lv_style_const_prop_t, 3> start_props() {
     constexpr auto layout = enumerator_called<later>(^^lv_layout_t, "LV_LAYOUT_FLEX");
     static_assert(layout != std::meta::info{},
                   "crui::row and crui::column lay out their children with LVGL's flex, and this LVGL is built without it "
-                  "(LV_USE_FLEX 0). Turn LV_USE_FLEX on, or lay the children out yourself in an crui::group.");
+                  "(LV_USE_FLEX 0). Turn LV_USE_FLEX on, or lay the children out yourself in a crui::group.");
     if constexpr (layout != std::meta::info{}) {
       constexpr auto flow = std::meta::type_of(std::meta::parameters_of(find_later<later>("lv_obj_set_flex_flow"))[1]);
       p[0].prop = LV_STYLE_LAYOUT;
@@ -775,7 +775,7 @@ struct part_or_state {
 template <class D>
 consteval style_t<D> layer_of(lv_style_selector_t selector, const style_t<D>& s) {
   if (s.layers.count != 0)
-    fail("crui: an crui::on cannot hold another crui::on. Put them side by side: "
+    fail("crui: a crui::on cannot hold another crui::on. Put them side by side: "
          "base | crui::on(\"knob\", {...}) | crui::on(\"knob\", \"pressed\", {...}).");
   const std::array one{style_layer{selector, stored_style<style_t<D>, D>(s)}};
   style_t<D> out{};

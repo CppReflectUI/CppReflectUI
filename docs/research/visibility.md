@@ -102,7 +102,7 @@ Arcs, instructions in millions for one simulated second, and what the display fl
 - **Tasks that sleep and set properties** wake on an LVGL timer and set a property. A hidden widget makes the set cheap, but the wake and the coroutine step are paid. `source`
 - **`crui::each` rows off screen.** `docs/research/lists.md` plans recycling of rows. A row that is not built costs nothing, which is the better answer than a hidden one. Not measured here.
 - **A page of `crui::shown`** does not exist while it is not shown: its tree is not built, its storage is not made, and a `crui::run` in it has ended. It comes back when the page is shown, and starts again. `source` (`CLAUDE.md`, `one_of_region`)
-  That is "ended and restarted", not "paused and resumed", so the state of such a task must live in an `crui::state`.
+  That is "ended and restarted", not "paused and resumed", so the state of such a task must live in a `crui::state`.
 
 ## What others do
 
@@ -208,10 +208,10 @@ The rule: **work whose only effect is pixels may pause. Work with an effect outs
 - An effect outside the screen is sound, a network transfer, a motor, a measurement, a timer the user set, a log.
 - A task is the unit of program logic, so the program says it: `crui::always` on the task (decided).
 - An animation of a widget property and a binding to a widget property have no effect but pixels, by what they are. They need no `always`.
-- An animation awaited by an `crui::always` task is part of that task. It keeps running, because the task needs it to end. It draws nothing while invisible.
+- An animation awaited by a `crui::always` task is part of that task. It keeps running, because the task needs it to end. It draws nothing while invisible.
 - So the rule "split the task: one for the sound with `crui::always`, one for the picture without" is enough, and the state is what joins them.
 
-The decided rule for tasks makes the split natural: logic writes an `crui::state`, and the pixels follow the state. A hidden tree's bindings catch up when it is shown, at the latest value.
+The decided rule for tasks makes the split natural: logic writes a `crui::state`, and the pixels follow the state. A hidden tree's bindings catch up when it is shown, at the latest value.
 
 ### The rule for followers of a state
 
@@ -226,7 +226,7 @@ A state's list holds `detail::watch_node`s, and the kinds below are all of what 
 | The write-back of a bound widget the user changes (`write_back`) | Writes the widget's value to the state, on a widget event | Not a follower | A hidden window gets no input. It is not changed |
 | `crui::computed` bound by a widget (`dependency_node`) | Runs its function and tells the bound widgets if the result changed | Follows its followers: skips only if every follower of it skips | `get()` always evaluates and never needs the watcher, so a read by an effect or a task is right either way. An effect that depends on a computed makes it follow, so the computed must run |
 | `crui::effect` | Runs its body on each change | Outside. **Never skips** | The body is any code: it can write a file or a database, or call a service |
-| `crui::changed(state)`, the wait of a task (`change_source` in `task.hpp`) | Wakes the task | The watcher never skips. The task decides | A paused `crui::run` task holds the wake-up and reads the latest value on resume (decided). An `crui::always` task, a `crui::start` job and a `crui::spawn` task run |
+| `crui::changed(state)`, the wait of a task (`change_source` in `task.hpp`) | Wakes the task | The watcher never skips. The task decides | A paused `crui::run` task holds the wake-up and reads the latest value on resume (decided). A `crui::always` task, a `crui::start` job and a `crui::spawn` task run |
 | LVGL's own binder, kept where `keeps_lvgl_binder` says (`checked`, an animation started after the first draw) | An LVGL observer of the state's subject | LVGL's. Not gated | It is not a watcher of ours, and it costs little |
 | An observer of `raw()`, the subject for C code | The program's callback | The program's | The program may do anything in it |
 | `crui::shown` and `crui::one_of`, which choose a tree by a state (planned) | Mounts and unmounts a tree | Outside. **Never skips** | A tree may hold `crui::run` tasks, which start and end with it, and a storage that holds effects. Skipping would start the sound of a page late |

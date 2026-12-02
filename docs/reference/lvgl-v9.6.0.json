@@ -573,7 +573,7 @@
     {"name": "text_align", "takes": [{"write": "one of the enum's names, in quotes", "enum": "lv_text_align_t"}]},
     {"name": "text_color", "takes": [{"write": "a design token (for example tok.space.md) or crui::raw(...), holding a color (crui::rgb(0x1b2430))"}]},
     {"name": "text_decor", "takes": [{"write": "one of the enum's names, in quotes", "enum": "lv_text_decor_t"}]},
-    {"name": "text_font", "takes": [{"write": "a font from a typography token (`type(tok.text.title)` with an crui::typeface, see crui/font.hpp), or crui::raw(font) for a font that no token names"}]},
+    {"name": "text_font", "takes": [{"write": "a font from a typography token (`type(tok.text.title)` with a crui::typeface, see crui/font.hpp), or crui::raw(font) for a font that no token names"}]},
     {"name": "text_leading_trim", "takes": [{"write": "one of the enum's names, in quotes", "enum": "lv_text_leading_trim_t"}]},
     {"name": "text_letter_space", "takes": [{"write": "a design token (for example tok.space.md) or crui::raw(...), holding a length (120 * crui::px, 50 * crui::pct or crui::size_content)"}]},
     {"name": "text_line_space", "takes": [{"write": "a design token (for example tok.space.md) or crui::raw(...), holding a length (120 * crui::px, 50 * crui::pct or crui::size_content)"}]},

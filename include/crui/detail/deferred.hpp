@@ -1,6 +1,6 @@
 #pragma once
 
-// Work that waits for the next refresh of a display: the switch of an crui::shown node. A node
+// Work that waits for the next refresh of a display: the switch of a crui::shown node. A node
 // that has work queues itself; the queue is drained at the start of a display's refresh
 // (crui::display adds the handler when it is made), or at once by crui::settle(). So several
 // changes in one handler do the work once, with the last value, and before the next frame.
@@ -84,7 +84,7 @@ inline void drain_deferred(lv_event_t*) { deferred().drain(); }
 
 }  // namespace detail
 
-// Does the waiting work now, such as the switch of an crui::shown node whose state changed:
+// Does the waiting work now, such as the switch of a crui::shown node whose state changed:
 // for a test, or for code that needs the new page in the same step.
 inline void settle() { detail::deferred().drain(); }
 

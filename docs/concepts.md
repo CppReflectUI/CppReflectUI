@@ -7,8 +7,8 @@ A part is a function that returns a piece of tree: a spin box, a card, a heading
 | Concept | What satisfies it | Where you write it |
 |---|---|---|
 | `crui::tree_handler` | A function, or a lambda that captures nothing: what a constexpr tree can hold | `crui::tree_handler auto clicked`, in a part that builds a constexpr tree |
-| `crui::event_handler` | Anything callable with an `crui::event` or with nothing, also a lambda that captures one pointer | `crui::event_handler auto clicked`, in code that runs: `view.on<>()` |
-| `crui::dependency` | An `crui::state` or an `crui::computed`: what a widget can follow | `const crui::dependency auto& count`, or the template argument `template <crui::dependency auto& Count>` |
+| `crui::event_handler` | Anything callable with a `crui::event` or with nothing, also a lambda that captures one pointer | `crui::event_handler auto clicked`, in code that runs: `view.on<>()` |
+| `crui::dependency` | A `crui::state` or a `crui::computed`: what a widget can follow | `const crui::dependency auto& count`, or the template argument `template <crui::dependency auto& Count>` |
 | `crui::state_value` | What a state can hold: a bool, an enum, a quantity, a named value, a colour, a pointer | `template <crui::state_value T>` |
 | `crui::tree_node` | A node of a tree: what `crui::button({...}, child)` makes, or a part returns | `crui::tree_node auto content` |
 | `crui::view_value` | A view of a widget: `crui::obj`, `crui::view<"label">` | `crui::view_value auto widget` |
@@ -101,7 +101,7 @@ constexpr auto ui = card(
 
 ## A lambda as a handler
 
-A handler in a constexpr tree is a function pointer, so a function and a lambda that captures nothing both work, in a tree and through `crui::tree_handler auto`. A part that builds a constexpr tree takes `crui::tree_handler`, and a lambda with a capture is refused at the part's own call. `crui::event_handler` is for code that runs, such as `view.on<>()`, where a lambda may capture one pointer. A lambda that takes an `crui::event` gets the event. `tests/handlers.cpp` presses the buttons of such parts and checks the states.
+A handler in a constexpr tree is a function pointer, so a function and a lambda that captures nothing both work, in a tree and through `crui::tree_handler auto`. A part that builds a constexpr tree takes `crui::tree_handler`, and a lambda with a capture is refused at the part's own call. `crui::event_handler` is for code that runs, such as `view.on<>()`, where a lambda may capture one pointer. A lambda that takes a `crui::event` gets the event. `tests/handlers.cpp` presses the buttons of such parts and checks the states.
 
 A lambda cannot capture a state, because a capture is a value that the tree would have to keep. Name the state as a template argument instead, as `counting_spin_box` does: the lambda names the global, and captures nothing.
 

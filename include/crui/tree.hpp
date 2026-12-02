@@ -225,7 +225,7 @@ struct takes_children {
       }
     } else if constexpr (!all_kids<Kids...>) {
       static_assert(false,
-                    "crui: after the properties come the children, each a widget or an crui::each, crui::shown, "
+                    "crui: after the properties come the children, each a widget or a crui::each, crui::shown, "
                     "crui::when or crui::for_each: crui::group({...}, crui::label({...}), crui::button({...})).");
     } else if constexpr ((is_repeated<Kids> || ...)) {
       return splice(self.template operator()<D>(p), kids...);
@@ -241,7 +241,7 @@ struct takes_children {
   template <class Self, class First, class... Rest>
   constexpr auto operator()(this const Self& self, const First& first, const Rest&... rest) {
     static_assert(all_kids<First, Rest...>,
-                  "crui: after the properties come the children, each a widget or an crui::each, crui::shown, "
+                  "crui: after the properties come the children, each a widget or a crui::each, crui::shown, "
                   "crui::when or crui::for_each: crui::group({...}, crui::label({...}), crui::button({...})).");
     return self.template operator()<std::void_t<First, Rest...>>({}, first, rest...);
   }
@@ -699,7 +699,7 @@ class storage_place<no_storage> {
 
 enum class mount_error {
   out_of_memory,  // LVGL could not create a widget
-  not_mounted,    // an crui::mounted made empty, whose mount(parent) has not run
+  not_mounted,    // a crui::mounted made empty, whose mount(parent) has not run
 };
 
 // The widgets built from a tree, and the run-time storage of its nodes. Owns the
@@ -910,7 +910,7 @@ obj place(obj parent)
 {
   static_assert(!detail::any_storage<std::remove_cvref_t<decltype(Tree)>>,
                 "crui: crui::place leaves the widgets to their parent, and this tree keeps run-time "
-                "storage that must live as long as they do. Keep it in an crui::mounted: "
+                "storage that must live as long as they do. Keep it in a crui::mounted: "
                 "crui::mount<ui>(parent), or crui::mount_in<ui>(memory, parent) for memory of your own.");
   mounted<Tree> built{parent};
   return built ? built.detach() : obj{};

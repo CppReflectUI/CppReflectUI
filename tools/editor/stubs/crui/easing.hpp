@@ -9,7 +9,7 @@
 
 namespace crui {
 
-/// How an animation moves between its ends: nothing (one speed), an crui::bezier, a
+/// How an animation moves between its ends: nothing (one speed), a crui::bezier, a
 /// "cubicBezier" design token, or a name from crui::ease.
 class easing {
  public:

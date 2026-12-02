@@ -17,7 +17,7 @@ Status: a design for the owner's decision of 2026-11-27 (gap 6 of the coffee v2 
 
 ## The watch
 
-The follow uses a `detail::watch_node` that the display holds and appends to the state's list (`state::follow()`): nothing is allocated, no LVGL observer and no subject (CLAUDE.md, "Something follows an crui::state ..."). The node's `changed` reads the state, takes the theme of that value and swaps. The display's destructor removes its node; the state's destructor detaches all nodes. `source` for the mechanism, `reasoned` for the use.
+The follow uses a `detail::watch_node` that the display holds and appends to the state's list (`state::follow()`): nothing is allocated, no LVGL observer and no subject (CLAUDE.md, "Something follows a crui::state ..."). The node's `changed` reads the state, takes the theme of that value and swaps. The display's destructor removes its node; the state's destructor detaches all nodes. `source` for the mechanism, `reasoned` for the use.
 
 ## What a switch does
 

@@ -222,7 +222,7 @@ Exhaustiveness and errors.
   `crui::match` accepts one today, which is a bug of its own: fix it in the same change.
 - A type that cannot be listed (a named value, an integer quantity) needs `crui::otherwise`.
   An `otherwise` after full coverage is an error, as in `crui::match`.
-- The state may be an `crui::state` or an `crui::computed` of an enum or a bool.
+- The state may be a `crui::state` or a `crui::computed` of an enum or a bool.
   `optional` and `variant` cannot be states today, so they are out.
 
 Storage.
@@ -391,8 +391,8 @@ B2, a node's own look.
   The node needs a block and an observer, as `crui::shown` does.
 - The treadmill's pictures per look are plain property differences.
   `lv_image_bind_src` would be the alternative, with a state per picture.
-- Rows of an `crui::each` inside the node have no fixed path.
-  The first slice refuses an `crui::each` whose row template differs between arms.
+- Rows of a `crui::each` inside the node have no fixed path.
+  The first slice refuses a `crui::each` whose row template differs between arms.
 
 What a switch costs.
 
@@ -568,13 +568,13 @@ What it removes from the ports.
 | `examples/ports/qt/treadmill/logic.cpp:244` | `start_readouts` |
 | `examples/ports/qt/treadmill/state.hpp:42-45` | Three states of `const char*` |
 | `examples/ports/slint/printer/queue.cpp:59-62` and `queue.hpp:41` | `status_line` with `std::string`, once rows take a format |
-| `examples/ports/slint/printer/queue_view.cpp:76-81` and `print_page.cpp:77-82` | Texts set by hand after the mount, once the queue is an `crui::list` |
+| `examples/ports/slint/printer/queue_view.cpp:76-81` and `print_page.cpp:77-82` | Texts set by hand after the mount, once the queue is a `crui::list` |
 
 ## F4. Handler arguments injected by reflection
 
 The owner's words: "in .on_clicked when I assign a lambda or function we can inspect arguments, to keep it stateless, and inject whatever it needs".
 
-Today a handler takes nothing or an `crui::event` (`crui::event_handler` in `include/crui/view.hpp`).
+Today a handler takes nothing or a `crui::event` (`crui::event_handler` in `include/crui/view.hpp`).
 `crui::handler` keeps two function pointers, and `add_handler` in `include/crui/props.hpp` passes one of them in `user_data`.
 The branch `feat/public-concepts` adds `crui::tree_handler`: convertible to `void (*)()` or `void (*)(event)`.
 Anything else a handler needs, it reaches through a global `crui::weak`, a `root->get<"id">()` after the mount, or a task.
@@ -589,7 +589,7 @@ Anything else a handler needs, it reaches through a global `crui::weak`, a `root
 | `std::int32_t value`, or the property's own type | The widget's getter, found by reflection as `sets_and_gets_integer` does | Yes, for value events |
 | `const track& row` | The row of `crui::each` that holds the widget | Yes, inside a row template |
 | `crui::display` or the screen | `lv_obj_get_display`, `lv_obj_get_screen` | Possible; no port needs it |
-| An `crui::state` | By type, or by name | No; see below |
+| A `crui::state` | By type, or by name | No; see below |
 
 States.
 
@@ -682,7 +682,7 @@ Recommended: D1, with `crui::event`, `self`, ids, the value and the row; no stat
 
 - Lambdas and functions with `crui::event`, `self` and ids of the same tree, outside structural nodes.
   The value and the row follow.
-- Parts that take `void (*)()` today take an `crui::tree_handler auto` instead.
+- Parts that take `void (*)()` today take a `crui::tree_handler auto` instead.
 
 Tests.
 
@@ -707,7 +707,7 @@ What it removes from the ports.
 | `examples/ports/slint/printer/usb_page.cpp:40`, `46-48` and `94` | The global `crui::weak` `file_choice`, set after the mount: `start` takes `crui::view<"dropdown"> file` |
 | `examples/ports/slint/printer/usb_page.cpp:81-87` and `95` | The task `show_chosen`: an `.on_value_changed` that takes `self` and `crui::view<"image"> photo` |
 | `examples/ports/slint/printer/queue_view.cpp:62-70` and `83` | The task `open_on_tap` per card: an `.on_clicked` that takes `crui::view<"obj"> details` |
-| `examples/ports/slint/printer/print_page.cpp:37-40` and `84` | The task `delete_on_tap`: an `.on_clicked` that takes the row, once the queue is an `crui::list` |
+| `examples/ports/slint/printer/print_page.cpp:37-40` and `84` | The task `delete_on_tap`: an `.on_clicked` that takes the row, once the queue is a `crui::list` |
 | `examples/ports/slint/printer/home_page.cpp:22` and `settings_page.cpp:45` | Parts that take `void (*)()` start to accept injected handlers |
 | `examples/ports/qt/treadmill` | Nothing: its handlers change states only, and its one task (`follow_runner`) moves a widget on a timer, not on an event |
 

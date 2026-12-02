@@ -140,19 +140,19 @@ concept unit_count = std::integral<T> && !std::same_as<T, bool> && !std::same_as
 ///   320 * px    50 * pct    90 * deg    22.5 * deg    300 * ms    2 * sec
 inline namespace units {
 
-/// Pixels: 320 * px is an crui::length.
+/// Pixels: 320 * px is a crui::length.
 inline constexpr struct px_unit {
 } px;
 /// Percent: 50 * pct is a share of the parent's size, or an opacity.
 inline constexpr struct pct_unit {
 } pct;
-/// Degrees: 90 * deg is an crui::angle; 22.5 * deg is an crui::decidegrees.
+/// Degrees: 90 * deg is a crui::angle; 22.5 * deg is a crui::decidegrees.
 inline constexpr struct deg_unit {
 } deg;
-/// Milliseconds: 300 * ms is an crui::duration.
+/// Milliseconds: 300 * ms is a crui::duration.
 inline constexpr struct ms_unit {
 } ms;
-/// Seconds: 2 * sec is an crui::duration.
+/// Seconds: 2 * sec is a crui::duration.
 inline constexpr struct sec_unit {
 } sec;
 

@@ -73,7 +73,7 @@ constexpr auto details = crui::column(
 );
 ```
 
-An `crui::field` holds `F.caption` (the key), `F.name` (the member's name) and `F.member` (the pointer to the member, for `crui::bind(F.member)`). `F.text()` is the binding that shows the member as a text: `crui::bind(F.member)` for a text, a number through `"{}"` for anything else.
+A `crui::field` holds `F.caption` (the key), `F.name` (the member's name) and `F.member` (the pointer to the member, for `crui::bind(F.member)`). `F.text()` is the binding that shows the member as a text: `crui::bind(F.member)` for a text, a number through `"{}"` for anything else.
 
 A member without a caption is not repeated, here `id` and `title`. A type with no captioned member is a compile error, so a forgotten annotation does not give an empty list. A caption is a string literal, because an annotation holds a structural type, which `std::string_view` is not.
 

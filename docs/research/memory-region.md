@@ -241,7 +241,7 @@ auto ui = crui::mount<home>(display.screen(), home_memory);    // LVGL's blocks 
 | Where the region lives | A `constinit` global is NOBITS `.bss`: 23208 bytes, nothing stored in the image. The whole program had 24396 of `.bss` and 1252 of `.data`. A user's section `.bss.<name>` places it. | `measured`; section rule from `memory.md` |
 | The stack of `main` | Works for a small layout; on a microcontroller 23 KB of stack is rarely there. | reasoned |
 | A user's buffer (`std::span`) | Loses the constant size: it becomes design B. | reasoned |
-| The map | A function prints each part, its offset and size: the base of an `crui::dump` of memory. | `measured` |
+| The map | A function prints each part, its offset and size: the base of a `crui::dump` of memory. | `measured` |
 
 The two compile errors, as GCC 16.2 printed them.
 

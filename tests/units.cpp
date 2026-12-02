@@ -54,7 +54,7 @@ static_assert((50 * pct).value == 50 && crui::length{50 * pct}.raw() == LV_PCT(5
 static_assert(crui::size_content.raw() == LV_SIZE_CONTENT);
 static_assert((90 * deg).degrees == 90 && (-90 * deg).raw() == -90);
 
-// A whole angle is an crui::angle. With a fraction it is crui::decidegrees, in tenths.
+// A whole angle is a crui::angle. With a fraction it is crui::decidegrees, in tenths.
 static_assert(std::same_as<decltype(90 * deg), crui::angle>);
 static_assert(std::same_as<decltype(22.5 * deg), crui::decidegrees>);
 static_assert(crui::decidegrees{}.tenths == 0 && crui::decidegrees{}.raw() == 0);

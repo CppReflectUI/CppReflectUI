@@ -112,7 +112,7 @@ using value_of = typename dependency_value<D>::type;
 
 }  // namespace detail
 
-// An crui::state or an crui::computed: what a widget can follow and a computed can depend on.
+// A crui::state or a crui::computed: what a widget can follow and a computed can depend on.
 // Where a part takes a state, as `const crui::dependency auto& count` or as the template
 // argument `template <crui::dependency auto& Count>`.
 template <class D>
@@ -148,14 +148,14 @@ struct result_of_call<F, Values...> {
 
 consteval std::string_view bad_dependency(std::string_view what) {
   return std::define_static_string(
-      "crui: a dependency of an " + str(what) + " must be an crui::state or an crui::computed that "
+      "crui: a dependency of a " + str(what) + " must be a crui::state or a crui::computed that "
       "outlives it. Pass the object itself, as in `" + str(what) + "{f, speed}`: not its value "
       "(`speed.get()`) and not a temporary.");
 }
 
 template <class... Deps>
 consteval std::string_view not_callable(std::string_view what, std::string_view how) {
-  std::string m = "crui: the function of an " + str(what) +
+  std::string m = "crui: the function of a " + str(what) +
                   " takes the values of its dependencies, in their order: (";
   std::string sep;
   ((m += sep + str(std::meta::display_string_of(std::meta::dealias(^^value_of<Deps>))), sep = ", "),
@@ -166,7 +166,7 @@ consteval std::string_view not_callable(std::string_view what, std::string_view 
 template <class R>
 consteval std::string_view bad_result() {
   return std::define_static_string(
-      "crui: the function of an crui::computed returns " +
+      "crui: the function of a crui::computed returns " +
       str(std::meta::display_string_of(std::meta::dealias(^^R))) +
       ", which a state cannot hold. Return a quantity with an integer number (`s - l`, with "
       "mp-units), a struct with one integer, bool or enum member, a bool, an enum, an "
@@ -243,9 +243,9 @@ class computed : detail::watched<typename detail::result_of_call<const F&, detai
   static_assert(state_value<value_type>, detail::bad_result<value_type>());
   static_assert(!detail::integer<value_type> ||
                     detail::project<typename detail::settings<F>::tag>.rules.raw_integer_state,
-                "crui: the function of an crui::computed returns a plain integer, which does not "
+                "crui: the function of a crui::computed returns a plain integer, which does not "
                 "say what the number is. Return a quantity (the difference of two speeds is "
-                "one), an crui::counter, or a named type: `struct tab_index { int value; };`. To "
+                "one), a crui::counter, or a named type: `struct tab_index { int value; };`. To "
                 "allow plain integers, set rules.raw_integer_state in the settings.");
 
   using base = detail::watched<value_type>;
@@ -265,7 +265,7 @@ class computed : detail::watched<typename detail::result_of_call<const F&, detai
   constexpr ~computed() {
     if consteval {
       detail::fail(
-          "crui: an crui::computed cannot be a constexpr variable: binding it writes to it. "
+          "crui: a crui::computed cannot be a constexpr variable: binding it writes to it. "
           "Write `constinit crui::computed`, as for a state.");
     } else {
       reset();

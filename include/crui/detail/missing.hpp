@@ -77,7 +77,7 @@ inline constexpr fallback fallbacks[] = {
     {"resolved_tokens"sv, "crui/resolver.hpp"sv},
 };
 
-// What crui::resolved_tokens takes: an embedded resolver document and an crui::token_files. Shared by the fallback and
+// What crui::resolved_tokens takes: an embedded resolver document and a crui::token_files. Shared by the fallback and
 // the real template.
 template <class Resolver>
 concept resolver_document = std::is_bounded_array_v<std::remove_cvref_t<Resolver>> &&

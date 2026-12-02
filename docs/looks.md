@@ -60,7 +60,7 @@ constexpr auto ui = crui::group(
 );
 ```
 
-A look is a style value. It goes wherever a style goes: in a node, in a theme, in a part that takes an `crui::style_value`, and on either side of `|` with `crui::on(...)`, another style or a composite token. It is resolved when it is first used, and a file that names no look does not pay for any.
+A look is a style value. It goes wherever a style goes: in a node, in a theme, in a part that takes a `crui::style_value`, and on either side of `|` with `crui::on(...)`, another style or a composite token. It is resolved when it is first used, and a file that names no look does not pay for any.
 
 The token file holds one group for each look. Its entries are named for the style properties they set.
 
@@ -461,7 +461,7 @@ In an editor, Clang marks a look that names no group of the token file where it 
 
 ## Find the looks that nothing uses
 
-A token file grows, and a group that no element names is dead weight. `tools/look_groups.py` lists the component groups of a token file that no source names in an `crui::look`:
+A token file grows, and a group that no element names is dead weight. `tools/look_groups.py` lists the component groups of a token file that no source names in a `crui::look`:
 
 ```sh
 python3 tools/look_groups.py tokens.json src/

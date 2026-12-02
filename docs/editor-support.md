@@ -38,7 +38,7 @@ GCC still builds your program from the real headers. The stubs are for the edito
 | A mark on an unknown member | `crui::label({.range = ...})`: a label has no range |
 | A mark on a wrong value | `.width = 120` needs a unit |
 | A mark on an unknown widget or id | `crui::widget<"spinbocks">`, `root->get<"speedometer">()` |
-| Typed views | `root->get<"speedo">()` is an `crui::view<"arc">`, so `set({.` completes for an arc |
+| Typed views | `root->get<"speedo">()` is a `crui::view<"arc">`, so `set({.` completes for an arc |
 | Design tokens | `tok.color.` lists the tokens of your file, each with its value |
 | Go to definition | It leads into the stub, which has the documentation, not into CppReflectUI's code |
 | A missing header | `crui::list<track, 8>` without `<crui/list.hpp>`: `crui::list is in <crui/list.hpp>: add #include <crui/list.hpp>`. For `crui::scaled_font`, `crui::typeface` and `crui::pointer_feed`, the quick fix `Include <crui/scaled_font.hpp> for symbol crui::scaled_font`, once clangd has indexed CppReflectUI in the background ([Which header](which-header.md)) |

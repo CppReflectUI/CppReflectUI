@@ -161,7 +161,7 @@ Without `crui::raw` the build stops:
 
 ```text
 error: static assertion failed: crui: wrong value for this property. It takes a font from a
-typography token (`type(tok.text.title)` with an crui::typeface, see crui/font.hpp), or
+typography token (`type(tok.text.title)` with a crui::typeface, see crui/font.hpp), or
 crui::raw(font) for a font that no token names. You gave const _lv_font_t*.
 ```
 

@@ -8,7 +8,7 @@
 //
 // An easing is one of three things:
 //   - nothing, the default: the value moves at one speed;
-//   - a curve: an crui::bezier, the two control points of a cubic Bezier curve as in CSS.
+//   - a curve: a crui::bezier, the two control points of a cubic Bezier curve as in CSS.
 //     A "cubicBezier" design token is one, so easing can come from the token file;
 //   - a name from crui::ease. These are LVGL's own: its animation paths (in, out,
 //     in_out, overshoot, bounce, step) and its named curves (in_sine ... in_out_back,

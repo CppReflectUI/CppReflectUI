@@ -2,7 +2,7 @@
 // editor-check: skip, it needs SDL2, and includes app.hpp from the directory of the application it is built with
 //
 // The same application runs in the browser (examples/wasm/platform.cpp) and here: each platform
-// gives it an crui::display and an crui::pointer. Here the platform is sdl_window, a window that
+// gives it a crui::display and a crui::pointer. Here the platform is sdl_window, a window that
 // shows the frame, with a mouse that feeds the pointer. docs/input.md shows this file.
 
 #include "app.hpp"  // the application: counter/app.hpp or bounce/app.hpp, by the include path

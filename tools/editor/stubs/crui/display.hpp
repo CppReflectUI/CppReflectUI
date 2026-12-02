@@ -134,10 +134,10 @@ class display {
   void follow(const S& state, const theme_styles (&themes)[N]) {}
 };
 
-/// The display a widget is on. The widget must be on an crui::display.
+/// The display a widget is on. The widget must be on a crui::display.
 display& display_of(obj widget);
 
-/// Does the waiting work now, such as the switch of an crui::shown node whose state changed.
+/// Does the waiting work now, such as the switch of a crui::shown node whose state changed.
 inline void settle() {}
 
 }  // namespace crui

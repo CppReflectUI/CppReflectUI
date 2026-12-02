@@ -134,7 +134,7 @@ The owner did not like the dense form of trees, and asked for one that reads lik
 - "Fast at run time" covers processor time, not only memory: a display nobody sees, a hidden widget, a binding against polling, changing only what changed, and the cost of an animation. Every rule of run time ends up resting on a nightly probe; until it does, its data says `probe_needed`, and the tool fails a rule of run time that has neither.
 - A widget is reached by an id that the compiler resolves, `root->get<"title">()`, not through a stored pointer or a search at run time (`checked-9`).
 - Where two qualities pull apart, clarity wins over build time: choose the widget that says what the element is. The rule "take a widget kind the file already uses" (`fast-build-3`) is gone; its number stays unused. What a new kind costs a file (5.6 G instructions against 0.2 G for a node, 2026-11-19) is a fact for the page "Keeping builds fast".
-- `no-boilerplate-9` (one of several trees in an `crui::one_of` slot) changes when `crui::shown` is built. `crui::shown` was built on 2026-11-20 (pull request 182), and the rule now names both: `crui::shown` for the pages of a tree, the slot for dialogs at a root.
+- `no-boilerplate-9` (one of several trees in a `crui::one_of` slot) changes when `crui::shown` is built. `crui::shown` was built on 2026-11-20 (pull request 182), and the rule now names both: `crui::shown` for the pages of a tree, the slot for dialogs at a root.
 
 ## The audit (2026-11-20)
 
@@ -168,7 +168,7 @@ These need a feature first. They are not rules, and no page describes them.
 | `app.advance(50 * ms), app.step();` | `app.step(50 * ms)` |
 | Three lines that embed the token file and read it, in every file that uses tokens | The token file named once, in the settings |
 | No way to reach the widgets of `crui::for_each`, so a task per widget is started by hand | A task started on each repeated widget |
-| An `crui::list` filled by `assign` from a constant array | An `crui::list` built from a braced list |
+| A `crui::list` filled by `assign` from a constant array | A `crui::list` built from a braced list |
 | A pager of `crui::owned` trees in the printer port | `crui::shown`, built on 2026-11-20; the port does not use it yet |
 | A part with its own state and slots | Components and `crui::use` |
 
@@ -180,7 +180,7 @@ These need a feature first. They are not rules, and no page describes them.
 | A bound widget's follower is a node on LVGL's heap (`make_node`, `lv_malloc`), freed with the widget; a computed and an effect keep their nodes inside themselves | `source`, `include/crui/props.hpp`, `include/crui/computed.hpp` |
 | `memory-region.md` (2026-11-18) says the heap of a bound label was "removed by the spike in mounted-storage"; the code still allocates the node above | `source`; measure again before a page states a number |
 | `crui::changed` is public (`headers.json`) and a follower of a state, but the status page does not name it, so State and bindings does not document it | `source` |
-| `state.observe()` returns LVGL's observer type, so a page cannot show it; `slider_bind_state` uses it with a second state where an `crui::computed` fits | `source` |
+| `state.observe()` returns LVGL's observer type, so a page cannot show it; `slider_bind_state` uses it with a second state where a `crui::computed` fits | `source` |
 | Most compile-fail tests pin a fragment of their message. The message check therefore asks that the shown text contains a match of the pin; once the tests pin whole messages, the same check is exact | `source`, `tests/CMakeLists.txt` |
 | The editor check read every file a page shows; a file of `tests/fail/` is now left out, since it is wrong on purpose | `source`, `tools/editor/check.py` |
 | Examples that break a rule today: `quick_start` (`reset()` and `&reset`), `parts` (`update` lambdas), the printer (`void (*)()`, `\n` options, the pager), `mounting` (test code beside `set`) | `source` |

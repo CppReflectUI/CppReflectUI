@@ -60,7 +60,7 @@ constexpr unsigned char steam_png[] = {
 constexpr auto steam = crui::mask_file<steam_png>;
 ```
 
-- A mask is in `#include <crui/image.hpp>` and is the `.src` of an `crui::image`, like `crui::image_file`.
+- A mask is in `#include <crui/image.hpp>` and is the `.src` of a `crui::image`, like `crui::image_file`.
 - The byte of a pixel is its alpha when the file has a see-through pixel. Otherwise it is the grey value of the pixel, so a white shape on black works as it is.
 - The grey value is `(77 red + 150 green + 29 blue) / 256`, the weights of Rec. 601.
 - The form is A8 at 8 bits for each pixel, on a display of any colour depth. A picture of 200 x 200 pixels is 40 KB in flash.

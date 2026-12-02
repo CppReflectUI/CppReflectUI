@@ -55,7 +55,7 @@ void widgets::arc_rotation(crui::obj screen) {
 
 ## How it works
 
-Each member of a props struct has the type of what its setter takes, worked out by reflection from LVGL's C API. A length is an `crui::length`, a time an `crui::duration`, an angle an `crui::angle` or an `crui::decidegrees`. A number without its unit is refused.
+Each member of a props struct has the type of what its setter takes, worked out by reflection from LVGL's C API. A length is a `crui::length`, a time a `crui::duration`, an angle a `crui::angle` or a `crui::decidegrees`. A number without its unit is refused.
 
 LVGL says which unit an angle takes only in its doc comments. CppReflectUI reads them from LVGL's headers when it compiles, and a test checks the result against the pixels LVGL draws.
 
@@ -77,11 +77,11 @@ A value of the application with a unit is an [mp-units](https://github.com/mpusz
 
 ### Give an angle
 
-Most angles of LVGL are whole degrees: an arc, a scale. That is an `crui::angle`.
+Most angles of LVGL are whole degrees: an arc, a scale. That is a `crui::angle`.
 
-An image's rotation, and a style's `transform_rotation`, `transform_skew_x` and `transform_skew_y`, take tenths of a degree. That is an `crui::decidegrees`. Write `90 * deg` for both. `22.5 * deg` compiles only where LVGL takes tenths.
+An image's rotation, and a style's `transform_rotation`, `transform_skew_x` and `transform_skew_y`, take tenths of a degree. That is a `crui::decidegrees`. Write `90 * deg` for both. `22.5 * deg` compiles only where LVGL takes tenths.
 
-A setter that takes its angle unsigned, such as a spinner's `.arc_sweep = 270 * deg`, takes an `crui::nonnegative<crui::angle>`. A negative constant there is a compile error, and a negative value at run time breaks a contract.
+A setter that takes its angle unsigned, such as a spinner's `.arc_sweep = 270 * deg`, takes a `crui::nonnegative<crui::angle>`. A negative constant there is a compile error, and a negative value at run time breaks a contract.
 
 In a design token file an angle is a `number` token in degrees, such as `22.5`. In a run-time document it is `22.5` or `"22.5deg"`.
 
@@ -159,7 +159,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 ## Rules
 
 <!-- rules: checked-1 checked-2 -->
-- [`checked-1`](rules.md#checked-1): Give every value a type that says what it is: a quantity, an `crui::counter`, or a struct of one member.
+- [`checked-1`](rules.md#checked-1): Give every value a type that says what it is: a quantity, a `crui::counter`, or a struct of one member.
 - [`checked-2`](rules.md#checked-2): Write an LVGL enumerator as its name in quotes, `.align = "center"`; a misspelled name stops the build and lists the right ones.
 <!-- rules: end -->
 

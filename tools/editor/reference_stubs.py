@@ -128,7 +128,7 @@ def props_member(member: dict, enums: dict) -> str:
     if kind == "style":
         return f"  /// The style of the widget {style_part(name)}: design tokens, or a named crui::style.\n  style_t {name}{{}};"
     if kind == "event":
-        takes = "an crui::swipe, the direction" if name in HANDLERS_OF_AN_EVENT else "nothing, or an crui::event"
+        takes = "a crui::swipe, the direction" if name in HANDLERS_OF_AN_EVENT else "nothing, or a crui::event"
         return (f"  /// Called on {event_enumerator(name)}: a function, or a lambda without captures.\n"
                 f"  /// It takes {takes}.\n  crui::handler {name}{{}};")
     if kind == "id":

@@ -64,7 +64,7 @@ A device passes its own clock, `crui::application app{{.clock = &since_start}}`.
 
 ### Send the picture to a panel
 
-`crui::display display{app, frame, &changed}` calls `void changed(crui::area)` with the part of the frame that is new. An `crui::band<320, 240, 24>` holds 24 lines instead of the whole screen, and its panel function gets each piece: `void send(crui::area, std::span<const std::byte>)`.
+`crui::display display{app, frame, &changed}` calls `void changed(crui::area)` with the part of the frame that is new. A `crui::band<320, 240, 24>` holds 24 lines instead of the whole screen, and its panel function gets each piece: `void send(crui::area, std::span<const std::byte>)`.
 
 ### Stop drawing what nobody sees
 
@@ -124,7 +124,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 ## Rules
 
 <!-- rules: no-boilerplate-8 fast-run-8 -->
-- [`no-boilerplate-8`](rules.md#no-boilerplate-8): Start the program with `crui::application`, take the screen from an `crui::display`, and end `main` with `return app.run();`.
+- [`no-boilerplate-8`](rules.md#no-boilerplate-8): Start the program with `crui::application`, take the screen from a `crui::display`, and end `main` with `return app.run();`.
 - [`fast-run-8`](rules.md#fast-run-8): When nobody sees the screen, say so with `display.hide()`: a display that is not visible draws nothing until it is shown again.
 <!-- rules: end -->
 

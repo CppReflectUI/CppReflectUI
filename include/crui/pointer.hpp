@@ -13,7 +13,7 @@
 //                                        //   crui::pointer_sample read() { return {at, crui::pressed}; }
 //
 //   crui::pointer mouse{display, window};  // or a platform object feeds it, such as a window:
-//                                        // it gets an crui::pointer_feed and calls it
+//                                        // it gets a crui::pointer_feed and calls it
 //
 // LVGL reads an input device every 33 ms and sees the state at that moment, so a press and
 // a release between two reads would be lost. The queue keeps them, and LVGL takes them all

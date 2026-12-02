@@ -154,7 +154,7 @@ Cost: none. A task that must wait inside its cleanup starts a new task from the 
 - `job.running()` and `if (job)`: yes, from the back-link.
 - `co_await job.done()`: a wait source like `sleep`, finished when the task ends, also a possible item of `crui::first`. It reuses the field `continuation` of the promise. The awaiter in the waiting frame clears it when that frame is destroyed first. About 20 lines. `reasoned`
 - A result value: not from a detached task. A frame that frees itself cannot hold a value for a handle that reads it later. Keeping the frame until the handle reads it is the `std::future` model, and it holds the frame for as long as the handle lives.
-  A task that produces a value writes it to an `crui::state`, which is how the rest of the library passes values. `co_await task<T>` for a child that returns a value exists today.
+  A task that produces a value writes it to a `crui::state`, which is how the rest of the library passes values. `co_await task<T>` for a child that returns a value exists today.
 
 **Recommendation:** `running()`, `if (job)`, `cancel()`, `detach()` first. `co_await job.done()` in a second step, when a use appears. No result value.
 
@@ -417,7 +417,7 @@ The back-link on the target is the same 8 bytes on a 32-bit pointer: 4 in the pr
 |---|---|---|
 | `crui::start(...)` as a statement, dropping the job | A warning, an error under `-Werror`, by `[[nodiscard]]` | "ignoring return value: the job ends the task when it is dropped" |
 | Copying a job | A compile error: `job(const job&) = delete("a job is the only handle of its task: move it, or call detach()")` | |
-| `crui::start` of a `task<int>` | A compile error with a deleted overload | "a started task has nowhere to put a result: write it to an crui::state, or co_await it from another task" |
+| `crui::start` of a `task<int>` | A compile error with a deleted overload | "a started task has nowhere to put a result: write it to a crui::state, or co_await it from another task" |
 | `co_await job.done()` from a coroutine that is not a CppReflectUI task | A compile error by the concept `task_promise_type`, as for every wait today | |
 | `job.cancel()` or `job.running()` on an empty or ended job | Neither: a no-op and false. Asking is allowed | |
 | `crui::start` when the frame cannot be allocated | A run-time condition: an empty job, `running()` false, as `crui::spawn` returns false | |

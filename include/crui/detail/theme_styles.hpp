@@ -63,7 +63,7 @@ struct theme_access;
 }  // namespace detail
 
 // What crui::theme returns: a view of the theme's styles in read-only memory. Give it
-// to an crui::display.
+// to a crui::display.
 class theme_styles {
  public:
   constexpr theme_styles() = default;

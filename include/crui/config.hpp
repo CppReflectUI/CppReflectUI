@@ -90,7 +90,7 @@ struct allow_settings {
 struct rule_settings {
   [[=described{"Plain values such as 8 * crui::px in styles, beside design tokens."}]]
   bool raw_style_values = false;
-  [[=described{"A state, a computed value or a row field of a plain integer, beside a quantity, an "
+  [[=described{"A state, a computed value or a row field of a plain integer, beside a quantity, a "
                "crui::counter or a named type."}]]
   bool raw_integer_state = false;
   [[=described{"The forms of a token value from before the Design Tokens Format 2025.10: \"#3366ff\" for a color, "

@@ -1,10 +1,10 @@
 # Where a tree lives
 
-`crui::mount` builds the widgets of a tree and returns an `crui::mounted` that owns them. The object also holds what the tree's nodes keep while the widgets exist. The compiler knows its size, so CppReflectUI allocates nothing for it: the object lives where the program puts it.
+`crui::mount` builds the widgets of a tree and returns a `crui::mounted` that owns them. The object also holds what the tree's nodes keep while the widgets exist. The compiler knows its size, so CppReflectUI allocates nothing for it: the object lives where the program puts it.
 
 Header: `<crui/crui.hpp>`, the core; `<crui/shown.hpp>` for pages that follow a state; `<crui/one_of.hpp>` for a slot.
 
-An `crui::mounted` is never copied or moved. LVGL's handler on the root widget points at it, and so may what the nodes keep. It is built in the variable that receives it, and it carries its own failure.
+A `crui::mounted` is never copied or moved. LVGL's handler on the root widget points at it, and so may what the nodes keep. It is built in the variable that receives it, and it carries its own failure.
 
 ## In a variable
 
@@ -139,7 +139,7 @@ The result is the common type of what the arms return, as `std::visit` allows: a
 
 ### A handle, not a reference
 
-An arm gets an `crui::held<failed>`, a small value that never owns: the slot, with the tree in its type. Every use checks that the slot holds that tree at that moment. `f->get<"reason">()` and `*f` break a precondition once the slot was unmounted or holds another tree. `if (f)` and `f.has_value()` ask without breaking one. So an arm may mount another tree into the same slot: its handle then no longer holds, and a use after that is caught, not a dead reference. `status.get<failed>()` gives the same handle outside a visit.
+An arm gets a `crui::held<failed>`, a small value that never owns: the slot, with the tree in its type. Every use checks that the slot holds that tree at that moment. `f->get<"reason">()` and `*f` break a precondition once the slot was unmounted or holds another tree. `if (f)` and `f.has_value()` ask without breaking one. So an arm may mount another tree into the same slot: its handle then no longer holds, and a use after that is caught, not a dead reference. `status.get<failed>()` gives the same handle outside a visit.
 
 A handle may be copied and kept. It holds again when the same tree is mounted again: it answers "does the slot hold `failed` now?", not "is this the mount I saw?". A handle must not outlive its slot: a slot is a `constinit` global, or it outlives its handles. Writing `crui::mounted<failed>&` in an arm is a compile error that says to write `crui::held<failed>`.
 
@@ -147,7 +147,7 @@ A slot is for a root, as `unmount()` is: a window that shows one of several dial
 
 ## In memory that is not a variable
 
-`crui::mount_in` builds an `crui::mounted` in memory that is not a variable of its own, such as a slice of one region reserved at start. `crui::storage_size<ui>` and `alignof(crui::mounted<ui>)` say how much it needs, and `std::destroy_at` ends it.
+`crui::mount_in` builds a `crui::mounted` in memory that is not a variable of its own, such as a slice of one region reserved at start. `crui::storage_size<ui>` and `alignof(crui::mounted<ui>)` say how much it needs, and `std::destroy_at` ends it.
 
 ```cpp
 std::span<std::byte> slice = region.subspan(offset, crui::storage_size<dialog>);  // reserved at start

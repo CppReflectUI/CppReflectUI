@@ -194,7 +194,7 @@ consteval std::string how_to_write_kind(std::meta::info t) {
            "(`template <crui::dependency auto& Count>`) and use it in the lambda, or add the handler to "
            "the view with on<LV_EVENT_...>()";
   if (t == ^^styled<const lv_font_t*>)
-    return "a font from a typography token (`type(tok.text.title)` with an crui::typeface, see "
+    return "a font from a typography token (`type(tok.text.title)` with a crui::typeface, see "
            "crui/font.hpp), or crui::raw(font) for a font that no token names";
   if (std::meta::is_enum_type(t)) return "the name of an LVGL value in quotes, such as \"center\"";
   return {};

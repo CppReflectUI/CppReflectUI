@@ -80,7 +80,7 @@ The progress of a hold is a state of percents:
 
 <!-- message: hold_progress_not_percent -->
 ```text
-error: use of deleted function 'void crui::hold(const V&, crui::duration, crui::state<T>&) [with V = crui::view<crui::detail::fixed<4>{"obj"}>; T = int]': crui: the progress of crui::hold is an crui::state<crui::percent>: crui::state<crui::percent> progress{crui::percent{0}}. It goes from 0 to 100 while the finger stays.
+error: use of deleted function 'void crui::hold(const V&, crui::duration, crui::state<T>&) [with V = crui::view<crui::detail::fixed<4>{"obj"}>; T = int]': crui: the progress of crui::hold is a crui::state<crui::percent>: crui::state<crui::percent> progress{crui::percent{0}}. It goes from 0 to 100 while the finger stays.
 ```
 
 ## What it costs

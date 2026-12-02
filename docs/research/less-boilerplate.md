@@ -107,7 +107,7 @@ No sketch was built under a sanitizer or against the v10 pin.
 | 1 | A token entry that fits no style property, `"colour"` | `constexpr message: crui: the look entry 'colour' is no style property.` |
 | 1 | Compile cost: four looks against the same styles written out | 125.85 G and 125.00 G instructions, two runs each: about 0.2 G per look path |
 | 2 `repeat.cpp` | `repeat<enumerators_but<subpage, subpage::none>>(crui::row(...), tile)` | Four buttons, captions and icons by the enumerator's name; a click on the third sets `subpage::copy` |
-| 2 | Detail lines from `[[=caption{"Job Owner"}]]` on members of `job` | Four lines in an `crui::each` row: "Job Owner: info@example.com", "Pages: 6", "Size: 143kb", "Submitted: 11:41" |
+| 2 | Detail lines from `[[=caption{"Job Owner"}]]` on members of `job` | Four lines in a `crui::each` row: "Job Owner: info@example.com", "Pages: 6", "Size: 143kb", "Submitted: 11:41" |
 | 2 | Tubes from a constant array of records, ids from the records | `get<"yellow">` and `get<"cyan">` find them; texts "90%" and "50%" made by the compiler |
 | 2 | An annotation whose type holds a `std::string_view` | `annotation does not have structural type`: a caption must hold a fixed array of characters |
 | 3 `options.cpp` | `.options = options({"100%", "75%", "50%"})` and the options of `enum class quality` | LVGL reads "100%\n75%\n50%" and "best\nmedium\ndraft" |
@@ -191,7 +191,7 @@ The token file holds the group, by style property names, with aliases to the sem
 - A typography entry on `text_font` goes through the typeface, so the font is drawn where the look is used.
 - A string entry on an enum property is an enumerator by name, as `.align = "center"` is in a tree.
 - A string entry on `layout` is an enumerator of `lv_layout_t`: the property is typed as a number.
-- A nested group named after a state or a part becomes an `crui::on` layer: `queue.details.checked`.
+- A nested group named after a state or a part becomes a `crui::on` layer: `queue.details.checked`.
 - Any other nested group is a look of its own, not part of its parent.
 - A wrong path and an entry that fits no property are compile errors that name them.
 

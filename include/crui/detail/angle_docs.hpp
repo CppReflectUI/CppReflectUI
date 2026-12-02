@@ -7,7 +7,7 @@
 // only in LVGL's doc comment. So the comment is what this file reads. The headers
 // that declare a function named after an angle are embedded, and the functions whose
 // comment says "0.1 degree" take and return crui::decidegrees; every other angle is
-// an crui::angle in whole degrees.
+// a crui::angle in whole degrees.
 //
 // There is no list of functions here on purpose. A list written by hand is right for
 // the LVGL it was written against and silently wrong for the next one.

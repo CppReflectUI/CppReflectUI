@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reports the component groups of a token file that no source names in an crui::look.
+"""Reports the component groups of a token file that no source names in a crui::look.
 
     python3 tools/look_groups.py tokens.json src/ [more files or folders] [--ignore tile.usb]
 
@@ -219,7 +219,7 @@ def unused_groups(tokens: dict, files: list[pathlib.Path], styles: set[str], lay
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Reports the component groups that no source names in an crui::look.")
+    parser = argparse.ArgumentParser(description="Reports the component groups that no source names in a crui::look.")
     parser.add_argument("tokens", help="the token file")
     parser.add_argument("sources", nargs="+", help="source files or folders")
     parser.add_argument("--reference", default=str(REFERENCE), help="reference data of the LVGL in use")

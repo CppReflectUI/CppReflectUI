@@ -1,6 +1,6 @@
 # Lists
 
-A list shows a row template once for each row of an `crui::list`, and a change touches only the widgets of its own row.
+A list shows a row template once for each row of a `crui::list`, and a change touches only the widgets of its own row.
 
 Header: `<crui/list.hpp>`
 
@@ -77,7 +77,7 @@ Once the tree is mounted, a change of the list builds the widgets. `assign` fill
 
 ## How it works
 
-An `crui::list<T, N>` holds up to N rows of type T, in memory of its own. N is fixed at compile time, so the list never takes heap.
+A `crui::list<T, N>` holds up to N rows of type T, in memory of its own. N is fixed at compile time, so the list never takes heap.
 
 A row keeps its address from the moment it is added until it is erased. A move or an insert shifts small numbers, never the rows.
 
@@ -173,7 +173,7 @@ An index out of range breaks a precondition. So does a change of the list while 
 
 ### Count the rows
 
-`tracks.count()` is the number of rows as an `crui::state<crui::counter>`. In the tree above, a computed of it hides the label "No tracks".
+`tracks.count()` is the number of rows as a `crui::state<crui::counter>`. In the tree above, a computed of it hides the label "No tracks".
 
 ### Select a row
 
@@ -277,7 +277,7 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 ## Rules
 
 <!-- rules: no-boilerplate-4 fast-run-1 fast-run-2 fast-run-3 checked-5 fast-build-1 -->
-- [`no-boilerplate-4`](rules.md#no-boilerplate-4): Show rows that change with `crui::each` over an `crui::list`, and change the list, never the widgets.
+- [`no-boilerplate-4`](rules.md#no-boilerplate-4): Show rows that change with `crui::each` over a `crui::list`, and change the list, never the widgets.
 - [`fast-run-1`](rules.md#fast-run-1): Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them.
 - [`fast-run-2`](rules.md#fast-run-2): Change one row with `insert`, `erase`, `move` or `update`; never clear and fill a list again to change it.
 - [`fast-run-3`](rules.md#fast-run-3): Show a text field of a row through `crui::bind`; do not copy it into a buffer of your own.
@@ -289,7 +289,7 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 
 - A list holds at most N rows, and builds the widgets of every row, also of rows scrolled out of sight.
 - A view cannot sort or filter a list: it shows the rows in the list's order.
-- A row template cannot hold a node that keeps run-time storage, such as an `crui::one_of` (`each_row_storage`).
+- A row template cannot hold a node that keeps run-time storage, such as a `crui::one_of` (`each_row_storage`).
 - The keys move the focus in the order the rows were built, which an insert or a move does not change.
 - A row template that follows `.selected` cannot set `.checked` from a field too (`each_selected_and_checked`).
 

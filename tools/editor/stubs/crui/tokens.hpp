@@ -70,7 +70,7 @@ concept embedded_text = std::is_bounded_array_v<std::remove_cvref_t<T>> &&
 }  // namespace detail
 
 /// The design tokens of the embedded DTCG document `Doc`, as a typed constant: a
-/// struct for each group, an crui::token<T> for each token. A value in a form from before the Design Tokens
+/// struct for each group, a crui::token<T> for each token. A value in a form from before the Design Tokens
 /// Format 2025.10 ("#3366ff", "8px") is an error in a build, unless the settings `O` allow it.
 /// The editor does not read the setting.
 template <const auto& Doc, class O = override>

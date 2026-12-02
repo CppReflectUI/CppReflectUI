@@ -43,7 +43,7 @@ A state cannot be copied or moved, because its followers point at it. Like every
 
 ### Hold a value that says what it is
 
-A state holds a quantity with its unit, an `crui::counter`, a struct with one member, an enum, a bool, a color or a pointer. A plain integer does not say what it counts, so it is refused.
+A state holds a quantity with its unit, a `crui::counter`, a struct with one member, an enum, a bool, a color or a pointer. A plain integer does not say what it counts, so it is refused.
 
 <!-- snippet: examples/state/main.cpp typed -->
 ```cpp
@@ -180,7 +180,7 @@ A state keeps its own list of followers, so following it needs no LVGL subject a
 
 `speed.raw()` gives an `lv_subject_t`, made on its first use, that C code can share. A value C code writes reaches the widgets, and a value set from C++ reaches C observers.
 
-The followers of CppReflectUI are told first, then the C observers, whatever the order in which they were added. `raw()` of an `crui::computed` makes its subject on first use too.
+The followers of CppReflectUI are told first, then the C observers, whatever the order in which they were added. `raw()` of a `crui::computed` makes its subject on first use too.
 
 Some properties keep LVGL's own bind function, and with it a subject and an observer. One kind is a setter that takes an animation flag beside its value: the value of a bar or a slider, the selected row of a roller. LVGL animates those after the first draw, and its public API does not say when that is. The other is `checked`.
 
@@ -211,7 +211,7 @@ constexpr crui::computed off{[](bool b) { return !b; }, on};
 
 <!-- message: computed_constexpr -->
 ```text
-error: constexpr message: crui: an crui::computed cannot be a constexpr variable: binding it writes to it. Write `constinit crui::computed`, as for a state.
+error: constexpr message: crui: a crui::computed cannot be a constexpr variable: binding it writes to it. Write `constinit crui::computed`, as for a state.
 ```
 
 The function of a computed takes the values in the order of the dependencies:
@@ -227,7 +227,7 @@ constinit crui::computed both{[](bool b, const char* c) { return b && c != nullp
 
 <!-- message: computed_wrong_arguments -->
 ```text
-error: static assertion failed: crui: the function of an crui::computed takes the values of its dependencies, in their order: (crui::counter, bool). Take each by value or by const reference. It is called as const: a `mutable` lambda does not fit.
+error: static assertion failed: crui: the function of a crui::computed takes the values of its dependencies, in their order: (crui::counter, bool). Take each by value or by const reference. It is called as const: a `mutable` lambda does not fit.
 ```
 
 These mistakes stop the build too, each with a test of its own in `tests/fail/`:
@@ -254,8 +254,8 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 <!-- rules: no-boilerplate-2 no-boilerplate-3 checked-1 expressive-2 extendable-3 fast-run-1 fast-run-10 fast-run-11 fast-build-5 -->
 - [`no-boilerplate-2`](rules.md#no-boilerplate-2): Make a property follow a state with `crui::bind`, instead of a handler that copies the value into the widget.
 - [`no-boilerplate-3`](rules.md#no-boilerplate-3): Write a handler that only changes a state as a lambda in the tree: `.on_clicked = [] { ++cups; }`.
-- [`checked-1`](rules.md#checked-1): Give every value a type that says what it is: a quantity, an `crui::counter`, or a struct of one member.
-- [`expressive-2`](rules.md#expressive-2): Name a value made from states as an `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`.
+- [`checked-1`](rules.md#checked-1): Give every value a type that says what it is: a quantity, a `crui::counter`, or a struct of one member.
+- [`expressive-2`](rules.md#expressive-2): Name a value made from states as a `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`.
 - [`extendable-3`](rules.md#extendable-3): Give a part its state as a template argument, `stepper<cups>(...)`, so that its handlers can name the state.
 - [`fast-run-1`](rules.md#fast-run-1): Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them.
 - [`fast-run-10`](rules.md#fast-run-10): Make a property follow a state through `crui::bind`; never poll a value in a timer or a loop to set the property.

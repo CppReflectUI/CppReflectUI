@@ -48,7 +48,7 @@
     {
       "id": "no-boilerplate-4",
       "quality": "no-boilerplate",
-      "rule": "Show rows that change with `crui::each` over an `crui::list`, and change the list, never the widgets.",
+      "rule": "Show rows that change with `crui::each` over a `crui::list`, and change the list, never the widgets.",
       "why": "The list builds, moves and deletes the widgets of one row at a time. A loop that builds rows by hand repeats that work for every change.",
       "example": "examples/lists/main.cpp tree",
       "check": null,
@@ -88,7 +88,7 @@
     {
       "id": "no-boilerplate-8",
       "quality": "no-boilerplate",
-      "rule": "Start the program with `crui::application`, take the screen from an `crui::display`, and end `main` with `return app.run();`.",
+      "rule": "Start the program with `crui::application`, take the screen from a `crui::display`, and end `main` with `return app.run();`.",
       "why": "The two objects start and stop LVGL, and `run()` is the loop. A program has no start-up code, no tick and no loop of its own.",
       "example": "examples/window/main.cpp main",
       "check": null,
@@ -98,7 +98,7 @@
     {
       "id": "no-boilerplate-9",
       "quality": "no-boilerplate",
-      "rule": "Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with an `crui::one_of` slot; never write a pager.",
+      "rule": "Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with a `crui::one_of` slot; never write a pager.",
       "why": "The library builds the page or the dialog that is current and ends the one before, in memory of the tree's own, and allocates nothing for the switch.",
       "example": "examples/pages/main.cpp tree",
       "check": null,
@@ -300,7 +300,7 @@
     {
       "id": "checked-1",
       "quality": "checked",
-      "rule": "Give every value a type that says what it is: a quantity, an `crui::counter`, or a struct of one member.",
+      "rule": "Give every value a type that says what it is: a quantity, a `crui::counter`, or a struct of one member.",
       "why": "A length is then no speed, a speed converts by its unit, and the compiler refuses a state of a plain integer.",
       "example": "examples/state/main.cpp typed",
       "check": {"by": "compiler", "test": "state_plain_int", "message": "error: static assertion failed: crui: a state of a plain integer does not say what the number is. If it is a measure, give it a unit with mp-units: `crui::state speed{0 * km / h};`. If it counts things, use crui::counter: `crui::state clicks{crui::counter{}};`. For anything else, name it: `struct tab_index { int value; };`. To allow plain integers, set rules.raw_integer_state in the settings."},
@@ -396,7 +396,7 @@
       "id": "expressive-1",
       "quality": "expressive",
       "rule": "Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value.",
-      "why": "A new enumerator then reaches every place that lists the choices, and an `crui::match` that misses one stops the build.",
+      "why": "A new enumerator then reaches every place that lists the choices, and a `crui::match` that misses one stops the build.",
       "example": "examples/state/main.cpp tree",
       "check": {"by": "compiler", "test": "match_missing_case", "message": "error: static assertion failed: crui::match does not cover: sport. Add an arm for each, or a last arm `crui::otherwise.then(...)`."},
       "guide": "options.md",
@@ -405,7 +405,7 @@
     {
       "id": "expressive-2",
       "quality": "expressive",
-      "rule": "Name a value made from states as an `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`.",
+      "rule": "Name a value made from states as a `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`.",
       "why": "The tree then reads as what the screen means, and a computed that nothing binds stores nothing and does no work.",
       "example": "examples/state/main.cpp computed",
       "check": null,

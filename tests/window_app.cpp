@@ -1,5 +1,5 @@
 // The counter of examples/wasm, driven as its window and its browser page drive it: a frame,
-// a display and an crui::pointer fed with a mouse's events. The same source runs in the window,
+// a display and a crui::pointer fed with a mouse's events. The same source runs in the window,
 // in the page, here, and on a device.
 #include "../examples/wasm/counter/app.hpp"
 

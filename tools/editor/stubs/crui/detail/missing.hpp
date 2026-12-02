@@ -46,7 +46,7 @@ concept tree_nodes = (tree_node<T> && ...);
 template <fixed... Widgets>
 concept known_widgets = (known_widget<Widgets> && ...);
 
-/// What crui::resolved_tokens takes: an embedded resolver document and an crui::token_files.
+/// What crui::resolved_tokens takes: an embedded resolver document and a crui::token_files.
 template <class Resolver>
 concept resolver_document = std::is_bounded_array_v<std::remove_cvref_t<Resolver>> &&
                             std::same_as<std::remove_cv_t<std::remove_extent_t<std::remove_cvref_t<Resolver>>>, char>;

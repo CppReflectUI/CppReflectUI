@@ -170,7 +170,7 @@ inline constexpr stub::factory<"obj"> row{};
 /// Why crui::mount failed.
 enum class mount_error {
   out_of_memory,  // LVGL could not create a widget
-  not_mounted,    // an crui::mounted made empty, whose mount(parent) has not run
+  not_mounted,    // a crui::mounted made empty, whose mount(parent) has not run
 };
 
 /// The widgets built from a tree, and the run-time storage of its nodes. Owns the
@@ -211,7 +211,7 @@ class mounted {
   /// Only for a tree that keeps no run-time storage.
   obj detach() { __builtin_unreachable(); }
 
-  /// A typed view of the node with this id: get<"speedo">() is an crui::view<"arc">.
+  /// A typed view of the node with this id: get<"speedo">() is a crui::view<"arc">.
   template <detail::fixed Name>
     requires stub::has_id<Tree, Name>
   stub::view_of_id<Tree, Name> get() const { __builtin_unreachable(); }

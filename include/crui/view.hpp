@@ -31,7 +31,7 @@ inline constexpr bool is_view<view<W>> = true;
 template <class T>
 concept view_value = detail::is_view<T>;
 
-// Something that handles an event: a function, or a lambda, that takes an crui::event or
+// Something that handles an event: a function, or a lambda, that takes a crui::event or
 // nothing. What view.on<>() takes and what a part passes on to `.on_clicked`.
 template <class F>
 concept event_handler = std::invocable<F&, event> || std::invocable<F&>;
@@ -170,7 +170,7 @@ class view {
   }
 
   // get<"text">() calls lv_label_get_text, or lv_obj_get_* as a fallback. It returns
-  // what LVGL returns, except for an angle: get<"rotation">() is an crui::angle for an
+  // what LVGL returns, except for an angle: get<"rotation">() is a crui::angle for an
   // arc and crui::decidegrees for an image, so that it compares with 90 * crui::deg.
   template <detail::fixed P, class... A>
     requires requires(lv_obj_t* o, A&&... a) {

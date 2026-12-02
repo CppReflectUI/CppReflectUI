@@ -29,7 +29,7 @@
 //
 // The rows
 //
-//   An crui::list holds its rows in place: a row keeps its address from insert to erase, so a
+//   A crui::list holds its rows in place: a row keeps its address from insert to erase, so a
 //   label shows a text field of it without a copy. move() and insert() shift small numbers,
 //   never the rows. Read a row with tracks[i]; change it with update(), which tells the views.
 //   A change that does not fit is a result, not an error: insert() and push_back() return
@@ -88,7 +88,7 @@ inline constexpr bool included<"crui/list.hpp"> = true;
 
 namespace crui {
 
-// Why a change to an crui::list did not happen, or is not shown.
+// Why a change to a crui::list did not happen, or is not shown.
 enum class list_error {
   full,           // the list holds as many rows as it can; nothing changed
   out_of_memory,  // LVGL had no memory for a row's widgets; see the function
@@ -1205,7 +1205,7 @@ constexpr auto each(const S& rows, K T::* key, O&& first = {}, R&&... row_templa
 
 template <class S, class M, class... O>
 void each(const S&, M, O&&...) = delete(
-    "crui: crui::each takes an crui::list and the member of its rows that holds the key: "
+    "crui: crui::each takes a crui::list and the member of its rows that holds the key: "
     "crui::each(tracks, &track::id, track_row).");
 
 }  // namespace crui

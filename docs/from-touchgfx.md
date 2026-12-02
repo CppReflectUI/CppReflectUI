@@ -15,11 +15,11 @@ TouchGFX has a Designer that writes code, and a Model, View and Presenter split.
 | `TextArea` and a text resource | `crui::label({.text = ...})` |
 | `Button` and an interaction | `crui::button({.on_clicked = &handler})` |
 | `Slider`, `Gauge`, `CircularProgress` | `crui::slider`, `crui::arc`, `crui::bar` and the other LVGL widgets |
-| The Model and its Presenter | An `crui::state`, and an `crui::computed` for a value made from states |
-| A `ScrollList` of a few dozen items | `crui::each(items, &item::id, row)`, a row template, over an `crui::list`. See [Lists](lists.md) |
+| The Model and its Presenter | A `crui::state`, and a `crui::computed` for a value made from states |
+| A `ScrollList` of a few dozen items | `crui::each(items, &item::id, row)`, a row template, over a `crui::list`. See [Lists](lists.md) |
 | A screen transition | `crui::shown(state, {.enter, .leave}, arms...)` shows the page of a state's value; `crui::transition` slides or fades it in, and `.enter_back` and `.leave_back` the other way. See [Where a tree lives](mounting.md#pages-that-follow-a-state) |
 | An Animation or an easing equation | `crui::animate(widget, {...}, time, crui::ease::out_back)` |
-| A timer tick (`handleTickEvent`) | A coroutine: `co_await crui::sleep(20 * ms)` in an `crui::task` |
+| A timer tick (`handleTickEvent`) | A coroutine: `co_await crui::sleep(20 * ms)` in a `crui::task` |
 | A font and its Typography | `crui::typeface`: the compiler makes the font from a TrueType file |
 | A color or size set in code | A design token. A style takes tokens only |
 | The framebuffer strategy, partial buffers | `crui::frame` for the whole picture and `crui::band` for a few lines at a time |
@@ -48,7 +48,7 @@ The [walkthrough of the printer panel](port-slint-printer.md) ports a Slint demo
 2. **Make the decisions below.** Do it before you write code. Languages, lists and memory change the shape of the port.
 3. **Make the token file.** Copy the colors, sizes and durations that your screens use into a W3C Design Tokens file. Add each font as a type style. A style takes tokens only.
 4. **Port screen by screen, one file for each page.** A page is one constant tree and one function that mounts it. Start with the screen that needs the fewest other parts. A container you reuse becomes a C++ function that returns a piece of tree.
-5. **Bind state.** A value that the Model gives to a Presenter becomes an `crui::state`. A value made from others becomes an `crui::computed`. Keep a page's own state in the page's file, and shared state in one header.
+5. **Bind state.** A value that the Model gives to a Presenter becomes a `crui::state`. A value made from others becomes a `crui::computed`. Keep a page's own state in the page's file, and shared state in one header.
 6. **Add behaviour.** An interaction becomes a function, named as `.on_clicked = &handler`. A tick handler becomes a coroutine that sleeps. An animation becomes `crui::animate` in a task.
 7. **Build and run.** Build a page as soon as it is written. Write each page as a PNG file with `crui::write_png`, so that you and an agent can look at the result without a display.
 8. **Compare a screenshot.** Take a screenshot of the TouchGFX screen at the same size, and put it beside the port. Keep the port's picture as a reference, and let a test compare every page on each push, as `tests/ports_printer.cpp` does.
@@ -60,7 +60,7 @@ The [walkthrough of the printer panel](port-slint-printer.md) ports a Slint demo
 | Decision | Options | Our advice |
 |---|---|---|
 | Reusable parts | C++ functions now, or wait for components with state and slots | Write functions, and pass the state in as an argument. A part that takes children takes them as `crui::tree_node auto` parameters ([Concepts](concepts.md)) |
-| Lists | Fixed children, `crui::each` over an `crui::list`, or wait for a list that recycles its rows | `crui::each` for a list of up to a few dozen rows that changes. A long scrolling list that recycles its rows is a gap: decide before you start |
+| Lists | Fixed children, `crui::each` over a `crui::list`, or wait for a list that recycles its rows | `crui::each` for a list of up to a few dozen rows that changes. A long scrolling list that recycles its rows is a gap: decide before you start |
 | Translations | One language, one build for each language, or a switch at run time | Text resources and languages have no counterpart. Keep the texts of a build in one header. A switch at run time is a gap |
 | Fonts, sizes and glyphs | Compile-time fonts with `crui::typeface`, or `crui::scaled_font` for a size known at run time | List the sizes the design uses, and the characters it shows. Each size costs compile time and flash: see [Fonts](fonts.md). `crui::scaled_font` needs `CPPREFLECTUI_TTF` |
 | Images | Compile-time pictures with `crui::image_file`, or files decoded on the device with `crui::encoded_image` | Icons and small art at compile time. Photos stay files, and a decoder is a CMake option: `CPPREFLECTUI_PNG` or `CPPREFLECTUI_JPEG`. Convert SVG to PNG at the size shown |
@@ -76,7 +76,7 @@ Numbers for the memory row come from `docs/research/memory.md`.
 
 - **A designer.** There is no visual editor. A design comes from tokens and a screenshot.
 - **Text resources and languages.** A text in the tree is the text you write. Translations have no counterpart yet.
-- **A scroll list over an update callback.** `crui::each` builds every row of an `crui::list`. A list that keeps a few rows and refills them as they scroll in is planned.
+- **A scroll list over an update callback.** `crui::each` builds every row of a `crui::list`. A list that keeps a few rows and refills them as they scroll in is planned.
 - **A real board.** The microcontroller slice runs on a Cortex-M4 in an emulator. No real board has run it yet.
 
 ## Next

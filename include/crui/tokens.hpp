@@ -10,8 +10,8 @@
 //   crui::box({.style = {.bg_color = tok.color.surface, .radius = tok.radius.md}})
 //
 // Reflection generates a struct for every token group, with one member per token.
-// A token is an crui::token<T>: a color holds an lv_color_t, a dimension an crui::length,
-// a duration an crui::duration, a shadow an crui::shadow_token, and so on. It converts to
+// A token is a crui::token<T>: a color holds an lv_color_t, a dimension a crui::length,
+// a duration a crui::duration, a shadow a crui::shadow_token, and so on. It converts to
 // its plain value, and it is what a style accepts (see crui/style.hpp).
 // Aliases such as "{color.primary}" are resolved. A token that cannot be read, or an
 // alias that points nowhere, is a compile error. A misspelled token name is too,

@@ -119,7 +119,7 @@ Slope over N extra label and arc pairs, built the same way in both programs. All
 | C, `lv_label_set_text` | 244,472 / 244,692 / 245,380 | 57 | 468 | `measured` |
 | C, from a table of descriptors (appendix A9) | 244,868 at 4, 245,812 at 16 | 79 | 456 | `measured` |
 
-Where the 188 bytes go, from the slice object at N = 4 and 16: 141 bytes of code in `main`, into which the mount is inlined, and 47.5 bytes of constants. For each property the code copies an `crui::arg<...>` constant of 20 to 24 bytes from flash to the stack (`ldmia`/`stmia`), calls an out-of-line `apply_member<W, I>` with its address, and tests each new widget for null. C does `movs r1, #value; bl setter`. `measured` (objdump of `main`)
+Where the 188 bytes go, from the slice object at N = 4 and 16: 141 bytes of code in `main`, into which the mount is inlined, and 47.5 bytes of constants. For each property the code copies a `crui::arg<...>` constant of 20 to 24 bytes from flash to the stack (`ldmia`/`stmia`), calls an out-of-line `apply_member<W, I>` with its address, and tests each new widget for null. C does `movs r1, #value; bl setter`. `measured` (objdump of `main`)
 
 A table-driven mount does not win: the C prototype with one descriptor for each widget and one for each property is 79 bytes per pair, more than C's direct calls. The cheaper fix is in the code the mount emits: pass a scalar property as a scalar (`apply_member<W, I>(o, 120)`), or pass the address of the constant in flash instead of a copy. Expected: about 60 bytes per pair, close to C. `estimate`
 

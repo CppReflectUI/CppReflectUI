@@ -37,7 +37,7 @@ struct hold_source {
 
 namespace crui {
 
-/// The next swipe of a widget: co_await crui::swiped(page) gives an crui::swipe. Name directions to wait for only
+/// The next swipe of a widget: co_await crui::swiped(page) gives a crui::swipe. Name directions to wait for only
 /// those: crui::swiped<crui::swipe::left, crui::swipe::right>(page).
 template <swipe... Wanted, view_value V>
 detail::swipe_source<Wanted...> swiped(const V&) {

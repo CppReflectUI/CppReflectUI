@@ -15,7 +15,7 @@ A node with `.id = "message"` is reached through the mounted tree, and changed w
   shown->get<"message">().set({.text = "Saved at 12:00"});
 ```
 
-`shown->get<"message">()` is an `crui::view<"label">`. Its `set` takes the label's properties, written in place as in a tree.
+`shown->get<"message">()` is a `crui::view<"label">`. Its `set` takes the label's properties, written in place as in a tree.
 
 ## How it works
 
@@ -49,7 +49,7 @@ A tree in a `constinit` global is mounted once the display exists. Its widgets a
 
 `view.set<"name">(...)` and `view.get<"name">()` reach any `lv_*_set_*` and `lv_*_get_*` function of the widget by its name. A name the widget does not have stops the build and lists the names it has.
 
-One thing is typed there. A getter of an angle returns an `crui::angle` or an `crui::decidegrees`, so `image.get<"rotation">() == 90 * deg` holds whatever LVGL's number is ([Values and units](values.md)).
+One thing is typed there. A getter of an angle returns a `crui::angle` or a `crui::decidegrees`, so `image.get<"rotation">() == 90 * deg` holds whatever LVGL's number is ([Values and units](values.md)).
 
 `raw()` gives the widget's C pointer: the one door to LVGL's C API.
 
@@ -83,14 +83,14 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 
 - a name that the widget has no setter for, in `set<"name">` (`unknown_property`);
 - a set of properties prepared in a variable, where `set` takes them in place (`set_named_props`, `set_constexpr_props`);
-- an `crui::owned` or an `crui::weak` of something that is no view (`owned_not_a_view`, `weak_not_a_view`).
+- a `crui::owned` or a `crui::weak` of something that is no view (`owned_not_a_view`, `weak_not_a_view`).
 
 ## What it costs
 
 | Cost | What we know | Where it comes from |
 |---|---|---|
 | Processor time | not measured yet | not measured yet |
-| RAM | A view is one pointer. An `crui::weak` adds a handler on its widget, which LVGL keeps on its heap. | [owned.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/crui/owned.hpp), from the code |
+| RAM | A view is one pointer. A `crui::weak` adds a handler on its widget, which LVGL keeps on its heap. | [owned.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/crui/owned.hpp), from the code |
 | ROM | not measured yet | not measured yet |
 | Stack | One `set` stays within a budget of 4 KB of stack on a Cortex-M4, checked every night. | [stack_budget.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/stack_budget.py), the budget |
 | Compile time | An id costs nothing measurable: ten labels took 55.8 G instructions, with and without an id each. | [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
@@ -103,7 +103,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 
 ## Limits
 
-- A view is valid while its widget lives. Keep an `crui::weak` where the widget may go first.
+- A view is valid while its widget lives. Keep a `crui::weak` where the widget may go first.
 - The widgets that `crui::for_each` repeats have no id, so they are not reached by `get`.
 - A widget of a row of `crui::each` is reached through `crui::row_view` ([Lists](lists.md)).
 

@@ -212,8 +212,8 @@ The original shows the queue with a `for` over a model:
 for queue-item[idx] in PrinterQueue.printer-queue: NarrowPrintQueueElement {
 ```
 
-The port keeps the jobs in an `crui::list` in `queue.hpp`, and both views of the queue are `crui::each` over it.
-A job is one row: its title and details are text that the row points to, and its progress is an `crui::counter`.
+The port keeps the jobs in a `crui::list` in `queue.hpp`, and both views of the queue are `crui::each` over it.
+A job is one row: its title and details are text that the row points to, and its progress is a `crui::counter`.
 A change of a job touches the widgets of that job only.
 A second of printing sets the status line of the first job and moves nothing else.
 
@@ -575,7 +575,7 @@ These numbers are in `docs/research/memory.md`.
 | When a page has widgets | Mounted when shown, deleted when it goes | All pages mounted and moved off screen, as the original does for its sub-pages | A page that is not shown has no widgets |
 | Reusable parts | C++ functions in `parts.hpp` | Waiting for components with their own state | Components are planned and not built |
 | Where state lives | In `job_options<Kind>` for Copy, Scan and USB, in the page's file for one page, or in `state.hpp` when pages share it | State inside a component made with the page | Components with state are planned. A page's state keeps its value while the page is away |
-| The queue | An `crui::list` of jobs, shown by `crui::each` | Mount a card for each job again on a change | A change touches the widgets of its own job |
+| The queue | A `crui::list` of jobs, shown by `crui::each` | Mount a card for each job again on a change | A change touches the widgets of its own job |
 | Fonts | Made in the file that uses them, with `crui::typeface` | One file that makes every size | A page pays compile time only for the sizes it shows, and a size is one font in memory |
 | Icons | PNG files decoded by the compiler, tinted by a token | SVG on the device, one picture for each color, an icon font ([Icons](icons.md)), or an A8 mask that a style tints (`crui::mask_file`) | The device needs no decoder, and one picture serves every color |
 | Photos | `crui::encoded_image`: the JPEG stays a file | `crui::image_file`: decoded by the compiler | A photo of 314 x 362 pixels is far above the compiler's limit of 16384 pixels |

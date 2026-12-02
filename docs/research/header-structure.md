@@ -119,7 +119,7 @@ GCC 16.2 on macOS arm64, the flags of the tests in the `host-v96` build of `main
 | `png.hpp` (outside) | | 0.44 |
 
 - No core header includes an opt-in header; `look.hpp` includes `font.hpp`, `list.hpp` and `repeat.hpp`, and `repeat.hpp` includes `list.hpp`. `source`
-- One link went the other way: a style that follows an `crui::scaled_font` called a function that only `scaled_font.hpp` defined, so a program without that header did not link. The font now carries the function as its first member (`detail::font_resolver`). `measured`
+- One link went the other way: a style that follows a `crui::scaled_font` called a function that only `scaled_font.hpp` defined, so a program without that header did not link. The font now carries the function as its first member (`detail::font_resolver`). `measured`
 - A file that includes only the core needs 12,000 to 14,000 operations in its largest evaluation, against 25,000 to 26,000 before. `measured`
 
 ### (iv) Naming the missing header (2026-11-20)

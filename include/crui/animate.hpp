@@ -18,7 +18,7 @@
 // ends have the property's type, so `.width = {0, 100}` does not compile.
 //
 // The value moves at one speed unless a fourth argument says otherwise: a name from
-// crui::ease, a "cubicBezier" design token, or an crui::bezier. See crui/easing.hpp.
+// crui::ease, a "cubicBezier" design token, or a crui::bezier. See crui/easing.hpp.
 //
 //   co_await crui::animate(ball, {.y = {top, floor}}, 400 * crui::ms, crui::ease::in_quad);
 //   co_await crui::animate(ball, {.y = {top, floor}}, 400 * crui::ms, tok.motion.fall);

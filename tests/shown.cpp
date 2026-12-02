@@ -269,7 +269,7 @@ void a_click_switches(crui::obj screen) {
   kept_home = {};  // a handle must not outlive its tree
 }
 
-// A tree with crui::shown in an crui::one_of slot.
+// A tree with crui::shown in a crui::one_of slot.
 constexpr auto other = crui::label({.text = "other"});
 constinit crui::one_of<window, other> slot;
 

@@ -80,7 +80,7 @@ The last row means the guard of `tests/large_tree.cpp` does not stop a build tod
 - A change reports one of: inserted, erased, moved, changed, reset (from `assign()` and `clear()`).
 - A full list is data, not a bug: a Start button can fill a print queue. `insert()` returns `std::expected` with `list_error::full`.
 - An index out of range, or a change while views follow one, is a bug: a `pre`.
-- `count()` is the number of rows as an `crui::state<crui::counter>`. A computed of it hides a "No tracks" label.
+- `count()` is the number of rows as a `crui::state<crui::counter>`. A computed of it hides a "No tracks" label.
 
 ### The view: `crui::each`
 

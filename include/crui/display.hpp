@@ -291,7 +291,7 @@ class display {
     lv_display_set_driver_data(raw_, this);
     lv_display_set_buffers(raw_, memory.data(), nullptr, static_cast<std::uint32_t>(memory.size()), mode);
     lv_display_set_flush_cb(raw_, &drawn);
-    // Waiting work, such as the switch of an crui::shown node, is done before each refresh.
+    // Waiting work, such as the switch of a crui::shown node, is done before each refresh.
     [[maybe_unused]] const auto* drains = lv_display_add_event_cb(raw_, &detail::drain_deferred, LV_EVENT_REFR_START, nullptr);
     contract_assert(drains != nullptr);  // LVGL's heap is too small for a display
   }
@@ -429,7 +429,7 @@ inline display* display_of_raw(lv_display_t* raw) noexcept {
 
 }  // namespace detail
 
-// The display a widget is on. The widget must be on a display made as an crui::display.
+// The display a widget is on. The widget must be on a display made as a crui::display.
 inline display& display_of(obj widget)
   pre(widget.raw() != nullptr)
   pre(detail::display_of_raw(lv_obj_get_display(widget.raw())) != nullptr)

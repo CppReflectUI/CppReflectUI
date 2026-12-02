@@ -53,7 +53,7 @@ constexpr style_t operator|(style_t s, const token<shadow_token>&) {
 constexpr style_t operator|(style_t s, const token<border_token>&) {
   return s;
 }
-/// A typography token sets the letter spacing. The font comes from an crui::typeface.
+/// A typography token sets the letter spacing. The font comes from a crui::typeface.
 constexpr style_t operator|(style_t s, const token<typography_token>&) {
   return s;
 }

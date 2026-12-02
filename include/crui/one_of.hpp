@@ -42,7 +42,7 @@ namespace crui {
 struct not_mounted {};
 
 
-// A handle to the tree Tree in an crui::one_of: what an arm of visit gets, and what
+// A handle to the tree Tree in a crui::one_of: what an arm of visit gets, and what
 // slot.get<Tree>() gives. It is a small value that never owns, and may be copied and kept.
 // Every use checks that the slot holds Tree at that moment: page->get<"title">() and *page
 // break a precondition once the slot was unmounted or holds another tree, and hold again
@@ -166,7 +166,7 @@ consteval std::meta::info arm_signature() {
     return ^^void;
 }
 
-// Whether T is an crui::mounted, and of which tree.
+// Whether T is a crui::mounted, and of which tree.
 template <class T>
 struct mounted_tree {
   static constexpr bool is = false;

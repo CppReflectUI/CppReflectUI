@@ -277,7 +277,7 @@
         <dl class="map">
           <div><dt>A <code>.qml</code> file with an <code>Item</code> tree</dt><dd><code>crui::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
           <div><dt>A property binding <code>text: speed</code></dt><dd><code>.text = crui::bind(speed)</code></dd></div>
-          <div><dt><code>Timer { onTriggered: ... }</code></dt><dd><code>co_await crui::sleep(100 * ms)</code> in an <code>crui::task</code></dd></div>
+          <div><dt><code>Timer { onTriggered: ... }</code></dt><dd><code>co_await crui::sleep(100 * ms)</code> in a <code>crui::task</code></dd></div>
           <div><dt><code>NumberAnimation</code>, <code>Behavior</code>, easing</dt><dd><code>crui::animate(widget, {.value = {0, 100}}, 300 * ms, crui::ease::in_quad)</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-qt.html">Read the guide for Qt Quick</a></p>
@@ -288,7 +288,7 @@
         <h3>A component to a constexpr tree</h3>
         <dl class="map">
           <div><dt><code>export component App inherits Window</code></dt><dd><code>crui::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
-          <div><dt><code>in-out property &lt;int&gt; speed</code></dt><dd>An <code>crui::state</code>. A measure has a unit in its type</dd></div>
+          <div><dt><code>in-out property &lt;int&gt; speed</code></dt><dd>A <code>crui::state</code>. A measure has a unit in its type</dd></div>
           <div><dt><code>value &lt;=&gt; root.speed</code>, two-way</dt><dd><code>.value = crui::bind(speed)</code> on an arc or a slider: it follows the state and writes back</dd></div>
           <div><dt><code>animate x { duration: 200ms; }</code></dt><dd><code>crui::animate(widget, {.x = {0 * px, 80 * px}}, 200 * ms, crui::ease::in_quad)</code></dd></div>
         </dl>
@@ -300,9 +300,9 @@
         <h3>Designer screens to a constexpr tree</h3>
         <dl class="map">
           <div><dt>A screen made in Designer</dt><dd><code>crui::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
-          <div><dt>The Model and its Presenter</dt><dd>An <code>crui::state</code>, and an <code>crui::computed</code> for a value made from states</dd></div>
+          <div><dt>The Model and its Presenter</dt><dd>A <code>crui::state</code>, and a <code>crui::computed</code> for a value made from states</dd></div>
           <div><dt>A screen transition</dt><dd>Pages follow a state with <code>crui::shown</code>, and slide in and out with <code>crui::transition</code></dd></div>
-          <div><dt>A timer tick, <code>handleTickEvent</code></dt><dd><code>co_await crui::sleep(20 * ms)</code> in an <code>crui::task</code></dd></div>
+          <div><dt>A timer tick, <code>handleTickEvent</code></dt><dd><code>co_await crui::sleep(20 * ms)</code> in a <code>crui::task</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-touchgfx.html">Read the guide for TouchGFX</a>. There is no TouchGFX port yet.</p>
         <p class="more"><strong><!-- number: migration.touchgfx.works -->13<!-- /number --> of <!-- number: migration.touchgfx.concepts -->21<!-- /number --> concepts work.</strong> <a href="status.html#migration-touchgfx">See what is missing</a>.</p>

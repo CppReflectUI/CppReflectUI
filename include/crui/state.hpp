@@ -14,7 +14,7 @@
 //   speed = 2 * km / min;                         // converted, by mp-units' rules
 //
 // Measures are mp-units quantities: CppReflectUI has no unit system of its own for them.
-// A count is an crui::counter. A state can also hold any struct with one member
+// A count is a crui::counter. A state can also hold any struct with one member
 // (an index, an id), a bool, an enum, a color or a pointer.
 //
 // A state keeps its own list of watchers: the widgets bound to it, every crui::computed and

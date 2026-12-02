@@ -15,18 +15,18 @@ The printer demo of Slint is ported as an example: `examples/ports/slint/printer
 | `Rectangle` | `crui::box`, or `crui::group` for a box with no padding of its own |
 | `Text { text: ...; }` | `crui::label({.text = ...})` |
 | `Button { clicked => { ... } }` | `crui::button({.on_clicked = &handler})` |
-| `in-out property <int> speed` | An `crui::state`. A measure has a unit in its type |
+| `in-out property <int> speed` | A `crui::state`. A measure has a unit in its type |
 | `text: root.speed` | `.text = crui::bind(speed)` |
 | `value <=> root.speed` (two-way) | `.value = crui::bind(speed)` on an arc or a slider: the widget follows the state and writes back |
-| `property <bool> over: speed > limit` | An `crui::computed`, bound like a state |
+| `property <bool> over: speed > limit` | A `crui::computed`, bound like a state |
 | `callback clicked()` | A function pointer: `.on_clicked = &handler`, or a coroutine that waits for the event |
 | `animate x { duration: 200ms; easing: ease-in; }` | `crui::animate(widget, {.x = {0 * px, 80 * px}}, 200 * ms, crui::ease::in_quad)` |
 | `states [ ... ]` and `transitions` | `crui::shown` on a state, with `.enter` and `.leave` transitions and `.enter_back` and `.leave_back` for the way back; `crui::match` on a value; `crui::animate` for the rest |
-| `Timer { interval: 1s; }` | `co_await crui::sleep(1 * sec)` in an `crui::task` |
+| `Timer { interval: 1s; }` | `co_await crui::sleep(1 * sec)` in a `crui::task` |
 | `@image-url("a.png")` | `crui::image_file<a_png>`, decoded by the compiler. A photo may stay a file: `crui::encoded_image` |
 | `Palette`, a global `Theme` | A theme, `crui::theme({...})`, and a W3C Design Tokens file |
 | A font in a `Text` | A `crui::typeface` that the compiler makes from a TrueType file |
-| `for item in model` | `crui::each(tracks, &track::id, row)`, a row template, over an `crui::list`. See [Lists](lists.md) |
+| `for item in model` | `crui::each(tracks, &track::id, row)`, a row template, over a `crui::list`. See [Lists](lists.md) |
 | `@tr("...")` | Not there yet |
 | The Slint viewer and live preview | Screenshots: `crui::write_png`, and the agent tools |
 
@@ -52,7 +52,7 @@ The [walkthrough of the printer panel](port-slint-printer.md) follows them on a 
 2. **Make the decisions below.** Do it before you write code. Translations, lists and themes change the shape of the port.
 3. **Make the token file.** Copy the colors, sizes, radii, durations and easing curves of your global (the printer demo keeps them in `DemoPalette`) into a W3C Design Tokens file. Add each font as a type style. A style takes tokens only.
 4. **Port page by page, one file for each page.** A page is one constant tree and one function that mounts it. Start with the page that needs the fewest other parts. A `component` becomes a C++ function that returns a piece of tree.
-5. **Bind state.** A property that several places read becomes an `crui::state`. A property made from others becomes an `crui::computed`. Keep a page's own state in the page's file, and shared state in one header.
+5. **Bind state.** A property that several places read becomes a `crui::state`. A property made from others becomes a `crui::computed`. Keep a page's own state in the page's file, and shared state in one header.
 6. **Add behaviour.** A `clicked => { ... }` handler becomes a function, named as `.on_clicked = &handler`. A `Timer` becomes a coroutine that sleeps. An `animate` block or a transition becomes `crui::animate` in a task.
 7. **Build and run.** Build a page as soon as it is written. Write each page as a PNG file with `crui::write_png`, so that you and an agent can look at the result without a display.
 8. **Compare a screenshot.** Take a screenshot of the Slint app at the same size, and put it beside the port. Keep the port's picture as a reference, and let a test compare every page on each push, as `tests/ports_printer.cpp` does.
@@ -64,7 +64,7 @@ The [walkthrough of the printer panel](port-slint-printer.md) follows them on a 
 | Decision | Options | Our advice |
 |---|---|---|
 | Reusable parts | C++ functions now, or wait for components with state and slots | Write functions, and pass the state in as an argument. A part that takes children takes them as `crui::tree_node auto` parameters ([Concepts](concepts.md)) |
-| Lists | Fixed children, `crui::each` over an `crui::list`, or wait for a list that recycles its rows | `crui::each` for a list of up to a few dozen rows that changes. A long scrolling list that recycles its rows is a gap: decide before you start |
+| Lists | Fixed children, `crui::each` over a `crui::list`, or wait for a list that recycles its rows | `crui::each` for a list of up to a few dozen rows that changes. A long scrolling list that recycles its rows is a gap: decide before you start |
 | Translations | One language, one build for each language, or a switch at run time | `@tr` has no counterpart. Keep the texts of a build in one header. A switch at run time is a gap |
 | Fonts, sizes and glyphs | Compile-time fonts with `crui::typeface`, or `crui::scaled_font` for a size known at run time | List the sizes the design uses, and the characters it shows. Each size costs compile time and flash: see [Fonts](fonts.md). `crui::scaled_font` needs `CPPREFLECTUI_TTF` |
 | Images | Compile-time pictures with `crui::image_file`, or files decoded on the device with `crui::encoded_image` | Icons and small art at compile time. Photos stay files, and a decoder is a CMake option: `CPPREFLECTUI_PNG` or `CPPREFLECTUI_JPEG`. Convert SVG to PNG at the size shown |
@@ -78,7 +78,7 @@ Numbers for the memory row come from `docs/research/memory.md`.
 
 ## Not there yet
 
-- **A `ListView` over a long model.** `crui::each` builds a row for each row of an `crui::list`, up to its capacity. A list that recycles its rows while it scrolls is planned. The printer port shows its queue with `crui::each`: a change of a job touches the widgets of that job only.
+- **A `ListView` over a long model.** `crui::each` builds a row for each row of a `crui::list`, up to its capacity. A list that recycles its rows while it scrolls is planned. The printer port shows its queue with `crui::each`: a change of a job touches the widgets of that job only.
 - **Components with their own state and slots.** `@children` becomes `crui::tree_node auto` parameters of a part; a part with state of its own is planned.
 - **A style that follows a color state.** A display follows a state of an enum through its themes (`display.follow`), and a look follows the mode (`crui::mode_look`), but a style property bound to a state of a colour is missing. The printer port has one of Slint's four themes.
 - **Gradients.** A gradient is vertical or horizontal. Diagonal and multi-stop gradients are missing.

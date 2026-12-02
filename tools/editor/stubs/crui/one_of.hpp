@@ -26,7 +26,7 @@ namespace crui {
 /// The arm of visit for a slot that holds no tree: [](crui::not_mounted) { ... }.
 struct not_mounted {};
 
-/// A handle to the tree Tree in an crui::one_of: what an arm of visit gets, and what
+/// A handle to the tree Tree in a crui::one_of: what an arm of visit gets, and what
 /// slot.get<Tree>() gives. It never owns; each use checks that the slot holds Tree.
 template <const auto& Tree>
   requires tree_node<decltype(Tree)>

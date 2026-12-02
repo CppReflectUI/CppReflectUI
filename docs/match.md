@@ -33,9 +33,9 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 
 - two arms for one value (`match_duplicate_case`);
 - an arm with a value of another enum (`match_other_enum`);
-- an `crui::otherwise` that can never match, because the arms cover every value (`match_redundant_otherwise`);
+- a `crui::otherwise` that can never match, because the arms cover every value (`match_redundant_otherwise`);
 - no `crui::otherwise` on a type whose values cannot be listed, such as `int` (`match_needs_otherwise`);
-- an `crui::otherwise` that is not the last arm, or two of them (`match_otherwise_not_last`, `match_two_otherwise`);
+- a `crui::otherwise` that is not the last arm, or two of them (`match_otherwise_not_last`, `match_two_otherwise`);
 - a matcher kept in a variable: `crui::match(value)(arms...)` is one expression (`match_stored`).
 
 ## Where else it is used

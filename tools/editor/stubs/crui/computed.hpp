@@ -37,7 +37,7 @@ using value_of = typename value_of_dependency<D>::type;
 
 }  // namespace detail
 
-/// An crui::state or an crui::computed: what a widget can follow and a computed can depend on.
+/// A crui::state or a crui::computed: what a widget can follow and a computed can depend on.
 /// Where a part takes a state, as `const crui::dependency auto& count` or as the template
 /// argument `template <crui::dependency auto& Count>`.
 template <class D>

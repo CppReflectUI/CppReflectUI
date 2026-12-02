@@ -139,7 +139,7 @@ consteval bool is_extends_member(std::meta::info member) {
   return std::meta::identifier_of(member) == extends_member;
 }
 
-// A member that is a group of tokens, not a token: a token is an crui::token<T>.
+// A member that is a group of tokens, not a token: a token is a crui::token<T>.
 consteval bool is_group_member(std::meta::info member) {
   return !std::meta::has_template_arguments(std::meta::type_of(member)) && !is_vendor_member(member) &&
          !is_extends_member(member);

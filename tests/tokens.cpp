@@ -17,7 +17,7 @@ constexpr char light_json[] = {
 constexpr auto dark = crui::tokens<dark_json>;
 constexpr auto light = crui::tokens<light_json>;
 
-// Types: every token is an crui::token of the type its $type asks for.
+// Types: every token is a crui::token of the type its $type asks for.
 static_assert(std::is_same_v<decltype(dark.color.primary), crui::token<lv_color_t>>);
 static_assert(std::is_same_v<decltype(dark.space.md), crui::token<crui::length>>);
 static_assert(std::is_same_v<decltype(dark.motion.slow), crui::token<crui::duration>>);

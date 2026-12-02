@@ -218,7 +218,7 @@ void opens_a_scope(crui::obj screen) {
   check(alive == 0);
 }
 
-// Whether `m` is not mounted, as an crui::mounted made empty is.
+// Whether `m` is not mounted, as a crui::mounted made empty is.
 template <class M>
 bool not_mounted(const M& m) {
   return !m && !m.has_value() && !m.root() && m.error() == crui::mount_error::not_mounted;
@@ -322,7 +322,7 @@ void in_larger_caller_memory(crui::obj screen) {
   check(alive == 0);
 }
 
-// Code that keeps an crui::mounted keeps the prvalue: a returned call, a member, an
+// Code that keeps a crui::mounted keeps the prvalue: a returned call, a member, an
 // optional. Each is built in its final place.
 crui::mounted<ui> make(crui::obj parent) { return crui::mount<ui>(parent); }
 

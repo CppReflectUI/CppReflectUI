@@ -249,7 +249,7 @@ detail::hold_source hold(const V& widget, duration time, state<percent>& progres
 template <view_value V, class T>
   requires(!std::same_as<T, percent>)
 void hold(const V&, duration, state<T>&) = delete(
-    "crui: the progress of crui::hold is an crui::state<crui::percent>: crui::state<crui::percent> progress{crui::percent{0}}. "
+    "crui: the progress of crui::hold is a crui::state<crui::percent>: crui::state<crui::percent> progress{crui::percent{0}}. "
     "It goes from 0 to 100 while the finger stays.");
 
 // The same, with no progress to show.

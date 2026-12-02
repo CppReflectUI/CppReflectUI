@@ -217,7 +217,7 @@ class application {
 // constructed with it. It joins in its constructor and leaves in its destructor, so a source
 // may end between two steps, or while the loop polls another source. CppReflectUI allocates nothing.
 // The source is still incomplete where it declares the member, so the constructor checks
-// that it is an crui::loop_source.
+// that it is a crui::loop_source.
 template <class Source>
 class in_loop {
   detail::loop_link link_;

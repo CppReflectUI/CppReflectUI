@@ -61,7 +61,7 @@ Look a name up there; do not guess it from LVGL's C names.
 
 ## Rules the code must follow
 
-- A program starts LVGL with `crui::application` and gets its screen from an `crui::display`. It calls no `lv_init`, `lv_display_*`, `lv_tick_*` or `lv_timer_handler`.
+- A program starts LVGL with `crui::application` and gets its screen from a `crui::display`. It calls no `lv_init`, `lv_display_*`, `lv_tick_*` or `lv_timer_handler`.
 - Application code names no `lv_` function, `lv_..._t` type or `LV_` name. `raw()` is the one door to the C API, for what CppReflectUI has no form for.
 - An LVGL enumerator is a name in quotes: `.align = "center"`.
 - A tree and a `view.set` call the setters in the order of the properties, except for the few that LVGL needs in another (the map of a button matrix first, its controls and the cursor of a text area last): [detail/setter_order.hpp](../../include/crui/detail/setter_order.hpp) lists them. Write the properties in the order of the group rule below; nothing else is needed.

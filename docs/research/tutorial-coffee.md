@@ -66,13 +66,13 @@ coffee/
   cppreflectui.json         project settings (step 7)
 ```
 
-- A screen is an `crui::page` of its own file, `crui::page_of<drinks>`, which `shell.cpp` names with `extern const crui::page drinks_page`. No size is written. A screen's header declares only its page.
+- A screen is a `crui::page` of its own file, `crui::page_of<drinks>`, which `shell.cpp` names with `extern const crui::page drinks_page`. No size is written. A screen's header declares only its page.
 - The brewing task is spawned in the brewing page's `.on_shown`, with the page's root as owner, so it ends when the page goes. The hook is named with the page: `crui::page_of<brewing, {.on_shown = &start_brewing}>`.
 - The picture does not change between step 5 and step 6: the test of step 6 compares its picture with step 5's. The memory does. The shell cannot see the size of a page of another file, so the pages take one block of two slots from LVGL's heap at mount. Step 5 keeps them in the tree.
 - `main.cpp` draws without a window, as the steps before it do. `platform/window.cpp` is the same program in a window (`CPPREFLECTUI_BUILD_WINDOW_EXAMPLES`, as the printer port). The pages are one object library, so the window compiles none of them again.
 - The CMake rules of a split step are two functions in `examples/coffee/CMakeLists.txt`: `coffee_files` (the pages, the program, the window) and `coffee_picture`.
 - Step 7's `cppreflectui.json` forbids threads and floating point. It cannot forbid allocation, which `crui::spawn` needs for a task's frame. Nor can it forbid files, which `crui::write_png` needs (`measured` 2026-11-25: a scratch copy that forbids files stops `main.cpp` at `crui::write_png`).
-- Step 7's softener follows the water's hardness through an `crui::effect`. The service page starts it in its `.on_shown`; `start()` does nothing while the effect runs.
+- Step 7's softener follows the water's hardness through a `crui::effect`. The service page starts it in its `.on_shown`; `start()` does nothing while the effect runs.
 - The titles and the text are in the reader's own typeface, the typography tokens `text.title` and `text.body` in Barlow (owner, 2026-11-25). Step 5 draws them in its one file. Step 6 moves each into `design/font_<name>.cpp`, and `design/fonts.hpp` names them with `crui::font_of`.
 - The body font is on each label and on the buttons' text, through the `go_to` part (owner, 2026-11-25, option A). It is not on the drop-down lists. A list keeps LVGL's font, so its arrow is drawn (see the gap below). A text part was not used: no public concept says what `.text` takes, a literal or a binding, and a part's parameters take a concept. So each label merges a named style, `.style = body_text`.
 - A look cannot carry that font in a split program. A look draws a font through the design's typeface (`detail::font_of` in `include/crui/look.hpp`), and a design header that every file includes must hold none. So the fonts are styles of their own, merged with a look where a label has one: `crui::look<"title"> | title_text`.

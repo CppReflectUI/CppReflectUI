@@ -1,12 +1,12 @@
 # A pointer
 
-A mouse or a touch panel is an `crui::pointer`, an object of the program tied to a display, as the display is tied to the application. It is in its own header: `#include <crui/pointer.hpp>`.
+A mouse or a touch panel is a `crui::pointer`, an object of the program tied to a display, as the display is tied to the application. It is in its own header: `#include <crui/pointer.hpp>`.
 
 Header: `<crui/pointer.hpp>`.
 
 ## Fed by the platform
 
-The platform tells the pointer what happened, in order: `press(at)`, `move(to)` and `release()`, or `feed(at, crui::pressed)` and `feed(at, crui::released)`. A position is an `crui::point` in pixels of the display. A platform object can feed it instead: `crui::pointer mouse{display, window}` gives the window a handle, `crui::pointer_feed`, that it calls with each event of its mouse.
+The platform tells the pointer what happened, in order: `press(at)`, `move(to)` and `release()`, or `feed(at, crui::pressed)` and `feed(at, crui::released)`. A position is a `crui::point` in pixels of the display. A platform object can feed it instead: `crui::pointer mouse{display, window}` gives the window a handle, `crui::pointer_feed`, that it calls with each event of its mouse.
 
 <!-- snippet: examples/window/main.cpp main -->
 ```cpp
@@ -55,7 +55,7 @@ A lambda without captures works as well. A lambda that captures is a compile err
 
 ## One application, three platforms
 
-The applications of `examples/wasm` (`counter/app.hpp`, `bounce/app.hpp`) know no platform: a tree, states, handlers and a task, and what a platform needs: `app::width`, `app::height`, the tree `app::ui` and `app::start(root)`, which starts its task on the mounted tree. The platform mounts the tree and checks the result. Each platform gives them an `crui::display` and an `crui::pointer`:
+The applications of `examples/wasm` (`counter/app.hpp`, `bounce/app.hpp`) know no platform: a tree, states, handlers and a task, and what a platform needs: `app::width`, `app::height`, the tree `app::ui` and `app::start(root)`, which starts its task on the mounted tree. The platform mounts the tree and checks the result. Each platform gives them a `crui::display` and a `crui::pointer`:
 
 - The browser page: `examples/wasm/platform.cpp` feeds the pointer with each event of the page as it comes, a press, a move or a release; a press and a release within one frame both wait in the queue for the next step.
 - The desktop window: `examples/window/main.cpp`, shown above, through `examples/platform/sdl_window.hpp`, a window that shows the frame and a mouse that feeds the pointer. It is the one file that names SDL.

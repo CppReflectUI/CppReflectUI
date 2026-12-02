@@ -3,7 +3,7 @@
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 //
 // A desktop window for a CppReflectUI program, written with SDL2. It joins the application's
-// loop, shows an crui::frame as the panel of a display, and feeds its mouse to an crui::pointer.
+// loop, shows a crui::frame as the panel of a display, and feeds its mouse to a crui::pointer.
 // The application does not know SDL; it gets the same crui::display and crui::pointer as on a
 // device or in a browser page.
 //

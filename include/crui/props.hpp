@@ -1036,7 +1036,7 @@ constexpr bool is_set(const style_ref<S>& s) {
   return s.has();
 }
 
-// A handler slot of the properties that set() takes: the handler alone. An crui::arg<handler> also
+// A handler slot of the properties that set() takes: the handler alone. A crui::arg<handler> also
 // carries what a property that follows a state needs, which a handler never does, and a widget has
 // about 80 handlers: the stack of one set pays for each.
 struct handler_in_set {

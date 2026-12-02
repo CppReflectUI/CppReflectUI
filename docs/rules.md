@@ -15,12 +15,12 @@ Where two qualities pull apart, a rule says which one wins, and why.
 | [`no-boilerplate-1`](#no-boilerplate-1) | Write a screen as one constant tree, `constexpr auto ui = crui::column(...)`, and mount it; never create its widgets one by one. |
 | [`no-boilerplate-2`](#no-boilerplate-2) | Make a property follow a state with `crui::bind`, instead of a handler that copies the value into the widget. |
 | [`no-boilerplate-3`](#no-boilerplate-3) | Write a handler that only changes a state as a lambda in the tree: `.on_clicked = [] { ++cups; }`. |
-| [`no-boilerplate-4`](#no-boilerplate-4) | Show rows that change with `crui::each` over an `crui::list`, and change the list, never the widgets. |
+| [`no-boilerplate-4`](#no-boilerplate-4) | Show rows that change with `crui::each` over a `crui::list`, and change the list, never the widgets. |
 | [`no-boilerplate-5`](#no-boilerplate-5) | Write a set that is fixed when the program is written with `crui::for_each`: a part for each enumerator, captioned member or constant record. |
 | [`no-boilerplate-6`](#no-boilerplate-6) | Give a dropdown or a roller its options as a list, `{"Cut", "Copy"}`, or as `crui::options_of<E>`, never as one text with line breaks. |
 | [`no-boilerplate-7`](#no-boilerplate-7) | Give all widgets of a kind their look in a theme, not in a style on each node. |
-| [`no-boilerplate-8`](#no-boilerplate-8) | Start the program with `crui::application`, take the screen from an `crui::display`, and end `main` with `return app.run();`. |
-| [`no-boilerplate-9`](#no-boilerplate-9) | Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with an `crui::one_of` slot; never write a pager. |
+| [`no-boilerplate-8`](#no-boilerplate-8) | Start the program with `crui::application`, take the screen from a `crui::display`, and end `main` with `return app.run();`. |
+| [`no-boilerplate-9`](#no-boilerplate-9) | Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with a `crui::one_of` slot; never write a pager. |
 | [`fast-run-1`](#fast-run-1) | Keep states, lists and mounted trees in `constinit` globals or in variables: CppReflectUI takes no heap for them. |
 | [`fast-run-2`](#fast-run-2) | Change one row with `insert`, `erase`, `move` or `update`; never clear and fill a list again to change it. |
 | [`fast-run-3`](#fast-run-3) | Show a text field of a row through `crui::bind`; do not copy it into a buffer of your own. |
@@ -38,7 +38,7 @@ Where two qualities pull apart, a rule says which one wins, and why.
 | [`fast-build-6`](#fast-build-6) | Draw each font in a file of its own, and name it everywhere else with `crui::font_of<"text.title">`. |
 | [`fast-build-4`](#fast-build-4) | Let the compiler decode pictures up to the limit in the settings, and decode larger ones on the device with `crui::encoded_image`. |
 | [`fast-build-5`](#fast-build-5) | Bind, name and style nodes freely: after its first use in a file, a binding, an id or a property costs little to compile. |
-| [`checked-1`](#checked-1) | Give every value a type that says what it is: a quantity, an `crui::counter`, or a struct of one member. |
+| [`checked-1`](#checked-1) | Give every value a type that says what it is: a quantity, a `crui::counter`, or a struct of one member. |
 | [`checked-2`](#checked-2) | Write an LVGL enumerator as its name in quotes, `.align = "center"`; a misspelled name stops the build and lists the right ones. |
 | [`checked-3`](#checked-3) | Give a style design tokens, and mark a value that no token should name with `crui::raw(...)`. |
 | [`checked-4`](#checked-4) | Name one settings file for the program, and forbid in it what the product may not use: allocation, threads, files, floating point. |
@@ -48,7 +48,7 @@ Where two qualities pull apart, a rule says which one wins, and why.
 | [`checked-8`](#checked-8) | Reach LVGL's C API only through `raw()`, and only for what CppReflectUI has no form for; never to quiet an error. |
 | [`checked-9`](#checked-9) | Reach a widget of a mounted tree by its id, `root->get<"title">()`; never keep a pointer to it or search for it at run time. |
 | [`expressive-1`](#expressive-1) | Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value. |
-| [`expressive-2`](#expressive-2) | Name a value made from states as an `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`. |
+| [`expressive-2`](#expressive-2) | Name a value made from states as a `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`. |
 | [`expressive-3`](#expressive-3) | Write a sequence in time, such as wait for a click, pause, then animate, as one `crui::task` coroutine, not as callbacks and timers. |
 | [`expressive-4`](#expressive-4) | Name the look of an element, `crui::look<"tile">`, and keep its values in the token file. |
 | [`expressive-5`](#expressive-5) | Use semantic and component tokens in screen code, such as `tok.color.selected`, not primitives such as a step of a palette. |
@@ -143,7 +143,7 @@ Guide: [State and bindings](state.md).
 
 ### no-boilerplate-4
 
-**Show rows that change with `crui::each` over an `crui::list`, and change the list, never the widgets.**
+**Show rows that change with `crui::each` over a `crui::list`, and change the list, never the widgets.**
 
 The list builds, moves and deletes the widgets of one row at a time. A loop that builds rows by hand repeats that work for every change.
 
@@ -297,7 +297,7 @@ Guide: [Themes](themes.md).
 
 ### no-boilerplate-8
 
-**Start the program with `crui::application`, take the screen from an `crui::display`, and end `main` with `return app.run();`.**
+**Start the program with `crui::application`, take the screen from a `crui::display`, and end `main` with `return app.run();`.**
 
 The two objects start and stop LVGL, and `run()` is the loop. A program has no start-up code, no tick and no loop of its own.
 
@@ -323,7 +323,7 @@ Guide: [Application and loop](application.md).
 
 ### no-boilerplate-9
 
-**Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with an `crui::one_of` slot; never write a pager.**
+**Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with a `crui::one_of` slot; never write a pager.**
 
 The library builds the page or the dialog that is current and ends the one before, in memory of the tree's own, and allocates nothing for the switch.
 
@@ -780,7 +780,7 @@ Write the code so that a mistake stops the build, with a message that says how t
 
 ### checked-1
 
-**Give every value a type that says what it is: a quantity, an `crui::counter`, or a struct of one member.**
+**Give every value a type that says what it is: a quantity, a `crui::counter`, or a struct of one member.**
 
 A length is then no speed, a speed converts by its unit, and the compiler refuses a state of a plain integer.
 
@@ -1000,7 +1000,7 @@ Write what the screen means, in the words of the product, and let the compiler d
 
 **Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value.**
 
-A new enumerator then reaches every place that lists the choices, and an `crui::match` that misses one stops the build.
+A new enumerator then reaches every place that lists the choices, and a `crui::match` that misses one stops the build.
 
 <!-- snippet: examples/state/main.cpp tree -->
 ```cpp
@@ -1033,7 +1033,7 @@ Guide: [Option lists](options.md).
 
 ### expressive-2
 
-**Name a value made from states as an `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`.**
+**Name a value made from states as a `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`.**
 
 The tree then reads as what the screen means, and a computed that nothing binds stores nothing and does no work.
 

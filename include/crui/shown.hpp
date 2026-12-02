@@ -18,7 +18,7 @@
 //   - An arm is crui::is<values...>(tree), crui::is<values...>() for nothing, or a last
 //     crui::otherwise(tree) or crui::otherwise(). Every value has exactly one arm, as in crui::match.
 //   - A tree of an arm is a constexpr variable of its own. Its ids are its own: a function
-//     given to .on_shown gets an crui::held<tree> after the tree is built, and reaches them there.
+//     given to .on_shown gets a crui::held<tree> after the tree is built, and reaches them there.
 //   - crui::shown is the only child of its widget.
 //   - The old tree is deleted before the new one is built: the heap holds one page at a time.
 //   - A change of the state is shown at the start of the display's next refresh, so several
@@ -1172,13 +1172,13 @@ constexpr auto shown(const S& state, const A&... arms) {
 }
 template <class S>
 void shown(const S&, const detail::shown_options& = {}) = delete(
-    "crui::shown follows an crui::state or an crui::computed of an enum or a bool: crui::shown(current, ...). "
-    "For a number or a text, make an crui::computed of an enum from it.");
+    "crui::shown follows a crui::state or a crui::computed of an enum or a bool: crui::shown(current, ...). "
+    "For a number or a text, make a crui::computed of an enum from it.");
 template <class S, class... A>
   requires(detail::children_given<A...> && !detail::shown_source<S>)
 void shown(const S&, const A&...) = delete(
-    "crui::shown follows an crui::state or an crui::computed of an enum or a bool: crui::shown(current, ...). "
-    "For a number or a text, make an crui::computed of an enum from it.");
+    "crui::shown follows a crui::state or a crui::computed of an enum or a bool: crui::shown(current, ...). "
+    "For a number or a text, make a crui::computed of an enum from it.");
 
 // Shows `tree` while `flag` is true: crui::when(online)[online_ui].
 template <detail::shown_source S>
@@ -1196,9 +1196,9 @@ constexpr auto when(const S& flag, const T& tree) {
 }
 template <class S>
 void when(const S&, const detail::shown_options& = {}) = delete(
-    "crui::when follows an crui::state or an crui::computed of a bool: crui::when(online, tree).");
+    "crui::when follows a crui::state or a crui::computed of a bool: crui::when(online, tree).");
 template <class S, class T>
 void when(const S&, const T&) = delete(
-    "crui::when follows an crui::state or an crui::computed of a bool, and shows one tree: crui::when(online, online_ui).");
+    "crui::when follows a crui::state or a crui::computed of a bool, and shows one tree: crui::when(online, online_ui).");
 
 }  // namespace crui

@@ -34,7 +34,7 @@ The marks are in [the README](README.md).
 
 ## Attribution: one mounted label
 
-The file includes `<crui/crui.hpp>`, makes `crui::label({.text = "t0"})` inside an `crui::column`, and mounts it. `perf/lazy-api`, 53.9 G full.
+The file includes `<crui/crui.hpp>`, makes `crui::label({.text = "t0"})` inside a `crui::column`, and mounts it. `perf/lazy-api`, 53.9 G full.
 Each row is the cost that one more line of the probe adds, so the rows add up to the file.
 
 | Part | G | Share | Mark |

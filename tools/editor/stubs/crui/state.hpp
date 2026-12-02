@@ -22,7 +22,7 @@ concept state_value = std::same_as<T, bool> || std::is_enum_v<T> || std::is_inte
                       std::is_pointer_v<T>;
 
 /// A value that widgets can follow. It holds a quantity (`0 * km / h`, with mp-units),
-/// an crui::counter, a struct with one member, a bool, an enum, a color or a pointer.
+/// a crui::counter, a struct with one member, a bool, an enum, a color or a pointer.
 /// O is the settings tag; leave it out.
 template <class T, class O = override>
 class state {

@@ -17,7 +17,7 @@
 // far as a library can: one arm per case, alternatives in one arm, a wildcard, one
 // result type, and hard errors for a case that is missing or given twice.
 // For an enum, reflection checks that every enumerator is covered; the error names
-// the ones that are not. For any other type the match needs an crui::otherwise arm,
+// the ones that are not. For any other type the match needs a crui::otherwise arm,
 // except bool, which is covered by true and false.
 // A handler takes the matched value, or nothing.
 
