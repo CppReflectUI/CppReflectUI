@@ -1,5 +1,5 @@
 # The test include_check_build: configures the program beside this file in a directory of its
-# own, writes its header without and then with the include of lv::list, and builds only the
+# own, writes its header without and then with the include of crui::list, and builds only the
 # check of its target each time. Arguments: ROOT (CppReflectUI), WORK (a new directory), LVGL and
 # MP_UNITS (the sources that the build already fetched), GENERATOR.
 set(app ${WORK}/source)
@@ -9,9 +9,9 @@ file(COPY ${CMAKE_CURRENT_LIST_DIR}/ DESTINATION ${app} PATTERN run.cmake EXCLUD
 function(write_header with_include)
   set(text "#pragma once\n\n")
   if(with_include)
-    string(APPEND text "#include <lv/list.hpp>\n")
+    string(APPEND text "#include <crui/list.hpp>\n")
   endif()
-  string(APPEND text "#include <lv/lv.hpp>\n\nstruct track {\n  int id;\n};\ninline lv::list<track, 4> rows;\n")
+  string(APPEND text "#include <crui/crui.hpp>\n\nstruct track {\n  int id;\n};\ninline crui::list<track, 4> rows;\n")
   file(WRITE ${app}/app/parts.hpp "${text}")
 endfunction()
 
@@ -40,7 +40,7 @@ if(NOT result EQUAL 0)
 endif()
 
 # A header of the program misses the include: the build stops at its line.
-build(OFF "parts.hpp:8: lv::list needs #include <lv/list.hpp>")
+build(OFF "parts.hpp:8: crui::list needs #include <crui/list.hpp>")
 # With the include it passes.
 write_header(ON)
 build(ON "checking the includes of main.cpp")

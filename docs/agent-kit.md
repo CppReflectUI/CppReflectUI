@@ -2,9 +2,9 @@
 
 An MCP server inside the program that shows the UI, so that an agent can build a screen, change it, read its widget tree and see its picture.
 
-Header: `<lv/mcp.hpp>`, the server and its tools; `<lv/runtime.hpp>` for the documents it loads; `<lv/lv.hpp>`, the core.
+Header: `<crui/mcp.hpp>`, the server and its tools; `<crui/runtime.hpp>` for the documents it loads; `<crui/crui.hpp>`, the core.
 
-The headers are `<lv/mcp.hpp>` for the server, `<lv/runtime.hpp>` for screens from JSON documents, `<lv/dump.hpp>` for the widget tree as JSON and `<lv/png.hpp>` for pictures. None is part of `<lv/all.hpp>`: a host program includes them one by one. They are for a development host, not a microcontroller: the server allocates and uses the C library's files.
+The headers are `<crui/mcp.hpp>` for the server, `<crui/runtime.hpp>` for screens from JSON documents, `<crui/dump.hpp>` for the widget tree as JSON and `<crui/png.hpp>` for pictures. None is part of `<crui/all.hpp>`: a host program includes them one by one. They are for a development host, not a microcontroller: the server allocates and uses the C library's files.
 
 ## The loop: load, patch, dump, screenshot
 
@@ -25,7 +25,7 @@ There is no separate tool to install and no simulator to keep in step: the progr
 
 <!-- snippet: examples/agent/mcp_host.cpp server -->
 ```cpp
-    lv::mcp::server<"obj", "label", "button", "arc", "bar", "slider", "switch", "checkbox"> agent{
+    crui::mcp::server<"obj", "label", "button", "arc", "bar", "slider", "switch", "checkbox"> agent{
       display.screen(),
       {.name = "CppReflectUI example host", .screenshot_directory = argc > 2 ? argv[2] : ""}
     };
@@ -63,7 +63,7 @@ A refused call is not a protocol error. It is a tool result with `"isError": tru
 
 ## Screens from JSON
 
-The tools sit on `lv::runtime`, which a program can use directly, for a screen sent by a tool, a server or a test. A document is a tree of nodes; each node has a `type`, an optional `id`, `props` and `children`. `using ui = lv::runtime<"obj", "label", "arc">;` names the widgets a document may use, `ui::load(document, parent)` builds the screen and returns a `std::expected`, and `apply` on the result changes properties by id.
+The tools sit on `crui::runtime`, which a program can use directly, for a screen sent by a tool, a server or a test. A document is a tree of nodes; each node has a `type`, an optional `id`, `props` and `children`. `using ui = crui::runtime<"obj", "label", "arc">;` names the widgets a document may use, `ui::load(document, parent)` builds the screen and returns a `std::expected`, and `apply` on the result changes properties by id.
 
 Values are written the way a person would write them:
 

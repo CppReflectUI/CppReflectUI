@@ -20,7 +20,7 @@ def data():
         "statuses": STATUSES,
         "gaps": [copy.deepcopy(GAP)],
         "frameworks": [{"id": "qt", "name": "Qt Quick", "page": "docs/from-qt.md",
-                        "rows": [{"concept": "Text", "status": "works", "answer": "lv::label"},
+                        "rows": [{"concept": "Text", "status": "works", "answer": "crui::label"},
                                  {"concept": "Repeater", "status": "planned", "answer": "Not built", "gap": "lists"}]}],
     }
 
@@ -63,7 +63,7 @@ class Writing(unittest.TestCase):
         self.assertEqual(matrix.counts(data()["frameworks"][0]), (1, 2))
 
     def test_code_is_set_in_code_and_the_rest_is_escaped(self):
-        self.assertEqual(matrix.code("Use lv::bind and <=>"), "Use <code>lv::bind</code> and &lt;=&gt;")
+        self.assertEqual(matrix.code("Use crui::bind and <=>"), "Use <code>crui::bind</code> and &lt;=&gt;")
 
     def test_the_section_has_the_anchors_the_site_links_to(self):
         text = matrix.section(data())

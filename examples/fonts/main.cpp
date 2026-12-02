@@ -2,11 +2,11 @@
 //
 //   fonts    writes fonts.png
 
-#include <lv/font.hpp>
-#include <lv/lv.hpp>
-#include <lv/png.hpp>
+#include <crui/font.hpp>
+#include <crui/crui.hpp>
+#include <crui/png.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 namespace {
 
@@ -24,9 +24,9 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
-constexpr auto type = lv::typeface({
+constexpr auto type = crui::typeface({
   {"Barlow", 500, barlow_ttf},
   {"Barlow Condensed", 600, condensed_ttf, "0123456789:"},  // only what a clock shows
 });
@@ -37,31 +37,31 @@ constexpr auto numeral = type(tok.text.numeral);
 //! [typeface]
 
 //! [tree]
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({
+  crui::label({
     .text  = "Wake up",
     .style = {.text_font = title},
   }),
-  lv::label({
+  crui::label({
     .text  = "06:45",
     .style = {.text_font = numeral},
   }),
-  lv::label({
+  crui::label({
     .text  = "Tomorrow, in 7 hours",
     .style = {.text_font = label},
   })
 );
 //! [tree]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
-  return lv::write_png(display.screen(), "fonts.png") ? 0 : 2;
+  return crui::write_png(display.screen(), "fonts.png") ? 0 : 2;
 }

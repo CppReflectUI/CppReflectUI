@@ -34,7 +34,7 @@ The marks are in [the README](README.md).
 
 ## Attribution: one mounted label
 
-The file includes `<lv/lv.hpp>`, makes `lv::label({.text = "t0"})` inside an `lv::column`, and mounts it. `perf/lazy-api`, 53.9 G full.
+The file includes `<crui/crui.hpp>`, makes `crui::label({.text = "t0"})` inside a `crui::column`, and mounts it. `perf/lazy-api`, 53.9 G full.
 Each row is the cost that one more line of the probe adds, so the rows add up to the file.
 
 | Part | G | Share | Mark |
@@ -77,19 +77,19 @@ What GCC reports for the same file, as shares of its total time:
 | The 32 standard headers our headers include | 8.10 | 9.09 | | `measured` |
 | The same without `<meta>` | 8.04 | 9.03 | | `measured` |
 | Those and `<lvgl/lvgl.h>` | 8.90 | 9.92 | | `measured` |
-| `<lv/lv.hpp>`, nothing used | 10.74 | 13.01 | 23.04 | `measured` |
+| `<crui/crui.hpp>`, nothing used | 10.74 | 13.01 | 23.04 | `measured` |
 | One constexpr label, not mounted | 45.37 | 47.93 | | `measured` |
-| An empty `lv::column`, mounted | 44.33 | 47.00 | | `measured` |
+| An empty `crui::column`, mounted | 44.33 | 47.00 | | `measured` |
 | 1, 10, 100 labels, mounted | 51.1, 52.7, 69.5 | 53.9, 55.8, 74.3 | | `measured` |
 | 10 labels, each of another kind | 102.6 | 105.8 | | `measured` |
 | 10 labels with 3 more properties (`align`, `size`, `x`) | 55.9 | 59.1 | | `measured` |
-| 10 labels and a token file (`lv::tokens<json>`) | 59.5 | 62.5 | | `measured` |
+| 10 labels and a token file (`crui::tokens<json>`) | 59.5 | 62.5 | | `measured` |
 | The same, each label with 1 style member | 60.2 | 63.4 | | `measured` |
 | The same, each label with 3 style members | 60.1 | 63.3 | | `measured` |
-| 10 labels bound to a state (`lv::bind`) | 52.7 | 56.0 | | `measured` |
+| 10 labels bound to a state (`crui::bind`) | 52.7 | 56.0 | | `measured` |
 | 10 labels with an `.id` | 52.7 | 55.8 | | `measured` |
 | The same and 10 calls `get<"id">()` | 53.1 | 56.3 | | `measured` |
-| `<lv/signal.hpp>` on top of `<lv/lv.hpp>` | 79.6 | 82.3 | | `measured` |
+| `<crui/signal.hpp>` on top of `<crui/crui.hpp>` | 79.6 | 82.3 | | `measured` |
 
 What follows from the table.
 
@@ -168,7 +168,7 @@ Each gain was measured on the probe or file named, against `perf/lazy-api`. "Our
 
 | # | Cause | Evidence | Fix | Gain | Whose |
 |---|---|---|---|---|---|
-| 1 | Every file runs the same scans again: the API, the styles, the base members, each widget kind | The attribution table: 35 G before the first node exists | A precompiled header that includes `<lv/lv.hpp>` and instantiates one box and one label | One label 53.8 to 5.7 G (−90 %); 100 labels 74.2 to 26.8 (−64 %); 10 kinds 105.4 to 59.6 (−43 %); `large_tree` 81.5 to 33.7 (−59 %); quick start 134.4 to 91.2 (−32 %) | Ours to use; GCC keeps no result between files |
+| 1 | Every file runs the same scans again: the API, the styles, the base members, each widget kind | The attribution table: 35 G before the first node exists | A precompiled header that includes `<crui/crui.hpp>` and instantiates one box and one label | One label 53.8 to 5.7 G (−90 %); 100 labels 74.2 to 26.8 (−64 %); 10 kinds 105.4 to 59.6 (−43 %); `large_tree` 81.5 to 33.7 (−59 %); quick start 134.4 to 91.2 (−32 %) | Ours to use; GCC keeps no result between files |
 | 2 | A port draws the same fonts in every file | The Print page: 234 G of 335 G are five fonts | Draw them once: a port's precompiled header with the fonts | Print page 340.8 to 50.7 G (−85 %) | Ours |
 | 3 | The theme scans the global namespace twice | `theme_members` and `theme_classes` both call `theme_items<D>()`: 8 G for the second | One table, `theme_table<D>`, read by both | `signal.hpp` 81.6 to 71.0 G (−13 %) with fixes 4 to 7 in | Ours |
 | 4 | An insertion sort by name, on 139 to 164 items | Without the sort: −5.3 G | A merge sort of indices, stable as the old one | One label −4.0 G (−7 %); 10 kinds −4.1 G | Ours |
@@ -182,14 +182,14 @@ Fixes 3 to 7 together, measured as one tree; each file built and its reference d
 
 | File | Before (G) | After (G) | Change | Mark |
 |---|---|---|---|---|
-| `<lv/lv.hpp>` only | 13.0 | 13.1 | 0 | `measured` |
+| `<crui/crui.hpp>` only | 13.0 | 13.1 | 0 | `measured` |
 | One mounted label (three runs, minimum) | 53.9 | 43.7 | −19 % | `measured` |
 | 100 labels | 74.6 | 64.5 | −14 % | `measured` |
 | 10 widget kinds (three runs) | 105.5 | 83.2 | −21 % | `measured` |
 | `tests/large_tree.cpp` (three runs) | 81.2 | 69.8 | −14 % | `measured` |
 | The same with its own operation limit of 6.5 million | 92.1 | 70.1 | −24 % | `measured` |
 | `examples/quick_start/main.cpp` (three runs) | 133.9 | 108.7 | −19 % | `measured` |
-| `<lv/signal.hpp>` (three runs) | 81.4 | 64.2 | −21 % | `measured` |
+| `<crui/signal.hpp>` (three runs) | 81.4 | 64.2 | −21 % | `measured` |
 | `tests/theme.cpp` | 103.7 | 80.0 | −23 % | `measured` |
 | `tests/look.cpp` | 279.3 | 264.3 | −5 % | `measured` |
 | `print_page.cpp` | 339.5 | 326.0 | −4 % | `measured` |
@@ -226,7 +226,7 @@ What each kind of file can expect from the five together, from the files measure
 | A file with a theme | `signal.hpp`, `tests/theme.cpp` | 21 to 23 % | `measured` |
 | A compile-fail test | 13 of 277 | 12 % on average; none for a file that names no widget | `measured` |
 | A file that draws fonts | `print_page.cpp`, `tests/look.cpp` | 4 to 5 %: the fonts are the cost, see fix 2 | `measured` |
-| A file that names no widget | `<lv/lv.hpp>` only | none | `measured` |
+| A file that names no widget | `<crui/crui.hpp>` only | none | `measured` |
 
 ### Fixes 3, 4, 5 and 7 as built
 
@@ -234,12 +234,12 @@ Built in the branch `perf/first-widget`, one commit per fix. Measured on 2026-11
 
 | File | Before | After | Change | Mark |
 |---|---|---|---|---|
-| `<lv/lv.hpp>` only | 12.84 | 12.83 | −0.1 % | `measured` |
+| `<crui/crui.hpp>` only | 12.84 | 12.83 | −0.1 % | `measured` |
 | One mounted label | 53.85 | 45.66 | −15.2 % | `measured` |
 | 10 widget kinds | 105.56 | 93.93 | −11.0 % | `measured` |
 | `tests/large_tree.cpp`, under its limit of 6.5 million | 92.02 | 75.04 | −18.5 % | `measured` |
 | `examples/quick_start/main.cpp` | 134.07 | 112.70 | −15.9 % | `measured` |
-| `<lv/signal.hpp>` | 81.34 | 64.23 | −21.0 % | `measured` |
+| `<crui/signal.hpp>` | 81.34 | 64.23 | −21.0 % | `measured` |
 | `tests/theme.cpp` | 103.35 | 81.99 | −20.7 % | `measured` |
 
 - Fix 6 was withdrawn. A name passed to `data_member_spec` as a view of a static string makes a `std::string` that compares the pointer with null. Under a sanitizer GCC 16.2 does not fold that: `host-v96-asan` stopped compiling `theme.cpp`, `look.cpp` and `signal.cpp`. `member_pairs` and the theme table copy the name with `detail::str` again. `measured`
@@ -254,12 +254,12 @@ Built in the branch `perf/consteval-strings`, from the costs of "Inside GCC". Me
 
 | File | Before | After | Change | Mark |
 |---|---|---|---|---|
-| `<lv/lv.hpp>` only | 13.06 | 13.07 | +0.1 % | `measured` |
+| `<crui/crui.hpp>` only | 13.06 | 13.07 | +0.1 % | `measured` |
 | One mounted label | 45.85 | 42.22 | −7.9 % | `measured` |
 | 10 widget kinds | 94.28 | 82.90 | −12.1 % | `measured` |
 | `tests/large_tree.cpp`, under its limit | 75.37 | 70.98 | −5.8 % | `measured` |
 | `examples/quick_start/main.cpp` | 112.88 | 106.77 | −5.4 % | `measured` |
-| `<lv/signal.hpp>` | 64.42 | 62.60 | −2.8 % | `measured` |
+| `<crui/signal.hpp>` | 64.42 | 62.60 | −2.8 % | `measured` |
 | `tests/theme.cpp` | 81.99 | 77.54 | −5.4 % | `measured` |
 
 - `detail::str` copies through the iterator constructor of `std::string`, which compiles under a sanitizer, at a quarter of the cost of a `push_back` loop. It gives back most of withdrawn fix 6. `measured`
@@ -271,8 +271,8 @@ Built in the branch `perf/consteval-strings`, from the costs of "Inside GCC". Me
 | Header | `.gch` size | Instructions to build | Saves per file | Mark |
 |---|---|---|---|---|
 | The standard headers and LVGL | 147 MB | at least 8.4 G | 2.8 G | `measured` |
-| `<lv/lv.hpp>` | 196 MB | at least 11.7 G | 9.4 G | `measured` |
-| `<lv/lv.hpp>`, a box and a label instantiated | 257 MB | at least 51.4 G | 48 G for a one-label file | `measured` |
+| `<crui/crui.hpp>` | 196 MB | at least 11.7 G | 9.4 G | `measured` |
+| `<crui/crui.hpp>`, a box and a label instantiated | 257 MB | at least 51.4 G | 48 G for a one-label file | `measured` |
 | The printer's headers and five fonts | 314 MB | at least 303 G | 290 G for the Print page | `measured` |
 
 - The build counts stop where GCC refused to write the file to `/dev/null`, so writing it is not counted.
@@ -286,7 +286,7 @@ Built in the branch `perf/consteval-strings`, from the costs of "Inside GCC". Me
 
 Each was made in a copy of `include/` from `perf/lazy-api`.
 
-Fix 3, `include/lv/theme.hpp`:
+Fix 3, `include/crui/theme.hpp`:
 
 ```diff
 +struct theme_row {
@@ -318,7 +318,7 @@ Fix 3, `include/lv/theme.hpp`:
 +  for (const auto& item : theme_table<D>) out.push_back(item.widget);
 ```
 
-Fix 4, `include/lv/values.hpp`:
+Fix 4, `include/crui/values.hpp`:
 
 ```diff
  template <class Item>
@@ -349,21 +349,21 @@ Fix 4, `include/lv/values.hpp`:
 `std::ranges::stable_sort` does not compile here: libstdc++'s temporary buffer is refused for a type that holds a `std::meta::info`.
 Moving instead of swapping in the insertion sort saved only 1.0 G: the comparisons are the cost, not the copies.
 
-Fix 5, `include/lv/detail/api.hpp`:
+Fix 5, `include/crui/detail/api.hpp`:
 
 ```diff
 -    if (std::meta::is_function(m) && std::meta::has_identifier(m) &&
 +    if (std::meta::is_function(m) && std::meta::source_location_of(m).line() > 1 && std::meta::has_identifier(m) &&
 ```
 
-Fix 6, `include/lv/props.hpp`, in `member_pairs`:
+Fix 6, `include/crui/props.hpp`, in `member_pairs`:
 
 ```diff
 -    out.push_back(std::meta::data_member_spec(it.type, {.name = str(it.name)}));
 +    out.push_back(std::meta::data_member_spec(it.type, {.name = it.name}));
 ```
 
-Fix 7: a helper in `include/lv/detail/api.hpp`, used by the five loops over `api(...)` that test a prefix (`setters_with_prefix`, `unmatched_binder`, `only_integer_setter`, `scan_style`, `names_after`):
+Fix 7: a helper in `include/crui/detail/api.hpp`, used by the five loops over `api(...)` that test a prefix (`setters_with_prefix`, `unmatched_binder`, `only_integer_setter`, `scan_style`, `names_after`):
 
 ```cpp
 consteval bool has_prefix(std::string_view id, std::string_view prefix) {
@@ -377,13 +377,13 @@ The warm precompiled header of fix 1:
 
 ```cpp
 #pragma once
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 namespace lv_warm {
-constexpr auto warm_box = lv::box();
-constexpr auto warm_label = lv::label({.text = "w"});
-inline void warm(lv::obj s) {
-  auto a = lv::mount<warm_box>(s);
-  auto b = lv::mount<warm_label>(s);
+constexpr auto warm_box = crui::box();
+constexpr auto warm_label = crui::label({.text = "w"});
+inline void warm(crui::obj s) {
+  auto a = crui::mount<warm_box>(s);
+  auto b = crui::mount<warm_label>(s);
   (void)a;
   (void)b;
 }
@@ -1217,7 +1217,7 @@ A font is drawn where `type(tok.text.title)` is evaluated, so every file that na
 |---|---|---|---|
 | Today: each file draws its fonts | 325.6 G | Nothing: the cost is the problem | `measured` |
 | 1. `extern const` fonts, drawn in one file | 88.3 G; the file with the fonts 409.6 G | Nothing found. It also compiles under the sanitizer flags | `measured` |
-| 1, behind `lv::typeface` (pages unchanged) | 90.4 G; the file with the fonts 403.9 G | Nothing found. It also compiles under the sanitizer flags | `measured` |
+| 1, behind `crui::typeface` (pages unchanged) | 90.4 G; the file with the fonts 403.9 G | Nothing found. It also compiles under the sanitizer flags | `measured` |
 | 2. A CMake helper that writes the fonts' file | The same as route 1 | Not prototyped. Its only gain over route 1 is one file per font, see below | `measured` for one file per font |
 | 3. The fonts in a C++ module | 90.8 G; the module 259.7 G | The program grows (`__TEXT,__const` 1,146,939 bytes): each importer writes the bitmaps again. It needs `-Wno-expose-global-module-tu-local`, because the font files have internal linkage. A `pre` inside a module does not link (`__tu_has_violation` is undefined, in a three-line test). Module scanning is off for ccache | `measured` |
 | 4. A variable template that draws, with `extern template` | 90.4 G; the instantiating file 261.5 G | It does not link: the font's template arguments (`tok`, `type`) have internal linkage, so the declaring and the instantiating file name different objects. The standard also lets a compiler instantiate a `const` variable of literal type anyway | `measured` |
@@ -1228,7 +1228,7 @@ A font is drawn where `type(tok.text.title)` is evaluated, so every file that na
 - A look takes its font from the design's typeface (`font_of<D, T>` in `look.hpp`). With the drawn fonts in the typeface, a file whose look has a typography entry went from 105.8 G to 49.7 G, and GCC folded the look's font to the object in the other file. `measured`
 - No code of CppReflectUI reads a font's value in constant evaluation (no `line_height`, no `dsc`). Only its address matters. `measured`
 
-#### Route 1 behind `lv::typeface`: the user's code
+#### Route 1 behind `crui::typeface`: the user's code
 
 Today, `fonts.hpp` embeds the files, and every page draws what it names:
 
@@ -1240,7 +1240,7 @@ constexpr unsigned char inter_regular[] = {
 constexpr unsigned char inter_medium[] = {
 #embed "fonts/Inter-24pt-Medium.ttf"
 };
-constexpr auto type = lv::typeface({{"Inter 24pt", 400, inter_regular}, {"Inter 24pt", 500, inter_medium}});
+constexpr auto type = crui::typeface({{"Inter 24pt", 400, inter_regular}, {"Inter 24pt", 500, inter_medium}});
 
 // print_page.cpp: draws the font here
 constexpr auto title_font = type(tok.text.title);
@@ -1250,8 +1250,8 @@ Proposed: the header names the fonts and lists them in the typeface, and one fil
 
 ```cpp
 // fonts.hpp: no font file here
-extern const lv::drawn_font title, body, subtitle, status, detail, heading, small, label;
-constexpr auto type = lv::typeface({{tok.text.title, title}, {tok.text.body, body} /* ... */});
+extern const crui::drawn_font title, body, subtitle, status, detail, heading, small, label;
+constexpr auto type = crui::typeface({{tok.text.title, title}, {tok.text.body, body} /* ... */});
 
 // fonts.cpp: the one file that draws
 constexpr unsigned char inter_regular[] = {
@@ -1260,21 +1260,21 @@ constexpr unsigned char inter_regular[] = {
 constexpr unsigned char inter_medium[] = {
 #embed "fonts/Inter-24pt-Medium.ttf"
 };
-constexpr auto files = lv::typeface({{"Inter 24pt", 400, inter_regular}, {"Inter 24pt", 500, inter_medium}});
-constinit const lv::drawn_font title = files.draw(tok.text.title);
+constexpr auto files = crui::typeface({{"Inter 24pt", 400, inter_regular}, {"Inter 24pt", 500, inter_medium}});
+constinit const crui::drawn_font title = files.draw(tok.text.title);
 // ... one line for each font
 
 // print_page.cpp: unchanged, and draws nothing
 constexpr auto title_font = type(tok.text.title);
 ```
 
-- `lv::drawn_font` is new: an object that holds an LVGL font, so that an example names no `lv_font_t`. `files.draw(token)` is new too: it always draws.
+- `crui::drawn_font` is new: an object that holds an LVGL font, so that an example names no `lv_font_t`. `files.draw(token)` is new too: it always draws.
 - `type(token)` gives the address of the listed font whose family, weight and size match the token. A typography token that is not on the list is a compile error that names the token and the file that draws the fonts. A design's `.type` is the same object, so looks and themes find the fonts the same way.
-- The prototype is `fonts.hpp` and `fonts.cpp` of the printer in a scratch copy, with the typeface written in the example. Building it into `lv::typeface` is the work.
+- The prototype is `fonts.hpp` and `fonts.cpp` of the printer in a scratch copy, with the typeface written in the example. Building it into `crui::typeface` is the work.
 
 #### Signal
 
-`lv/signal_type.hpp` costs every file that includes it about 159 G, because it draws Signal's fonts. CppReflectUI is a header-only target (`INTERFACE`), so no file of its own can draw them. The proposal is a compiled target, `cppreflectui::signal_type`, with one source file that draws Signal's fonts. `lv/signal_type.hpp` would declare them, and a program that uses it would link the target. This was not prototyped.
+`crui/signal_type.hpp` costs every file that includes it about 159 G, because it draws Signal's fonts. CppReflectUI is a header-only target (`INTERFACE`), so no file of its own can draw them. The proposal is a compiled target, `cppreflectui::signal_type`, with one source file that draws Signal's fonts. `crui/signal_type.hpp` would declare them, and a program that uses it would link the target. This was not prototyped.
 
 ### B. A theme that stores only what it sets
 
@@ -1282,16 +1282,16 @@ constexpr auto title_font = type(tok.text.title);
 
 | Probe | G | Mark |
 |---|---|---|
-| A file that includes `lv/lv.hpp` and `lv/theme.hpp` | 9.4 | `measured` |
+| A file that includes `crui/crui.hpp` and `crui/theme.hpp` | 9.4 | `measured` |
 | `+` the style struct defined | 23.2 (+13.8, paid by any file with a style) | `measured` |
 | `+` the theme's spec type defined | 33.9 (+9.6) | `measured` |
 | `+` an empty spec as a constant | 42.5 (+8.5) | `measured` |
-| `lv::theme({})` | 44.3 | `measured` |
+| `crui::theme({})` | 44.3 | `measured` |
 | Each further theme | +8.3 | `measured` |
 
 - The run-time side already stores only what is set. `theme_entries` keeps one entry for each style that sets something, and `apply_theme` walks only those. The cost is in the compiler, which builds the whole spec of 54 widgets × 16 slots × 140 members before reading it.
 - A profile of eight empty specs shows the time spread over GCC's walks of the initializer: `walk_tree_1`, `cxx_eval_constant_expression`, `reduced_constant_expression_p`, `potential_constant_expression_1`, `cp_fold`. No single function stands out: the size of the value is the cost. `measured`
-- A spec of the same shape whose members are a plain struct costs 2.1 G for each evaluation. Give that struct one constructor besides the default one, as `lv::arg` has, and it costs 6.2 G. So two thirds of an unset member's cost comes from `lv::arg` having constructors (lever C below). `measured`
+- A spec of the same shape whose members are a plain struct costs 2.1 G for each evaluation. Give that struct one constructor besides the default one, as `crui::arg` has, and it costs 6.2 G. So two thirds of an unset member's cost comes from `crui::arg` having constructors (lever C below). `measured`
 
 #### The representations
 
@@ -1300,15 +1300,15 @@ Fewer slots for each widget make the spec smaller. The slots after `style` are f
 | Slots per widget in a theme | A further theme | `tests/theme.cpp` | `tests/signal.cpp` | `examples/quick_start` | Mark |
 |---|---|---|---|---|---|
 | 16, today | 8.3 G | 73.7 G | 58.8 G | 107.1 G | `measured` |
-| 9: `style` and the states. A part is written with `lv::on` | 4.8 G | 68.9 G (−7 %) | 53.5 G (−9 %) | 101.2 G (−6 %) | `measured` |
-| 1: `style` only. States and parts are written with `lv::on` | 0.6 G | 60.3 G (−18 %) | 44.7 G (−24 %) | 91.9 G (−14 %) | `measured` |
+| 9: `style` and the states. A part is written with `crui::on` | 4.8 G | 68.9 G (−7 %) | 53.5 G (−9 %) | 101.2 G (−6 %) | `measured` |
+| 1: `style` only. States and parts are written with `crui::on` | 0.6 G | 60.3 G (−18 %) | 44.7 G (−24 %) | 91.9 G (−14 %) | `measured` |
 
-- The variants were made by cutting the slot list in `look_items` in a copy of `theme.hpp`. A script rewrote Signal's theme and `tests/theme.cpp` (`.style_x = {...}` into `| lv::on("x", {...})`). Both rewritten `tests/theme.cpp` passed at run time, so the theme sets the same styles. `measured`
+- The variants were made by cutting the slot list in `look_items` in a copy of `theme.hpp`. A script rewrote Signal's theme and `tests/theme.cpp` (`.style_x = {...}` into `| crui::on("x", {...})`). Both rewritten `tests/theme.cpp` passed at run time, so the theme sets the same styles. `measured`
 - The first theme of a file gains as much as each further one: the spec is smaller wherever it is built.
 
 #### The user's code
 
-`lv::theme({...})` stays, and so does `.button = {.style = ...}`. What moves is a slot other than `style`. It becomes a layer of `.style`, which is already the form that `docs/themes.md` shows and that a node takes:
+`crui::theme({...})` stays, and so does `.button = {.style = ...}`. What moves is a slot other than `style`. It becomes a layer of `.style`, which is already the form that `docs/themes.md` shows and that a node takes:
 
 ```cpp
 // Today
@@ -1319,22 +1319,22 @@ Fewer slots for each widget make the spec smaller. The slots after `style` are f
            .style_pressed = {.bg_color = Tok.color.surface_raised}},
 
 // One slot
-.arc = {.style = lv::style({.arc_color = Tok.color.line, .arc_width = Tok.stroke.track})
-                 | lv::on("indicator", {.arc_color = Tok.color.active})
-                 | lv::on("knob", {.bg_opa = hidden})},
-.button = {.style = lv::style({.bg_color = Tok.color.active})
-                    | lv::on("pressed", {.bg_color = Tok.color.surface_raised})},
+.arc = {.style = crui::style({.arc_color = Tok.color.line, .arc_width = Tok.stroke.track})
+                 | crui::on("indicator", {.arc_color = Tok.color.active})
+                 | crui::on("knob", {.bg_opa = hidden})},
+.button = {.style = crui::style({.bg_color = Tok.color.active})
+                    | crui::on("pressed", {.bg_color = Tok.color.surface_raised})},
 ```
 
-- A slot that is left in an old theme stops compiling. The message must name the new form: "`.style_pressed` is written `.style = ... | lv::on("pressed", {...})` in a theme". That needs a compile-fail test.
+- A slot that is left in an old theme stops compiling. The message must name the new form: "`.style_pressed` is written `.style = ... | crui::on("pressed", {...})` in a theme". That needs a compile-fail test.
 - A node keeps its 16 slots: `kept<W>` stores a node's props once, so this cost does not repeat there. Whether nodes follow later is a separate question.
 
 #### What it touches
 
-- `include/lv/theme.hpp`: the slot list of `look_of` (only `style`), and the message in `add_theme_layers`, which today says to use `.style`.
-- `include/lv/signal.hpp`: its four slot members become layers. `examples/theme`, `tests/theme.cpp`, `docs/themes.md` and the theme compile-fail tests change too; a slot of a node (`.style_pressed` in a tree) does not.
-- `include/lv/detail/theme_styles.hpp`: nothing changes. The stored entries stay as they are.
-- `include/lv/look.hpp`: nothing changes. A look is a style value, so it stands where a style does, and it also stands in `lv::on`.
+- `include/crui/theme.hpp`: the slot list of `look_of` (only `style`), and the message in `add_theme_layers`, which today says to use `.style`.
+- `include/crui/signal.hpp`: its four slot members become layers. `examples/theme`, `tests/theme.cpp`, `docs/themes.md` and the theme compile-fail tests change too; a slot of a node (`.style_pressed` in a tree) does not.
+- `include/crui/detail/theme_styles.hpp`: nothing changes. The stored entries stay as they are.
+- `include/crui/look.hpp`: nothing changes. A look is a style value, so it stands where a style does, and it also stands in `crui::on`.
 - The editor stubs: `tools/editor/reference_stubs.py` writes `stub::look` and `stub::theme_spec` with the 16 slots. They get one, and `tests/editor/api_uses.cpp` follows.
 - Run time: the same entries. ROM and the time to set up a theme were not measured. They should not move, because the stored list is built by the same code from the same styles.
 
@@ -1344,30 +1344,30 @@ Decided 2026-11-20, over the proposals above.
 
 | # | Decision |
 |---|---|
-| A1 | Fonts drawn once are built: route 1 behind `lv::typeface`, with `lv::drawn_font` and `typeface::draw`. |
+| A1 | Fonts drawn once are built: route 1 behind `crui::typeface`, with `crui::drawn_font` and `typeface::draw`. |
 | A2 | Signal's fonts become a compiled target, `cppreflectui::signal_type`, as a second step after A1 works for user code. It is the first compiled part of CppReflectUI, so it is prototyped and measured first. |
 | A3 | The form that examples, the printer port and the docs show is one source file per font (74 to 78 G each, built in parallel), not one file that draws them all. |
-| B1 | A theme has one slot, `style`. States and parts are `lv::on` layers. |
+| B1 | A theme has one slot, `style`. States and parts are `crui::on` layers. |
 | B2 | A node keeps its 16 slots. |
-| C | `lv::arg` without constructors is a measured spike: `tests/large_tree.cpp` and the eight probes, what it gains and what it changes for users, reported before any decision to build. |
+| C | `crui::arg` without constructors is a measured spike: `tests/large_tree.cpp` and the eight probes, what it gains and what it changes for users, reported before any decision to build. |
 
-The order of the builds, one pull request each: `lv::shown`, fonts drawn once, the one-slot theme, the Signal target, the `lv::arg` spike.
+The order of the builds, one pull request each: `crui::shown`, fonts drawn once, the one-slot theme, the Signal target, the `crui::arg` spike.
 
 ### C. An unset member without constructors (found on the way)
 
-Two thirds of the cost of an unset member comes from `lv::arg` having constructors (see B). Every node pays that too, for every member it leaves out. Whether `lv::arg`'s conversions can move to the values it takes (`lv::raw`, `lv::token`, a name), so that `lv::arg` itself becomes an aggregate, has not been tried. It needs a spike of its own, measured on `tests/large_tree.cpp`.
+Two thirds of the cost of an unset member comes from `crui::arg` having constructors (see B). Every node pays that too, for every member it leaves out. Whether `crui::arg`'s conversions can move to the values it takes (`crui::raw`, `crui::token`, a name), so that `crui::arg` itself becomes an aggregate, has not been tried. It needs a spike of its own, measured on `tests/large_tree.cpp`.
 
 ### Recommendation
 
-- A: route 1 behind `lv::typeface`. It adds `lv::drawn_font` and `typeface::draw`, and the typeface takes a list of drawn fonts. The printer gets `fonts.cpp`. Signal gets `cppreflectui::signal_type` as its own step after that.
-- B: one slot (`style`) in a theme, with every state and part as `lv::on`. A theme then costs 0.6 G instead of 8.3 G, and a file with Signal 24 % less.
+- A: route 1 behind `crui::typeface`. It adds `crui::drawn_font` and `typeface::draw`, and the typeface takes a list of drawn fonts. The printer gets `fonts.cpp`. Signal gets `cppreflectui::signal_type` as its own step after that.
+- B: one slot (`style`) in a theme, with every state and part as `crui::on`. A theme then costs 0.6 G instead of 8.3 G, and a file with Signal 24 % less.
 - C: a spike after A and B.
 
 ## What a token message costs every file
 
-Decided by the owner on 2026-11-20: the code that builds the messages of a bad token is allowed to cost every file that includes `<lv/lv.hpp>` 0.28 percent. Marks: `measured`, Valgrind `Ir` of the nightly's method on GitHub's runners (two runs gave the same count).
+Decided by the owner on 2026-11-20: the code that builds the messages of a bad token is allowed to cost every file that includes `<crui/crui.hpp>` 0.28 percent. Marks: `measured`, Valgrind `Ir` of the nightly's method on GitHub's runners (two runs gave the same count).
 
-| Part (in `include/lv/tokens.hpp`) | What a message gains | Cost of the file that only includes `lv.hpp` |
+| Part (in `include/crui/tokens.hpp`) | What a message gains | Cost of the file that only includes `crui.hpp` |
 |---|---|---:|
 | The path of the token (`token_path`) | `'space.md':` in every token message | 4.3 M |
 | A chain of aliases that is too long, or a real circle (`fail_alias_chain`) | two texts for two mistakes | 5.0 M |
@@ -1375,7 +1375,7 @@ Decided by the owner on 2026-11-20: the code that builds the messages of a bad t
 | Together | | 16.9 M of 6,027 M (+0.28 percent) |
 
 - The parts cost at parse time: nothing runs for a token that is well-formed, and no text is built. A shorter rewrite of the same code cost the same, so the amount of code is the cost.
-- The scan that finds where a settings file stops being JSON (`include/lv/detail/json_fault.hpp`) costs nothing: only the header that `cppreflectui_settings()` writes includes it, and `settings.hpp` declares it.
+- The scan that finds where a settings file stops being JSON (`include/crui/detail/json_fault.hpp`) costs nothing: only the header that `cppreflectui_settings()` writes includes it, and `settings.hpp` declares it.
 - The next nightly run on `main` after the merge shows `include_lv` 17 M higher, once. The history needs nothing for it: a rise of 0.28 percent is inside the 0.5 percent threshold, so the night is `same` and the baseline does not move. The 17 M stay counted against the baseline, as every change inside the threshold does: a later change of 0.22 percent or more in `include_lv` crosses it, and a night that crosses it names the commits since the baseline.
 
 ### The messages of a bound state, a bare value and a state of the wrong type

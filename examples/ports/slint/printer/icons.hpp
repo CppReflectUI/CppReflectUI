@@ -1,7 +1,7 @@
 #pragma once
 
 // The pictures of the panel as embedded PNG files (system-uicons, see NOTICE.md). A page turns
-// the ones it shows into pixels at compile time: lv::image_file<icons::copy>.
+// the ones it shows into pixels at compile time: crui::image_file<icons::copy>.
 
 namespace printer::icons {
 

@@ -50,9 +50,9 @@ The allocator adds 4 bytes to each block and rounds a block up to at least 12 by
 
 | Call | Bytes | Note |
 |---|---|---|
-| `lv::application` (`lv_init`) | 2080 | |
-| First `lv::display` | 3988 | |
-| Second `lv::display` | 1456 | The difference, 2532, is the default theme's styles. |
+| `crui::application` (`lv_init`) | 2080 | |
+| First `crui::display` | 3988 | |
+| Second `crui::display` | 1456 | The difference, 2532, is the default theme's styles. |
 | `lv_obj_create` | 80 | Plus 68 once for the parent's `spec_attr`. |
 | `lv_label_create` | 200 | 120 struct, 56 `spec_attr`, a text block, three block headers. |
 | `lv_arc_create` | 212 | |
@@ -63,19 +63,19 @@ The allocator adds 4 bytes to each block and rounds a block up to at least 12 by
 | `pad_all` as a local style, same selector | 20 more | Four properties. |
 | First local property of a second selector | 44 | |
 | `lv_obj_add_event_cb` on a widget without `spec_attr` | 80 | Then 20 and 12 for the next two. |
-| `lv_obj_add_delete_cb` | 24 | What `lv::owned` and `lv::weak` add. |
+| `lv_obj_add_delete_cb` | 24 | What `crui::owned` and `crui::weak` add. |
 | `lv_subject_create` | 44 | |
 | `lv_subject_add_observer` | 32 | |
 | `lv_label_bind_text` | 68 | Observer, delete event, the formatted text. |
 | `lv_arc_bind_value` | 76 | |
 | `lv_timer_create` | 36 | |
 | `lv_anim_start` | 104 | LVGL copies the 96-byte descriptor. |
-| `lv::mount` of the slice (column, label, arc, bound label) | 1008 to 1052 | The README says 1052. The first mount of a state also creates its subject. |
-| `lv::spawn` of a task with one sleep | 120 | Frame plus timer. |
-| `lv::mount` of a column with ten one-character labels | 2364 | About 220 per label. |
-| `lv::mount` of a list: ten rows of label, bound label, button with label (51 widgets) | 11064 to 11100 | About 217 per widget. |
+| `crui::mount` of the slice (column, label, arc, bound label) | 1008 to 1052 | The README says 1052. The first mount of a state also creates its subject. |
+| `crui::spawn` of a task with one sleep | 120 | Frame plus timer. |
+| `crui::mount` of a column with ten one-character labels | 2364 | About 220 per label. |
+| `crui::mount` of a list: ten rows of label, bound label, button with label (51 widgets) | 11064 to 11100 | About 217 per widget. |
 
-Sizes of our objects on the same target: `mounted<ui>` with three ids 20, the `std::expected` around it 24, `lv::state<lv::counter>` 12, `lv::display` 20, `lv::owned<obj>` 8.
+Sizes of our objects on the same target: `mounted<ui>` with three ids 20, the `std::expected` around it 24, `crui::state<crui::counter>` 12, `crui::display` 20, `crui::owned<obj>` 8.
 
 ### Probes with GCC 16.2
 
@@ -105,17 +105,17 @@ Sizes of our objects on the same target: `mounted<ui>` with three ids 20, the `s
 
 | | Cortex-M4, v9.6.0 | Cortex-M4, v10 pin | 64-bit host, v9.6.0 | 64-bit host, v10 pin |
 |---|---|---|---|---|
-| `sizeof(lv::props<"obj">)` | 44,992 | 45,016 | 79,376 | 79,424 |
-| `sizeof(lv::detail::style_t<>)` | 2,616 | 2,616 | 4,576 | 4,576 |
+| `sizeof(crui::props<"obj">)` | 44,992 | 45,016 | 79,376 | 79,424 |
+| `sizeof(crui::detail::style_t<>)` | 2,616 | 2,616 | 4,576 | 4,576 |
 | stack of one `set`, `-Os` | 45,296 | 45,320 | 79,888 (`-O2`) | 79,936 (`-O2`) |
 
-`-O0`, `-O2` and `-Os` give the same stack within 16 bytes: the argument is the temporary itself. Since `set` takes `detail::set_props<W>`, whose style slots point at a style, one `set({.value = v})` takes 3,504 bytes on the Cortex-M4 (3,528 with the v10 pin) and 6,800 on the host (6,848); with a style made by `lv::style({...})` inside it 6,120 and 11,376; with a look 3,504 and 6,800, since a look is a constant. `measured` 2026-11-19, same probe. Of the 164 members of `props<"obj">`, 16 are full styles (41,856 bytes on the Cortex-M4); the other 148 take about 3.1 KB.
+`-O0`, `-O2` and `-Os` give the same stack within 16 bytes: the argument is the temporary itself. Since `set` takes `detail::set_props<W>`, whose style slots point at a style, one `set({.value = v})` takes 3,504 bytes on the Cortex-M4 (3,528 with the v10 pin) and 6,800 on the host (6,848); with a style made by `crui::style({...})` inside it 6,120 and 11,376; with a look 3,504 and 6,800, since a look is a constant. `measured` 2026-11-19, same probe. Of the 164 members of `props<"obj">`, 16 are full styles (41,856 bytes on the Cortex-M4); the other 148 take about 3.1 KB.
 
-An open optimisation, observed and not built: an `lv::arg` on the Cortex-M4 is 20 bytes for one whole number, and 12 of them are the binding fields (`bound`, `bound_ops`, `bound_format`). In the 148 plain members of a `set` argument they cost about 1.8 KB of the 3.1 KB. Without them `set` could no longer take `lv::bind(...)`, and the repository does bind through `set` at run time: in tests only (`state.cpp`, `computed.cpp`, `options.cpp`, `scaled_font.cpp` with a font in a style, and the contract case of `lists.cpp`), in no example, port or doc page. Decided 2026-11-19 by the owner: keep it as an opportunity, and decide when a port or a device needs less than the budget of a run-time `set`. It would be the first case of switching a feature off at compile time.
+An open optimisation, observed and not built: a `crui::arg` on the Cortex-M4 is 20 bytes for one whole number, and 12 of them are the binding fields (`bound`, `bound_ops`, `bound_format`). In the 148 plain members of a `set` argument they cost about 1.8 KB of the 3.1 KB. Without them `set` could no longer take `crui::bind(...)`, and the repository does bind through `set` at run time: in tests only (`state.cpp`, `computed.cpp`, `options.cpp`, `scaled_font.cpp` with a font in a style, and the contract case of `lists.cpp`), in no example, port or doc page. Decided 2026-11-19 by the owner: keep it as an opportunity, and decide when a port or a device needs less than the budget of a run-time `set`. It would be the first case of switching a feature off at compile time.
 
 ### Spike: a per-screen arena for LVGL's own allocations
 
-The linker wraps `lv_malloc_core`, `lv_realloc_core` and `lv_free_core` (`-Wl,--wrap`). During `lv::mount` every allocation comes from a bump arena. LVGL is unchanged.
+The linker wraps `lv_malloc_core`, `lv_realloc_core` and `lv_free_core` (`-Wl,--wrap`). During `crui::mount` every allocation comes from a bump arena. LVGL is unchanged.
 
 | Screen | TLSF heap | Arena, plain bump | Arena, last block grows in place | Calls during mount |
 |---|---|---|---|---|
@@ -133,39 +133,39 @@ The linker wraps `lv_malloc_core`, `lv_realloc_core` and `lv_free_core` (`-Wl,--
 
 | Finding | Link | Mark |
 |---|---|---|
-| A state keeps `value_` and, once bound, a subject with the value again. After that `get()` reads the subject and `value_` is stale. | `include/lv/state.hpp` | `source` |
+| A state keeps `value_` and, once bound, a subject with the value again. After that `get()` reads the subject and `value_` is stale. | `include/crui/state.hpp` | `source` |
 | The subject is a heap block of 44 bytes. It holds the value four times over: `value`, `prev_value`, `min_value`, `max_value`. | [lv_observer.h](https://github.com/lvgl/lvgl/blob/v9.6.0/include/lvgl/core/lv_observer.h) | `measured` |
 | A bound arc holds the value a third time, in its own field. LVGL draws from that field. | [lv_arc.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/arc/lv_arc.c) | `source` |
 | A bound label holds it a fourth time, as text on the heap. Each change frees the text and allocates a new one. | [lv_label.c, `lv_label_set_text_vfmt`](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
-| `lv::computed` keeps no value of its own. It computes on `get()`, and its subject holds the result. | `include/lv/computed.hpp` | `source` |
-| Constant text is stored twice: in read-only memory and in a heap copy. `.text` maps to `lv_label_set_text`, which copies. | `include/lv/props.hpp`, [lv_label.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
+| `crui::computed` keeps no value of its own. It computes on `get()`, and its subject holds the result. | `include/crui/computed.hpp` | `source` |
+| Constant text is stored twice: in read-only memory and in a heap copy. `.text` maps to `lv_label_set_text`, which copies. | `include/crui/props.hpp`, [lv_label.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
 | The copy costs at least 16 bytes per label, and `strlen + 1` rounded up plus 4 above that. | probe | `measured` |
 | `lv_label_set_text_static` keeps the pointer and copies nothing. It exists for label, checkbox, arclabel, span and dropdown. | [lv_label.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
 | Static text does not support the long mode "dots". LVGL logs a warning and shows the text uncut. | [lv_label.c, line 1459](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
 | The reference lists `text_static` as a property of its own. No example or tree uses it. | `docs/reference/lvgl-v9.6.0.json` | `source` |
-| A tree's constant style is one `static constexpr lv_style_t` per node and member, not per value. | `include/lv/style.hpp`, `add_const_style` | `source` |
+| A tree's constant style is one `static constexpr lv_style_t` per node and member, not per value. | `include/crui/style.hpp`, `add_const_style` | `source` |
 | `tests/large_tree.cpp` has four distinct styles and 81 style objects in its object file. | `nm` on `build/host-v96/tests/.../large_tree.cpp.o` | `measured` |
-| The theme path does not have this: it stores styles with `std::define_static_array`, which gives one object per value. | `include/lv/theme.hpp`, probe `p1.cpp` | `measured` |
-| In a tree, a shorthand (`pad_all`, `size`) becomes a local style on the heap: 32 bytes for the first, 20 more for `pad_all`. | `include/lv/style.hpp`, probe | `measured` |
-| The theme path expands the same shorthands at compile time into constant properties (`add_long_forms`). | `include/lv/theme.hpp` | `source` |
+| The theme path does not have this: it stores styles with `std::define_static_array`, which gives one object per value. | `include/crui/theme.hpp`, probe `p1.cpp` | `measured` |
+| In a tree, a shorthand (`pad_all`, `size`) becomes a local style on the heap: 32 bytes for the first, 20 more for `pad_all`. | `include/crui/style.hpp`, probe | `measured` |
+| The theme path expands the same shorthands at compile time into constant properties (`add_long_forms`). | `include/crui/theme.hpp` | `source` |
 | A widget's style list is a heap array of 8 bytes per style, grown by `realloc` on each add. It is a list of references, not a copy. | [lv_obj_style.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/core/lv_obj_style.c) | `source` |
-| LVGL builds its default theme for the first display: 2532 bytes of styles on the heap. `lv::display` puts our constant theme on top of it. | `include/lv/display.hpp`, probe | `measured` |
-| An image made by the compiler is one constant. `lv_image_set_src` keeps the pointer. | `include/lv/image.hpp`, [lv_image.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/image/lv_image.c) | `source` |
+| LVGL builds its default theme for the first display: 2532 bytes of styles on the heap. `crui::display` puts our constant theme on top of it. | `include/crui/display.hpp`, probe | `measured` |
+| An image made by the compiler is one constant. `lv_image_set_src` keeps the pointer. | `include/crui/image.hpp`, [lv_image.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/image/lv_image.c) | `source` |
 | LVGL still copies an image to the heap when stride or premultiplied alpha do not match, and for A1, A2, A4 and compressed data. | `docs/research/images.md`, section 1 | `source` |
-| A font made by the compiler is constants only. A style holds the pointer. | `include/lv/font.hpp` | `source` |
-| `lv::scaled_font` and `lv::encoded_image` use the heap by design: TinyTTF's glyph cache, the decoder's buffer. | `include/lv/scaled_font.hpp`, `include/lv/encoded_image.hpp` | `source` |
-| Ids cost one pointer each in `mounted`. Names exist only at compile time. The same pointer is also in the parent's child list. | `include/lv/tree.hpp` | `source` |
-| `mounted` owns its root through `lv::weak`, which registers a delete callback: 24 bytes of heap. | `include/lv/owned.hpp`, probe | `measured` |
-| One `lv::mount` registers that callback four times and removes it three times, because `weak` re-registers on every move. | `include/lv/tree.hpp`, `include/lv/owned.hpp` (read, not counted at run time) | `source` |
+| A font made by the compiler is constants only. A style holds the pointer. | `include/crui/font.hpp` | `source` |
+| `crui::scaled_font` and `crui::encoded_image` use the heap by design: TinyTTF's glyph cache, the decoder's buffer. | `include/crui/scaled_font.hpp`, `include/crui/encoded_image.hpp` | `source` |
+| Ids cost one pointer each in `mounted`. Names exist only at compile time. The same pointer is also in the parent's child list. | `include/crui/tree.hpp` | `source` |
+| `mounted` owns its root through `crui::weak`, which registers a delete callback: 24 bytes of heap. | `include/crui/owned.hpp`, probe | `measured` |
+| One `crui::mount` registers that callback four times and removes it three times, because `weak` re-registers on every move. | `include/crui/tree.hpp`, `include/crui/owned.hpp` (read, not counted at run time) | `source` |
 | A frame is the only copy of the picture. `lv_display_set_buffers` wraps it in a descriptor inside `lv_display_t` and allocates nothing. | [lv_display.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/display/lv_display.c) | `source` |
-| A band is handed to the panel as a span, without a copy. | `include/lv/display.hpp` | `source` |
-| `lv::display` calls `lv_display_flush_ready` when the panel function returns. A DMA transfer must block or copy the band first. | `include/lv/display.hpp`, `drawn` | `source` |
-| `lv::frame` and `lv::band` are aligned to `LV_DRAW_BUF_ALIGN` (4 by default). No parameter raises it to a cache line. | `include/lv/display.hpp` | `source` |
-| A coroutine frame is one `lv_malloc`. A watched widget adds a 16-byte record and a delete event. | `include/lv/task.hpp` | `source` |
-| A generic binding adds an observer (32 bytes) and a delete event on the widget. | `include/lv/props.hpp`, [lv_observer.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/core/lv_observer.c) | `measured` |
-| An event handler costs nothing of ours: the function pointer travels in `user_data`. LVGL allocates a 12-byte record and a pointer in a list. | `include/lv/props.hpp`, [lv_event.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/misc/lv_event.c) | `source` |
-| A property value is in the program once, as an argument in code, and once in the widget. The tree itself is not stored. | `include/lv/tree.hpp`, `apply_node` | `source` |
-| A document loaded at run time has its text copied on purpose: its buffer is temporary. | `include/lv/runtime.hpp`, `copies_text` | `source` |
+| A band is handed to the panel as a span, without a copy. | `include/crui/display.hpp` | `source` |
+| `crui::display` calls `lv_display_flush_ready` when the panel function returns. A DMA transfer must block or copy the band first. | `include/crui/display.hpp`, `drawn` | `source` |
+| `crui::frame` and `crui::band` are aligned to `LV_DRAW_BUF_ALIGN` (4 by default). No parameter raises it to a cache line. | `include/crui/display.hpp` | `source` |
+| A coroutine frame is one `lv_malloc`. A watched widget adds a 16-byte record and a delete event. | `include/crui/task.hpp` | `source` |
+| A generic binding adds an observer (32 bytes) and a delete event on the widget. | `include/crui/props.hpp`, [lv_observer.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/core/lv_observer.c) | `measured` |
+| An event handler costs nothing of ours: the function pointer travels in `user_data`. LVGL allocates a 12-byte record and a pointer in a list. | `include/crui/props.hpp`, [lv_event.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/misc/lv_event.c) | `source` |
+| A property value is in the program once, as an argument in code, and once in the widget. The tree itself is not stored. | `include/crui/tree.hpp`, `apply_node` | `source` |
+| A document loaded at run time has its text copied on purpose: its buffer is temporary. | `include/crui/runtime.hpp`, `copies_text` | `source` |
 
 ## 2. What LVGL allocates per widget, and what can be avoided
 
@@ -181,7 +181,7 @@ The linker wraps `lv_malloc_core`, `lv_realloc_core` and `lv_free_core` (`-Wl,--
 | An observer is a node of the subject's linked list. For a widget, LVGL also adds a delete event to the widget. | [lv_observer.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/core/lv_observer.c) | `source` |
 | v9.6: `lv_subject_init_*` can use a subject embedded in our object, but is deprecated. `lv_subject_create` allocates. | [lv_observer.h](https://github.com/lvgl/lvgl/blob/v9.6.0/include/lvgl/core/lv_observer.h) | `source` |
 | v10 pin: the `init` functions are gone. A subject is always a node of LVGL's own list on the heap. | local `diff` of `lv_observer.c` | `source` |
-| CppReflectUI already uses `lv_subject_create` on both versions, so a state costs 44 bytes of heap on both. | `include/lv/state.hpp` | `source` |
+| CppReflectUI already uses `lv_subject_create` on both versions, so a state costs 44 bytes of heap on both. | `include/crui/state.hpp` | `source` |
 | A timer is a list node (36 bytes). An animation is a copied descriptor (104 bytes). | probe | `measured` |
 | The built-in allocator is one TLSF instance over a static array of `LV_MEM_SIZE` bytes. | [lv_mem_core_builtin.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/stdlib/builtin/lv_mem_core_builtin.c) | `source` |
 | `LV_MEM_ADR` puts that one pool at a fixed address. `LV_MEM_POOL_ALLOC` takes it from a function. | same file | `source` |
@@ -191,7 +191,7 @@ The linker wraps `lv_malloc_core`, `lv_realloc_core` and `lv_free_core` (`-Wl,--
 | `LV_USE_STDLIB_MALLOC = LV_STDLIB_CUSTOM` lets the program supply `lv_malloc_core`, `lv_realloc_core`, `lv_free_core` and the monitor functions. | [lv_conf_template.h](https://github.com/lvgl/lvgl/blob/v9.6.0/lv_conf_template.h), [lv_mem.h](https://github.com/lvgl/lvgl/blob/v9.6.0/include/lvgl/stdlib/lv_mem.h) | `source` |
 | The allocator files are identical in v9.6.0 and the v10 pin. | local `diff` | `source` |
 | A per-screen arena through that hook works. See "Spike" above for its cost. | `armprobe/spike.cpp` | `measured` |
-| The compiler can count the widgets, styles, handlers and bindings of a tree. It cannot turn the counts into bytes without LVGL's private sizes. | `include/lv/tree.hpp`, the rows above | `source` |
+| The compiler can count the widgets, styles, handlers and bindings of a tree. It cannot turn the counts into bytes without LVGL's private sizes. | `include/crui/tree.hpp`, the rows above | `source` |
 | LVGL allocates the default theme's styles once, for the first display. `LV_USE_THEME_DEFAULT 0` removes them. | [lv_display.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/display/lv_display.c) | `source` |
 
 Avoidable without changing LVGL: the text copy, local styles, subjects and observers (with our own binding), the delete callback churn, the default theme.
@@ -281,7 +281,7 @@ What cannot: the widget struct, `spec_attr`, the three growing lists, event reco
 | Reflection can build a storage struct from a description, and read every member's size, alignment and offset as constants. | `probe/p6.cpp` | `measured` |
 | A prvalue initializes its destination directly. Returning a named local is only allowed elision. | [dcl.init.general](https://eel.is/c++draft/dcl.init.general), [class.copy.elision](https://eel.is/c++draft/class.copy.elision) | `source` |
 | So a non-movable result works when every `return` is a prvalue. `std::expected<T, E>(std::in_place, ...)` is one. | `probe/p4.cpp` | `measured` |
-| Today's `mount` builds a named local, fills it, and returns it. With a non-movable type that does not compile. | `include/lv/tree.hpp`, `probe/p4b.cpp` | `measured` |
+| Today's `mount` builds a named local, fills it, and returns it. With a non-movable type that does not compile. | `include/crui/tree.hpp`, `probe/p4b.cpp` | `measured` |
 | `optional` and `expected` hold a non-movable type through `in_place` or `emplace`. A helper with a conversion operator emplaces a function's result. | [expected.object.cons](https://eel.is/c++draft/expected.object.cons), [P3288R0](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2024/p3288r0.html) | `source` |
 | `std::vector` of a non-movable type cannot grow. | `probe/p4c.cpp` | `measured` |
 | `std::inplace_vector` needs only an emplace-constructible element. Its storage is inline and its capacity is in the type. | [inplace.vector](https://eel.is/c++draft/inplace.vector), [sequence.reqmts](https://eel.is/c++draft/sequence.reqmts) | `source` |
@@ -295,7 +295,7 @@ What cannot: the widget struct, `spec_attr`, the three growing lists, event reco
 | Constexpr placement new (P2747) is in GCC 15. Structured-binding packs (P1061) are in GCC 16. | [cxx-status](https://gcc.gnu.org/projects/cxx-status.html) | `source` |
 | A coroutine's allocation function is tried first with the size and the coroutine's parameters. | [dcl.fct.def.coroutine](https://eel.is/c++draft/dcl.fct.def.coroutine) | `source` |
 | So a frame can be put into caller memory. Its size is only known when `operator new` is called. | `probe/p10.cpp` | `measured` |
-| The section attribute needs a string literal. A setting in `lv::config` cannot name a section. | `probe/lit.cpp` | `measured` |
+| The section attribute needs a string literal. A setting in `crui::config` cannot name a section. | `probe/lit.cpp` | `measured` |
 | The section attribute works on variable templates, inline variables and static members of class templates in GCC 16.2. | `probe/sec.cpp` | `measured` |
 | Older GCC ignored it on variable templates (bug 88061). | [gcc-bugs mail](https://gcc.gnu.org/pipermail/gcc-bugs/2022-March/779938.html) | `source` |
 | A section cannot hold const and writable variables together. | `probe/sec2.cpp` | `measured` |
@@ -378,25 +378,25 @@ What they share.
 |---|---|---|
 | Text from flash: `lv_label_set_text_static` keeps the pointer. | [lv_label.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
 | Changing text without a heap: `lv_label_set_text_static(label, NULL)` redraws from the same buffer. | [lv_label.c, line 175](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
-| So a bound text can live in a buffer of ours that the label points to. The format's longest result is known at compile time. | the two rows above, `include/lv/values.hpp` (`text_format`) | `source` |
+| So a bound text can live in a buffer of ours that the label points to. The format's longest result is known at compile time. | the two rows above, `include/crui/values.hpp` (`text_format`) | `source` |
 | Images from flash: an uncompressed image in the display's format is drawn in place. | `docs/research/images.md`, section 1 | `source` |
 | A chart can read its points from the program's array: `lv_chart_set_series_ext_y_array`. | [lv_chart.h](https://github.com/lvgl/lvgl/blob/v9.6.0/include/lvgl/widgets/lv_chart.h) | `source` |
 | A canvas draws into a buffer of the program: `lv_canvas_set_buffer`. | [lv_canvas.h](https://github.com/lvgl/lvgl/blob/v9.6.0/include/lvgl/widgets/lv_canvas.h) | `source` |
 | A value widget (arc, bar, slider) keeps its own value. LVGL has no getter callback or pointer binding for it. | [lv_bar.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/bar/lv_bar.c) | `source` |
-| A binding does not need a subject. It needs a list of (widget, setter) to call when the state changes. | `include/lv/props.hpp`, `follow_subject` | `source` |
-| That list can be nodes inside the mounted object: the tree fixes their number. Then the state holds the only copy outside the widget. | `include/lv/tree.hpp`, `probe/p6.cpp` | `measured` |
-| LVGL's own bind functions also write back (arc, slider). Without a subject that needs a `value_changed` handler of ours. | `include/lv/props.hpp`, `binder_of` | `source` |
-| Event data is passed by pointer (`lv_event_get_param`). Our handlers take a function pointer in `user_data`. Nothing is copied. | `include/lv/props.hpp`, `add_handler` | `source` |
-| DIRECT mode draws at the final place in a full frame. `lv::frame` uses it. | [Display setup](https://lvgl.io/docs/open/main-modules/display/setup), `include/lv/display.hpp` | `source` |
+| A binding does not need a subject. It needs a list of (widget, setter) to call when the state changes. | `include/crui/props.hpp`, `follow_subject` | `source` |
+| That list can be nodes inside the mounted object: the tree fixes their number. Then the state holds the only copy outside the widget. | `include/crui/tree.hpp`, `probe/p6.cpp` | `measured` |
+| LVGL's own bind functions also write back (arc, slider). Without a subject that needs a `value_changed` handler of ours. | `include/crui/props.hpp`, `binder_of` | `source` |
+| Event data is passed by pointer (`lv_event_get_param`). Our handlers take a function pointer in `user_data`. Nothing is copied. | `include/crui/props.hpp`, `add_handler` | `source` |
+| DIRECT mode draws at the final place in a full frame. `crui::frame` uses it. | [Display setup](https://lvgl.io/docs/open/main-modules/display/setup), `include/crui/display.hpp` | `source` |
 | DMA from the buffer: LVGL waits for `lv_display_flush_ready`, which may come later from an interrupt. | [Display setup](https://lvgl.io/docs/open/main-modules/display/setup) | `source` |
-| CppReflectUI cannot do that yet. Its display reports ready when the panel function returns. | `include/lv/display.hpp` | `source` |
+| CppReflectUI cannot do that yet. Its display reports ready when the panel function returns. | `include/crui/display.hpp` | `source` |
 | Lists: TouchGFX keeps a fixed set of row widgets and refills one by callback as it scrolls in. | [Scroll List](https://support.touchgfx.com/docs/development/ui-development/ui-components/containers/scroll-list) | `source` |
 | Slint and Qt for MCUs create rows only while visible. | [ListView](https://docs.slint.dev/latest/docs/slint/reference/std-widgets/views/listview/), [ListView](https://doc.qt.io/QtForMCUs/qml-qtquick-listview.html) | `source` |
 | In LVGL a row is real widgets: about 217 bytes of heap per widget here. A list must bound its rows. | `armprobe/spike.cpp` | `measured` |
 
 ## Not confirmed
 
-- The byte counts of the `weak` churn in `lv::mount` were read from the code, not counted at run time.
+- The byte counts of the `weak` churn in `crui::mount` were read from the code, not counted at run time.
 - Why a new label already has a `spec_attr`. The 200 bytes fit that reading; the cause was not traced.
 - Whether GCC documents which const objects go to `.rodata`. The probes show it; no manual page was found.
 - ST application notes AN4296, AN4839 and AN4861 were not read. The CCM, cache and LTDC rows rest on ST's FAQ and on summaries.
@@ -442,25 +442,25 @@ The parts: 30 texts at 16, 10 bindings at about 100, 10 handlers stay.
 
 ### Three candidate designs
 
-(a) Everything of ours inside the object `lv::mount` returns. The compiler makes one storage struct per tree: ids, binding nodes, text buffers, component instances, task slots. It is not movable. LVGL's widgets stay on LVGL's heap.
+(a) Everything of ours inside the object `crui::mount` returns. The compiler makes one storage struct per tree: ids, binding nodes, text buffers, component instances, task slots. It is not movable. LVGL's widgets stay on LVGL's heap.
 
 ```cpp
-auto ui_live = lv::mount<ui>(display.screen());        // built in this variable
-[[gnu::section(".bss.dtcm")]] constinit lv::screen<ui> ui_live;   // or: declared first,
+auto ui_live = crui::mount<ui>(display.screen());        // built in this variable
+[[gnu::section(".bss.dtcm")]] constinit crui::screen<ui> ui_live;   // or: declared first,
 ui_live.mount(display.screen());                                  // then mounted
 ```
 
-(b) A per-screen arena, also for LVGL's allocations. The program declares the memory and names its section. `lv::mount` switches LVGL's allocator to it while it builds.
+(b) A per-screen arena, also for LVGL's allocations. The program declares the memory and names its section. `crui::mount` switches LVGL's allocator to it while it builds.
 
 ```cpp
-[[gnu::section(".bss.ccm")]] constinit lv::storage<ui, 2048> ui_memory;
-auto ui_live = lv::mount<ui>(display.screen(), ui_memory);
+[[gnu::section(".bss.ccm")]] constinit crui::storage<ui, 2048> ui_memory;
+auto ui_live = crui::mount<ui>(display.screen(), ui_memory);
 ```
 
 (c) Named regions. The port's linker script defines them. The program places its own objects with attributes; a sample script and documentation say which data fits which region.
 
 ```cpp
-[[gnu::section(".bss.frame")]] constinit lv::frame<320, 240, lv::cache_line> frame;   // DMA-capable, aligned
+[[gnu::section(".bss.frame")]] constinit crui::frame<320, 240, crui::cache_line> frame;   // DMA-capable, aligned
 // .rodata._ZTAX* (fonts, images, styles, themes) -> external flash, in the linker script
 ```
 
@@ -468,7 +468,7 @@ auto ui_live = lv::mount<ui>(display.screen(), ui_memory);
 |---|---|---|---|
 | Heap use | Only LVGL's own structs. Ours: none. | None for a static screen. Changes after the mount fall back to the heap. | Unchanged. It only says where the heap is. |
 | Bytes stored twice | Removes rows 5 to 8. Rows 1 to 4 are separate fixes. | Removes nothing. It needs 15 to 30 percent more than TLSF. | Removes nothing. |
-| What the user writes | The same `lv::mount` line. The result is not movable. | A size per screen, which a test must find. A second argument. | A section attribute on a frame. A linker script. |
+| What the user writes | The same `crui::mount` line. The result is not movable. | A size per screen, which a test must find. A second argument. | A section attribute on a frame. A linker script. |
 | What a port provides | Nothing. | LVGL built with a custom allocator. A general allocator of ours. | Sections in the linker script. Start-up code that clears them. |
 | Several screens | One object per screen. A static one, or one in a `std::optional` with the factory helper. | One arena per screen, or one for the largest, as TouchGFX does. | No effect. |
 | Dynamic lists | A fixed capacity inside the object (`inplace_vector`), rows of real widgets on LVGL's heap. | Poor. A bump arena does not give a removed row back. | No effect. |
@@ -488,7 +488,7 @@ They do not exclude each other. (a) is where "no value twice" is won. (c) is whe
 3. Spike: `mounted` as non-movable storage made by reflection, with binding nodes and text buffers, and a state without a subject. This settles the biggest unknown, see below.
 4. Build components on that storage: an instance is a member of the storage struct, a repeated part is an `inplace_vector` with a capacity. Measure: heap per row equals LVGL's structs only.
 5. Regions for what the program declares.
-   The parts: an alignment parameter on `lv::frame` and `lv::band`, a second RAM region and a pattern for `.rodata._ZTAX*` in `cmake/arm/mps2-an386.ld`, a documented rule to name a zeroed section `.bss.<name>`. Measure: a test in QEMU checks the frame's address against the region's bounds, and the image holds no zeros for it.
+   The parts: an alignment parameter on `crui::frame` and `crui::band`, a second RAM region and a pattern for `.rodata._ZTAX*` in `cmake/arm/mps2-an386.ld`, a documented rule to name a zeroed section `.bss.<name>`. Measure: a test in QEMU checks the frame's address against the region's bounds, and the image holds no zeros for it.
 6. A panel that finishes later: the display calls `lv_display_flush_ready` when the panel says "sent". Measure: a test panel acknowledges from a timer; no copy of the band is made.
 7. Decide on the arena (b) only now, with the remaining heap of a real screen known. If wanted: LVGL built with `LV_STDLIB_CUSTOM`, sizes found by the test of step 2, a contract when a screen does not fit.
 8. Ask upstream for two small things.
@@ -498,10 +498,10 @@ They do not exclude each other. (a) is where "no value twice" is won. (c) is whe
 
 The spike of step 3. Take the slice (`examples/mcu/slice.cpp`) and the 51-widget list.
 
-- Build `lv::mounted<Tree>` as a struct from `define_aggregate`: one binding node per bound property, one text buffer per bound text, the ids.
-- `lv::state` keeps an intrusive list of nodes instead of a subject. `raw()` still creates a subject on demand.
+- Build `crui::mounted<Tree>` as a struct from `define_aggregate`: one binding node per bound property, one text buffer per bound text, the ids.
+- `crui::state` keeps an intrusive list of nodes instead of a subject. `raw()` still creates a subject on demand.
 - An arc bound to a state writes back through one `value_changed` handler.
-- `lv::mount` returns `std::expected<mounted, mount_error>(std::in_place, ...)`.
+- `crui::mount` returns `std::expected<mounted, mount_error>(std::in_place, ...)`.
 - Pass: both programs behave as before on v9.6.0 and the v10 pin. Heap per bound label falls from about 112 bytes to 0. `mounted` grows by 12 bytes per binding and the buffer.
 - Also record: code size of the slice, and compile instructions of `tests/large_tree.cpp` under its fixed limit.
 - Fail, and fall back to subjects, if a two-way widget cannot be kept in step, or `large_tree` no longer compiles under its limit.

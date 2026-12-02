@@ -1,7 +1,7 @@
 // The API table asks the name of a function only when it is declared on a line of a file
 // (detail::declared_in_a_file). It must hold the same functions as a scan that asks every name,
 // on every platform: if a compiler put an lv_ function at line 0 or 1, this file stops compiling.
-#include <lv/detail/api.hpp>
+#include <crui/detail/api.hpp>
 
 #include <cstddef>
 #include <meta>
@@ -21,10 +21,10 @@ consteval bool same_functions() {
   for (auto m : std::meta::members_of(^^::, std::meta::access_context::unchecked())) {
     if (!std::meta::is_function(m) || !std::meta::has_identifier(m) || !std::meta::identifier_of(m).starts_with("lv_"))
       continue;
-    if (i >= lv::detail::api_table<>.size() || lv::detail::api_table<>[i] != m) return false;
+    if (i >= crui::detail::api_table<>.size() || crui::detail::api_table<>[i] != m) return false;
     ++i;
   }
-  return i == lv::detail::api_table<>.size();
+  return i == crui::detail::api_table<>.size();
 }
 
 static_assert(every_lv_function() > 1000);

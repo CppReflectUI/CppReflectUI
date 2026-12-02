@@ -1,11 +1,11 @@
-#include <lv/lv.hpp>
-#include <lv/shown.hpp>
-using namespace lv::units;
+#include <crui/crui.hpp>
+#include <crui/shown.hpp>
+using namespace crui::units;
 enum class page { home, settings };
-constinit lv::state<page> current{page::home};
-constexpr auto a = lv::label();
-constexpr auto b = lv::label();
-extern const lv::page home_page;
-void start(lv::held<a>) {}
-constexpr auto ui = lv::group()[lv::shown(current)[lv::is<page::home>(home_page, {.on_shown = &start}), lv::is<page::settings>(b)]];
-void f(lv::obj parent) { auto root = lv::mount<ui>(parent); }
+constinit crui::state<page> current{page::home};
+constexpr auto a = crui::label();
+constexpr auto b = crui::label();
+extern const crui::page home_page;
+void start(crui::held<a>) {}
+constexpr auto ui = crui::group()[crui::shown(current)[crui::is<page::home>(home_page, {.on_shown = &start}), crui::is<page::settings>(b)]];
+void f(crui::obj parent) { auto root = crui::mount<ui>(parent); }

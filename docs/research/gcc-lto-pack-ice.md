@@ -90,10 +90,10 @@ Trunk of 2026-11-27 is not fixed.
 
 | Place | Runs | Mark |
 |---|---|---|
-| `include/lv/props.hpp`, `apply_member`, the handler branch: `const auto& [... x] = a.v;` | at run time | `source` 2026-11-28 |
-| `include/lv/props.hpp`, `apply_member`, the setter branch | at run time | `source` 2026-11-28 |
-| `include/lv/style.hpp`, `set_style_value` | at run time | `source` 2026-11-28 |
-| `include/lv/style.hpp`, `long_form_value` | `consteval`: a pack in a `consteval` function template compiles with `-flto` (three-line check, `g++-16` and `arm-none-eabi-g++`) | `measured` 2026-11-28 |
+| `include/crui/props.hpp`, `apply_member`, the handler branch: `const auto& [... x] = a.v;` | at run time | `source` 2026-11-28 |
+| `include/crui/props.hpp`, `apply_member`, the setter branch | at run time | `source` 2026-11-28 |
+| `include/crui/style.hpp`, `set_style_value` | at run time | `source` 2026-11-28 |
+| `include/crui/style.hpp`, `long_form_value` | `consteval`: a pack in a `consteval` function template compiles with `-flto` (three-line check, `g++-16` and `arm-none-eabi-g++`) | `measured` 2026-11-28 |
 
 `view.set()`, the mount of a tree and the local styles all reach `apply_member` or `set_style_value`. So in practice every file with a widget hits the crash. `tests/`, `examples/` and `tools/` hold no other pack.
 
@@ -188,8 +188,8 @@ supported in LTO streams
 A scratch copy of `include/` at 51893ca. The same diff applies to 03496b8 with no rejects; the full LTO link used that. Nothing in this branch changes `include/`.
 
 ```diff
---- include/lv/props.hpp
-+++ include/lv/props.hpp
+--- include/crui/props.hpp
++++ include/crui/props.hpp
 @@ -845,15 +845,13 @@
    } else if constexpr (style_value<A>) {
      apply_style_local(o, a, selector_of<target>());
@@ -208,8 +208,8 @@ A scratch copy of `include/` at 51893ca. The same diff applies to 03496b8 with n
    }
  }
  
---- include/lv/style.hpp
-+++ include/lv/style.hpp
+--- include/crui/style.hpp
++++ include/crui/style.hpp
 @@ -247,6 +247,13 @@
    const lv_font_t* (*resolve)(const void* font);
  };
@@ -234,8 +234,8 @@ A scratch copy of `include/` at 51893ca. The same diff applies to 03496b8 with n
  }
  
  // True when at least one property of the style is set, not counting its layers.
---- include/lv/values.hpp
-+++ include/lv/values.hpp
+--- include/crui/values.hpp
++++ include/crui/values.hpp
 @@ -538,6 +538,27 @@
  template <class... Ts>
  using values = typename values_of<lowered<Ts>...>::type;

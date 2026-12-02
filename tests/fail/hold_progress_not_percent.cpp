@@ -1,7 +1,7 @@
-#include <lv/gesture.hpp>
-#include <lv/lv.hpp>
+#include <crui/gesture.hpp>
+#include <crui/crui.hpp>
 
 // The progress of a hold is a state of percents, not of another type.
-lv::task<> wait(lv::obj ring, lv::state<int>& progress) {
-  co_await lv::hold(ring, lv::duration{1000}, progress);
+crui::task<> wait(crui::obj ring, crui::state<int>& progress) {
+  co_await crui::hold(ring, crui::duration{1000}, progress);
 }

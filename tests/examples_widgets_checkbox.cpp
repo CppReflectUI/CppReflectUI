@@ -17,16 +17,16 @@ namespace {
 
 // What a tap does: the box changes its state and tells its listeners. Then wait
 // until the theme's transition is over.
-void tick(lv::obj root, bool on) {
+void tick(crui::obj root, bool on) {
   lv_obj_t* box = nth(root, &lv_checkbox_class);
   lv_obj_set_state(box, LV_STATE_CHECKED, on);
   lv_obj_send_event(box, LV_EVENT_VALUE_CHANGED, nullptr);
   pass_time(500);
 }
 
-void tick_it(lv::obj root) { tick(root, true); }
+void tick_it(crui::obj root) { tick(root, true); }
 
-void tick_and_untick(lv::obj root) {
+void tick_and_untick(crui::obj root) {
   tick(root, true);
   tick(root, false);
 }

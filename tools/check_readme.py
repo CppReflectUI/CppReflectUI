@@ -7,7 +7,7 @@
 The README is the front door, and a change of syntax or of a feature must reach it
 (CLAUDE.md, "Definition of done for a feature"). This check finds what drifted:
 
-1. An old form of a tree: children in brackets, `)[` or `lv::column[`, and `lv::state<int>`.
+1. An old form of a tree: children in brackets, `)[` or `crui::column[`, and `crui::state<int>`.
 2. A name of LVGL's C API, `lv_...` or `LV_...`, outside a block after `<!-- c-api: shown -->`.
 3. A relative link that leads nowhere.
 4. "GCC X.Y or newer" with another version than the minimum in CMakeLists.txt.
@@ -28,9 +28,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 
 OLD_FORMS = (
-    (re.compile(r"\)\["), "children in brackets, `)[`: write them as arguments, `lv::group({...}, child)`"),
-    (re.compile(r"\blv::\w+\["), "children in brackets, `lv::column[`: write them as arguments, `lv::column(child)`"),
-    (re.compile(r"\blv::state<\s*int\s*>"), "`lv::state<int>`, which the library refuses: give the number a type"),
+    (re.compile(r"\)\["), "children in brackets, `)[`: write them as arguments, `crui::group({...}, child)`"),
+    (re.compile(r"\bcrui::\w+\["), "children in brackets, `crui::column[`: write them as arguments, `crui::column(child)`"),
+    (re.compile(r"\bcrui::state<\s*int\s*>"), "`crui::state<int>`, which the library refuses: give the number a type"),
 )
 C_NAME = re.compile(r"\blv_[a-z0-9_]+|\bLV_[A-Z0-9_]+")
 C_API_BLOCK = re.compile(r"<!-- c-api: shown -->\n```\w*\n.*?```\n", re.S)

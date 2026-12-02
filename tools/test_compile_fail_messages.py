@@ -15,8 +15,8 @@ def test(name, **properties):
 
 class Messages(unittest.TestCase):
     def test_a_test_that_pins_a_message_gives_its_form_and_text(self):
-        tests = [test("fail_a", CPPREFLECTUI_MESSAGE="lv: it; or not.", CPPREFLECTUI_MESSAGE_FORM="constexpr")]
-        self.assertEqual(messages.messages_of(tests), {"fail_a": {"form": "constexpr", "message": "lv: it; or not."}})
+        tests = [test("fail_a", CPPREFLECTUI_MESSAGE="crui: it; or not.", CPPREFLECTUI_MESSAGE_FORM="constexpr")]
+        self.assertEqual(messages.messages_of(tests), {"fail_a": {"form": "constexpr", "message": "crui: it; or not."}})
 
     def test_other_tests_are_left_out(self):
         self.assertEqual(messages.messages_of([test("fail_b", LABELS="compile-fail"), {"name": "c"}]), {})

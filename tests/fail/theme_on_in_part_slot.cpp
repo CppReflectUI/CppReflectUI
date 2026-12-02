@@ -1,8 +1,8 @@
 // The same in a theme: a layer goes in .style.
-#include <lv/lv.hpp>
-#include <lv/theme.hpp>
+#include <crui/crui.hpp>
+#include <crui/theme.hpp>
 
 constexpr lv_color_t red{.blue = 0, .green = 0, .red = 200};
-constexpr auto mine = lv::theme({.slider = {.style_knob = lv::on("pressed", {.bg_color = lv::raw(red)})}});
+constexpr auto mine = crui::theme({.slider = {.style_knob = crui::on("pressed", {.bg_color = crui::raw(red)})}});
 
 int main() {}

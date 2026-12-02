@@ -3,8 +3,8 @@
 // What several screens share: the reader's choices, where the machine is, and what the screens say
 // of the chosen drink. A value that one screen alone uses lives in that screen's file.
 
-#include <lv/lv.hpp>
-#include <lv/signal.hpp>
+#include <crui/crui.hpp>
+#include <crui/signal.hpp>
 
 #include <mp-units/systems/si.h>
 
@@ -40,9 +40,9 @@ inline constexpr cup_sizes sizes[] = {
 
 constexpr cup_sizes sizes_of(drink d) { return sizes[std::to_underlying(d)]; }
 
-inline constinit lv::state chosen{drink::espresso};
-inline constinit lv::state bold{strength{3}};
-inline constinit lv::state cup{sizes_of(drink::espresso).usual};
+inline constinit crui::state chosen{drink::espresso};
+inline constinit crui::state bold{strength{3}};
+inline constinit crui::state cup{sizes_of(drink::espresso).usual};
 //! [state]
 
 //! [screens]
@@ -50,7 +50,7 @@ inline constinit lv::state cup{sizes_of(drink::espresso).usual};
 // comes before the drinks, as it lies above them: the gear and a swipe down open it.
 enum class screen { service, drinks, your_cup, brewing, enjoy };
 
-inline constinit lv::state<screen> current{screen::drinks};
+inline constinit crui::state<screen> current{screen::drinks};
 
 template <screen To>
 void go() {
@@ -60,7 +60,7 @@ void go() {
 
 //! [mode]
 // Day or dark: the display follows it, and so does every look with a colour.
-inline constinit lv::state mode{lv::signal::mode::day};
+inline constinit crui::state mode{crui::signal::mode::day};
 //! [mode]
 
 //! [said]
@@ -74,12 +74,14 @@ constexpr std::size_t step_of(strength s) {
   return static_cast<std::size_t>(s.value - mildest.value);
 }
 
-inline constinit lv::computed name{[](drink d) { return names[std::to_underlying(d)]; }, chosen};
-inline constinit lv::computed drink_name{
+inline constinit crui::computed name{[](drink d) { return names[std::to_underlying(d)]; }, chosen};
+inline constinit crui::computed drink_name{
   [](drink d) { return drink_names[std::to_underlying(d)]; }, chosen
 };
-inline constinit lv::computed price{[](drink d) { return prices[std::to_underlying(d)]; }, chosen};
-inline constinit lv::computed strength_name{
+inline constinit crui::computed price{
+  [](drink d) { return prices[std::to_underlying(d)]; }, chosen
+};
+inline constinit crui::computed strength_name{
   [](strength s) { return strength_names[step_of(s)]; }, bold
 };
 //! [said]

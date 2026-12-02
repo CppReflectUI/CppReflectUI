@@ -2,8 +2,8 @@
 // driver: a test of examples/platform/sdl_window.hpp, built with the window examples.
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 
-#include <lv/lv.hpp>
-#include <lv/pointer.hpp>
+#include <crui/crui.hpp>
+#include <crui/pointer.hpp>
 #include <sdl_window.hpp>
 
 #include <cstdio>
@@ -11,11 +11,11 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
-constinit lv::frame<160, 120> frame;
+constinit crui::frame<160, 120> frame;
 constexpr auto ui =
-  lv::column({.size = {160 * px, 120 * px}}, lv::label({.id = "text", .text = "Window"}));
+  crui::column({.size = {160 * px, 120 * px}}, crui::label({.id = "text", .text = "Window"}));
 
 int failures = 0;
 void check(bool ok, int line) {
@@ -36,7 +36,7 @@ platform::close keep_it() { return platform::close::ignore; }
 // A close request the program ignores changes nothing; one it turns into hiding keeps the
 // tree and its state, and the window shows them again.
 template <class Window, class Root>
-void close_taken(lv::application& app, Window& window, lv::display& display, Root& root) {
+void close_taken(crui::application& app, Window& window, crui::display& display, Root& root) {
   window.on_close(&keep_it);
   request_close();
   app.step();
@@ -55,7 +55,7 @@ void close_taken(lv::application& app, Window& window, lv::display& display, Roo
 
 // display.hide() and display.show() ask the window to hide and show itself.
 template <class Window>
-void display_asks_the_window(Window& window, lv::display& display) {
+void display_asks_the_window(Window& window, crui::display& display) {
   display.hide();
   check(!window.shown() && !display.visible(), __LINE__);
   display.show();
@@ -66,12 +66,12 @@ void display_asks_the_window(Window& window, lv::display& display) {
 
 int main() {
   setenv("SDL_VIDEODRIVER", "dummy", 0);
-  lv::application app;
+  crui::application app;
   platform::sdl_window window{app, "behaviour", frame};
   if (!window) return 1;
-  lv::display display{app, frame, window};
-  lv::pointer mouse{display, window};
-  auto root = lv::mount<ui>(display.screen());
+  crui::display display{app, frame, window};
+  crui::pointer mouse{display, window};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 2;
   app.advance(40 * ms), app.step();
 

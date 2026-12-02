@@ -21,7 +21,7 @@ Signal is the look of one family of eight devices. They are a thermostat, a smar
 - Draw tracks, separators and the normal band of a gauge in `line`. `line` is decoration: a control without a fill gets a `line-strong` border.
 - Fill the primary action and the selected mode with `active` and set their text in `on-active`.
 - Do not use `active` for a state of the machine, the vehicle or the patient. States use the alarm colours below.
-- `lamp-green` and `lamp-blue` are for a tell-tale lamp that the law defines as green or blue (direction indicators, lights on, main beam). They are never a value, a state or a control, so the rule that normal has no colour stands. In code they are in `lv/signal_lamps.hpp`, not in the theme headers: `lv::signal::lamps.dark.green`.
+- `lamp-green` and `lamp-blue` are for a tell-tale lamp that the law defines as green or blue (direction indicators, lights on, main beam). They are never a value, a state or a control, so the rule that normal has no colour stands. In code they are in `crui/signal_lamps.hpp`, not in the theme headers: `crui::signal::lamps.dark.green`.
 
 ## Alarms and states
 
@@ -63,7 +63,7 @@ A state is never colour alone. Each priority has a colour, a number of triangles
 - `duration-enter` (220 ms) brings a page, a panel or a value into view. `duration-settle` (480 ms) moves a ring, a bar or a page to its new place, where it comes to rest.
 - `ease-out` is the curve of what arrives: fast at first, then slowly to rest. `ease-in-out` moves something from one place on the screen to another. `ease-back` overshoots a little and comes back: a selection or a confirmed press, once per gesture, never on a reading.
 - A high-priority alarm blinks; nothing else does.
-- In code the motion is in `lv/signal_motion.hpp`, not in the theme headers: `lv::signal::motion.duration.enter`, `*lv::signal::motion.ease.out`.
+- In code the motion is in `crui/signal_motion.hpp`, not in the theme headers: `crui::signal::motion.duration.enter`, `*crui::signal::motion.ease.out`.
 - A device may turn motion off without losing meaning: every change is also visible when it is still.
 
 ## Words

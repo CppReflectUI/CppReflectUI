@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-constinit lv::state<bool> online{false};
-auto node = lv::when(online);
+#include <crui/crui.hpp>
+constinit crui::state<bool> online{false};
+auto node = crui::when(online);

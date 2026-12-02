@@ -60,29 +60,29 @@
         <!-- snippet: examples/quick_start/main.cpp readme -->
         <figure class="code">
           <figcaption><span>examples/quick_start/main.cpp</span><span>C++26</span></figcaption>
-<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">lv::state</span> speed{<span class="n">0</span> * km / h};
+<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">crui::state</span> speed{<span class="n">0</span> * km / h};
 
 <span class="k">void</span> reset() { speed = <span class="n">0</span> * km / h; }
 
-<span class="k">constexpr</span> <span class="k">auto</span> ui = <span class="t">lv::column</span>(
+<span class="k">constexpr</span> <span class="k">auto</span> ui = <span class="t">crui::column</span>(
   {.flex_align = {<span class="s">&quot;center&quot;</span>, <span class="s">&quot;center&quot;</span>, <span class="s">&quot;center&quot;</span>}, .size = {<span class="n">320</span> * px, <span class="n">240</span> * px}},
-  <span class="t">lv::label</span>({.text = <span class="s">&quot;Speed&quot;</span>}),
-  <span class="t">lv::arc</span>(
+  <span class="t">crui::label</span>({.text = <span class="s">&quot;Speed&quot;</span>}),
+  <span class="t">crui::arc</span>(
     {
       .range = {<span class="n">0</span>, <span class="n">240</span>},
       .size  = {<span class="n">120</span> * px, <span class="n">120</span> * px},
-      .value = <span class="t">lv::bind</span>(speed),
+      .value = <span class="t">crui::bind</span>(speed),
     },
-    <span class="t">lv::label</span>({.align = <span class="s">&quot;center&quot;</span>, .text = <span class="t">lv::bind</span>(speed)})
+    <span class="t">crui::label</span>({.align = <span class="s">&quot;center&quot;</span>, .text = <span class="t">crui::bind</span>(speed)})
   ),
-  <span class="t">lv::button</span>({.on_clicked = &amp;reset}, <span class="t">lv::label</span>({.text = <span class="s">&quot;Reset&quot;</span>}))
+  <span class="t">crui::button</span>({.on_clicked = &amp;reset}, <span class="t">crui::label</span>({.text = <span class="s">&quot;Reset&quot;</span>}))
 );</code></pre>
         </figure>
         <figure class="screen">
           <div class="frame">
             <img src="docs/media/quick-start.png" width="320" height="240" alt="The rendered screen in Signal's dark look: the label Speed, a yellow-green dial at half of its range with 120 km/h in its middle, and a Reset button, on a 320 by 240 display.">
           </div>
-          <figcaption>docs/media/quick-start.png, 320 x 240: the tree above, mounted with Signal's dark theme after <code>speed = 120 * km / h</code>. The quick start writes the picture with <code>lv::write_png</code>, and the test <code>quick_start_picture</code> compares it byte for byte on every pull request, with LVGL v9.6.0.</figcaption>
+          <figcaption>docs/media/quick-start.png, 320 x 240: the tree above, mounted with Signal's dark theme after <code>speed = 120 * km / h</code>. The quick start writes the picture with <code>crui::write_png</code>, and the test <code>quick_start_picture</code> compares it byte for byte on every pull request, with LVGL v9.6.0.</figcaption>
         </figure>
       </div>
     </div>
@@ -130,7 +130,7 @@
     <ol class="seven">
       <li><b>A screen</b><span>the tree of the drinks, in one file</span></li>
       <li><b>Values</b><span>strength and size as typed values</span></li>
-      <li><b>Pages</b><span>one page for each step, with <code>lv::shown</code></span></li>
+      <li><b>Pages</b><span>one page for each step, with <code>crui::shown</code></span></li>
       <li><b>Time</b><span>brewing as a task, with progress</span></li>
       <li><b>A design system</b><span>Signal's tokens and the machine's own</span></li>
       <li><b>Files</b><span>the program split by screen</span></li>
@@ -275,10 +275,10 @@
         <span class="tag">Qt Quick</span>
         <h3>QML to a constexpr tree</h3>
         <dl class="map">
-          <div><dt>A <code>.qml</code> file with an <code>Item</code> tree</dt><dd><code>lv::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
-          <div><dt>A property binding <code>text: speed</code></dt><dd><code>.text = lv::bind(speed)</code></dd></div>
-          <div><dt><code>Timer { onTriggered: ... }</code></dt><dd><code>co_await lv::sleep(100 * ms)</code> in an <code>lv::task</code></dd></div>
-          <div><dt><code>NumberAnimation</code>, <code>Behavior</code>, easing</dt><dd><code>lv::animate(widget, {.value = {0, 100}}, 300 * ms, lv::ease::in_quad)</code></dd></div>
+          <div><dt>A <code>.qml</code> file with an <code>Item</code> tree</dt><dd><code>crui::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
+          <div><dt>A property binding <code>text: speed</code></dt><dd><code>.text = crui::bind(speed)</code></dd></div>
+          <div><dt><code>Timer { onTriggered: ... }</code></dt><dd><code>co_await crui::sleep(100 * ms)</code> in a <code>crui::task</code></dd></div>
+          <div><dt><code>NumberAnimation</code>, <code>Behavior</code>, easing</dt><dd><code>crui::animate(widget, {.value = {0, 100}}, 300 * ms, crui::ease::in_quad)</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-qt.html">Read the guide for Qt Quick</a></p>
         <p class="more"><strong><!-- number: migration.qt.works -->18<!-- /number --> of <!-- number: migration.qt.concepts -->32<!-- /number --> concepts work.</strong> <a href="status.html#migration-qt">See what is missing</a>.</p>
@@ -287,10 +287,10 @@
         <span class="tag">Slint</span>
         <h3>A component to a constexpr tree</h3>
         <dl class="map">
-          <div><dt><code>export component App inherits Window</code></dt><dd><code>lv::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
-          <div><dt><code>in-out property &lt;int&gt; speed</code></dt><dd>An <code>lv::state</code>. A measure has a unit in its type</dd></div>
-          <div><dt><code>value &lt;=&gt; root.speed</code>, two-way</dt><dd><code>.value = lv::bind(speed)</code> on an arc or a slider: it follows the state and writes back</dd></div>
-          <div><dt><code>animate x { duration: 200ms; }</code></dt><dd><code>lv::animate(widget, {.x = {0 * px, 80 * px}}, 200 * ms, lv::ease::in_quad)</code></dd></div>
+          <div><dt><code>export component App inherits Window</code></dt><dd><code>crui::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
+          <div><dt><code>in-out property &lt;int&gt; speed</code></dt><dd>A <code>crui::state</code>. A measure has a unit in its type</dd></div>
+          <div><dt><code>value &lt;=&gt; root.speed</code>, two-way</dt><dd><code>.value = crui::bind(speed)</code> on an arc or a slider: it follows the state and writes back</dd></div>
+          <div><dt><code>animate x { duration: 200ms; }</code></dt><dd><code>crui::animate(widget, {.x = {0 * px, 80 * px}}, 200 * ms, crui::ease::in_quad)</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-slint.html">Read the guide for Slint</a></p>
         <p class="more"><strong><!-- number: migration.slint.works -->16<!-- /number --> of <!-- number: migration.slint.concepts -->27<!-- /number --> concepts work.</strong> <a href="status.html#migration-slint">See what is missing</a>.</p>
@@ -299,10 +299,10 @@
         <span class="tag">TouchGFX</span>
         <h3>Designer screens to a constexpr tree</h3>
         <dl class="map">
-          <div><dt>A screen made in Designer</dt><dd><code>lv::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
-          <div><dt>The Model and its Presenter</dt><dd>An <code>lv::state</code>, and an <code>lv::computed</code> for a value made from states</dd></div>
-          <div><dt>A screen transition</dt><dd>Pages follow a state with <code>lv::shown</code>, and slide in and out with <code>lv::transition</code></dd></div>
-          <div><dt>A timer tick, <code>handleTickEvent</code></dt><dd><code>co_await lv::sleep(20 * ms)</code> in an <code>lv::task</code></dd></div>
+          <div><dt>A screen made in Designer</dt><dd><code>crui::column({...}, child, child)</code>, a <code>constexpr</code> value</dd></div>
+          <div><dt>The Model and its Presenter</dt><dd>A <code>crui::state</code>, and a <code>crui::computed</code> for a value made from states</dd></div>
+          <div><dt>A screen transition</dt><dd>Pages follow a state with <code>crui::shown</code>, and slide in and out with <code>crui::transition</code></dd></div>
+          <div><dt>A timer tick, <code>handleTickEvent</code></dt><dd><code>co_await crui::sleep(20 * ms)</code> in a <code>crui::task</code></dd></div>
         </dl>
         <p class="more"><a href="docs/from-touchgfx.html">Read the guide for TouchGFX</a>. There is no TouchGFX port yet.</p>
         <p class="more"><strong><!-- number: migration.touchgfx.works -->13<!-- /number --> of <!-- number: migration.touchgfx.concepts -->21<!-- /number --> concepts work.</strong> <a href="status.html#migration-touchgfx">See what is missing</a>.</p>
@@ -326,21 +326,21 @@
     <div class="three">
       <figure class="code">
         <figcaption><span>a misspelled id</span><span>tests/fail/unknown_id.cpp</span></figcaption>
-<pre tabindex="0"><code><span class="k">constexpr auto</span> ui = <span class="t">lv::box</span>[<span class="t">lv::label</span>({.id = <span class="s">"title"</span>})];
-<span class="t">lv::mount</span>&lt;ui&gt;(screen)-&gt;get&lt;<span class="s">"titel"</span>&gt;();</code></pre>
+<pre tabindex="0"><code><span class="k">constexpr auto</span> ui = <span class="t">crui::box</span>[<span class="t">crui::label</span>({.id = <span class="s">"title"</span>})];
+<span class="t">crui::mount</span>&lt;ui&gt;(screen)-&gt;get&lt;<span class="s">"titel"</span>&gt;();</code></pre>
         <div class="out"><pre>error: the tree has no id 'titel'. Its ids: title</pre></div>
       </figure>
       <figure class="code">
         <figcaption><span>a length where an angle goes</span><span>tests/fail/props_wrong_unit.cpp</span></figcaption>
 <pre tabindex="0"><code><span class="k">constexpr auto</span> ui =
-    <span class="t">lv::arc</span>({.rotation = <span class="n">120</span> * px});</code></pre>
-        <div class="out"><pre>error: ... It takes an angle in whole degrees (90 * lv::deg). You gave lv::length</pre></div>
+    <span class="t">crui::arc</span>({.rotation = <span class="n">120</span> * px});</code></pre>
+        <div class="out"><pre>error: ... It takes an angle in whole degrees (90 * crui::deg). You gave crui::length</pre></div>
       </figure>
       <figure class="code">
         <figcaption><span>a raw value in a style</span><span>tests/fail/style_needs_token.cpp</span></figcaption>
 <pre tabindex="0"><code><span class="k">constexpr auto</span> s =
-    <span class="t">lv::style</span>({.radius = <span class="n">8</span> * px});</code></pre>
-        <div class="out"><pre>error: ... It takes a design token (for example tok.space.md) or lv::raw(...), holding a length ... You gave lv::length</pre></div>
+    <span class="t">crui::style</span>({.radius = <span class="n">8</span> * px});</code></pre>
+        <div class="out"><pre>error: ... It takes a design token (for example tok.space.md) or crui::raw(...), holding a length ... You gave crui::length</pre></div>
       </figure>
     </div>
     <p class="cap">Each message is the text that a compile-fail test in <code>tests/CMakeLists.txt</code> requires. "..." stands for the part of the compiler's line that the test does not pin down. There are more than <!-- number: compile_fail.more_than -->400<!-- /number --> compile-fail tests in all.</p>
@@ -349,12 +349,12 @@
       <div class="prose">
         <span class="tag">Properties and units</span>
         <h3>Generated from LVGL, typed by CppReflectUI</h3>
-        <p><code>lv::props&lt;"arc"&gt;</code> is a struct that reflection builds from LVGL's C API: one member per <code>lv_arc_set_*</code> and <code>lv_obj_set_*</code> function, and one per event. Nothing is written by hand and nothing is generated offline.</p>
+        <p><code>crui::props&lt;"arc"&gt;</code> is a struct that reflection builds from LVGL's C API: one member per <code>lv_arc_set_*</code> and <code>lv_obj_set_*</code> function, and one per event. Nothing is written by hand and nothing is generated offline.</p>
         <ul>
-          <li>Sizes take <code>120 * px</code>, <code>50 * pct</code> or <code>lv::size_content</code>. Angles take <code>90 * deg</code>, times <code>300 * ms</code>.</li>
+          <li>Sizes take <code>120 * px</code>, <code>50 * pct</code> or <code>crui::size_content</code>. Angles take <code>90 * deg</code>, times <code>300 * ms</code>.</li>
           <li>Integers reject <code>bool</code>, floating point and values that do not fit.</li>
           <li><strong>The tree adds little at run time.</strong> A constant property is a call of its LVGL setter, as in C, and each further widget costs about as much as in C. <a href="docs/targets.html">Targets</a> compares a whole screen on a Cortex-M4 with the same screen in plain C.</li>
-          <li><strong>Views never delete.</strong> <code>lv::view&lt;"arc"&gt;</code> is one pointer. Only <code>lv::mount</code> and <code>lv::owned&lt;T&gt;</code> own widgets.</li>
+          <li><strong>Views never delete.</strong> <code>crui::view&lt;"arc"&gt;</code> is one pointer. Only <code>crui::mount</code> and <code>crui::owned&lt;T&gt;</code> own widgets.</li>
         </ul>
       </div>
       <div class="prose">
@@ -362,14 +362,14 @@
         <h3>A match that must cover every case</h3>
         <p>For an enum, reflection checks that every enumerator has exactly one arm.</p>
         <figure class="code mt-s">
-          <figcaption><span>docs/match.md</span><span>lv/match.hpp</span></figcaption>
+          <figcaption><span>docs/match.md</span><span>crui/match.hpp</span></figcaption>
 <pre tabindex="0"><code><span class="k">enum class</span> mode { off, eco, sport };
 
-<span class="k">const char</span>* name = <span class="t">lv::match</span>(m)(
-    <span class="t">lv::is</span>&lt;mode::off&gt;.then([] { <span class="k">return</span> <span class="s">"Off"</span>; }),
-    <span class="t">lv::is</span>&lt;mode::eco&gt;.then([] { <span class="k">return</span> <span class="s">"Eco"</span>; }),
-    <span class="t">lv::is</span>&lt;mode::sport&gt;.then([] { <span class="k">return</span> <span class="s">"Sport"</span>; }));</code></pre>
-          <div class="out"><pre>leave one out: error: lv::match does not cover: sport. Add an arm for each, or ...</pre></div>
+<span class="k">const char</span>* name = <span class="t">crui::match</span>(m)(
+    <span class="t">crui::is</span>&lt;mode::off&gt;.then([] { <span class="k">return</span> <span class="s">"Off"</span>; }),
+    <span class="t">crui::is</span>&lt;mode::eco&gt;.then([] { <span class="k">return</span> <span class="s">"Eco"</span>; }),
+    <span class="t">crui::is</span>&lt;mode::sport&gt;.then([] { <span class="k">return</span> <span class="s">"Sport"</span>; }));</code></pre>
+          <div class="out"><pre>leave one out: error: crui::match does not cover: sport. Add an arm for each, or ...</pre></div>
         </figure>
       </div>
     </div>
@@ -380,19 +380,19 @@
         <h3>Typed state in ordinary globals</h3>
         <p>A state says what it holds: a measure with a unit, a count, a bool, an enum, a color. Widgets follow it, and a bound arc writes back. Measures are <a href="https://github.com/mpusz/mp-units">mp-units</a> quantities, so a conversion that would lose something does not compile.</p>
         <ul>
-          <li><code>lv::state&lt;int&gt;</code> is rejected: a plain integer does not say what it is. The error shows the choices.</li>
+          <li><code>crui::state&lt;int&gt;</code> is rejected: a plain integer does not say what it is. The error shows the choices.</li>
           <li>A state keeps its own list of watchers. <code>raw()</code> makes an <code>lv_subject_t</code> on first use, so C code can share it.</li>
         </ul>
       </div>
       <figure class="code">
-        <figcaption><span>docs/state.md</span><span>lv/state.hpp</span></figcaption>
-<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">lv::state</span> speed{<span class="n">0</span> * km / h};
-<span class="k">constinit</span> <span class="t">lv::state</span> clicks{<span class="t">lv::counter</span>{}};
+        <figcaption><span>docs/state.md</span><span>crui/state.hpp</span></figcaption>
+<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">crui::state</span> speed{<span class="n">0</span> * km / h};
+<span class="k">constinit</span> <span class="t">crui::state</span> clicks{<span class="t">crui::counter</span>{}};
 
-<span class="k">constexpr</span> <span class="k">auto</span> ui = <span class="t">lv::column</span>(
-  <span class="t">lv::arc</span>({.range = {<span class="n">0</span>, <span class="n">240</span>}, .value = <span class="t">lv::bind</span>(speed)}),  <span class="c">// follows, and writes back</span>
-  <span class="t">lv::label</span>({.text = <span class="t">lv::bind</span>(speed)}),                    <span class="c">// shows &quot;0 km/h&quot;</span>
-  <span class="t">lv::label</span>({.text = <span class="t">lv::bind</span>(clicks, <span class="s">&quot;{} clicks&quot;</span>)})
+<span class="k">constexpr</span> <span class="k">auto</span> ui = <span class="t">crui::column</span>(
+  <span class="t">crui::arc</span>({.range = {<span class="n">0</span>, <span class="n">240</span>}, .value = <span class="t">crui::bind</span>(speed)}),  <span class="c">// follows, and writes back</span>
+  <span class="t">crui::label</span>({.text = <span class="t">crui::bind</span>(speed)}),                    <span class="c">// shows &quot;0 km/h&quot;</span>
+  <span class="t">crui::label</span>({.text = <span class="t">crui::bind</span>(clicks, <span class="s">&quot;{} clicks&quot;</span>)})
 );
 
 speed = <span class="n">120</span> * km / h;   <span class="c">// the widgets update</span>
@@ -406,29 +406,29 @@ speed = <span class="n">3</span> * m;          <span class="c">// error: not a s
     <div class="feature two">
       <div class="stack">
         <figure class="code">
-          <figcaption><span>tests/tokens.cpp</span><span>lv/tokens.hpp</span></figcaption>
+          <figcaption><span>tests/tokens.cpp</span><span>crui/tokens.hpp</span></figcaption>
 <pre tabindex="0"><code><span class="k">constexpr char</span> dark_json[] = {
 <span class="k">#embed</span> <span class="s">"tokens.json"</span>
     , <span class="n">0</span>};
-<span class="k">constexpr auto</span> dark = <span class="t">lv::tokens</span>&lt;dark_json&gt;;
+<span class="k">constexpr auto</span> dark = <span class="t">crui::tokens</span>&lt;dark_json&gt;;
 
 <span class="c">// One screen, written once, themed by a token set.</span>
 <span class="k">template</span> &lt;<span class="k">const auto</span>&amp; T&gt;
-<span class="k">constexpr auto</span> themed = <span class="t">lv::column</span>(
+<span class="k">constexpr auto</span> themed = <span class="t">crui::column</span>(
     {<span class="c">/* the screen */</span>},
-    <span class="t">lv::column</span>(
+    <span class="t">crui::column</span>(
         {.id = <span class="s">"card"</span>,
-         .size = {<span class="n">200</span> * px, <span class="t">lv::size_content</span>},
-         .style = <span class="t">lv::style</span>({.bg_color = T.color.card, .bg_opa = T.opacity.opaque,
+         .size = {<span class="n">200</span> * px, <span class="t">crui::size_content</span>},
+         .style = <span class="t">crui::style</span>({.bg_color = T.color.card, .bg_opa = T.opacity.opaque,
                              .pad_all = T.card.padding, .radius = T.card.radius}) |
                   T.card.border | T.card.shadow},
-        <span class="t">lv::label</span>({.id = <span class="s">"title"</span>, .text = <span class="s">"Speed"</span>,
-                   .style = <span class="t">lv::style</span>({.text_color = T.color.text}) | T.text.title}),
-        <span class="t">lv::label</span>({.text = <span class="s">"120 km/h"</span>,
+        <span class="t">crui::label</span>({.id = <span class="s">"title"</span>, .text = <span class="s">"Speed"</span>,
+                   .style = <span class="t">crui::style</span>({.text_color = T.color.text}) | T.text.title}),
+        <span class="t">crui::label</span>({.text = <span class="s">"120 km/h"</span>,
                    .style = {.text_color = T.color.primary, .text_opa = T.opacity.muted}})));
 
-<span class="k">auto</span> d = <span class="t">lv::mount</span>&lt;themed&lt;dark&gt;&gt;(screen);
-<span class="k">auto</span> l = <span class="t">lv::mount</span>&lt;themed&lt;light&gt;&gt;(screen);</code></pre>
+<span class="k">auto</span> d = <span class="t">crui::mount</span>&lt;themed&lt;dark&gt;&gt;(screen);
+<span class="k">auto</span> l = <span class="t">crui::mount</span>&lt;themed&lt;light&gt;&gt;(screen);</code></pre>
         </figure>
         <p class="cap">Shortened from <code>tests/tokens.cpp</code>: the properties of the outer column are left out.</p>
       </div>
@@ -436,9 +436,9 @@ speed = <span class="n">3</span> * m;          <span class="c">// error: not a s
         <div class="prose">
           <span class="tag">Design tokens</span>
           <h3>The design file is part of the program</h3>
-          <p>Tokens come from a W3C Design Tokens (DTCG) JSON file. <code>#embed</code> brings it in and a <code>constexpr</code> parser turns each group into a struct and each token into a typed <code>lv::token&lt;T&gt;</code>. Aliases are resolved. A misspelled token, a broken alias or an unreadable value is a compile error.</p>
+          <p>Tokens come from a W3C Design Tokens (DTCG) JSON file. <code>#embed</code> brings it in and a <code>constexpr</code> parser turns each group into a struct and each token into a typed <code>crui::token&lt;T&gt;</code>. Aliases are resolved. A misspelled token, a broken alias or an unreadable value is a compile error.</p>
           <ul>
-            <li><strong>Styles take tokens only.</strong> <code>lv::raw(3 * px)</code> marks a deliberate exception that a search finds.</li>
+            <li><strong>Styles take tokens only.</strong> <code>crui::raw(3 * px)</code> marks a deliberate exception that a search finds.</li>
             <li>Composite tokens (border, shadow, typography) merge into a style with <code>|</code>.</li>
             <li>Styles of a mounted tree are stored as <code>const lv_style_t</code> in read-only memory.</li>
           </ul>
@@ -457,30 +457,30 @@ speed = <span class="n">3</span> * m;          <span class="c">// error: not a s
       <div class="prose">
         <span class="tag">Coroutines and animation</span>
         <h3>A sequence of UI steps reads top to bottom</h3>
-        <p><code>lv::task</code> is a coroutine on LVGL's own loop. It waits for an event, a timer or an animation.</p>
+        <p><code>crui::task</code> is a coroutine on LVGL's own loop. It waits for an event, a timer or an animation.</p>
         <ul>
           <li><code>view.next()</code> names every LVGL event of a widget. The names are generated from LVGL's event list.</li>
-          <li><code>lv::first</code> waits for whichever comes first and cancels the rest.</li>
+          <li><code>crui::first</code> waits for whichever comes first and cancels the rest.</li>
           <li><strong>A deleted widget cancels the task</strong> and runs the destructors of its local objects.</li>
-          <li><code>lv::animate</code> runs one property from one value to another. Both ends have the property's type.</li>
-          <li>Another thread never calls LVGL. It posts work through <code>lv::ui_scheduler</code>.</li>
+          <li><code>crui::animate</code> runs one property from one value to another. Both ends have the property's type.</li>
+          <li>Another thread never calls LVGL. It posts work through <code>crui::ui_scheduler</code>.</li>
         </ul>
       </div>
       <figure class="code">
-        <figcaption><span>docs/tasks.md</span><span>lv/task.hpp, lv/animate.hpp</span></figcaption>
-<pre tabindex="0"><code><span class="t">lv::task</span>&lt;<span class="k">bool</span>&gt; confirm(<span class="t">lv::view</span>&lt;<span class="s">"button"</span>&gt; ok, <span class="t">lv::view</span>&lt;<span class="s">"button"</span>&gt; cancel) {
-  <span class="k">co_return co_await</span> <span class="t">lv::first</span>(
+        <figcaption><span>docs/tasks.md</span><span>crui/task.hpp, crui/animate.hpp</span></figcaption>
+<pre tabindex="0"><code><span class="t">crui::task</span>&lt;<span class="k">bool</span>&gt; confirm(<span class="t">crui::view</span>&lt;<span class="s">"button"</span>&gt; ok, <span class="t">crui::view</span>&lt;<span class="s">"button"</span>&gt; cancel) {
+  <span class="k">co_return co_await</span> <span class="t">crui::first</span>(
       ok.next().clicked.then([] { <span class="k">return true</span>; }),
       cancel.next().clicked.then([] { <span class="k">return false</span>; }),
-      <span class="t">lv::sleep</span>(<span class="n">5</span> * sec).then([] { <span class="k">return false</span>; }));
+      <span class="t">crui::sleep</span>(<span class="n">5</span> * sec).then([] { <span class="k">return false</span>; }));
 }
 
-<span class="t">lv::task</span>&lt;&gt; open(<span class="t">lv::view</span>&lt;<span class="s">"arc"</span>&gt; arc) {
-  <span class="k">co_await</span> <span class="t">lv::animate</span>(arc, {.value = {<span class="n">0</span>, <span class="n">100</span>}}, <span class="n">300</span> * ms);
-  <span class="k">bool</span> finished = <span class="k">co_await</span> <span class="t">lv::animate</span>(arc, {.width = {<span class="n">80</span> * px, <span class="n">120</span> * px}}, <span class="n">200</span> * ms);
+<span class="t">crui::task</span>&lt;&gt; open(<span class="t">crui::view</span>&lt;<span class="s">"arc"</span>&gt; arc) {
+  <span class="k">co_await</span> <span class="t">crui::animate</span>(arc, {.value = {<span class="n">0</span>, <span class="n">100</span>}}, <span class="n">300</span> * ms);
+  <span class="k">bool</span> finished = <span class="k">co_await</span> <span class="t">crui::animate</span>(arc, {.width = {<span class="n">80</span> * px, <span class="n">120</span> * px}}, <span class="n">200</span> * ms);
 }
 
-<span class="t">lv::ui_scheduler</span> ui;                             <span class="c">// on the UI thread</span>
+<span class="t">crui::ui_scheduler</span> ui;                             <span class="c">// on the UI thread</span>
 ui.post([reading] { temperature = reading; });   <span class="c">// from any thread</span></code></pre>
       </figure>
     </div>
@@ -491,39 +491,39 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
       <!-- FEATURE LIST: one line per feature that is on main. Add a line when a feature
            is delivered, and move its line in status.html from PLANNED to WORKS TODAY. -->
       <ul class="featlist">
-        <li><strong>Start-up as objects</strong>: <code>lv::application</code> and <code>lv::display</code>, no C calls</li>
+        <li><strong>Start-up as objects</strong>: <code>crui::application</code> and <code>crui::display</code>, no C calls</li>
         <li><strong>Typed views</strong> that never delete a widget, and properties set by name, <code>view.set&lt;"value"&gt;(60)</code>, which links only the setters it names</li>
-        <li><strong>A small core header</strong>, <code>&lt;lv/lv.hpp&gt;</code>, with a header of its own for each feature that costs compile time, and <code>&lt;lv/all.hpp&gt;</code> for everything</li>
+        <li><strong>A small core header</strong>, <code>&lt;crui/crui.hpp&gt;</code>, with a header of its own for each feature that costs compile time, and <code>&lt;crui/all.hpp&gt;</code> for everything</li>
         <li><strong>Properties, styles and events</strong> generated by reflection from LVGL's headers</li>
-        <li><strong>Compile-time UI trees</strong> with ids and <code>lv::mount</code></li>
-        <li><strong>A mouse or a touch panel</strong> as <code>lv::pointer</code>, fed by the platform; no press is lost between two reads</li>
+        <li><strong>Compile-time UI trees</strong> with ids and <code>crui::mount</code></li>
+        <li><strong>A mouse or a touch panel</strong> as <code>crui::pointer</code>, fed by the platform; no press is lost between two reads</li>
         <li><strong>A mounted tree where the program puts it</strong>: never moved, sized by the compiler, in a variable or a <code>constinit</code> global that mounts and unmounts in the same memory</li>
-        <li><strong>Pages that follow a state</strong>: <code>lv::shown(current, lv::is&lt;page::home&gt;(home), ...)</code> and <code>lv::when(flag, tree)</code>, every value covered; pages slide with <code>lv::transition</code>, in the direction they go and with a transition of their own, and pages from other files come as <code>lv::page</code> with no size to write</li>
-        <li><strong>One slot for one of several trees</strong>: <code>lv::one_of</code> in the memory of the largest, with a <code>visit</code> whose arms are chosen by their parameter type</li>
+        <li><strong>Pages that follow a state</strong>: <code>crui::shown(current, crui::is&lt;page::home&gt;(home), ...)</code> and <code>crui::when(flag, tree)</code>, every value covered; pages slide with <code>crui::transition</code>, in the direction they go and with a transition of their own, and pages from other files come as <code>crui::page</code> with no size to write</li>
+        <li><strong>One slot for one of several trees</strong>: <code>crui::one_of</code> in the memory of the largest, with a <code>visit</code> whose arms are chosen by their parameter type</li>
         <li><strong>Units</strong> for lengths, angles, times and opacity, and strict integers</li>
         <li><strong>Design tokens</strong> from W3C DTCG JSON through <code>#embed</code></li>
-        <li><strong>Token files that name each other</strong>: <code>lv::tokens_over&lt;tokens_json, lv::signal::day_document&gt;</code> reads a project's file over Signal's, so <code>"{color.surface}"</code> is Signal's colour by day and by dark; <code>lv::resolved_tokens</code> reads the same files from the standard's resolver document</li>
+        <li><strong>Token files that name each other</strong>: <code>crui::tokens_over&lt;tokens_json, crui::signal::day_document&gt;</code> reads a project's file over Signal's, so <code>"{color.surface}"</code> is Signal's colour by day and by dark; <code>crui::resolved_tokens</code> reads the same files from the standard's resolver document</li>
         <li><strong>Themes</strong>: one constant styles every widget of a kind; Signal is built in</li>
         <li><strong>A theme that follows a state</strong>: <code>display.follow(mode, {day, dark})</code> puts the other theme's styles on every widget in place when the state changes</li>
-        <li><strong>Images</strong> decoded by the compiler from a PNG file into the display's pixels, once for a program of many files (<code>lv::image_of&lt;"sky"&gt;</code>), and A8 masks that a style tints (<code>lv::mask_file</code>)</li>
-        <li><strong>Fonts</strong> made by the compiler from a TrueType file, chosen by a typography token, drawn once for a program of many files, with extra characters on top of the default set (<code>lv::ascii_plus</code>) or all of Latin-1 (<code>lv::latin1</code>)</li>
-        <li><strong>Swipes and holds</strong>: <code>co_await lv::swiped(page)</code> gives a direction, <code>lv::hold</code> a progress, and the limits are tokens given to the pointer</li>
-        <li><strong>Icons</strong>: Phosphor's names checked by the compiler, <code>lv::icon&lt;"gear"&gt;</code>, in a font of only the icons a program names</li>
+        <li><strong>Images</strong> decoded by the compiler from a PNG file into the display's pixels, once for a program of many files (<code>crui::image_of&lt;"sky"&gt;</code>), and A8 masks that a style tints (<code>crui::mask_file</code>)</li>
+        <li><strong>Fonts</strong> made by the compiler from a TrueType file, chosen by a typography token, drawn once for a program of many files, with extra characters on top of the default set (<code>crui::ascii_plus</code>) or all of Latin-1 (<code>crui::latin1</code>)</li>
+        <li><strong>Swipes and holds</strong>: <code>co_await crui::swiped(page)</code> gives a direction, <code>crui::hold</code> a progress, and the limits are tokens given to the pointer</li>
+        <li><strong>Icons</strong>: Phosphor's names checked by the compiler, <code>crui::icon&lt;"gear"&gt;</code>, in a font of only the icons a program names</li>
         <li><strong>Signal's typefaces</strong>: a second header sets the theme's text in Barlow and makes a font of digits for a large reading</li>
-        <li><strong>Signal's motion</strong>: a pressed button moves its background and its text to the new state together, in Signal's press duration and curve; <code>lv::signal::motion</code> names the durations and curves</li>
+        <li><strong>Signal's motion</strong>: a pressed button moves its background and its text to the new state together, in Signal's press duration and curve; <code>crui::signal::motion</code> names the durations and curves</li>
         <li><strong>Token-only styles</strong> in read-only memory</li>
-        <li><strong>Selectors</strong>: a style for one part in one state, <code>lv::on("knob", "pressed", {...})</code>, in a node or a theme</li>
+        <li><strong>Selectors</strong>: a style for one part in one state, <code>crui::on("knob", "pressed", {...})</code>, in a node or a theme</li>
         <li><strong>Typed state and bindings</strong> with mp-units measures, shared with C code through <code>raw()</code></li>
-        <li><strong>Derived state and effects</strong> with <code>lv::computed</code> and <code>lv::effect</code></li>
+        <li><strong>Derived state and effects</strong> with <code>crui::computed</code> and <code>crui::effect</code></li>
         <li><strong>Lists</strong> of keyed rows: a change touches its own row only, and a state follows the selected row</li>
-        <li><strong>Named looks</strong>: <code>.style = lv::look&lt;"tile"&gt;</code> builds a constant style from a group of the design tokens, by name, with the entries checked, and <code>.look = lv::mode_look&lt;"tile"&gt;</code> for a look that follows the mode of the display</li>
+        <li><strong>Named looks</strong>: <code>.style = crui::look&lt;"tile"&gt;</code> builds a constant style from a group of the design tokens, by name, with the entries checked, and <code>.look = crui::mode_look&lt;"tile"&gt;</code> for a look that follows the mode of the display</li>
         <li><strong>Repetition</strong> by reflection: one tile for each enumerator, one line for each captioned member, one element for each record, written by the compiler</li>
-        <li><strong>Option lists</strong> for a dropdown and a roller: <code>.options = {"100%", "75%", "50%"}</code> or <code>lv::options_of&lt;quality&gt;</code>, joined by the compiler, with a state of the enum that follows the choice</li>
-        <li><strong>Concepts for parts</strong>: <code>lv::tree_handler</code>, <code>lv::dependency</code>, <code>lv::font_value</code> and more constrain a part's parameters, and a captureless lambda is a handler</li>
-        <li><strong>Coroutine tasks</strong> on LVGL's loop: events, timers, <code>lv::first</code></li>
-        <li><strong>Animations</strong> a task can await with <code>lv::animate</code>, with easing curves, of a widget's values and of the style values of a part and state (<code>lv::in&lt;"knob", "pressed"&gt;(view)</code>)</li>
-        <li><strong>Work from other threads</strong> through <code>lv::ui_scheduler</code></li>
-        <li><strong>Exhaustive matching</strong> with <code>lv::match</code></li>
+        <li><strong>Option lists</strong> for a dropdown and a roller: <code>.options = {"100%", "75%", "50%"}</code> or <code>crui::options_of&lt;quality&gt;</code>, joined by the compiler, with a state of the enum that follows the choice</li>
+        <li><strong>Concepts for parts</strong>: <code>crui::tree_handler</code>, <code>crui::dependency</code>, <code>crui::font_value</code> and more constrain a part's parameters, and a captureless lambda is a handler</li>
+        <li><strong>Coroutine tasks</strong> on LVGL's loop: events, timers, <code>crui::first</code></li>
+        <li><strong>Animations</strong> a task can await with <code>crui::animate</code>, with easing curves, of a widget's values and of the style values of a part and state (<code>crui::in&lt;"knob", "pressed"&gt;(view)</code>)</li>
+        <li><strong>Work from other threads</strong> through <code>crui::ui_scheduler</code></li>
+        <li><strong>Exhaustive matching</strong> with <code>crui::match</code></li>
         <li><strong>Runtime JSON screens</strong> and patches by id</li>
         <li><strong>Agent kit</strong>: tree dump, PNG screenshot, MCP server in the host program</li>
         <li><strong>Project settings</strong> in one JSON file for the whole program: <code>"allow": {"threads": false}</code> makes every part of CppReflectUI that needs threads a compile error that names the key</li>
@@ -654,7 +654,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <thead><tr><th scope="col">Check</th><th scope="col">What it does</th><th scope="col">Where</th></tr></thead>
         <tbody>
           <tr><th scope="row">Compile-fail tests</th><td>A file that must not compile, and the text its error must contain. A new error message gets a new test.</td><td class="path">tests/fail/</td></tr>
-          <tr><th scope="row">Contracts</th><td>C++26 <code>pre</code> and <code>post</code> state what is a bug at run time. Bad input from outside is never a contract: it is a <code>std::expected</code>.</td><td class="path">include/lv/</td></tr>
+          <tr><th scope="row">Contracts</th><td>C++26 <code>pre</code> and <code>post</code> state what is a bug at run time. Bad input from outside is never a contract: it is a <code>std::expected</code>.</td><td class="path">include/crui/</td></tr>
           <tr><th scope="row">Sanitizers</th><td>AddressSanitizer and UndefinedBehaviorSanitizer on both LVGL versions, ThreadSanitizer on v9.6.</td><td class="path">host-v96-asan, host-v10-asan, host-v96-tsan</td></tr>
           <tr><th scope="row">Static analyzer</th><td>GCC's <code>-fanalyzer</code> over the library and its tests.</td><td class="path">host-v96-analyze</td></tr>
           <tr><th scope="row">Pixel tests</th><td>Screens are rendered headless and compared with reference pictures. The ported LVGL examples are compared with the C originals.</td><td class="path">tests/ref/, tests/examples_*.cpp, tests/ports_*.cpp</td></tr>
@@ -677,7 +677,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
       <div class="no">How</div>
       <div>
         <h2>From a design file to LVGL calls.</h2>
-        <p>Everything left of <code>lv::mount</code> happens in the compiler.</p>
+        <p>Everything left of <code>crui::mount</code> happens in the compiler.</p>
       </div>
     </div>
 
@@ -690,7 +690,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         </div>
       </li>
       <li><p class="when">Compile time</p><b>constexpr tree</b><span>Typed properties, units, ids, tokens and styles. Mistakes stop here.</span></li>
-      <li><p class="when">Run time, once</p><b>lv::mount&lt;ui&gt;</b><span>Creates the widgets and owns them, built in place. <code>if (!root)</code> tells a failure.</span></li>
+      <li><p class="when">Run time, once</p><b>crui::mount&lt;ui&gt;</b><span>Creates the widgets and owns them, built in place. <code>if (!root)</code> tells a failure.</span></li>
       <li><p class="when">Run time</p><b>LVGL</b><span>Ordinary LVGL objects on the display. C code sees the same <code>lv_obj_t*</code>.</span></li>
     </ol>
   </div>
@@ -711,7 +711,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <span class="tag">Example</span>
         <h2>Motion, written as a coroutine.</h2>
         <p class="mt-s">A ball bounces with gravity, squashes and stretches, and casts a blurred shadow. The screen is a compile-time tree with design tokens. The motion is a task that awaits one animation after another.</p>
-        <p>The scene is <a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/bounce/scene.hpp"><code>examples/bounce/scene.hpp</code></a>: the tree, the tokens, the tasks and the easing curves of <code>lv::animate</code>, with no platform in it. <code>window.cpp</code> beside it opens a window, and a test steps its clock and checks the motion and the pictures at fixed times. The <a href="status.html">status page</a> lists what works today.</p>
+        <p>The scene is <a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/examples/bounce/scene.hpp"><code>examples/bounce/scene.hpp</code></a>: the tree, the tokens, the tasks and the easing curves of <code>crui::animate</code>, with no platform in it. <code>window.cpp</code> beside it opens a window, and a test steps its clock and checks the motion and the pictures at fixed times. The <a href="status.html">status page</a> lists what works today.</p>
         <p>Run it in the browser: <a href="demo/bounce/index.html">the bouncing ball</a>, and <a href="demo/counter/index.html">a counter</a> that takes clicks. Experimental: a GCC from trunk with an unmerged WebAssembly back end builds them every night.</p>
       </div>
     </div>
@@ -748,23 +748,23 @@ cmake --preset host-v10 &amp;&amp; cmake --build --preset host-v10 &amp;&amp; ct
         <!-- snippet: examples/quick_start/main.cpp main -->
         <figure class="code">
           <figcaption><span>examples/quick_start/main.cpp</span><span>C++26</span></figcaption>
-<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">lv::frame</span>&lt;<span class="n">320</span>, <span class="n">240</span>&gt; frame;  <span class="c">// the display&#x27;s memory</span>
+<pre tabindex="0"><code><span class="k">constinit</span> <span class="t">crui::frame</span>&lt;<span class="n">320</span>, <span class="n">240</span>&gt; frame;  <span class="c">// the display&#x27;s memory</span>
 
 <span class="k">int</span> main() {
-  <span class="t">lv::application</span> app;  <span class="c">// LVGL starts; it stops when app goes out of scope</span>
-  <span class="t">lv::display</span> display{app, frame, <span class="t">lv::signal::dark</span>};  <span class="c">// no panel; Signal is the look</span>
+  <span class="t">crui::application</span> app;  <span class="c">// LVGL starts; it stops when app goes out of scope</span>
+  <span class="t">crui::display</span> display{app, frame, <span class="t">crui::signal::dark</span>};  <span class="c">// no panel; Signal is the look</span>
 
-  <span class="k">auto</span> root = <span class="t">lv::mount</span>&lt;ui&gt;(display.screen());  <span class="c">// creates the widgets, and owns them</span>
+  <span class="k">auto</span> root = <span class="t">crui::mount</span>&lt;ui&gt;(display.screen());  <span class="c">// creates the widgets, and owns them</span>
   <span class="k">if</span> (!root) <span class="k">return</span> <span class="n">1</span>;
 
   speed = <span class="n">120</span> * km / h;  <span class="c">// the dial and the text follow</span>
-  <span class="k">return</span> <span class="t">lv::write_png</span>(display.screen(), <span class="s">&quot;quick_start.png&quot;</span>) ? <span class="n">0</span> : <span class="n">2</span>;
+  <span class="k">return</span> <span class="t">crui::write_png</span>(display.screen(), <span class="s">&quot;quick_start.png&quot;</span>) ? <span class="n">0</span> : <span class="n">2</span>;
 }</code></pre>
         </figure>
       </div></li>
       <li><div>
         <h3>Read on</h3>
-        <p>The <a href="https://github.com/CppReflectUI/CppReflectUI#readme">README</a> shows the main features in short, and the <a href="docs/index.html">documentation</a> has a page for each. The <a href="docs/tutorial.html">coffee machine tutorial</a> builds a whole touch panel in seven steps. Each header in <code>include/lv/</code> starts with how to use it. To give the screen to an agent, see <a href="agents.html">Agents</a>. For what is done and what is planned, see <a href="status.html">Status</a>.</p>
+        <p>The <a href="https://github.com/CppReflectUI/CppReflectUI#readme">README</a> shows the main features in short, and the <a href="docs/index.html">documentation</a> has a page for each. The <a href="docs/tutorial.html">coffee machine tutorial</a> builds a whole touch panel in seven steps. Each header in <code>include/crui/</code> starts with how to use it. To give the screen to an agent, see <a href="agents.html">Agents</a>. For what is done and what is planned, see <a href="status.html">Status</a>.</p>
       </div></li>
     </ol>
   </div>

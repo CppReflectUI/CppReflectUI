@@ -1,4 +1,4 @@
-// Fuzz target for runtime documents and patches (include/lv/runtime.hpp).
+// Fuzz target for runtime documents and patches (include/crui/runtime.hpp).
 //
 // This code needs reflection, so it is built with GCC. It is a plain program that
 // reads one input file, which is how AFL++ drives it. fuzz/afl.sh builds it with
@@ -9,8 +9,8 @@
 // is, it must end without a crash or a sanitizer report, and a rejected document
 // must leave nothing on the screen.
 
-#include <lv/lv.hpp>
-#include <lv/runtime.hpp>
+#include <crui/crui.hpp>
+#include <crui/runtime.hpp>
 
 #include <cstdio>
 #include <string>
@@ -22,7 +22,7 @@ namespace {
 // may name any widget its program allows, so the fuzzer must reach all of them.
 // Except arclabel: LVGL v9.6 divides by zero drawing one with its default radius
 // of 0 (lv_arclabel.c:758), so every input that names it would be a crash in LVGL.
-using ui = lv::runtime<"obj", "label", "button", "arc", "bar", "slider", "switch", "checkbox",
+using ui = crui::runtime<"obj", "label", "button", "arc", "bar", "slider", "switch", "checkbox",
                        "textarea", "dropdown", "roller", "image", "animimg", "canvas",
                        "buttonmatrix", "calendar", "chart", "imagebutton", "keyboard", "led", "line",
                        "msgbox", "scale", "spangroup", "spinbox", "spinner", "table", "tabview",
@@ -49,7 +49,7 @@ void run(std::string_view input) {
   const auto patch = cut == std::string_view::npos ? std::string_view{}
                                                    : input.substr(cut + separator.size());
 
-  const auto screen = lv::screen_active();
+  const auto screen = crui::screen_active();
   const auto before = lv_obj_get_child_count(screen.raw());
   {
     auto loaded = ui::load(document, screen);

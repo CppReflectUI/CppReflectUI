@@ -1,13 +1,13 @@
 // A task tied to a widget needs allocation, in a project that does not allow it.
-#include <lv/config.hpp>
+#include <crui/config.hpp>
 
 template <>
-inline constexpr lv::config lv::cfg<lv::override>{.allow = {.allocation = false}};
+inline constexpr crui::config crui::cfg<crui::override>{.allow = {.allocation = false}};
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
-lv::task<> work() { co_return; }
+crui::task<> work() { co_return; }
 
-void use(lv::obj owner) {
-  lv::spawn(work(), owner);
+void use(crui::obj owner) {
+  crui::spawn(work(), owner);
 }

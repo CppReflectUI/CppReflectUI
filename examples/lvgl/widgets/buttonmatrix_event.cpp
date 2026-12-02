@@ -3,7 +3,7 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr const char* const keypad[] = {
   "1", "2", "3", "\n", "4", "5", "6", "\n", "7", "8", "9", nullptr
@@ -24,28 +24,28 @@ constexpr const char* said[] = {
   "Pressed: 9"
 };
 constexpr const char* none_yet = "Pressed: \xE2\x80\x94";  // a dash
-constinit lv::state<const char*> status{none_yet};
+constinit crui::state<const char*> status{none_yet};
 
-void show_key(lv::event e) {
-  status = said[e.target<lv::view<"buttonmatrix">>().get<"selected_button">()];
+void show_key(crui::event e) {
+  status = said[e.target<crui::view<"buttonmatrix">>().get<"selected_button">()];
 }
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
-  lv::widget<"buttonmatrix">({
+  crui::widget<"buttonmatrix">({
     .map              = keypad,
     .size             = {200 * px, 180 * px},
     .on_value_changed = &show_key,
   }),
-  lv::label({.text = lv::bind(status)})
+  crui::label({.text = crui::bind(status)})
 );
 
 }  // namespace
 
-void widgets::buttonmatrix_event(lv::obj screen) {
+void widgets::buttonmatrix_event(crui::obj screen) {
   status = none_yet;  // as the C example: every time it is built no key is pressed yet
-  lv::place<ui>(screen);
+  crui::place<ui>(screen);
 }

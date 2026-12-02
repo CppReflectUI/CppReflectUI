@@ -4,22 +4,22 @@
 
 #include "scene.hpp"
 
-#include <lv/png.hpp>
+#include <crui/png.hpp>
 
 #include <cstdlib>
 #include <string>
 
 namespace {
 
-constinit lv::frame<bounce::screen_width, bounce::screen_height> frame;
-constinit lv::mounted<bounce::scene> page;
+constinit crui::frame<bounce::screen_width, bounce::screen_height> frame;
+constinit crui::mounted<bounce::scene> page;
 
 }  // namespace
 
 int main(int argc, char** argv) {
   if (argc < 3) return 2;
-  lv::application app;
-  lv::display display{app, frame};
+  crui::application app;
+  crui::display display{app, frame};
   if (!bounce::start(page, display.screen())) return 1;
   int now = 0;
   for (int i = 2; i < argc; ++i) {
@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
       app.step();
     }
     const std::string path = std::string{argv[1]} + "/bounce_" + argv[i] + ".png";
-    if (!lv::write_png(display.screen(), path.c_str())) return 1;
+    if (!crui::write_png(display.screen(), path.c_str())) return 1;
   }
   return 0;
 }

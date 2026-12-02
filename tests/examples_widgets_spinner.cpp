@@ -12,7 +12,7 @@ void lv_example_spinner_basic(void);
 namespace {
 
 // A quarter of a second: each arc has turned by its own speed.
-void a_moment_later(lv::obj) { pass_time(250); }
+void a_moment_later(crui::obj) { pass_time(250); }
 
 }  // namespace
 

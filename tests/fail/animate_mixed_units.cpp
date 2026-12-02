@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr lv::from_to<lv::length> ends{10 * lv::px, 50 * lv::pct};
+#include <crui/crui.hpp>
+constexpr crui::from_to<crui::length> ends{10 * crui::px, 50 * crui::pct};

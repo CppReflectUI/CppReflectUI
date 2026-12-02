@@ -1,6 +1,6 @@
-// lv/lv.hpp alone: the error names the header of the name (lv/detail/missing.hpp).
-#include <lv/lv.hpp>
+// crui/crui.hpp alone: the error names the header of the name (crui/detail/missing.hpp).
+#include <crui/crui.hpp>
 
-lv::task<> wait(lv::obj page) {
-  co_await lv::swiped<lv::swipe::left>(page);
+crui::task<> wait(crui::obj page) {
+  co_await crui::swiped<crui::swipe::left>(page);
 }

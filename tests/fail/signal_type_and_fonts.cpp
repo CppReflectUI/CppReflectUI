@@ -1,5 +1,5 @@
 // The same in the other order.
-#include <lv/signal_type.hpp>
-#include <lv/signal_fonts.hpp>
+#include <crui/signal_type.hpp>
+#include <crui/signal_fonts.hpp>
 
 int main() {}

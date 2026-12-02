@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-lv::task<> f() { co_await lv::first(lv::sleep(1 * lv::sec).then([](int) {})); }
+#include <crui/crui.hpp>
+crui::task<> f() { co_await crui::first(crui::sleep(1 * crui::sec).then([](int) {})); }

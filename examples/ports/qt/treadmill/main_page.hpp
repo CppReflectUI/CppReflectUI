@@ -24,7 +24,7 @@ constexpr auto main_screen() {
   constexpr auto clock_font   = digits_face(tok.text.clock);
 
   // The bar behind the three buttons.
-  constexpr auto button_backdrop = lv::group({
+  constexpr auto button_backdrop = crui::group({
     .size  = {button_bar.w * px, button_bar.h * px},
     .x     = button_bar.x * px,
     .y     = button_bar.y * px,
@@ -38,10 +38,10 @@ constexpr auto main_screen() {
   });
 
   constexpr auto heart_info = info_panel<pictures::heart>(
-    heart_panel, "HEART RATE", lv::bind(heart_rate, "{}"), caption_font, count_font, C.black
+    heart_panel, "HEART RATE", crui::bind(heart_rate, "{}"), caption_font, count_font, C.black
   );
   constexpr auto elevation_info = info_panel<pictures::elevation>(
-    elevation_panel, "ELEVATION", lv::bind(elevation, "{}"), caption_font, count_font, C.black
+    elevation_panel, "ELEVATION", crui::bind(elevation, "{}"), caption_font, count_font, C.black
   );
 
   // The three looks, the one on screen marked.
@@ -58,7 +58,7 @@ constexpr auto main_screen() {
     incline_panel,
     "INCLINE",
     "(%)",
-    lv::bind(incline, "{}"),
+    crui::bind(incline, "{}"),
     &flatter,
     &steeper,
     value_font,
@@ -70,7 +70,7 @@ constexpr auto main_screen() {
     speed_panel,
     "SPEED",
     "(MPH)",
-    lv::bind(speed_text),
+    crui::bind(speed_text),
     &slower,
     &faster,
     value_font,
@@ -79,7 +79,7 @@ constexpr auto main_screen() {
     C.primary
   );
 
-  return lv::group(
+  return crui::group(
     {
       .size  = {screen_width * px, screen_height * px},
       .style = {.bg_color = C.white, .bg_opa = tok.solid},

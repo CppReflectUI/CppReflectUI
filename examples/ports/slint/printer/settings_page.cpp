@@ -1,6 +1,6 @@
 // The Settings page: two groups of options, with check boxes and choices.
 
-#include <lv/image.hpp>
+#include <crui/image.hpp>
 
 #include "fonts.hpp"
 #include "pages.hpp"
@@ -9,9 +9,9 @@
 namespace printer {
 namespace {
 
-constinit lv::state<bool> turbo{true};
-constinit lv::state<bool> eco{false};
-constinit lv::state<bool> sort_pages{true};
+constinit crui::state<bool> turbo{true};
+constinit crui::state<bool> eco{false};
+constinit crui::state<bool> sort_pages{true};
 
 void toggle_turbo() { turbo = !turbo.get(); }
 void toggle_eco() { eco = !eco.get(); }
@@ -39,15 +39,15 @@ constexpr auto body_font  = type(tok.text.body);
 // The tick follows the state itself: a state that is set before the children exist does not trickle.
 template <class On>
 constexpr auto check_box(const char* name, const On& on, void (*toggle)(), int x, int y) {
-  return lv::group(
+  return crui::group(
     {
       .size = {control_width * px, box_size * px},
       .x    = x * px,
       .y    = y * px,
     },
-    lv::group(
+    crui::group(
       {
-        .checked = lv::bind(on),
+        .checked = crui::bind(on),
         .size    = {box_size * px, box_size * px},
         .style = {
           .bg_color     = tok.control.background,
@@ -58,10 +58,10 @@ constexpr auto check_box(const char* name, const On& on, void (*toggle)(), int x
         },
         .on_clicked = toggle,
       },
-      lv::image({
+      crui::image({
         .align   = "center",
-        .checked = lv::bind(on),
-        .src     = lv::image_file<icons::check>,
+        .checked = crui::bind(on),
+        .src     = crui::image_file<icons::check>,
         .style = {
           .image_opa         = tok.clear,
           .image_recolor     = tok.ink.accent,
@@ -70,7 +70,7 @@ constexpr auto check_box(const char* name, const On& on, void (*toggle)(), int x
         .style_checked = {.image_opa = tok.solid},
       })
     ),
-    lv::label({
+    crui::label({
       .align = "left_mid",
       .text  = name,
       .x     = (box_size + gap) * px,
@@ -80,7 +80,7 @@ constexpr auto check_box(const char* name, const On& on, void (*toggle)(), int x
 }
 
 constexpr auto heading(const char* text, int y) {
-  return lv::label({
+  return crui::label({
     .text  = text,
     .x     = margin * px,
     .y     = y * px,
@@ -89,7 +89,7 @@ constexpr auto heading(const char* text, int y) {
 }
 
 constexpr auto name(const char* text, int x, int y) {
-  return lv::label({
+  return crui::label({
     .text  = text,
     .x     = x * px,
     .y     = (y + 14) * px,
@@ -98,17 +98,17 @@ constexpr auto name(const char* text, int x, int y) {
 }
 
 constexpr auto drop(const char* options, int x, int y, int width) {
-  return lv::dropdown({
+  return crui::dropdown({
     .options = options,
     .size    = {width * px, 52 * px},
-    .symbol  = lv::image_file<icons::down>,
+    .symbol  = crui::image_file<icons::down>,
     .x       = x * px,
     .y       = y * px,
     .style   = dropdown_look(body_font),
   });
 }
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .size  = {100 * pct, 100 * pct},
     .style = {.bg_color = tok.window.background, .bg_opa = tok.solid},
@@ -134,6 +134,6 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-constinit const lv::page settings_page = lv::page_of<ui>;
+constinit const crui::page settings_page = crui::page_of<ui>;
 
 }  // namespace printer

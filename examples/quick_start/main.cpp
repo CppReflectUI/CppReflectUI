@@ -1,49 +1,49 @@
 // The quick start of the documentation: docs/quick-start.md shows this file piece by piece.
 
-#include <lv/all.hpp>
-#include <lv/png.hpp>
-#include <lv/signal.hpp>
+#include <crui/all.hpp>
+#include <crui/png.hpp>
+#include <crui/signal.hpp>
 
 #include <mp-units/systems/si.h>
 
-using namespace lv::units;
+using namespace crui::units;
 using namespace mp_units::si::unit_symbols;
 
 //! [readme]
 //! [state]
-constinit lv::state speed{0 * km / h};
+constinit crui::state speed{0 * km / h};
 
 void reset() { speed = 0 * km / h; }
 //! [state]
 
 //! [tree]
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({.text = "Speed"}),
-  lv::arc(
+  crui::label({.text = "Speed"}),
+  crui::arc(
     {
       .range = {0, 240},
       .size  = {120 * px, 120 * px},
-      .value = lv::bind(speed),
+      .value = crui::bind(speed),
     },
-    lv::label({.align = "center", .text = lv::bind(speed)})
+    crui::label({.align = "center", .text = crui::bind(speed)})
   ),
-  lv::button({.on_clicked = &reset}, lv::label({.text = "Reset"}))
+  crui::button({.on_clicked = &reset}, crui::label({.text = "Reset"}))
 );
 //! [tree]
 //! [readme]
 
 //! [main]
-constinit lv::frame<320, 240> frame;  // the display's memory
+constinit crui::frame<320, 240> frame;  // the display's memory
 
 int main() {
-  lv::application app;  // LVGL starts; it stops when app goes out of scope
-  lv::display display{app, frame, lv::signal::dark};  // no panel; Signal is the look
+  crui::application app;  // LVGL starts; it stops when app goes out of scope
+  crui::display display{app, frame, crui::signal::dark};  // no panel; Signal is the look
 
-  auto root = lv::mount<ui>(display.screen());  // creates the widgets, and owns them
+  auto root = crui::mount<ui>(display.screen());  // creates the widgets, and owns them
   if (!root) return 1;
 
   speed = 120 * km / h;  // the dial and the text follow
-  return lv::write_png(display.screen(), "quick_start.png") ? 0 : 2;
+  return crui::write_png(display.screen(), "quick_start.png") ? 0 : 2;
 }
 //! [main]

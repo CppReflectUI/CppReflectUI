@@ -1,11 +1,11 @@
 // The print queue of the printer port: the column on the home page and the list of the Print
-// page are lv::each over one lv::list (examples/ports/slint/printer/queue.hpp). A card has one
+// page are crui::each over one crui::list (examples/ports/slint/printer/queue.hpp). A card has one
 // tree for both looks, a tap opens it, and the Delete button removes the job of its own card.
 
 #include "check.hpp"
 
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 #include <queue.hpp>
 #include <scenes.hpp>
 #include <shell.hpp>
@@ -17,7 +17,7 @@ namespace {
 
 using namespace printer;
 
-constinit lv::frame<window_width, window_height> frame;
+constinit crui::frame<window_width, window_height> frame;
 
 // The widgets under `w` for which `wanted` is true, in the order they are made.
 template <class P>
@@ -27,14 +27,14 @@ void find(lv_obj_t* w, P wanted, std::vector<lv_obj_t*>& out) {
 }
 
 template <class P>
-std::vector<lv_obj_t*> found(lv::obj root, P wanted) {
+std::vector<lv_obj_t*> found(crui::obj root, P wanted) {
   std::vector<lv_obj_t*> out;
   find(root.raw(), wanted, out);
   return out;
 }
 
 // The cards of the home page are the checkable widgets of the panel.
-std::vector<lv_obj_t*> home_cards(lv::obj screen) {
+std::vector<lv_obj_t*> home_cards(crui::obj screen) {
   return found(screen, [](lv_obj_t* w) { return lv_obj_is_checkable(w); });
 }
 
@@ -47,7 +47,7 @@ int details_height(lv_obj_t* card) {
 }
 
 // The printing card is checked in its dot, and a waiting one is not. Both are one template.
-void one_template_has_both_looks(lv::obj screen) {
+void one_template_has_both_looks(crui::obj screen) {
   const auto cards = home_cards(screen);
   check(cards.size() == queue.size() && cards.size() >= 2);
   check(lv_obj_has_state(dot_of(cards[0]), LV_STATE_CHECKED) && !lv_obj_has_state(dot_of(cards[1]), LV_STATE_CHECKED));
@@ -60,7 +60,7 @@ void one_template_has_both_looks(lv::obj screen) {
 }
 
 // A tap opens the details of that card alone, and a second tap closes them.
-void a_tap_opens_one_card(lv::obj screen) {
+void a_tap_opens_one_card(crui::obj screen) {
   const auto cards = home_cards(screen);
   check(details_height(cards[1]) == 0 && details_height(cards[0]) == 0);
   lv_obj_send_event(cards[1], LV_EVENT_RELEASED, nullptr);
@@ -71,7 +71,7 @@ void a_tap_opens_one_card(lv::obj screen) {
 }
 
 // The Delete button of a card on the Print page removes the job of that card, and no other card is touched.
-void delete_removes_its_own_job(lv::obj screen) {
+void delete_removes_its_own_job(crui::obj screen) {
   std::vector<lv_obj_t*> buttons;
   for (lv_obj_t* label : found(screen, [](lv_obj_t* w) {
          return lv_obj_check_type(w, &lv_label_class) && std::strcmp(lv_label_get_text(w), "Delete") == 0;
@@ -80,9 +80,9 @@ void delete_removes_its_own_job(lv::obj screen) {
   check(buttons.size() == queue.size());
   const std::size_t before = queue.size();
   const char* second = queue[1].title;
-  lv::weak<lv::obj> first_button{lv::obj{buttons[0]}};
-  lv::weak<lv::obj> third_button{lv::obj{buttons[2]}};
-  lv::weak<lv::obj> second_button{lv::obj{buttons[1]}};
+  crui::weak<crui::obj> first_button{crui::obj{buttons[0]}};
+  crui::weak<crui::obj> third_button{crui::obj{buttons[2]}};
+  crui::weak<crui::obj> second_button{crui::obj{buttons[1]}};
   lv_obj_send_event(buttons[1], LV_EVENT_CLICKED, nullptr);
   check(queue.size() == before - 1 && queue[1].title != second);
   check(!first_button.expired() && !third_button.expired() && second_button.expired());
@@ -91,9 +91,9 @@ void delete_removes_its_own_job(lv::obj screen) {
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  const lv::obj screen = display.screen();
+  crui::application app;
+  crui::display display{app, frame};
+  const crui::obj screen = display.screen();
   check(start(screen));
   play(app, scenes[0]);
   one_template_has_both_looks(screen);

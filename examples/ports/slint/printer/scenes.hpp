@@ -5,7 +5,7 @@
 
 #include "state.hpp"
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <array>
 
@@ -32,12 +32,12 @@ inline constexpr int settle_steps = 120;
 inline constexpr int step_ms      = 10;
 
 // Shows the scene and lets the animations finish.
-inline void play(lv::application& app, const scene& s) {
+inline void play(crui::application& app, const scene& s) {
   active_subpage = subpage::none;
   active_page    = s.shown;
   active_subpage = s.over;
   for (int step = 0; step < settle_steps; ++step) {
-    app.advance(step_ms * lv::ms);
+    app.advance(step_ms * crui::ms);
     app.step();
   }
 }

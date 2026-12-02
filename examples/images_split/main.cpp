@@ -3,30 +3,30 @@
 //
 //   images_split    writes images_split.png
 
-#include <lv/image.hpp>
-#include <lv/lv.hpp>
-#include <lv/png.hpp>
+#include <crui/image.hpp>
+#include <crui/crui.hpp>
+#include <crui/png.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 namespace {
 
 //! [tree]
-constexpr auto ui = lv::box(
-  {.size = {320 * px, 240 * px}}, lv::image({.align = "center", .src = lv::image_of<"sky">}),
-  lv::image({.align = "center", .src = lv::image_of<"sun">}),
-  lv::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
+constexpr auto ui = crui::box(
+  {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = crui::image_of<"sky">}),
+  crui::image({.align = "center", .src = crui::image_of<"sun">}),
+  crui::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
 );
 //! [tree]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
-  return lv::write_png(display.screen(), "images_split.png") ? 0 : 2;
+  return crui::write_png(display.screen(), "images_split.png") ? 0 : 2;
 }

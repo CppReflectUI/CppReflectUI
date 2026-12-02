@@ -3,15 +3,15 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
-constexpr auto caption = lv::style({.text_color = tok.caption.text});
+constexpr auto caption = crui::style({.text_color = tok.caption.text});
 
 // A bar filled from its start, one filled from zero in the middle, and one that
 // shows a range. The second number of .value says whether the change is animated.
-constexpr auto ui = lv::group(
-  {.flex_flow = "column", .style = centered | lv::style({.pad_row = tok.gap.lg})},
-  lv::bar(
+constexpr auto ui = crui::group(
+  {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
+  crui::bar(
     {
       .max_value = 100,
       .min_value = 0,
@@ -19,13 +19,13 @@ constexpr auto ui = lv::group(
       .size      = {90 * pct, 20 * px},
       .value     = {70, false},
     },
-    lv::label({
+    crui::label({
       .align = "center",
       .text  = "normal",
       .style = caption,
     })
   ),
-  lv::bar(
+  crui::bar(
     {
       .max_value = 100,
       .min_value = -100,
@@ -33,13 +33,13 @@ constexpr auto ui = lv::group(
       .size      = {90 * pct, 20 * px},
       .value     = {45, false},
     },
-    lv::label({
+    crui::label({
       .align = "center",
       .text  = "symmetrical",
       .style = caption,
     })
   ),
-  lv::bar(
+  crui::bar(
     {
       .max_value   = 100,
       .min_value   = 0,
@@ -48,7 +48,7 @@ constexpr auto ui = lv::group(
       .start_value = {25, false},
       .value       = {80, false},
     },
-    lv::label({
+    crui::label({
       .align = "center",
       .text  = "range",
       .style = caption,
@@ -58,4 +58,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::bar_modes(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::bar_modes(crui::obj screen) { crui::place<ui>(screen); }

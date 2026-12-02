@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-constinit lv::state<bool> on{false};
-constexpr auto ui = lv::arc({.value = lv::bind(on)});
+#include <crui/crui.hpp>
+constinit crui::state<bool> on{false};
+constexpr auto ui = crui::arc({.value = crui::bind(on)});

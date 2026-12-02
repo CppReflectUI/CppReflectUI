@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CRAP report for include/lv.
+"""CRAP report for include/crui.
 
 CRAP = CC^2 * (1 - coverage)^3 + CC, per function.
 
@@ -28,7 +28,7 @@ import lizard
 LIMIT = 8
 
 
-def line_counts(build_dir, gcov="gcov-16", root="include/lv"):
+def line_counts(build_dir, gcov="gcov-16", root="include/crui"):
     """{file: {line: times run}}, summed over every test and every template instantiation.
 
     gcov reports a line of a function template once per instantiation. The counts are
@@ -70,7 +70,7 @@ def crap(cc, coverage):
     return cc * cc * (1 - coverage) ** 3 + cc
 
 
-def main(build_dir, root="include/lv"):
+def main(build_dir, root="include/crui"):
     counts = line_counts(build_dir, root=root)
     rows, failures = [], 0
     for path in sorted(pathlib.Path(root).rglob("*.hpp")):

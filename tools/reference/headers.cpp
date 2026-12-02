@@ -1,12 +1,12 @@
-// Prints which header of CppReflectUI declares each public name, read by reflection from lv/all.hpp:
-// a JSON object from each header to the names of namespace lv it declares. A name with
-// declarations in several headers (lv::bind) is listed under each.
+// Prints which header of CppReflectUI declares each public name, read by reflection from crui/all.hpp:
+// a JSON object from each header to the names of namespace crui it declares. A name with
+// declarations in several headers (crui::bind) is listed under each.
 //
 //   lv_headers_reference > docs/reference/headers.json
 //
 // tools/check_includes.py reads the file, and docs/which-header.md is written from it. The test
 // `headers_data` fails when the committed file differs.
-#include <lv/all.hpp>
+#include <crui/all.hpp>
 
 #include <cstdio>
 #include <meta>
@@ -16,24 +16,24 @@
 
 namespace {
 
-// The header of a declaration, as it is included: "lv/list.hpp". Empty for a file outside
-// include/lv, or for one under lv/detail, which a program never includes itself.
+// The header of a declaration, as it is included: "crui/list.hpp". Empty for a file outside
+// include/crui, or for one under crui/detail, which a program never includes itself.
 consteval std::string_view header_of(std::meta::info m) {
   const std::string_view file = std::meta::source_location_of(m).file_name();
-  const auto at = file.rfind("/include/lv/");
+  const auto at = file.rfind("/include/crui/");
   if (at == std::string_view::npos) return {};
   const auto header = file.substr(at + 9);
-  if (header == "lv/detail/missing.hpp") return header;
-  if (header.starts_with("lv/detail/")) return {};
+  if (header == "crui/detail/missing.hpp") return header;
+  if (header.starts_with("crui/detail/")) return {};
   return header;
 }
 
-// The header of a name that lv/detail/missing.hpp declares as a fallback: its specialization is in
+// The header of a name that crui/detail/missing.hpp declares as a fallback: its specialization is in
 // that header, where reflection does not look.
 consteval std::string_view header_of_fallback(std::string_view name) {
-  for (const auto& f : lv::detail::fallbacks)
+  for (const auto& f : crui::detail::fallbacks)
     if (f.name == name) return f.header;
-  lv::detail::fail("lv::" + lv::detail::str(name) + " is declared in lv/detail/missing.hpp and has no header in detail::fallbacks.");
+  crui::detail::fail("crui::" + crui::detail::str(name) + " is declared in crui/detail/missing.hpp and has no header in detail::fallbacks.");
   return {};
 }
 
@@ -46,13 +46,13 @@ struct entry {
 // compiler's own strings: a std::string for each would cost the interpreter far more.
 consteval std::vector<entry> entries() {
   std::vector<entry> out;
-  for (auto m : std::meta::members_of(^^lv, std::meta::access_context::unchecked())) {
+  for (auto m : std::meta::members_of(^^crui, std::meta::access_context::unchecked())) {
     if (!std::meta::has_identifier(m) || std::meta::is_namespace(m)) continue;
     const std::string_view name = std::meta::identifier_of(m);
     if (name.empty() || name[0] == '_') continue;
     auto header = header_of(m);
     if (header.empty()) continue;
-    if (header == "lv/detail/missing.hpp") header = header_of_fallback(name);
+    if (header == "crui/detail/missing.hpp") header = header_of_fallback(name);
     bool seen = false;
     for (const auto& e : out) seen = seen || (e.name.size() == name.size() && e.name == name && e.header == header);
     if (!seen) out.push_back({header, name});

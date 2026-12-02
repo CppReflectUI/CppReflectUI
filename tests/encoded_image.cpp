@@ -1,9 +1,9 @@
-// lv::encoded_image: a PNG or JPEG file kept as it is, and decoded on the device.
+// crui::encoded_image: a PNG or JPEG file kept as it is, and decoded on the device.
 //
 //   encoded_image <reference.png>
 
-#include <lv/encoded_image.hpp>
-#include <lv/lv.hpp>
+#include <crui/encoded_image.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -11,7 +11,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr unsigned char ring_png[] = {
 #embed "images/ring.png"
@@ -30,12 +30,12 @@ constexpr unsigned char tallest_jpg[] = {
 #embed "images/tallest.jpg"
 };  // only a header, which says 1 x 65535: the most LVGL holds
 
-constexpr auto ring = lv::encoded_image<ring_png>;
-constexpr auto gradient = lv::encoded_image<gradient_jpg>;
+constexpr auto ring = crui::encoded_image<ring_png>;
+constexpr auto gradient = crui::encoded_image<gradient_jpg>;
 
-constexpr auto ui = lv::box({.size = {320 * px, 240 * px}})[
-    lv::image({.id = "ring", .pos = {20 * px, 20 * px}, .src = ring}),
-    lv::image({.id = "gradient", .pos = {80 * px, 20 * px}, .src = gradient})];
+constexpr auto ui = crui::box({.size = {320 * px, 240 * px}})[
+    crui::image({.id = "ring", .pos = {20 * px, 20 * px}, .src = ring}),
+    crui::image({.id = "gradient", .pos = {80 * px, 20 * px}, .src = gradient})];
 
 // The image is the file: its size is read from it, and its data is the program's array.
 void names_the_file() {
@@ -47,16 +47,16 @@ void names_the_file() {
 }
 
 void reads_sizes_of_two_bytes() {
-  static constexpr auto wide = lv::encoded_image<wide_jpg>;
-  static constexpr auto wide_grey = lv::encoded_image<wide_png>;
-  static constexpr auto tallest = lv::encoded_image<tallest_jpg>;
+  static constexpr auto wide = crui::encoded_image<wide_jpg>;
+  static constexpr auto wide_grey = crui::encoded_image<wide_png>;
+  static constexpr auto tallest = crui::encoded_image<tallest_jpg>;
   check(wide->header.w == 300 && wide->header.h == 8);
   check(wide_grey->header.w == 300 && wide_grey->header.h == 2);
   check(tallest->header.w == 1 && tallest->header.h == 65535);
 }
 
 void is_decoded_and_drawn(const char* reference) {
-  auto root = lv::mount<ui>(lv::screen_active());
+  auto root = crui::mount<ui>(crui::screen_active());
   check(root.has_value());
   if (!root) return;
   lv_obj_update_layout(lv_screen_active());

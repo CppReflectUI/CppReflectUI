@@ -3,16 +3,16 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // Past 23 the value wraps to 0, and below 0 it wraps to 23.
-constexpr auto ui = lv::group(
-  lv::label({
+constexpr auto ui = crui::group(
+  crui::label({
     .align = "center",
     .text  = "Use the arrows to change the value",
     .y     = -50 * px,
   }),
-  lv::widget<"spinbox">({
+  crui::widget<"spinbox">({
     .align       = "center",
     .digit_count = 2,
     .max_value   = 23,
@@ -26,4 +26,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::spinbox_rollover(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::spinbox_rollover(crui::obj screen) { crui::place<ui>(screen); }

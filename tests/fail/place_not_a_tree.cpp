@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 constexpr int not_a_tree = 1;
-void f(lv::obj s) { lv::place<not_a_tree>(s); }
+void f(crui::obj s) { crui::place<not_a_tree>(s); }

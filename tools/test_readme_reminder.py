@@ -40,12 +40,12 @@ def run_hook(hook: dict | str, project: pathlib.Path | None) -> subprocess.Compl
 
 class Decision(unittest.TestCase):
     def test_a_change_of_the_library_or_an_example_without_the_readme_needs_it(self):
-        self.assertTrue(rr.needs_reminder({"include/lv/tree.hpp"}))
+        self.assertTrue(rr.needs_reminder({"include/crui/tree.hpp"}))
         self.assertTrue(rr.needs_reminder({"examples/state/main.cpp"}))
         self.assertTrue(rr.needs_reminder({"docs/docs.json"}))
 
     def test_a_change_with_the_readme_or_elsewhere_does_not(self):
-        self.assertFalse(rr.needs_reminder({"include/lv/tree.hpp", "README.md"}))
+        self.assertFalse(rr.needs_reminder({"include/crui/tree.hpp", "README.md"}))
         self.assertFalse(rr.needs_reminder({"docs/state.md", "tools/docs.py"}))
 
     def test_only_a_commit_and_a_pull_request_are_read(self):
@@ -78,7 +78,7 @@ class NoGitOutside(unittest.TestCase):
     """In the process, with git replaced: what the hook would run, and where."""
 
     def reminder(self, command: str, project: str | None, cwd: str) -> tuple[str | None, mock.MagicMock]:
-        found = subprocess.CompletedProcess([], 0, stdout="include/lv/tree.hpp\n", stderr="")
+        found = subprocess.CompletedProcess([], 0, stdout="include/crui/tree.hpp\n", stderr="")
         environment = {"CLAUDE_PROJECT_DIR": project} if project else {}
         with mock.patch.dict(os.environ, environment, clear=False), \
              mock.patch.object(rr.subprocess, "run", return_value=found) as run:
@@ -124,7 +124,7 @@ class EndToEnd(unittest.TestCase):
         return {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(self.repo)}
 
     def test_a_staged_change_of_the_library_prints_the_reminder(self):
-        write(self.repo, "include/lv/tree.hpp")
+        write(self.repo, "include/crui/tree.hpp")
         git(self.repo, "add", ".")
         out = run_hook(self.commit_hook(), self.repo)
         self.assertEqual(out.returncode, 0)
@@ -132,7 +132,7 @@ class EndToEnd(unittest.TestCase):
                                                                          "additionalContext": rr.REMINDER}})
 
     def test_the_readme_in_the_same_commit_prints_nothing(self):
-        write(self.repo, "include/lv/tree.hpp")
+        write(self.repo, "include/crui/tree.hpp")
         write(self.repo, "README.md", "changed\n")
         git(self.repo, "add", ".")
         self.assertEqual(run_hook(self.commit_hook(), self.repo).stdout, "")
@@ -156,7 +156,7 @@ class EndToEnd(unittest.TestCase):
                      {"tool_name": "Bash", "tool_input": {"command": "git commit"}, "cwd": "/no/such/dir"}):
             out = run_hook(hook, self.repo)
             self.assertEqual((out.returncode, out.stdout), (0, ""))
-        write(self.repo, "include/lv/tree.hpp")
+        write(self.repo, "include/crui/tree.hpp")
         git(self.repo, "add", ".")
         out = run_hook(self.commit_hook(), None)  # no project: no git
         self.assertEqual((out.returncode, out.stdout), (0, ""))

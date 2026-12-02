@@ -1,4 +1,4 @@
-// Fuzz target for the MCP message handler (include/lv/mcp.hpp).
+// Fuzz target for the MCP message handler (include/crui/mcp.hpp).
 //
 // The handler needs reflection, so this is a GCC program like runtime_document.cpp:
 // it reads one input file, which is how AFL++ drives it (fuzz/afl.sh mcp_message).
@@ -14,8 +14,8 @@
 // the file is as it was, the link is still a link, the second directory is empty,
 // and everything new in the first has the name of a PNG file and stays in the limit.
 
-#include <lv/lv.hpp>
-#include <lv/mcp.hpp>
+#include <crui/crui.hpp>
+#include <crui/mcp.hpp>
 
 #include <cstdio>
 #include <filesystem>
@@ -26,7 +26,7 @@
 
 namespace {
 
-using server = lv::mcp::server<"obj", "label", "button", "arc", "bar", "slider", "switch",
+using server = crui::mcp::server<"obj", "label", "button", "arc", "bar", "slider", "switch",
                                "checkbox", "textarea", "dropdown", "roller">;
 
 void require(bool ok) {
@@ -77,11 +77,11 @@ struct places {
     require(std::distance(std::filesystem::directory_iterator{base},
                           std::filesystem::directory_iterator{}) == 2);
     for (const auto& entry : std::filesystem::directory_iterator{shots})
-      require(lv::mcp::detail::usable_file_name(entry.path().filename().string()));
+      require(crui::mcp::detail::usable_file_name(entry.path().filename().string()));
     constexpr std::size_t made_here = 2;  // taken.png and link.png
     require(static_cast<std::size_t>(std::distance(std::filesystem::directory_iterator{shots},
                                                    std::filesystem::directory_iterator{})) <=
-            made_here + lv::mcp::detail::screenshot_file_limit);
+            made_here + crui::mcp::detail::screenshot_file_limit);
   }
 };
 
@@ -89,15 +89,15 @@ void answer(server& agent, std::string_view message) {
   const std::string reply = agent.handle(message);
   if (reply.empty()) return;  // a notification
   require(reply.find('\n') == std::string::npos);
-  require(lv::json::detail::well_formed(reply));
-  const auto parsed = lv::json::value::parse(reply);
+  require(crui::json::detail::well_formed(reply));
+  const auto parsed = crui::json::value::parse(reply);
   require(parsed.has_value());
   require((*parsed)["jsonrpc"].string() == "2.0");
   require(static_cast<bool>((*parsed)["result"]) != static_cast<bool>((*parsed)["error"]));
 }
 
 void run(std::string_view input) {
-  const auto screen = lv::screen_active();
+  const auto screen = crui::screen_active();
   const auto before = lv_obj_get_child_count(screen.raw());
   const places files;
   const std::string shots = files.shots.string();

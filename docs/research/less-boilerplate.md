@@ -58,7 +58,7 @@ How it was counted (`measured`):
 | (a) detail lines of a job | Slint: `PrintQueueDetailsLabel`, `PrintDetails`, its `if` and `states`. PR 100: `detail_line` and the details group | 84 / 149 | 10 / 94 | 3 / 27 | 9 | 72 |
 | (b) spin box, the part | Slint: `spinbox.slint`. PR 100: `spin_box`, `fewer`, `more`, `one_fewer`, `one_more` | 42 / 94 | 16 / 132 | 10 / 97 | 16 | 177 |
 | (b) spin box, the call | The call and its state | 6 / 11 | 2 / 21 | 2 / 17 | 0 | 17 |
-| (c) the tile's label | Slint: `label := Text`. PR 100: the `lv::label` of `tile` | 6 / 13 | 3 / 18 | 1 / 7 | 3 | 22 |
+| (c) the tile's label | Slint: `label := Text`. PR 100: the `crui::label` of `tile` | 6 / 13 | 3 / 18 | 1 / 7 | 3 | 22 |
 | (d) the four tiles | Slint: the `for action in [...]` block. PR 100: the four calls and the four `open_*` functions | 43 / 97 | 6 / 56 | 1 / 12 | 14 | 82 |
 | (d) the tile, the part | Slint: `ActionButton`. PR 100: `tile` | 48 / 113 | 14 / 104 | 5 / 36 | 19 | 131 |
 | (e) the four tubes | Slint: `ink-levels`. PR 100: the four calls, `levels`, four spawns, four `get` | 6 / 22 | 9 / 86 | 4 / 44 | 12 | 104 |
@@ -103,25 +103,25 @@ No sketch was built under a sanitizer or against the v10 pin.
 | Sketch | What it showed | Result |
 |---|---|---|
 | 1 `looks.cpp` | `look<"tile"> \| look<"tile.print">` on a button, `look<"tile.label">` on a label, `look<"status">` with a nested `checked` group | Width 162, height 192, radius 24, colors and gradient as in the file; label white, centered, Barlow 18 px drawn by the compiler; status blue when checked, gray when not |
-| 1 | A look path with a typo, `"tile.lable"` | `constexpr message: lv: no token group 'lable' for this look.` |
-| 1 | A token entry that fits no style property, `"colour"` | `constexpr message: lv: the look entry 'colour' is no style property.` |
+| 1 | A look path with a typo, `"tile.lable"` | `constexpr message: crui: no token group 'lable' for this look.` |
+| 1 | A token entry that fits no style property, `"colour"` | `constexpr message: crui: the look entry 'colour' is no style property.` |
 | 1 | Compile cost: four looks against the same styles written out | 125.85 G and 125.00 G instructions, two runs each: about 0.2 G per look path |
-| 2 `repeat.cpp` | `repeat<enumerators_but<subpage, subpage::none>>(lv::row(...), tile)` | Four buttons, captions and icons by the enumerator's name; a click on the third sets `subpage::copy` |
-| 2 | Detail lines from `[[=caption{"Job Owner"}]]` on members of `job` | Four lines in an `lv::each` row: "Job Owner: info@example.com", "Pages: 6", "Size: 143kb", "Submitted: 11:41" |
+| 2 `repeat.cpp` | `repeat<enumerators_but<subpage, subpage::none>>(crui::row(...), tile)` | Four buttons, captions and icons by the enumerator's name; a click on the third sets `subpage::copy` |
+| 2 | Detail lines from `[[=caption{"Job Owner"}]]` on members of `job` | Four lines in a `crui::each` row: "Job Owner: info@example.com", "Pages: 6", "Size: 143kb", "Submitted: 11:41" |
 | 2 | Tubes from a constant array of records, ids from the records | `get<"yellow">` and `get<"cyan">` find them; texts "90%" and "50%" made by the compiler |
 | 2 | An annotation whose type holds a `std::string_view` | `annotation does not have structural type`: a caption must hold a fixed array of characters |
 | 3 `options.cpp` | `.options = options({"100%", "75%", "50%"})` and the options of `enum class quality` | LVGL reads "100%\n75%\n50%" and "best\nmedium\ndraft" |
-| 3 | `.selected = lv::bind(state<quality>)` | Refused today: "this property cannot be bound to a state of that type" |
-| 3 | `.selected = lv::bind(state<pick>)`, `struct pick { std::uint32_t value; }` | Follows both ways: the state selects, a pick by the user sets the state |
+| 3 | `.selected = crui::bind(state<quality>)` | Refused today: "this property cannot be bound to a state of that type" |
+| 3 | `.selected = crui::bind(state<pick>)`, `struct pick { std::uint32_t value; }` | Follows both ways: the state selects, a pick by the user sets the state |
 | 4 `tr.cpp` | Texts from `strings.json`, `en` and `de`, a `language` state, one computed per key | "Printer / Print" then "Drucker / Drucken"; heap +0 bytes after one and after 100 switches |
 | 4 | Is the label's text the table's pointer? | No: the label holds a copy |
-| 4 | A language that lacks a text; a key that no language has | `lv: language 'de' has another number of texts.` and `lv: no text 'home.prnt' in the strings file.` |
+| 4 | A language that lacks a text; a key that no language has | `crui: language 'de' has another number of texts.` and `crui: no text 'home.prnt' in the strings file.` |
 | 5 `home.cpp` | Home tiles from the enum, with looks; label without a look | Tiles 162 x 192 in two rows of two, colors per tile; each label 22 px high, the font of the tile's look |
 | 5 | The name label of the spin box, without a look, against a bare label outside it | `1d293d` and Barlow 20 px high, from the look `spinbox`; the bare label `212121` and 16 px, LVGL's default |
 | 5 | The tile label's white | Not evidence: LVGL's default theme already makes text in a button white |
 | 5 | `spin_box<copies>("Copies")`, handlers inside, state as template argument | Three clicks on plus show 4; heap +0 bytes |
 | 5 | Details with `look<"queue.details">` and a `checked` layer | `max_height` 504 and `pad_top` 8 read back in the checked state |
-| 5 | `lv::group({.style = look<"home.tiles">})` | The tiles did not wrap: the group's default size of 100 percent is a local style and beats the look's width |
+| 5 | `crui::group({.style = look<"home.tiles">})` | The tiles did not wrap: the group's default size of 100 percent is a local style and beats the look's width |
 | 5 | The same node made bare without that default size | The tiles wrap into two rows |
 | 2 | `[[=caption{...}]]`, `annotations_of`, `enumerators_of`, `identifier_of`, `members_of` of a namespace, splice of a member found by name | All used in `repeat.cpp` and `home.cpp`, built with the full flags |
 
@@ -151,7 +151,7 @@ So the test, not the look, is the open point.
 | A translated text is found by `strcmp` over all tags of the pack, at every change | same, `get_translation` | `source` |
 | `lv_label_set_translation_tag` duplicates the tag on the heap and copies the text into the label | `lv_label.c` | `source` |
 | Slint's `@tr("...")` marks a text for gettext; translations come from `.po` files, at run time or bundled at build | Slint documentation | `recalled` |
-| DTCG has no type for an enumerator or a percentage; CppReflectUI reads `"$type": "string"`, which DTCG does not define | `include/lv/tokens.hpp`, `token_type_of` | `source` |
+| DTCG has no type for an enumerator or a percentage; CppReflectUI reads `"$type": "string"`, which DTCG does not define | `include/crui/tokens.hpp`, `token_type_of` | `source` |
 
 ## Lever 1: named looks carry everything visual
 
@@ -159,14 +159,14 @@ So the test, not the look, is the open point.
 
 ```cpp
 // PR 100: the card of the queue, its frame
-lv::group({.checkable = true, .flex_flow = "column", .size = {card_width * px, lv::size_content},
+crui::group({.checkable = true, .flex_flow = "column", .size = {card_width * px, crui::size_content},
            .state_trickle = true,
            .style = {.bg_color = tok.queue.card, .bg_opa = tok.solid, .border_color = tok.queue.card_border,
                      .border_width = tok.control.thin, .pad_all = tok.space.card, .pad_gap = tok.space.gap,
                      .radius = tok.queue.radius}})
 
 // Target
-lv::group({.checkable = true, .look = "queue.card", .state_trickle = true})
+crui::group({.checkable = true, .look = "queue.card", .state_trickle = true})
 ```
 
 The token file holds the group, by style property names, with aliases to the semantic tokens:
@@ -185,23 +185,23 @@ The token file holds the group, by style property names, with aliases to the sem
 
 ### How it works (Sketch 1)
 
-- The project registers its design once, as `lv::cfg` is registered: the token value and the typeface.
+- The project registers its design once, as `crui::cfg` is registered: the token value and the typeface.
 - `look<"queue.card">` is a variable template: one constant style per path, made where it is first used.
 - The resolver walks the path through the generated token structs, then matches each entry to the style member of the same name.
 - A typography entry on `text_font` goes through the typeface, so the font is drawn where the look is used.
 - A string entry on an enum property is an enumerator by name, as `.align = "center"` is in a tree.
 - A string entry on `layout` is an enumerator of `lv_layout_t`: the property is typed as a number.
-- A nested group named after a state or a part becomes an `lv::on` layer: `queue.details.checked`.
+- A nested group named after a state or a part becomes a `crui::on` layer: `queue.details.checked`.
 - Any other nested group is a look of its own, not part of its parent.
 - A wrong path and an entry that fits no property are compile errors that name them.
 
 ### Where `.look` is resolved
 
-The sketch wrote `.style = look<"queue.card">`, which needs no change in `include/lv`.
+The sketch wrote `.style = look<"queue.card">`, which needs no change in `include/crui`.
 The decided spelling `.look = "queue.card"` needs one thing the sketch could not test.
 
 - A factory receives its properties as a function parameter, which is not a constant there.
-- So the string cannot become a template argument inside `lv::group(...)`.
+- So the string cannot become a template argument inside `crui::group(...)`.
 - It can at mount: `apply_node` reads each node as a constant (`constexpr auto a = N.p.[:m:]`), as it reads `.text` today.
 - So `.look` is a `const char*` member of the props, read in `apply_node`, and resolved to `look<path>` there. `reasoned`
 - The cost is one member more in `kept<W>`, beside about 160 others.
@@ -221,7 +221,7 @@ Three ways to say that, all compiled except the last two rows:
 ### Text by inheritance, not by cascade of names
 
 A label inside a tile needs no look: the tile's look sets `text_color` and `text_font`, and LVGL inherits them.
-Sketch 5 shows a bare `lv::label({.text = ...})` in the spin box with the look's color `1d293d` and its font.
+Sketch 5 shows a bare `crui::label({.text = ...})` in the spin box with the look's color `1d293d` and its font.
 The same label outside reads LVGL's default, `212121` and 16 px.
 
 A cascade by name, where a label takes `tile.label` because it sits in a `tile`, would save the same words.
@@ -237,7 +237,7 @@ Every layout setting is a style property in LVGL, so decision 25 already covers 
 - Percent sizes cannot: a DTCG dimension has no percent.
   They stay in the tree, or CppReflectUI reads `"100%"` as an extension.
 - Positions computed from other sizes (`(page_width - column_width) * px`) stay in the tree: a token file cannot compute.
-- `lv::group` sets a size of 100 percent as a local style, which beats a look.
+- `crui::group` sets a size of 100 percent as a local style, which beats a look.
   Its default must give way to a look.
 
 ### What the compiler gets, and what it costs
@@ -245,7 +245,7 @@ Every layout setting is a style property in LVGL, so decision 25 already covers 
 - Facts: every look path, every entry and every font is checked at compile time with a message that names it.
 - Run time: a look is the same constant `lv_style_t` that `.style` makes today, shared between equal looks.
   No heap.
-  `source`, `include/lv/style.hpp`
+  `source`, `include/crui/style.hpp`
 - Compile time: about 0.2 G instructions per look path in Sketch 1, a file of 125 G. `measured`
 - The resolver scans the 139 style members by name for each entry; a name table made once would cut that. `reasoned`
 - `large_tree`: no cost while its nodes name no look, if the scan sits behind the path template. `reasoned`
@@ -253,7 +253,7 @@ Every layout setting is a style property in LVGL, so decision 25 already covers 
 
 ### Smallest slice
 
-`lv::design` registration, `lv::look<"path">` as a style value, and the `lv::group` default yielding to a look.
+`crui::design` registration, `crui::look<"path">` as a style value, and the `crui::group` default yielding to a look.
 `.look = "..."` as a node member follows, after `large_tree` has measured it.
 
 ## Lever 2: repetition from what the compiler knows
@@ -267,7 +267,7 @@ tile<icons::copy>("Copy", tok.tile.copy, &open_copy), tile<icons::usb>("USB", to
 // and in state.hpp: open_print, open_scan, open_copy, open_usb
 
 // Target
-lv::group({.look = "home.tiles"})[lv::for_each<subpage, lv::but<subpage::none>>(tile)],
+crui::group({.look = "home.tiles"})[crui::for_each<subpage, crui::but<subpage::none>>(tile)],
 ```
 
 The tile takes the enumerator and derives the rest from its name: icon `icons::print`, look `tile.print`, text `home.print`.
@@ -280,19 +280,19 @@ Sketch 2 ran exactly this, with the enumerator as a reflection and the icon and 
 struct job {
   job_id id;
   const char* title;
-  [[=lv::caption{"queue.owner"}]] const char* owner;
-  [[=lv::caption{"queue.pages"}]] lv::counter pages;
-  [[=lv::caption{"queue.size"}]] const char* size;
-  [[=lv::caption{"queue.submitted"}]] const char* submitted;
+  [[=crui::caption{"queue.owner"}]] const char* owner;
+  [[=crui::caption{"queue.pages"}]] crui::counter pages;
+  [[=crui::caption{"queue.size"}]] const char* size;
+  [[=crui::caption{"queue.submitted"}]] const char* submitted;
   // ...
 };
 
-lv::group({.look = "queue.details"})[lv::for_each_field<job>([]<lv::field F> {
-  return lv::row[lv::label({.look = "queue.name", .text = F.caption}), lv::label({.look = "queue.value", .text = F.text})];
+crui::group({.look = "queue.details"})[crui::for_each_field<job>([]<crui::field F> {
+  return crui::row[crui::label({.look = "queue.name", .text = F.caption}), crui::label({.look = "queue.value", .text = F.text})];
 })]
 ```
 
-`F.text` is `lv::bind(&job::owner)` for a text and `lv::bind("{}", &job::pages)` for a number.
+`F.text` is `crui::bind(&job::owner)` for a text and `crui::bind("{}", &job::pages)` for a number.
 The caption is a key of the strings table, so the details are translated with the rest.
 A table of `{caption, member}` pairs in a `constexpr` array works too, and keeps the row type free of UI words.
 
@@ -301,7 +301,7 @@ A table of `{caption, member}` pairs in a `constexpr` array works too, and keeps
 ```cpp
 enum class ink { yellow, cyan, magenta, black };
 constexpr int level[] = {90, 50, 80, 10};
-lv::group({.look = "ink.tubes"})[lv::for_each<ink>(tube)]
+crui::group({.look = "ink.tubes"})[crui::for_each<ink>(tube)]
 ```
 
 The tube's id is the enumerator's name, its color the look `ink.level.yellow`, its text "90%" made by the compiler.
@@ -310,26 +310,26 @@ A record array with names works too, but each name must have the same fixed leng
 
 ### How it works, and what it costs
 
-- `lv::for_each<R>(f)` calls `f.template operator()<R[i]>()` for each element and splices the results into the parent's `[...]`.
+- `crui::for_each<R>(f)` calls `f.template operator()<R[i]>()` for each element and splices the results into the parent's `[...]`.
 - Sketch 2 spelled it `repeat<R>(parent, f)`, because `node::operator[]` takes nodes, not a pack in one value.
-- Letting `operator[]` flatten such a value is one overload in `include/lv/tree.hpp`. `reasoned`
+- Letting `operator[]` flatten such a value is one overload in `include/crui/tree.hpp`. `reasoned`
 - The result is the same tree as written by hand: no run-time cost, no heap, no list.
   `measured`: the same widgets came out.
 - The scans run where the template is instantiated: `enumerators_of`, `annotations_of` and `members_of` of one namespace.
   They are lazy.
-- A row of `lv::each` with reflected lines worked in Sketch 2: the bindings to row fields are found as before.
-- Interaction: `lv::shown` decides which tree; `lv::for_each` writes several fixed ones.
-  `lv::each` is for rows that change at run time.
+- A row of `crui::each` with reflected lines worked in Sketch 2: the bindings to row fields are found as before.
+- Interaction: `crui::shown` decides which tree; `crui::for_each` writes several fixed ones.
+  `crui::each` is for rows that change at run time.
 
 ### Smallest slice
 
-`lv::for_each<E>` over an enum, with `lv::but<...>`, and the flattening in `operator[]`.
+`crui::for_each<E>` over an enum, with `crui::but<...>`, and the flattening in `operator[]`.
 Captions and `for_each_field` second.
 
 ## Lever 3: shorter leaves
 
-- With inherited text, a label is `lv::label({.text = ...})`.
-- A text-first overload, `lv::label("Print")` or `lv::label(lv::tr<"home.print">)`, would cut it to the text. `reasoned`
+- With inherited text, a label is `crui::label({.text = ...})`.
+- A text-first overload, `crui::label("Print")` or `crui::label(crui::tr<"home.print">)`, would cut it to the text. `reasoned`
 - The overload takes one argument that is a text or a text binding; the props form stays.
 - A part that takes children by name is a slot (`components.md`, section 5); it removes no words in the printer.
 - Layout from the look: covered in lever 1.
@@ -338,24 +338,24 @@ Captions and `for_each_field` second.
 
 ```cpp
 // Target, the part
-template <lv::dependency auto& Count>
-constexpr auto spin_box(lv::text name) {
-  return lv::row({.look = "spinbox"})[
-      lv::label({.text = name}),
-      lv::button({.look = "spinbox.button", .on_clicked = [] { Count.update(&one_fewer); }})[lv::image({.look = "spinbox.icon", .src = lv::image_file<icons::minus>})],
-      lv::label({.look = "spinbox.value", .text = lv::bind("{}", Count)}),
-      lv::button({.look = "spinbox.button", .on_clicked = [] { Count.update(&one_more); }})[lv::image({.look = "spinbox.icon", .src = lv::image_file<icons::plus>})]];
+template <crui::dependency auto& Count>
+constexpr auto spin_box(crui::text name) {
+  return crui::row({.look = "spinbox"})[
+      crui::label({.text = name}),
+      crui::button({.look = "spinbox.button", .on_clicked = [] { Count.update(&one_fewer); }})[crui::image({.look = "spinbox.icon", .src = crui::image_file<icons::minus>})],
+      crui::label({.look = "spinbox.value", .text = crui::bind("{}", Count)}),
+      crui::button({.look = "spinbox.button", .on_clicked = [] { Count.update(&one_more); }})[crui::image({.look = "spinbox.icon", .src = crui::image_file<icons::plus>})]];
 }
 
 // Target, the call
-spin_box<options::count>(lv::tr<"job.copies">)
+spin_box<options::count>(crui::tr<"job.copies">)
 ```
 
 - The state is a template argument, as decision 19 wants: states are not injected.
 - The handlers are captureless lambdas that name it; `fewer` and `more` go from `job_options`.
 - Sketch 5 ran this shape: three clicks on plus showed 4, with no heap.
 - The look group `spinbox` holds the parts: `button`, `icon`, `value`.
-- This needs no library change today, except `lv::text` as the type of a text parameter. `reasoned`
+- This needs no library change today, except `crui::text` as the type of a text parameter. `reasoned`
 - Slint's `SpinBox` declares `minimum` and `maximum` as properties; ours keeps them in `one_fewer` and `one_more`.
 
 ## Lever 5: option lists
@@ -365,8 +365,8 @@ spin_box<options::count>(lv::tr<"job.copies">)
 choice("Size", "100%\n75%\n50%", fonts.label)
 
 // Target
-choice(lv::tr<"job.size">, lv::options{"100%", "75%", "50%"})
-choice(lv::tr<"job.quality">, lv::options_of<quality>, lv::bind(chosen_quality))
+choice(crui::tr<"job.size">, crui::options{"100%", "75%", "50%"})
+choice(crui::tr<"job.quality">, crui::options_of<quality>, crui::bind(chosen_quality))
 ```
 
 - Sketch 3 joined the list at compile time with `std::define_static_string`; an empty option or a line break in one is refused.
@@ -374,7 +374,7 @@ choice(lv::tr<"job.quality">, lv::options_of<quality>, lv::bind(chosen_quality))
   The angle units are found the same way.
 - A constant list is in read-only memory, so the library can call `lv_dropdown_set_options_static`: no copy on LVGL's heap. `reasoned`
 - `.selected` cannot follow an enum state today; it can follow a named index (Sketch 3).
-- With options made from an enum, `.selected = lv::bind(enum_state)` is safe: index and enumerator agree by construction. `reasoned`
+- With options made from an enum, `.selected = crui::bind(enum_state)` is safe: index and enumerator agree by construction. `reasoned`
 - The options of an enum need their texts from the strings table, not the enumerator names, to be translated.
 
 ## Lever 6: texts from the design
@@ -383,7 +383,7 @@ choice(lv::tr<"job.quality">, lv::options_of<quality>, lv::bind(chosen_quality))
 
 - `strings.json` holds one object per language, with nested groups: `{"en": {"home": {"print": "Print"}}, "de": {...}}`.
 - The compiler reads it, checks that every language has every key, and keeps a table of pointers in read-only memory.
-- `lv::tr<"home.print">` names a key; a key that does not exist is a compile error.
+- `crui::tr<"home.print">` names a key; a key that does not exist is a compile error.
 - A `language` state selects the column; each bound label follows it.
 - The heap stayed flat over 100 switches, but each label holds a copy of its text.
 
@@ -408,27 +408,27 @@ choice(lv::tr<"job.quality">, lv::options_of<quality>, lv::bind(chosen_quality))
 - Slint's `@tr("Print")` keeps the English text in the code, and the text is the key. `recalled`
 - Ours names a key, so a change of the English text needs no change of the code.
 - (g) In the original the names are code: `name: @tr("Print")` in `home_page.slint`.
-- With `lv::tr_of<"home", Page>` they come from the strings file, by the enumerator's name, and a translator can reach them.
+- With `crui::tr_of<"home", Page>` they come from the strings file, by the enumerator's name, and a translator can reach them.
 
 ## Lever 7: a sub-tree from another file in the page's tree
 
 ```cpp
 // PR 100, home_page.cpp
-lv::owned<lv::obj> column = mount_queue_view(page.get());
+crui::owned<crui::obj> column = mount_queue_view(page.get());
 column.release();  // the queue lives and dies with the page
 
 // Target: queue_view.hpp exports the tree, and the page's tree holds it
-constexpr auto ui = lv::group[ ..., queue_view];
+constexpr auto ui = crui::group[ ..., queue_view];
 ```
 
 - A constant tree in a header nests into another tree today.
-  Sketches 2 and 5 nest constant trees, also inside `lv::each`.
+  Sketches 2 and 5 nest constant trees, also inside `crui::each`.
 - Its widgets are built and owned by the page's mount; `release()` and `mount_queue_view` go.
 - The cost: the queue's tree is compiled in the home page's file.
   The port split files for compile time, so this must be measured. `reasoned`
-- A page function arm (decision 3 of `shown-theme-format.md`) remains the way for pages that `lv::shown` switches.
+- A page function arm (decision 3 of `shown-theme-format.md`) remains the way for pages that `crui::shown` switches.
   It uses the storage it declares (`node-storage.md`, decisions 1 and 7).
-- A `lv::part` with a declared storage size would let a file keep its tree out of the page's file.
+- A `crui::part` with a declared storage size would let a file keep its tree out of the page's file.
   It is the page function of a sub-tree. `reasoned`
 - The owner's review asked why `release()` is called; this removes the question.
 
@@ -437,29 +437,29 @@ constexpr auto ui = lv::group[ ..., queue_view];
 (a) the detail lines of a job:
 
 ```cpp
-lv::group({.look = "queue.details"})[lv::for_each_field<job>([]<lv::field F> {
-  return lv::row[lv::label({.look = "queue.name", .text = F.caption}), lv::label({.look = "queue.value", .text = F.text})];
+crui::group({.look = "queue.details"})[crui::for_each_field<job>([]<crui::field F> {
+  return crui::row[crui::label({.look = "queue.name", .text = F.caption}), crui::label({.look = "queue.value", .text = F.text})];
 })]
 ```
 
-(b) the spin box: the part in lever 4; its call is `spin_box<options::count>(lv::tr<"job.copies">)`.
+(b) the spin box: the part in lever 4; its call is `spin_box<options::count>(crui::tr<"job.copies">)`.
 
 (c) the tile's label:
 
 ```cpp
-lv::label({.text = lv::tr_of<"home", Page>})
+crui::label({.text = crui::tr_of<"home", Page>})
 ```
 
 (d) the four tiles:
 
 ```cpp
-lv::group({.look = "home.tiles"})[lv::for_each<subpage, lv::but<subpage::none>>(tile)]
+crui::group({.look = "home.tiles"})[crui::for_each<subpage, crui::but<subpage::none>>(tile)]
 ```
 
 (e) the four tubes:
 
 ```cpp
-lv::group({.look = "ink.tubes"})[lv::for_each<ink>(tube)]
+crui::group({.look = "ink.tubes"})[crui::for_each<ink>(tube)]
 ```
 
 ### What the token file must contain
@@ -550,19 +550,19 @@ namespace {
 
 // One of the four actions. Everything visual is in the looks "tile" and "tile.<page>".
 constexpr auto tile = []<subpage Page> {
-  return lv::button({.look = lv::looks<"tile", Page>, .on_clicked = [] { active_subpage = Page; }})[
-      lv::group({.look = "tile.inner"})[lv::image({.look = "tile.icon", .src = lv::image_of<^^icons, Page>})],
-      lv::label({.text = lv::tr_of<"home", Page>})];
+  return crui::button({.look = crui::looks<"tile", Page>, .on_clicked = [] { active_subpage = Page; }})[
+      crui::group({.look = "tile.inner"})[crui::image({.look = "tile.icon", .src = crui::image_of<^^icons, Page>})],
+      crui::label({.text = crui::tr_of<"home", Page>})];
 };
 
-constexpr auto ui = lv::group[
-    lv::label({.look = "home.title", .text = lv::tr<"home.title">}),
-    lv::group({.look = "home.tiles"})[lv::for_each<subpage, lv::but<subpage::none>>(tile)],
+constexpr auto ui = crui::group[
+    crui::label({.look = "home.title", .text = crui::tr<"home.title">}),
+    crui::group({.look = "home.tiles"})[crui::for_each<subpage, crui::but<subpage::none>>(tile)],
     queue_view];
 
 }  // namespace
 
-lv::owned<lv::obj> mount_home(lv::obj parent) { return mount_page<ui>(parent); }
+crui::owned<crui::obj> mount_home(crui::obj parent) { return mount_page<ui>(parent); }
 
 }  // namespace printer
 ```
@@ -583,40 +583,40 @@ constexpr int level[] = {90, 50, 80, 10};  // percent, as PrinterState.ink-level
 
 // One tube: its outline, the ink that rises in it, and the level written on a pill.
 constexpr auto tube = []<ink Ink> {
-  return lv::group({.look = "ink.tube"})[
-      lv::group({.id = lv::name_of<Ink>, .look = "ink.fill"})[lv::group({.look = lv::looks<"ink.level", Ink>})],
-      lv::group({.look = "ink.outline"}),
-      lv::group({.look = "ink.pill"})[lv::label({.text = lv::text<"{}%", level[std::to_underlying(Ink)]>})]];
+  return crui::group({.look = "ink.tube"})[
+      crui::group({.id = crui::name_of<Ink>, .look = "ink.fill"})[crui::group({.look = crui::looks<"ink.level", Ink>})],
+      crui::group({.look = "ink.outline"}),
+      crui::group({.look = "ink.pill"})[crui::label({.text = crui::text<"{}%", level[std::to_underlying(Ink)]>})]];
 };
 
-constexpr auto ui = lv::group({.look = "page"})[
-    plain_header(lv::tr<"ink.title">),
-    lv::group({.look = "ink.tubes"})[lv::for_each<ink>(tube)]];
+constexpr auto ui = crui::group({.look = "page"})[
+    plain_header(crui::tr<"ink.title">),
+    crui::group({.look = "ink.tubes"})[crui::for_each<ink>(tube)]];
 
 // The ink rises to its level, a moment after the page appears.
-lv::task<> fill(lv::obj ink, int percent) {
-  co_await lv::animate(ink, {.height = {0 * px, tube_height * percent / 100 * px}}, tok.motion.ink_time, tok.motion.ink);
+crui::task<> fill(crui::obj ink, int percent) {
+  co_await crui::animate(ink, {.height = {0 * px, tube_height * percent / 100 * px}}, tok.motion.ink_time, tok.motion.ink);
 }
 
-lv::task<> rise(lv::tree_view<ui> page) {
-  co_await lv::sleep(tok.motion.ink_delay);
-  template for (constexpr ink i : lv::enumerators<ink>) lv::spawn(fill(page.get<lv::name_of<i>>(), level[std::to_underlying(i)]), page.root());
+crui::task<> rise(crui::tree_view<ui> page) {
+  co_await crui::sleep(tok.motion.ink_delay);
+  template for (constexpr ink i : crui::enumerators<ink>) crui::spawn(fill(page.get<crui::name_of<i>>(), level[std::to_underlying(i)]), page.root());
 }
 
 }  // namespace
 
-lv::owned<lv::obj> mount_ink(lv::obj parent) {
-  auto built = lv::mount<ui>(parent);
+crui::owned<crui::obj> mount_ink(crui::obj parent) {
+  auto built = crui::mount<ui>(parent);
   if (!built) return {};
-  lv::spawn(rise(built->view()), built->root());
-  return lv::owned<lv::obj>{built->detach()};
+  crui::spawn(rise(built->view()), built->root());
+  return crui::owned<crui::obj>{built->detach()};
 }
 
 }  // namespace printer
 ```
 
-Names in the target that do not exist yet: `.look`, `lv::looks`, `lv::for_each`, `lv::but`, `lv::for_each_field`, `lv::field`, `lv::caption`, `lv::tr`, `lv::tr_of`, `lv::image_of`, `lv::name_of`, `lv::text`, `lv::options`, `lv::options_of`, `lv::enumerators`, `lv::tree_view`.
-`lv::tree_view` is `lv::row_view` renamed for both uses, as decision 9 of `shown-theme-format.md` has it.
+Names in the target that do not exist yet: `.look`, `crui::looks`, `crui::for_each`, `crui::but`, `crui::for_each_field`, `crui::field`, `crui::caption`, `crui::tr`, `crui::tr_of`, `crui::image_of`, `crui::name_of`, `crui::text`, `crui::options`, `crui::options_of`, `crui::enumerators`, `crui::tree_view`.
+`crui::tree_view` is `crui::row_view` renamed for both uses, as decision 9 of `shown-theme-format.md` has it.
 
 ## Where Slint stays shorter
 
@@ -626,7 +626,7 @@ Names in the target that do not exist yet: `.look`, `lv::looks`, `lv::for_each`,
   We split the color into the token file.
 - Layout: `HorizontalLayout { spacing: 50px; width: 75%; }` computes from the parent.
   A token file cannot compute, so sizes become fixed numbers.
-- Text from numbers: `color-info.level * 100 + "%"` is an expression; ours needs `lv::text<"{}%", ...>` or a binding.
+- Text from numbers: `color-info.level * 100 + "%"` is an expression; ours needs `crui::text<"{}%", ...>` or a binding.
 - Slint pays at run time for this: an interpreter or generated code that evaluates bindings.
   Ours resolves looks, lists and texts in the compiler.
 
@@ -637,12 +637,12 @@ A lever risks it only if it changes what every node holds or copies.
 
 | Lever | Run time: bytes and heap | Where the scan runs; risk to `large_tree` | Interaction with decided features | Smallest slice |
 |---|---|---|---|---|
-| 1 Looks | The same constant `lv_style_t` as `.style`, in read-only memory, shared by equal looks; no heap | In `look<path>`, a variable template, on first use of a path. A `.look` member adds one of about 160 members to `kept<W>`: measure first | Modes (decision 12) give one style per mode; decision 25 maps entries; `lv::on` layers come from nested groups | `lv::design` registration and `lv::look<"path">` as a style value |
-| 2 Repetition | None: the same widgets as written by hand | `enumerators_of`, `annotations_of`, `members_of` of one namespace, in the part's instantiation only; none for `large_tree` | `lv::each` for rows that change; `lv::shown` for which tree; injected handlers (decision 19) see the element as a constant | `lv::for_each<E>` and the flattening in `operator[]` |
-| 3 Shorter leaves | None; inheritance is LVGL's own lookup at draw time | None | Formatted text (decision 16) is the text form | A text-first overload of `lv::label` |
-| 4 Parts with handlers inside | A function per handler; no heap | None | States stay template arguments (decision 19); `lv::tree_handler` accepts the lambdas | None: works today |
-| 5 Option lists | The joined list in read-only memory; with `options_static`, no copy on LVGL's heap | `define_static_string` at the call | An enum state for `.selected` needs a binding to an index | `lv::options{...}` |
-| 6 Texts | A table of pointers in read-only memory; a subject per bound key; a text copy per label per switch until a static-text binding exists | Reading `strings.json` once per program file that names a key | The static-text binding is the same need as formatted text (decision 15) | `lv::tr<"key">` with keys checked |
+| 1 Looks | The same constant `lv_style_t` as `.style`, in read-only memory, shared by equal looks; no heap | In `look<path>`, a variable template, on first use of a path. A `.look` member adds one of about 160 members to `kept<W>`: measure first | Modes (decision 12) give one style per mode; decision 25 maps entries; `crui::on` layers come from nested groups | `crui::design` registration and `crui::look<"path">` as a style value |
+| 2 Repetition | None: the same widgets as written by hand | `enumerators_of`, `annotations_of`, `members_of` of one namespace, in the part's instantiation only; none for `large_tree` | `crui::each` for rows that change; `crui::shown` for which tree; injected handlers (decision 19) see the element as a constant | `crui::for_each<E>` and the flattening in `operator[]` |
+| 3 Shorter leaves | None; inheritance is LVGL's own lookup at draw time | None | Formatted text (decision 16) is the text form | A text-first overload of `crui::label` |
+| 4 Parts with handlers inside | A function per handler; no heap | None | States stay template arguments (decision 19); `crui::tree_handler` accepts the lambdas | None: works today |
+| 5 Option lists | The joined list in read-only memory; with `options_static`, no copy on LVGL's heap | `define_static_string` at the call | An enum state for `.selected` needs a binding to an index | `crui::options{...}` |
+| 6 Texts | A table of pointers in read-only memory; a subject per bound key; a text copy per label per switch until a static-text binding exists | Reading `strings.json` once per program file that names a key | The static-text binding is the same need as formatted text (decision 15) | `crui::tr<"key">` with keys checked |
 | 7 Sub-trees | None beyond the widgets; no owner object | The sub-tree compiles in the page's file | Page function arms (decision 3) and declared storage (node-storage decisions 1 and 7) stay for switched pages | Move the queue view's tree into a header |
 
 ## Ranked levers
@@ -656,9 +656,9 @@ They overlap: lever 1 includes the words that inherited text saves.
 | 1 | Looks with inherited text (1 and 3) | Code: about 490 of 632 style-block words, 133 font-line words and half the 614 layout words, about 900 words, a fifth of the port; about 187 of 197 `tok.` go. Token file: about 120 entries, 600 words, come back | A resolver, the design registration, `.look` in `apply_node`, the group default | Compile time per look; `.look` in `kept<W>` costs `large_tree` |
 | 2 | Repetition by reflection (2) | Tiles, tubes, two detail lists, the settings rows: about 25 lines and 250 words | `for_each`, `but`, `for_each_field`, flattening in `operator[]` | Errors come from inside a lambda; a record array needs fixed-length names |
 | 3 | Sub-trees in the page's tree (7) | About 8 lines, and the `release()` the owner questioned | None: works today | Compile time moves into the page's file |
-| 4 | Parts that own their handlers (4) | `fewer`, `more` and the function pointers: about 40 words per part kind | `lv::text` as a parameter type | None found |
-| 5 | Option lists (5) | No words; ten `"\n"` strings become lists; no copy of options on LVGL's heap | `lv::options`, `options_static`, enum selection | Translated options need the strings table |
-| 6 | Texts from a strings file (6) | Costs one or two words per text; derived keys (`tr_of`) give some back | Strings reader, `lv::tr`, a static-text binding | A text of the code moves into a file a translator edits |
+| 4 | Parts that own their handlers (4) | `fewer`, `more` and the function pointers: about 40 words per part kind | `crui::text` as a parameter type | None found |
+| 5 | Option lists (5) | No words; ten `"\n"` strings become lists; no copy of options on LVGL's heap | `crui::options`, `options_static`, enum selection | Translated options need the strings table |
+| 6 | Texts from a strings file (6) | Costs one or two words per text; derived keys (`tr_of`) give some back | Strings reader, `crui::tr`, a static-text binding | A text of the code moves into a file a translator edits |
 
 ## What was compiled, and what was reasoned
 
@@ -671,9 +671,9 @@ They overlap: lever 1 includes the words that inherited text saves.
 | Text inherited from a parent's look | Sketch 5 | | |
 | Looks per mode | | | Yes |
 | Tiles from enumerators; handler naming the enumerator | Sketches 2 and 5 | | |
-| Detail lines from annotations inside `lv::each` | Sketches 2 and 5 | | |
+| Detail lines from annotations inside `crui::each` | Sketches 2 and 5 | | |
 | Tubes from a record array with computed ids and texts | Sketch 2 | | |
-| `lv::for_each` flattened by `operator[]` | | | Yes: the sketch used `repeat(parent, f)` |
+| `crui::for_each` flattened by `operator[]` | | | Yes: the sketch used `repeat(parent, f)` |
 | Spin box with its state as template argument | Sketch 5 | | |
 | Option list joined at compile time | Sketch 3 | | |
 | Enum state bound to `.selected` | Refused today, Sketch 3 | | The library change |
@@ -696,11 +696,11 @@ They overlap: lever 1 includes the words that inherited text saves.
 ## Decisions for the owner
 
 1. Where is `.look` resolved?
-   Options: a `const char*` node member read in `apply_node`; `lv::look<"path">` as a style value; a template argument of the factory.
-   Recommendation: the node member, after `large_tree` has measured it; `lv::look<"path">` first, as the slice that needs no node change.
+   Options: a `const char*` node member read in `apply_node`; `crui::look<"path">` as a style value; a template argument of the factory.
+   Recommendation: the node member, after `large_tree` has measured it; `crui::look<"path">` first, as the slice that needs no node change.
    Cost: one member in every node's `kept<W>`.
 2. How does a tree find the tokens?
-   Options: a project registration as `lv::cfg` (`lv::design<lv::override>`); a template argument of `lv::mount`.
+   Options: a project registration as `crui::cfg` (`crui::design<crui::override>`); a template argument of `crui::mount`.
    Recommendation: the registration; the display then gets the same design for modes.
    Cost: one specialization per project, before the first use.
 3. How does an element take a variant, as tile and tile.print?
@@ -724,7 +724,7 @@ They overlap: lever 1 includes the words that inherited text saves.
    Recommendation: no: the look says it once, which removes the 25 `tok.solid` from the code anyway.
    Cost: one entry per filled look.
 8. What is the repetition API?
-   Options: `lv::for_each<E>(f)`, `lv::for_each_field<T>(f)` and `lv::for_each<range>(f)`, flattened by `operator[]`; a structural node.
+   Options: `crui::for_each<E>(f)`, `crui::for_each_field<T>(f)` and `crui::for_each<range>(f)`, flattened by `operator[]`; a structural node.
    Recommendation: the flattened form: the result is the same tree as written by hand.
    Cost: one overload of `operator[]` and three names.
 9. Where do captions of a row type live?
@@ -732,19 +732,19 @@ They overlap: lever 1 includes the words that inherited text saves.
    Recommendation: annotations whose caption is a strings key.
    Cost: the row type names UI keys.
 10. How are option lists written?
-    Options: `lv::options{...}` joined at compile time; `options_of<E>` with `.selected` bound to an enum state; both.
+    Options: `crui::options{...}` joined at compile time; `options_of<E>` with `.selected` bound to an enum state; both.
     Recommendation: both, with `options_static` chosen for constant lists.
     Cost: an enum state binding to an index, a library change.
 11. Where do texts come from?
     Options: our strings file, checked at compile time, switched by a state; LVGL's `lv_translation`; texts in code.
     Recommendation: our strings file, with a static-text binding so that a switch copies nothing.
-    Cost: a reader, `lv::tr`, and the binding that decision 15 also needs.
+    Cost: a reader, `crui::tr`, and the binding that decision 15 also needs.
 12. How does a sub-tree of another file join a page?
-    Options: a constant tree in a header, in the page's tree; a `lv::part` with declared storage; today's mount and `release()`.
-    Recommendation: the constant tree now; `lv::part` when a file must keep its tree out of the page's compile.
+    Options: a constant tree in a header, in the page's tree; a `crui::part` with declared storage; today's mount and `release()`.
+    Recommendation: the constant tree now; `crui::part` when a file must keep its tree out of the page's compile.
     Cost: the page's file compiles the sub-tree.
 13. In which order?
-    Recommendation: sub-trees (no library change), `lv::look<"path">` with the design registration, `lv::for_each`, options, then `.look`, texts and captions.
+    Recommendation: sub-trees (no library change), `crui::look<"path">` with the design registration, `crui::for_each`, options, then `.look`, texts and captions.
     Cost: the port changes in several steps.
 
 ## What the owner decided
@@ -753,23 +753,23 @@ Decided 2026-11-18, in an interview over the list above.
 
 | # | Decision |
 |---|---|
-| 1 | Named looks stay, although they mostly move words: the code says what an element is, and the token file says how it looks. First as a style value, `.style = lv::look<"queue.card">`. A `.look` member of every node comes after its cost to `tests/large_tree.cpp` is measured. |
-| 2 | A project names its token file once, in the style of `lv::cfg`. No token argument is passed around. |
+| 1 | Named looks stay, although they mostly move words: the code says what an element is, and the token file says how it looks. First as a style value, `.style = crui::look<"queue.card">`. A `.look` member of every node comes after its cost to `tests/large_tree.cpp` is measured. |
+| 2 | A project names its token file once, in the style of `crui::cfg`. No token argument is passed around. |
 | 3 | A variant is several looks in one string, and a later one wins: `"tile tile.print"`. |
 | 4 | Text style reaches a label by LVGL's inheritance from the look of its parent. |
 | 5 | A look may carry fixed sizes, padding and flex settings. Positions and percentages stay in the tree. |
 | 6 | An enumerator in the token file is a string, which CppReflectUI reads and checks. |
 | 7 | A look that sets `bg_color` does not set `bg_opa` by itself. |
-| 8 | Repetition is `lv::for_each<E>(part)` and `lv::for_each_field<T>(part)`. |
+| 8 | Repetition is `crui::for_each<E>(part)` and `crui::for_each_field<T>(part)`. |
 | 9 | A caption is an annotation on the member, and its value is a key of the strings file. |
-| 10 | An option list is joined by the compiler: `.options = {"100%", "75%", "50%"}`. `lv::options_of<E>` makes one from an enum, and `.selected` binds to a state of that enum. |
+| 10 | An option list is joined by the compiler: `.options = {"100%", "75%", "50%"}`. `crui::options_of<E>` makes one from an enum, and `.selected` binds to a state of that enum. |
 | 11 | Texts come from our own strings file, one file for each language, checked by the compiler. |
-| 12 | A sub-tree is a tree constant in a header for now. `lv::part` comes later. |
-| 13 | The levers that remove words come forward: repetition, option lists and `lv::look` as a style value are built beside the storage work. Then `.look`, strings and captions. |
+| 12 | A sub-tree is a tree constant in a header for now. `crui::part` comes later. |
+| 13 | The levers that remove words come forward: repetition, option lists and `crui::look` as a style value are built beside the storage work. Then `.look`, strings and captions. |
 
-## Built: lv::look (2026-11-18)
+## Built: crui::look (2026-11-18)
 
-Lever 1, the first slice: `lv::look<"path">` as a style value, with the registration `lv::design<lv::override>`. `docs/looks.md` is the page, `include/lv/look.hpp` the header, `tests/look.cpp` and `tests/fail/look_*.cpp` the tests. `.look` as a node member is not built, as decision 1 says: the first measure of its cost to `tests/large_tree.cpp` is still to be taken.
+Lever 1, the first slice: `crui::look<"path">` as a style value, with the registration `crui::design<crui::override>`. `docs/looks.md` is the page, `include/crui/look.hpp` the header, `tests/look.cpp` and `tests/fail/look_*.cpp` the tests. `.look` as a node member is not built, as decision 1 says: the first measure of its cost to `tests/large_tree.cpp` is still to be taken.
 
 What the build showed, beyond the sketches:
 
@@ -781,16 +781,16 @@ What the build showed, beyond the sketches:
 | `std::string_view` is no element for `std::define_static_array` (`reflect_constant_array` wants a structural type); a loop over a list of names uses an index and a constant range | `measured` |
 | A column of flex items with one track sits at the left of its container, however `flex_cross_place` is set: the track needs `flex_track_place: "center"` | `measured` |
 | A shorthand (`pad_all`, `pad_gap`) has no style id, so a constant style cannot hold it and a node would set it as a local style, which beats a layer. A look stores the long forms | `source`, `style.hpp`; `measured` in `look.cpp` |
-| `lv::group` set a size of 100 percent as a node property, which beat the look's width. It now leaves a side to the look that sets it, and `lv::row` and `lv::column` leave the flow | `measured` |
+| `crui::group` set a size of 100 percent as a node property, which beat the look's width. It now leaves a side to the look that sets it, and `crui::row` and `crui::column` leave the flow | `measured` |
 | A look adds no heap beyond LVGL's own list of styles: a box with two looks takes the heap of a plain box; a look of three layers took 40 bytes more | `measured` |
-| `lv::look` is found in a theme (`.obj = {.style = lv::look<"padded">}`) and its constants are shared like those of a style | `measured` |
-| The editor stub of a token file lists its groups, so Clang marks a look that names none (`editor_wrong_look`); it cannot read the path of `lv::look_of`, whose last name comes from an enumerator | `measured` |
+| `crui::look` is found in a theme (`.obj = {.style = crui::look<"padded">}`) and its constants are shared like those of a style | `measured` |
+| The editor stub of a token file lists its groups, so Clang marks a look that names none (`editor_wrong_look`); it cannot read the path of `crui::look_of`, whose last name comes from an enumerator | `measured` |
 
 ### What it cost (instructions of `cc1plus`, `tools/compile_report.py`, GCC 16.2, `host-v96`)
 
 | What | Instructions | Mark |
 |---|---|---|
-| A file that only includes `<lv/lv.hpp>`, with and without `look.hpp` | 36.69 G and 36.60 to 36.73 G (main, two runs): the noise is 0.15 G | `measured` |
+| A file that only includes `<crui/crui.hpp>`, with and without `look.hpp` | 36.69 G and 36.60 to 36.73 G (main, two runs): the noise is 0.15 G | `measured` |
 | `tests/large_tree.cpp` | 106.39 G, main 106.61 G; the limit of 6,500,000 operations holds | `measured` |
 | `tests/smoke.cpp` | 18.81 G, main 18.90 G | `measured` |
 | A look of five plain entries, in a file of 10 | about 0.6 G | `measured` |
@@ -799,9 +799,9 @@ What the build showed, beyond the sketches:
 | 1, 10, 50 boxes, each with a look of nine entries, a layer and a font | 152.0 G, 211.2 G, 471.7 G | `measured` |
 | The same boxes with the style written out | 146.8 G, 173.1 G, 289.9 G | `measured` |
 | Heap: a box with two looks, a box with a look of three layers, a plain box | 296, 336, 296 bytes | `measured`, `lv_mem_monitor` |
-| Objects of `lv::look<...>` left in a program built with `-O2` | none | `measured`, `nm` |
+| Objects of `crui::look<...>` left in a program built with `-O2` | none | `measured`, `nm` |
 
-A look costs about twice what the same style costs written out, and nearly all of the difference is the font: `lv::typeface` draws the font at each call, and a look makes the call once for each look that names a typography token.
+A look costs about twice what the same style costs written out, and nearly all of the difference is the font: `crui::typeface` draws the font at each call, and a look makes the call once for each look that names a typography token.
 A font made once for each size and weight, and shared by the looks, would cut it. `reasoned`
 
 ### Why a font cost twice in a look, and the fix (2026-11-18)
@@ -815,7 +815,7 @@ Pieces, by stubbing one at a time in a copy of the headers (instructions, `fw_*`
 | The same call with `-fconstexpr-cache-depth=40` | 2.7 G for each look, and the tree is cheaper too | `measured` |
 
 Cause: GCC caches the result of a constant call only down to `-fconstexpr-cache-depth` levels of nesting, 8 by default. A call in the tree is shallow and a repeated font is a cache hit. A look reaches the font through the walk, the group, the layer and the entry, 12 to 14 levels, so every look drew its font again. The call was not run twice (counted with `__builtin_constexpr_diag`).
-Fix: `drawn_font<D, font_key{file, px}>` in `look.hpp` is a variable template, so the compiler draws each file and size once for the program, whatever the nesting. The walk now passes each group and token as a template argument (a reference to a sub-object of the registered tokens), which makes the file and size constants. `lv::typeface` gets `file_of` and `draw`, and `operator()` is made of them.
+Fix: `drawn_font<D, font_key{file, px}>` in `look.hpp` is a variable template, so the compiler draws each file and size once for the program, whatever the nesting. The walk now passes each group and token as a template argument (a reference to a sub-object of the registered tokens), which makes the file and size constants. `crui::typeface` gets `file_of` and `draw`, and `operator()` is made of them.
 
 | Boxes, each with a look of nine entries, a layer and a font | Before | After | Written out |
 |---|---|---|---|
@@ -831,9 +831,9 @@ A look that asks for a font nobody drew yet still costs about 7 G more than the 
 The sources are `docs/research/dtcg.md` (pull request 114) and an interview.
 
 - A group nested in a look is a part or a state, and nothing else: any other name is a compile error with a "did you mean" and the lists of parts and states. A variant is a sibling group (`tile-print` beside `tile`), because Format 6.4.4 calls a group that extends its own parent circular, and a name holds no dot (5.1.1). That removes the edge where a variant named `alt`, `knob` or `focused` was silently a layer.
-- `lv::look<"tile tile-print">` stacks looks, a later one wins; `lv::look_of<"tile", Page>` is `tile-print`.
+- `crui::look<"tile tile-print">` stacks looks, a later one wins; `crui::look_of<"tile", Page>` is `tile-print`.
 - `$extends` is wanted and belongs to the token reader, in the work that implements 2025.10 fully. Until then the reader marks a group that has it (`cppreflectui_extends` member), and a look of it is a compile error.
 - The token file holds no custom `$type`. An LVGL value by name and a percentage are in the group's `$extensions` under `io.github.cppreflectui` (Format 5.2.3: reverse domain notation, tools keep it). The reader makes a struct of the strings (`cppreflectui_vendor` member); a value that is not a string is a reader error. A string token and a percentage `$value` in a look are compile errors that point there.
 - A color written `#rrggbbaa` is a `token<rgba_color>` and sets the opacity beside its property (`bg_color` with `bg_opa`; `image_recolor` with `image_recolor_opa`); an opaque color sets none, and an explicit opacity entry wins. This reverses decision 7 for a color that carries alpha. Colors as objects are left to the reader work.
-- `lv::look_of` and the look paths with a dash: the compiler spells `-` as `_`, so a message lists `tile_print`.
+- `crui::look_of` and the look paths with a dash: the compiler spells `-` as `_`, so a message lists `tile_print`.
 - Percentages in the standard: see `docs/research/dtcg.md`; no percentage is refused or documented as final.

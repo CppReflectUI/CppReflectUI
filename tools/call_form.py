@@ -4,10 +4,10 @@
     python3 tools/call_form.py src/ main.cpp          rewrite the files and directories
     python3 tools/call_form.py --check src/           list what would change; exit 1 if any
 
-A tree can be written two ways: `lv::group({...})[child, child]` and `lv::group({...}, child, child)`. The call
+A tree can be written two ways: `crui::group({...})[child, child]` and `crui::group({...}, child, child)`. The call
 form lets clang-format lay a tree out as nested blocks (tools/format_ui.py), and this tool turns the first into
-the second: `X(props)[kids]` becomes `X(props, kids)`, `X[kids]` becomes `X(kids)`, and the same for `lv::each`,
-`lv::shown` and `lv::when`. A `lv::when(flag, {options})[tree]` has no call form and is reported.
+the second: `X(props)[kids]` becomes `X(props, kids)`, `X[kids]` becomes `X(kids)`, and the same for `crui::each`,
+`crui::shown` and `crui::when`. A `crui::when(flag, {options})[tree]` has no call form and is reported.
 
 It then puts a trailing comma into every designated-initializer list that has three properties or more, or a
 property that is itself a list of properties (`.style = {...}`): clang-format lays those out one property per
@@ -26,7 +26,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from order_properties import DESIGNATOR, FACTORIES, close_of, has_comment, split_top  # noqa: E402
 
 CALLEES = sorted(set(FACTORIES) | {"each", "shown", "when"}, key=len, reverse=True)
-CALLEE = re.compile(r"\blv::(" + "|".join(CALLEES) + r")(<\"[a-z_]+\">)?(?=[(\[])")
+CALLEE = re.compile(r"\bcrui::(" + "|".join(CALLEES) + r")(<\"[a-z_]+\">)?(?=[(\[])")
 SUFFIXES = {".cpp", ".hpp", ".md"}
 
 

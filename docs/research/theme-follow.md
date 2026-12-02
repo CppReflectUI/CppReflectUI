@@ -1,12 +1,12 @@
 # A display that follows a state: live theme switching
 
-Status: a design for the owner's decision of 2026-11-27 (gap 6 of the coffee v2 plan: the display follows `lv::state<lv::signal::mode>`, setting it restyles every widget in place). Nothing is built. Marks: `source` is read in this repository or in LVGL v9.6.0 and the v10 pin, `reasoned` is mine.
+Status: a design for the owner's decision of 2026-11-27 (gap 6 of the coffee v2 plan: the display follows `crui::state<crui::signal::mode>`, setting it restyles every widget in place). Nothing is built. Marks: `source` is read in this repository or in LVGL v9.6.0 and the v10 pin, `reasoned` is mine.
 
 ## How a theme reaches a widget today
 
-- `lv::theme({...})` makes a constant list of `theme_entry {widget class, selector, const lv_style_t*}` (`include/lv/detail/theme_styles.hpp`). `lv::display` makes one `lv_theme_t` whose parent is LVGL's own theme, whose `apply_cb` is `detail::apply_theme`, and whose user data is the first entry (`display::use`). `source`
+- `crui::theme({...})` makes a constant list of `theme_entry {widget class, selector, const lv_style_t*}` (`include/crui/detail/theme_styles.hpp`). `crui::display` makes one `lv_theme_t` whose parent is LVGL's own theme, whose `apply_cb` is `detail::apply_theme`, and whose user data is the first entry (`display::use`). `source`
 - LVGL calls the `apply_cb` once for each **new** widget, inside its creation. `apply_theme` adds the entries of the widget's class (a screen is a widget with no parent) with `add_style`. A widget that exists already is not touched when the theme changes. `source`
-- A node's own `.style`, a look and the start style of a factory are added **after** the theme, so they win over it. A factory that removes all styles of its widget (`lv::group`, `lv_obj_remove_style_all`) removes the theme's styles too and adds `start_style` back (CLAUDE.md): a group holds no style of the theme. `source`
+- A node's own `.style`, a look and the start style of a factory are added **after** the theme, so they win over it. A factory that removes all styles of its widget (`crui::group`, `lv_obj_remove_style_all`) removes the theme's styles too and adds `start_style` back (CLAUDE.md): a group holds no style of the theme. `source`
 
 ## How LVGL can restyle a widget in place
 
@@ -17,7 +17,7 @@ Status: a design for the owner's decision of 2026-11-27 (gap 6 of the coffee v2 
 
 ## The watch
 
-The follow uses a `detail::watch_node` that the display holds and appends to the state's list (`state::follow()`): nothing is allocated, no LVGL observer and no subject (CLAUDE.md, "Something follows an lv::state ..."). The node's `changed` reads the state, takes the theme of that value and swaps. The display's destructor removes its node; the state's destructor detaches all nodes. `source` for the mechanism, `reasoned` for the use.
+The follow uses a `detail::watch_node` that the display holds and appends to the state's list (`state::follow()`): nothing is allocated, no LVGL observer and no subject (CLAUDE.md, "Something follows a crui::state ..."). The node's `changed` reads the state, takes the theme of that value and swaps. The display's destructor removes its node; the state's destructor detaches all nodes. `source` for the mechanism, `reasoned` for the use.
 
 ## What a switch does
 
@@ -29,21 +29,21 @@ The follow uses a `detail::watch_node` that the display holds and appends to the
 
 ## The API: three forms
 
-**A (my proposal): the display is made with it.** `lv::themed(state, {theme, theme, ...})` returns what a display takes today, a `theme_styles`, which now can also carry the follow. The themes are indexed by the enumerators of the state's enum in order, as `lv::options_of<E>` lists them; one theme for each enumerator is a `static_assert`. The existing constructors of `lv::display` stay as they are.
+**A (my proposal): the display is made with it.** `crui::themed(state, {theme, theme, ...})` returns what a display takes today, a `theme_styles`, which now can also carry the follow. The themes are indexed by the enumerators of the state's enum in order, as `crui::options_of<E>` lists them; one theme for each enumerator is a `static_assert`. The existing constructors of `crui::display` stay as they are.
 
 ```cpp
-constinit lv::state<lv::signal::mode> mode{lv::signal::mode::day};
+constinit crui::state<crui::signal::mode> mode{crui::signal::mode::day};
 
-lv::display display{app, frame, lv::themed(mode, {lv::signal::day_with_type, lv::signal::dark_with_type})};
+crui::display display{app, frame, crui::themed(mode, {crui::signal::day_with_type, crui::signal::dark_with_type})};
 // ...
-mode = lv::signal::mode::dark;   // every widget of the display changes in place
+mode = crui::signal::mode::dark;   // every widget of the display changes in place
 
-lv::dropdown({.options = lv::options_of<lv::signal::mode>, .selected = lv::bind(mode)})   // the Service row
+crui::dropdown({.options = crui::options_of<crui::signal::mode>, .selected = crui::bind(mode)})   // the Service row
 ```
 
-`themed` is `consteval`: the state is a static object, so its address is a constant; the table is stored with `std::define_static_object`. `lv::signal::mode` is a new enum `{day, dark}` in `lv/signal.hpp`.
+`themed` is `consteval`: the state is a static object, so its address is a constant; the table is stored with `std::define_static_object`. `crui::signal::mode` is a new enum `{day, dark}` in `crui/signal.hpp`.
 
-**B: pairs of a value and a theme.** `lv::themed(mode, {{mode::day, day}, {mode::dark, dark}})`: explicit, any order, a value may share a theme. More to write, no dependence on the order of the enumerators. Same type of result.
+**B: pairs of a value and a theme.** `crui::themed(mode, {{mode::day, day}, {mode::dark, dark}})`: explicit, any order, a value may share a theme. More to write, no dependence on the order of the enumerators. Same type of result.
 
 **C: a method of the display.** `display.follow(mode, {day, dark})` after the display is made: one new member function (a template) and no change of `theme_styles`, but the display is made without a theme and then given one, and `use` runs twice.
 
@@ -52,7 +52,7 @@ A and B need `theme_styles` to carry a pointer to a constant record (the state, 
 ## What does not follow
 
 - A node's own `.style` with a token (`tok.color.surface` of one token file) is constant: it does not change with the mode. Only what a **theme** gives follows. A screen that takes all its colors from the theme (a box, a button, an arc, a bar, the screen, inherited text) follows entirely.
-- A look from the project's tokens (`lv::look<"tile">`) is one constant style per path of one design. It does not follow the mode. A mode-aware look would be a pair of constant styles, one for each design, replaced like the theme's entries; it needs a registry of the pairs that a switch can search (no list of looks exists), so it is a separate feature if wanted.
+- A look from the project's tokens (`crui::look<"tile">`) is one constant style per path of one design. It does not follow the mode. A mode-aware look would be a pair of constant styles, one for each design, replaced like the theme's entries; it needs a registry of the pairs that a switch can search (no list of looks exists), so it is a separate feature if wanted.
 
 ## Tests I would write
 
@@ -69,4 +69,4 @@ A tree of boxes, buttons and arcs mounted under a display with `themed`, checked
 
 Form C was chosen: `display.follow(mode, {day, dark})`, after the display is made. Only what a theme gives follows; the screens of the coffee example take their colors from the theme. A screen that is not loaded keeps its theme (documented). Themes of different shapes are a contract violation in `follow()`; a switch never adds or removes a style.
 
-Mode-aware looks (colour tokens in day and dark pairs, restyled with the mode) come after this feature. `follow()` keeps what they need in one place: the display's `follower_` node is the one watch on the state, and `switch_to(index)` is the one function that runs on a change, with the index of the value among the enumerators. A mode-aware look hooks in there: the registry of pairs (a constant array of `{day style, dark style}` made where `lv::look` is used with the two designs) is walked by the same `switch_to` after the theme, with the same `lv_obj_replace_style` over the same roots, indexed by the same index, so no second watch and no second walk is needed. What the feature must still decide is where the registry lives (a list that each `lv::look<..., two designs>` instantiation joins cannot be a constant: it would be a table made from the headers' variable templates by a link step or a CMake-generated file) and what a look in a `lv::group` or a node's `.style` becomes (it is a local style or an added style: replace finds the added one).
+Mode-aware looks (colour tokens in day and dark pairs, restyled with the mode) come after this feature. `follow()` keeps what they need in one place: the display's `follower_` node is the one watch on the state, and `switch_to(index)` is the one function that runs on a change, with the index of the value among the enumerators. A mode-aware look hooks in there: the registry of pairs (a constant array of `{day style, dark style}` made where `crui::look` is used with the two designs) is walked by the same `switch_to` after the theme, with the same `lv_obj_replace_style` over the same roots, indexed by the same index, so no second watch and no second walk is needed. What the feature must still decide is where the registry lives (a list that each `crui::look<..., two designs>` instantiation joins cannot be a constant: it would be a table made from the headers' variable templates by a link step or a CMake-generated file) and what a look in a `crui::group` or a node's `.style` becomes (it is a local style or an added style: replace finds the added one).

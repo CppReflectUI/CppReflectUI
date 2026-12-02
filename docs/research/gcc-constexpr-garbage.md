@@ -68,7 +68,7 @@ So the garbage of a constant evaluation in the initializer of a namespace-scope 
 ## What it means for CppReflectUI
 
 - A font drawn in place is one namespace-scope variable whose initializer runs about 200 nested evaluations (a glyph, a kerning row, the bitmap), each opening the TrueType file again. Their garbage is about 0.7 GB, and nothing collects it before the next font. `reasoned`, from the two tables.
-- One font per file (`lv::font_of`, [compile-time.md](compile-time.md)) bounds the peak, as it does today.
+- One font per file (`crui::font_of`, [compile-time.md](compile-time.md)) bounds the peak, as it does today.
 - In one file, a function definition between two fonts drawn in place frees the first font's garbage in a real build (`-c`). The 0.7 GB of one font's own evaluation stays: no collection point exists inside a constant evaluation. CppReflectUI cannot insert such a point from a header: the font is the user's variable. `reasoned`
 - A test of peak memory must compile with `-c`, not `-fsyntax-only`: `-fsyntax-only` removes most of GCC's collection points and measures a larger peak than a build has.
 - Less garbage for each step of the rasteriser (fewer float stores, integer coverage) would lower the 0.7 GB itself. That is CppReflectUI's lever and was not tried here.
@@ -88,14 +88,14 @@ Looked for on 2026-11-28, one more hour: a collection point that CppReflectUI ma
 
 So with GCC 16.2 only a definition that the user writes at namespace scope collects: a non-template function under `-c`, a function template also under `-fsyntax-only`. Nothing a header does at the place of the font makes one. `reasoned` from the table and the collection points above.
 
-The user's side does work. Fonts drawn in place with `lv::font<barlow_ttf>(n * px)`, 12 px upward, ASCII, in one file, `-c`, GCC's default GC parameters:
+The user's side does work. Fonts drawn in place with `crui::font<barlow_ttf>(n * px)`, 12 px upward, ASCII, in one file, `-c`, GCC's default GC parameters:
 
 | Fonts drawn in place | Peak | With `[[maybe_unused]] int point_k() { return k; }` after each |
 |---|---:|---:|
 | 3 | 2.21 GB | 0.98 GB |
 | 10 | 4.45 GB | 0.98 GB |
 
-`measured` 2026-11-28. A program that must draw many fonts in one file can bound its peak this way; one font per file (`lv::font_of`) does the same without the extra lines. Whether the documentation shows the trick is the owner's decision; it is not shown yet.
+`measured` 2026-11-28. A program that must draw many fonts in one file can bound its peak this way; one font per file (`crui::font_of`) does the same without the extra lines. Whether the documentation shows the trick is the owner's decision; it is not shown yet.
 
 ## What GCC knows
 

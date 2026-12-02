@@ -1,23 +1,23 @@
 // A screen of ten widget kinds, mounted: what each further kind costs the compiler.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
-constexpr auto ui = lv::column({})[
-    lv::label({.text = "Hello"}),
-    lv::button({})[lv::label({.text = "Go"})],
-    lv::arc({.range = {0, 100}}),
-    lv::slider({.range = {0, 100}}),
-    lv::bar({.range = {0, 100}}),
-    lv::toggle({}),
-    lv::checkbox({.text = "Yes"}),
-    lv::roller({}),
-    lv::spinner({}),
-    lv::textarea({})];
+constexpr auto ui = crui::column({})[
+    crui::label({.text = "Hello"}),
+    crui::button({})[crui::label({.text = "Go"})],
+    crui::arc({.range = {0, 100}}),
+    crui::slider({.range = {0, 100}}),
+    crui::bar({.range = {0, 100}}),
+    crui::toggle({}),
+    crui::checkbox({.text = "Yes"}),
+    crui::roller({}),
+    crui::spinner({}),
+    crui::textarea({})];
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<ui>(display.screen());
   return root ? 0 : 1;
 }

@@ -1,7 +1,7 @@
-// The names near a misspelled one (lv/detail/nearest.hpp): the distance between two names, the nearest
+// The names near a misspelled one (crui/detail/nearest.hpp): the distance between two names, the nearest
 // few of a list and the "Did you mean" sentence of a compile error. All of it is constant evaluation,
 // so the checks are static_asserts.
-#include <lv/detail/nearest.hpp>
+#include <crui/detail/nearest.hpp>
 
 #include <string>
 #include <string_view>
@@ -9,11 +9,11 @@
 
 namespace {
 
-using lv::detail::distance_between;
-using lv::detail::did_you_mean;
-using lv::detail::joined_names;
-using lv::detail::nearest_list;
-using lv::detail::nearest_names;
+using crui::detail::distance_between;
+using crui::detail::did_you_mean;
+using crui::detail::joined_names;
+using crui::detail::nearest_list;
+using crui::detail::nearest_names;
 using names = std::vector<std::string>;
 
 // Letters inserted, left out or changed; a swapped pair counts as two changes.

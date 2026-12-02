@@ -1,7 +1,7 @@
-// lv::look before the project has named its token file.
-#include <lv/look.hpp>
-#include <lv/lv.hpp>
+// crui::look before the project has named its token file.
+#include <crui/look.hpp>
+#include <crui/crui.hpp>
 
-constexpr auto ui = lv::box({.style = lv::look<"tile">});
+constexpr auto ui = crui::box({.style = crui::look<"tile">});
 
 int main() {}

@@ -7,8 +7,8 @@
 // red is the column, green is twice the row, blue is 128. Its 131,072 bytes would give a name of 790,000
 // characters.
 
-#include <lv/image.hpp>
-#include <lv/lv.hpp>
+#include <crui/image.hpp>
+#include <crui/crui.hpp>
 
 namespace {
 
@@ -16,9 +16,9 @@ constexpr unsigned char large_png[] = {
 #embed "images/large.png"
 };
 
-constexpr auto picture = lv::detail::make_image(large_png, 32, 256 * 128);
+constexpr auto picture = crui::detail::make_image(large_png, 32, 256 * 128);
 // Its mask: one byte for each pixel, named by the file as well.
-constexpr auto mask = lv::detail::make_image(large_png, lv::detail::mask_depth, 256 * 128);
+constexpr auto mask = crui::detail::make_image(large_png, crui::detail::mask_depth, 256 * 128);
 
 }  // namespace
 

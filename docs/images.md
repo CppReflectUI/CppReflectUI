@@ -2,9 +2,9 @@
 
 The compiler decodes a PNG file and stores its pixels in read-only memory, in the form the display draws fastest. The device needs no decoder and no heap.
 
-Header: `<lv/image.hpp>`; `<lv/encoded_image.hpp>` for files that the device decodes.
+Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes.
 
-A picture decoded by the compiler is in `#include <lv/image.hpp>`, and one decoded on the device in `#include <lv/encoded_image.hpp>` (see [Which header](which-header.md)).
+A picture decoded by the compiler is in `#include <crui/image.hpp>`, and one decoded on the device in `#include <crui/encoded_image.hpp>` (see [Which header](which-header.md)).
 
 ![A sun with rays on a blue sky gradient, and a line of text below](media/images.png)
 
@@ -20,19 +20,19 @@ constexpr unsigned char sun_png[] = {
 };
 
 constexpr auto sky =
-  lv::image_file<sky_png>;  // every pixel opaque: stored as the display's own pixels
+  crui::image_file<sky_png>;  // every pixel opaque: stored as the display's own pixels
 constexpr auto sun =
-  lv::image_file<sun_png>;  // see-through around the sun: stored with an alpha plane
+  crui::image_file<sun_png>;  // see-through around the sun: stored with an alpha plane
 ```
 
-`lv::image_file` is what an image widget takes as its `.src`:
+`crui::image_file` is what an image widget takes as its `.src`:
 
 <!-- snippet: examples/images/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::box(
-  {.size = {320 * px, 240 * px}}, lv::image({.align = "center", .src = sky}),
-  lv::image({.align = "center", .src = sun}),
-  lv::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
+constexpr auto ui = crui::box(
+  {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = sky}),
+  crui::image({.align = "center", .src = sun}),
+  crui::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
 );
 ```
 
@@ -50,21 +50,21 @@ The compiler looks at the picture and at the display's colour depth, and chooses
 
 ## A mask that a style tints
 
-A shape that is drawn in one colour, such as steam or a shadow, needs no colour in its pixels. `lv::mask_file` stores one byte for each pixel, and the style `image_recolor` paints it:
+A shape that is drawn in one colour, such as steam or a shadow, needs no colour in its pixels. `crui::mask_file` stores one byte for each pixel, and the style `image_recolor` paints it:
 
 ```cpp
 constexpr unsigned char steam_png[] = {
 #embed "steam.png"
 };
 
-constexpr auto steam = lv::mask_file<steam_png>;
+constexpr auto steam = crui::mask_file<steam_png>;
 ```
 
-- A mask is in `#include <lv/image.hpp>` and is the `.src` of an `lv::image`, like `lv::image_file`.
+- A mask is in `#include <crui/image.hpp>` and is the `.src` of a `crui::image`, like `crui::image_file`.
 - The byte of a pixel is its alpha when the file has a see-through pixel. Otherwise it is the grey value of the pixel, so a white shape on black works as it is.
 - The grey value is `(77 red + 150 green + 29 blue) / 256`, the weights of Rec. 601.
 - The form is A8 at 8 bits for each pixel, on a display of any colour depth. A picture of 200 x 200 pixels is 40 KB in flash.
-- A mask is always decoded by the compiler. `lv::encoded_image` has none, because LVGL's decoders make coloured pixels.
+- A mask is always decoded by the compiler. `crui::encoded_image` has none, because LVGL's decoders make coloured pixels.
 - The colour comes from a token: `.image_recolor` with `.image_recolor_opa` of 255.
 
 ## What a picture costs
@@ -82,7 +82,7 @@ Measured once on one machine, as the work of the compiler:
 By default a picture is at most 16384 pixels (128 x 128), because a large one makes the build slow. A whole 320 x 240 screen costs seven to fourteen seconds. A larger file stops the build:
 
 ```text
-error: lv: this picture is 200 x 100 pixels, and the compiler decodes at most 16384 (a large
+error: crui: this picture is 200 x 100 pixels, and the compiler decodes at most 16384 (a large
 picture makes the build slow). To allow it, raise limits.compile_time_image in the settings.
 ```
 
@@ -94,24 +94,24 @@ The limit is a project setting, in the [settings file](settings.md):
 
 ## Pictures of a program in several files
 
-`lv::image_file<sky_png>` decodes the picture in the file that writes it. A program of many files that shows the same picture in each decodes it in each, and holds its pixels once for each. Decode each picture once, in a file of its own, and name it everywhere else:
+`crui::image_file<sky_png>` decodes the picture in the file that writes it. A program of many files that shows the same picture in each decodes it in each, and holds its pixels once for each. Decode each picture once, in a file of its own, and name it everywhere else:
 
 <!-- snippet: examples/images_split/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::box(
-  {.size = {320 * px, 240 * px}}, lv::image({.align = "center", .src = lv::image_of<"sky">}),
-  lv::image({.align = "center", .src = lv::image_of<"sun">}),
-  lv::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
+constexpr auto ui = crui::box(
+  {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = crui::image_of<"sky">}),
+  crui::image({.align = "center", .src = crui::image_of<"sun">}),
+  crui::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
 );
 ```
 
-`lv::image_of<"sky">` is the picture that one file of the program defines under that name. A file that names a picture holds only its address, which is a constant whatever the picture holds, so it decodes nothing.
+`crui::image_of<"sky">` is the picture that one file of the program defines under that name. A file that names a picture holds only its address, which is a constant whatever the picture holds, so it decodes nothing.
 
 The picture is decoded by one file for each picture, `image_sun.cpp` for this one. It embeds the PNG file and defines the object from its picture:
 
 <!-- snippet: examples/images_split/image_sun.cpp image -->
 ```cpp
-#include <lv/image.hpp>
+#include <crui/image.hpp>
 
 namespace {
 
@@ -122,10 +122,10 @@ constexpr unsigned char sun_png[] = {
 }  // namespace
 
 template <>
-const lv::decoded_image lv::image_object<"sun"> = *lv::image_file<sun_png>;
+const crui::decoded_image crui::image_object<"sun"> = *crui::image_file<sun_png>;
 ```
 
-- The object is the description of the picture (`lv::decoded_image`); its pixels stay in the file that decodes it. A mask is defined the same way, from `*lv::mask_file<steam_png>`.
+- The object is the description of the picture (`crui::decoded_image`); its pixels stay in the file that decodes it. A mask is defined the same way, from `*crui::mask_file<steam_png>`.
 - Define a picture before you name it in the same file, never after: a file that names a picture and defines it later stops with "specialization after instantiation".
 - No token names a picture, so a name is not checked where it is written. A picture that is named and has no defining file stops the build, before the link, with the name of the file to add: `main.cpp:12: the picture 'sky' has no file that defines it. Add image_sky.cpp with ...`. `CPPREFLECTUI_CHECK_IMAGES=OFF` turns the check off. A library that defines pictures for its users lists their names in the property `CPPREFLECTUI_IMAGES` of its target.
 - Both forms live together. Switch to the split form when a second file shows a picture that the first decodes.
@@ -133,17 +133,17 @@ const lv::decoded_image lv::image_object<"sun"> = *lv::image_file<sun_png>;
 
 ## A picture kept as its file
 
-A photo, or a picture too large for the compiler, can stay a file. `lv::encoded_image` keeps the bytes of a PNG or JPEG as they are, and LVGL's decoder draws them on the device:
+A photo, or a picture too large for the compiler, can stay a file. `crui::encoded_image` keeps the bytes of a PNG or JPEG as they are, and LVGL's decoder draws them on the device:
 
 ```cpp
 constexpr unsigned char photo_jpg[] = {
 #embed "photo.jpg"
 };
 
-lv::image({.src = lv::encoded_image<photo_jpg>})
+crui::image({.src = crui::encoded_image<photo_jpg>})
 ```
 
-| | `lv::image_file` | `lv::encoded_image` |
+| | `crui::image_file` | `crui::encoded_image` |
 |---|---|---|
 | In flash | The pixels | The file, which is much smaller |
 | On the device | Nothing | The decoder's code, and heap while the picture is drawn |
@@ -162,4 +162,4 @@ lv::image({.src = lv::encoded_image<photo_jpg>})
 - Where LVGL is built to want rows of a multiple of some bytes, opaque rows are padded to it.
 - A picture is at most 65535 pixels each way, with rows of at most 65535 bytes: LVGL's own limits.
 - The picture keeps its size: see-through borders are not cut off.
-- Photos and whole-screen backgrounds are better kept as JPEG: see `lv::encoded_image` above.
+- Photos and whole-screen backgrounds are better kept as JPEG: see `crui::encoded_image` above.

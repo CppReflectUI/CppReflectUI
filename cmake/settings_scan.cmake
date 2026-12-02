@@ -15,7 +15,7 @@ foreach(path IN LISTS paths)
   if(marks)
     list(GET marks 0 other)
     # A notice is printed as one line, so the message can be searched for.
-    message(NOTICE "lv: ${path} was compiled with other settings (${other}) than this program, whose "
+    message(NOTICE "crui: ${path} was compiled with other settings (${other}) than this program, whose "
                    "settings file is ${NAME} (cppreflectui_settings_${HASH}). Compile it with the same settings file.")
     cmake_language(EXIT 1)
   endif()

@@ -1,8 +1,8 @@
 // detail::restyle: the styles of one theme take the place of another's in the widgets that exist, in
 // the order they stand in the list of each widget, and without a byte of heap.
 
-#include <lv/lv.hpp>
-#include <lv/theme.hpp>
+#include <crui/crui.hpp>
+#include <crui/theme.hpp>
 
 #include "check.hpp"
 
@@ -10,7 +10,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr lv_color_t day_ground{.blue = 240, .green = 240, .red = 240};
 constexpr lv_color_t night_ground{.blue = 12, .green = 11, .red = 10};
@@ -19,21 +19,21 @@ constexpr lv_color_t night_key{.blue = 20, .green = 200, .red = 90};
 constexpr lv_color_t own_color{.blue = 1, .green = 2, .red = 3};
 
 // Two themes of one shape: the same widgets and selectors, other values.
-constexpr auto day = lv::theme({
-    .arc = {.style_indicator = {.arc_color = lv::raw(day_key)}},
-    .button = {.style = {.bg_color = lv::raw(day_key)}, .style_pressed = {.radius = lv::raw(5 * px)}},
-    .screen = {.style = {.bg_color = lv::raw(day_ground)}},
+constexpr auto day = crui::theme({
+    .arc = {.style_indicator = {.arc_color = crui::raw(day_key)}},
+    .button = {.style = {.bg_color = crui::raw(day_key)}, .style_pressed = {.radius = crui::raw(5 * px)}},
+    .screen = {.style = {.bg_color = crui::raw(day_ground)}},
 });
-constexpr auto night = lv::theme({
-    .arc = {.style_indicator = {.arc_color = lv::raw(night_key)}},
-    .button = {.style = {.bg_color = lv::raw(night_key)}, .style_pressed = {.radius = lv::raw(9 * px)}},
-    .screen = {.style = {.bg_color = lv::raw(night_ground)}},
+constexpr auto night = crui::theme({
+    .arc = {.style_indicator = {.arc_color = crui::raw(night_key)}},
+    .button = {.style = {.bg_color = crui::raw(night_key)}, .style_pressed = {.radius = crui::raw(9 * px)}},
+    .screen = {.style = {.bg_color = crui::raw(night_ground)}},
 });
 
-constexpr auto ui = lv::column[lv::button({.id = "plain"}), lv::button({.id = "own", .style = {.bg_color = lv::raw(own_color)}}),
-                               lv::group[lv::button({.id = "inner"})], lv::arc({.id = "ring"})];
+constexpr auto ui = crui::column[crui::button({.id = "plain"}), crui::button({.id = "own", .style = {.bg_color = crui::raw(own_color)}}),
+                               crui::group[crui::button({.id = "inner"})], crui::arc({.id = "ring"})];
 
-constinit lv::frame<64, 48> frame;
+constinit crui::frame<64, 48> frame;
 
 bool same(lv_color_t a, lv_color_t b) { return a.red == b.red && a.green == b.green && a.blue == b.blue; }
 lv_color_t bg(lv_obj_t* o) { return lv_obj_get_style_bg_color(o, LV_PART_MAIN); }
@@ -44,8 +44,8 @@ std::size_t used_bytes() {
   return m.total_size - m.free_size;
 }
 
-void the_widgets_change_in_place(lv::display& display) {
-  auto root = lv::mount<ui>(display.screen());
+void the_widgets_change_in_place(crui::display& display) {
+  auto root = crui::mount<ui>(display.screen());
   check(root.has_value());
   if (!root) return;
   lv_obj_t* screen = display.screen().raw();
@@ -57,7 +57,7 @@ void the_widgets_change_in_place(lv::display& display) {
   check(same(lv_obj_get_style_arc_color(ring, LV_PART_INDICATOR), day_key));
 
   const auto before = used_bytes();
-  lv::detail::restyle(screen, lv::detail::theme_access::first(day), lv::detail::theme_access::first(night));
+  crui::detail::restyle(screen, crui::detail::theme_access::first(day), crui::detail::theme_access::first(night));
   check(used_bytes() == before);  // nothing was allocated or freed
 
   check(same(bg(screen), night_ground) && same(bg(plain), night_key));
@@ -71,19 +71,19 @@ void the_widgets_change_in_place(lv::display& display) {
   check(same(bg(inner), night_key));
 
   // And back.
-  lv::detail::restyle(screen, lv::detail::theme_access::first(night), lv::detail::theme_access::first(day));
+  crui::detail::restyle(screen, crui::detail::theme_access::first(night), crui::detail::theme_access::first(day));
   check(same(bg(screen), day_ground) && same(bg(plain), day_key) && same(bg(own), own_color));
   check(used_bytes() == before);
   // The same theme twice changes nothing.
-  lv::detail::restyle(screen, lv::detail::theme_access::first(day), lv::detail::theme_access::first(day));
+  crui::detail::restyle(screen, crui::detail::theme_access::first(day), crui::detail::theme_access::first(day));
   check(same(bg(plain), day_key));
 }
 
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame, day};
+  crui::application app;
+  crui::display display{app, frame, day};
   the_widgets_change_in_place(display);
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;

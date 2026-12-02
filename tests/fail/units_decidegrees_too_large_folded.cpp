@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-struct tilt { lv::decidegrees a; };
-constexpr tilt t{214'748'365 * lv::deg};
+#include <crui/crui.hpp>
+struct tilt { crui::decidegrees a; };
+constexpr tilt t{214'748'365 * crui::deg};

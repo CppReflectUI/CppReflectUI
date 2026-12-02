@@ -1,5 +1,5 @@
-#include <lv/icons.hpp>
-#include <lv/lv.hpp>
+#include <crui/icons.hpp>
+#include <crui/crui.hpp>
 
 // A name that is no icon of Phosphor stops the build and lists the nearest names.
-constexpr auto back = lv::label({.text = lv::glyph<"arow-left">});
+constexpr auto back = crui::label({.text = crui::glyph<"arow-left">});

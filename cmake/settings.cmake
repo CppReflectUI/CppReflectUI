@@ -5,7 +5,7 @@
 #   cppreflectui_settings(app cppreflectui.json)
 #
 # The file says what the program may use (allow), how strict the library is (rules) and
-# what the compiler may do (limits); include/lv/config.hpp describes it, and
+# what the compiler may do (limits); include/crui/config.hpp describes it, and
 # docs/reference/settings.json lists every key. CMake copies the file into the build tree
 # and writes a header beside the copy that embeds it. Every C++ file of the program, and of
 # the libraries of this project that the program links, is compiled with that header

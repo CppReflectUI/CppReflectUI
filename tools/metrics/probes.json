@@ -9,7 +9,7 @@
       "id": "include_lv",
       "kind": "compile",
       "file": "tools/probes/include_lv.cpp",
-      "stands_for": "every file of a user: the cost of including <lv/lv.hpp> and nothing else"
+      "stands_for": "every file of a user: the cost of including <crui/crui.hpp> and nothing else"
     },
     {
       "id": "one_label",
@@ -40,7 +40,7 @@
       "id": "signal",
       "kind": "compile",
       "file": "tests/signal.cpp",
-      "stands_for": "the Signal look: what <lv/signal.hpp> and its themes cost a file that uses them"
+      "stands_for": "the Signal look: what <crui/signal.hpp> and its themes cost a file that uses them"
     },
     {
       "id": "theme",
@@ -58,31 +58,31 @@
       "id": "fonts_named",
       "kind": "compile",
       "file": "examples/fonts_split/main.cpp",
-      "stands_for": "the same screen with its three fonts named by lv::font_of and drawn in other files: what a file that uses a font costs"
+      "stands_for": "the same screen with its three fonts named by crui::font_of and drawn in other files: what a file that uses a font costs"
     },
     {
       "id": "fonts_drawn",
       "kind": "compile",
       "file": "examples/fonts_split/font_text_title.cpp",
-      "stands_for": "the file that draws one font of a project (lv::draw): what a font costs once for the program"
+      "stands_for": "the file that draws one font of a project (crui::draw): what a font costs once for the program"
     },
     {
       "id": "signal_linked",
       "kind": "compile",
       "file": "tests/signal_linked.cpp",
-      "stands_for": "a file that uses Signal's themes with fonts and fonts of its own when the library draws them (lv/signal_fonts.hpp)"
+      "stands_for": "a file that uses Signal's themes with fonts and fonts of its own when the library draws them (crui/signal_fonts.hpp)"
     },
     {
       "id": "animate_style",
       "kind": "compile",
       "file": "tests/animate_style.cpp",
-      "stands_for": "a file that animates the local style values of a part and a state (lv::animate, lv::in)"
+      "stands_for": "a file that animates the local style values of a part and a state (crui::animate, crui::in)"
     },
     {
       "id": "animate",
       "kind": "compile",
       "file": "tests/animate.cpp",
-      "stands_for": "a file that animates the properties of widgets: what lv::animate costs a file that uses it"
+      "stands_for": "a file that animates the properties of widgets: what crui::animate costs a file that uses it"
     },
     {
       "id": "port_page",

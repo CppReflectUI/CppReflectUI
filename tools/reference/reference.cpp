@@ -10,7 +10,7 @@
 //
 // The test `reference_data` fails when the committed file differs from the output.
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <cstdio>
 #include <meta>
@@ -21,7 +21,7 @@
 
 namespace {
 
-using lv::detail::str;
+using crui::detail::str;
 
 consteval std::string quoted(std::string_view text) {
   std::string out = "\"";
@@ -45,20 +45,20 @@ consteval std::meta::info enum_of(std::meta::info t) {
 // The names of an enum's enumerators as user code writes them: without what all of
 // them share, in lower case.
 consteval std::string enumerator_names(std::meta::info e) {
-  std::vector<lv::detail::enum_name> names;
+  std::vector<crui::detail::enum_name> names;
   for (auto x : std::meta::enumerators_of(std::meta::dealias(e)))
     names.push_back({std::define_static_string(std::meta::identifier_of(x)), 0});
-  const auto prefix = lv::detail::prefix_of(names);
+  const auto prefix = crui::detail::prefix_of(names);
   std::string out = "[";
   for (std::size_t i = 0; i < names.size(); ++i)
-    out += (i ? ", " : "") + quoted(lv::detail::short_name(names[i].name, prefix));
+    out += (i ? ", " : "") + quoted(crui::detail::short_name(names[i].name, prefix));
   return out + "]";
 }
 
 // What one value of a member takes: how to write it, and its enum when it is one.
 consteval std::string value_json(std::meta::info t, std::vector<std::meta::info>& enums) {
   const auto e = enum_of(t);
-  std::string out = "{\"write\": " + quoted(e != std::meta::info{} ? "one of the enum's names, in quotes" : lv::detail::how_to_write(t));
+  std::string out = "{\"write\": " + quoted(e != std::meta::info{} ? "one of the enum's names, in quotes" : crui::detail::how_to_write(t));
   if (e != std::meta::info{}) {
     out += ", \"enum\": " + quoted(type_name(e));
     bool known = false;
@@ -68,7 +68,7 @@ consteval std::string value_json(std::meta::info t, std::vector<std::meta::info>
   return out + "}";
 }
 
-// The values of a member whose type is lv::arg<Ts...>.
+// The values of a member whose type is crui::arg<Ts...>.
 consteval std::string takes_json(std::meta::info arg, std::vector<std::meta::info>& enums) {
   std::string out = "[";
   bool first = true;
@@ -79,13 +79,13 @@ consteval std::string takes_json(std::meta::info arg, std::vector<std::meta::inf
   return out + "]";
 }
 
-consteval std::string_view kind_of(const lv::detail::member_item& m) {
+consteval std::string_view kind_of(const crui::detail::member_item& m) {
   if (m.target == std::meta::info{}) return "id";
   if (m.name.starts_with("style")) return "style";
   return std::meta::is_enumerator(m.target) ? "event" : "property";
 }
 
-consteval std::string member_json(const lv::detail::member_item& m, std::vector<std::meta::info>& enums) {
+consteval std::string member_json(const crui::detail::member_item& m, std::vector<std::meta::info>& enums) {
   const auto kind = kind_of(m);
   std::string out = "    {\"name\": " + quoted(m.name) + ", \"kind\": " + quoted(kind);
   if (kind == "property") {
@@ -99,7 +99,7 @@ consteval std::string member_json(const lv::detail::member_item& m, std::vector<
 consteval std::string members_json(std::string_view widget, std::vector<std::meta::info>& enums) {
   const std::string own = "lv_" + str(widget) + "_";
   std::string out;
-  for (const auto& m : lv::detail::members<>(widget)) {
+  for (const auto& m : crui::detail::members<>(widget)) {
     const bool of_widget = m.target != std::meta::info{} && std::meta::is_function(m.target) &&
                            std::meta::identifier_of(m.target).starts_with(own);
     if (widget != "obj" && !of_widget) continue;
@@ -111,7 +111,7 @@ consteval std::string members_json(std::string_view widget, std::vector<std::met
 // Every widget: what LVGL can create with one parent and nothing else.
 consteval std::vector<std::string> widget_names() {
   std::vector<std::string> out;
-  for (auto f : lv::detail::api_table<>) {
+  for (auto f : crui::detail::api_table<>) {
     const auto id = std::meta::identifier_of(f);
     if (!id.ends_with("_create") || std::meta::parameters_of(f).size() != 1) continue;
     if (std::meta::return_type_of(f) != ^^lv_obj_t*) continue;
@@ -123,10 +123,10 @@ consteval std::vector<std::string> widget_names() {
 
 consteval std::string style_json(std::vector<std::meta::info>& enums) {
   std::string out;
-  for (std::size_t i = 0; i < lv::detail::style_table<>.size(); i += 3) {
-    const auto name = std::meta::identifier_of(lv::detail::style_table<>[i + 1]).substr(lv::detail::style_prefix.size());
+  for (std::size_t i = 0; i < crui::detail::style_table<>.size(); i += 3) {
+    const auto name = std::meta::identifier_of(crui::detail::style_table<>[i + 1]).substr(crui::detail::style_prefix.size());
     out += (out.empty() ? "" : ",\n") + ("    {\"name\": " + quoted(name) + ", \"takes\": " +
-                                          takes_json(lv::detail::style_table<>[i], enums) + "}");
+                                          takes_json(crui::detail::style_table<>[i], enums) + "}");
   }
   return out;
 }

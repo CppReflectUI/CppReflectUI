@@ -8,35 +8,35 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The day on the roller. The roller lists the enumerators, and writes the user's choice here.
 enum class day { Mon, Tue, Wed, Thu, Fri, Sat, Sun };
-constinit lv::state chosen{day::Mon};
+constinit crui::state chosen{day::Mon};
 
 // What the label says for each day. The C example writes it in the roller's event handler.
 constexpr const char* status_texts[] = {
   "Day: Mon", "Day: Tue", "Day: Wed", "Day: Thu", "Day: Fri", "Day: Sat", "Day: Sun"
 };
 
-constinit lv::computed status{
+constinit crui::computed status{
   [](day d) { return status_texts[std::to_underlying(d)]; },
   chosen,
 };
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
-    .style     = lv::style({.flex_cross_place = "center", .pad_row = tok.gap.md}),
+    .style     = crui::style({.flex_cross_place = "center", .pad_row = tok.gap.md}),
   },
-  lv::roller({
-    .options           = {lv::options_of<day>, "normal"},
-    .selected          = lv::bind(chosen),
+  crui::roller({
+    .options           = {crui::options_of<day>, "normal"},
+    .selected          = crui::bind(chosen),
     .visible_row_count = 3,
   }),
-  lv::label({.text = lv::bind(status)})
+  crui::label({.text = crui::bind(status)})
 );
 
 }  // namespace
 
-void widgets::roller_event(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::roller_event(crui::obj screen) { crui::place<ui>(screen); }

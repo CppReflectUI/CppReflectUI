@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
-using namespace lv::units;
-constinit lv::state turn{90 * deg};
-constexpr auto ui = lv::widget<"image">({.rotation = lv::bind(turn)});
+#include <crui/crui.hpp>
+using namespace crui::units;
+constinit crui::state turn{90 * deg};
+constexpr auto ui = crui::widget<"image">({.rotation = crui::bind(turn)});

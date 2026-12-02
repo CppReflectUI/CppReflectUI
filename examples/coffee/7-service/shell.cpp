@@ -11,38 +11,38 @@
 #include "screens/service.hpp"
 #include "state.hpp"
 
-#include <lv/lv.hpp>
-#include <lv/shown.hpp>
+#include <crui/crui.hpp>
+#include <crui/shown.hpp>
 
 namespace coffee {
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 //! [pages]
 // Going on, the new page slides in from the right and the old one out to the left; going back, to
 // an earlier screen of the enum, the other way. The time and the curve are the token file's.
 constexpr auto slide_in =
-  lv::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto slide_out =
-  lv::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto back_in =
-  lv::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto back_out =
-  lv::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
 
 // The service page lies above the drinks: it comes down from the top and goes back up.
 constexpr auto from_top =
-  lv::transition({.y = {-height * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.y = {-height * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto to_top =
-  lv::transition({.y = {0 * px, -height * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.y = {0 * px, -height * px}}, *tok.duration.enter, *tok.ease.out);
 
-constexpr auto ui = lv::group(
-  lv::shown(
+constexpr auto ui = crui::group(
+  crui::shown(
     current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
-    lv::is<screen::service>(service_page, {.enter = from_top, .leave = to_top}),
-    lv::is<screen::drinks>(drinks_page), lv::is<screen::your_cup>(cup_page),
-    lv::is<screen::brewing>(brewing_page), lv::is<screen::enjoy>(enjoy_page)
+    crui::is<screen::service>(service_page, {.enter = from_top, .leave = to_top}),
+    crui::is<screen::drinks>(drinks_page), crui::is<screen::your_cup>(cup_page),
+    crui::is<screen::brewing>(brewing_page), crui::is<screen::enjoy>(enjoy_page)
   )
 );
 //! [pages]
@@ -51,8 +51,8 @@ constexpr auto ui = lv::group(
 
 // The frame lives as long as the program. Its pages come from LVGL's heap: one block for two of
 // them, since the shell cannot see their size.
-bool start(lv::obj screen) {
-  static auto frame = lv::mount<ui>(screen);
+bool start(crui::obj screen) {
+  static auto frame = crui::mount<ui>(screen);
   return static_cast<bool>(frame);
 }
 

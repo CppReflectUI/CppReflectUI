@@ -1,7 +1,7 @@
 #pragma once
 
 // The pictures of the panel as embedded PNG files (the original's, see NOTICE.md). A page turns
-// the ones it shows into pixels at compile time: lv::image_file<pictures::arrow>.
+// the ones it shows into pixels at compile time: crui::image_file<pictures::arrow>.
 
 namespace treadmill::pictures {
 

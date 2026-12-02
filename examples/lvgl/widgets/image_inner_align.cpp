@@ -7,10 +7,10 @@ extern const lv_image_dsc_t img_example_lvgl_logo;  // C API
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // A tile with a fill and a border, so that one can see where the picture sits in it.
-constexpr auto tile = lv::style({
+constexpr auto tile = crui::style({
   .bg_color     = tok.image.tile_fill,
   .bg_opa       = tok.opacity.opaque,
   .border_color = tok.image.tile_border,
@@ -18,21 +18,21 @@ constexpr auto tile = lv::style({
 });
 
 // The same picture in three tiles of one size: at the top left, in the middle, at the bottom right.
-constexpr auto ui = lv::group(
-  {.flex_flow = "row", .style = spread_out | lv::style({.pad_column = tok.gap.lg})},
-  lv::widget<"image">({
+constexpr auto ui = crui::group(
+  {.flex_flow = "row", .style = spread_out | crui::style({.pad_column = tok.gap.lg})},
+  crui::widget<"image">({
     .inner_align = "top_left",
     .size        = {80 * px, 80 * px},
     .src         = &img_example_lvgl_logo,
     .style       = tile,
   }),
-  lv::widget<"image">({
+  crui::widget<"image">({
     .inner_align = "center",
     .size        = {80 * px, 80 * px},
     .src         = &img_example_lvgl_logo,
     .style       = tile,
   }),
-  lv::widget<"image">({
+  crui::widget<"image">({
     .inner_align = "bottom_right",
     .size        = {80 * px, 80 * px},
     .src         = &img_example_lvgl_logo,
@@ -42,4 +42,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::image_inner_align(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::image_inner_align(crui::obj screen) { crui::place<ui>(screen); }

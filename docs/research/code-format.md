@@ -15,8 +15,8 @@ Every mark is dated 2026-11-20.
 | Is format enforced today? | No. There is no `.clang-format`, no CI step and no hook. The examples follow a Google-like style by hand | `source` |
 | Can clang-format give the owner's form with today's syntax? | No. It reads `[...]` as a subscript: children align under the bracket, and the end stays `})[track_row]]];` | `measured` |
 | What is the lever? | A trailing comma. A braced list ending in `,` gets one property per line; without it, a list stays on one line while it fits. clang-format does not document this | `measured` with versions 21, 22 and 23 |
-| What does a syntax change buy? | Children as arguments, `lv::group({...}, child, child)`, let clang-format lay out the whole tree as nested blocks | `measured` |
-| What does it cost? | Two overloads of the factories and one of `lv::each`, about 15 lines. 0.1 G more instructions on a 47.6 G file. `[]` keeps working | `measured` |
+| What does a syntax change buy? | Children as arguments, `crui::group({...}, child, child)`, let clang-format lay out the whole tree as nested blocks | `measured` |
+| What does it cost? | Two overloads of the factories and one of `crui::each`, about 15 lines. 0.1 G more instructions on a 47.6 G file. `[]` keeps working | `measured` |
 | Is clang-format safe on our C++26? | Yes, with `SortIncludes: Never`. `^^`, `[: :]`, `pre`, `post`, `#embed` and `template for` survive, and the result compiles | `measured` |
 | Can properties be written in any order? | Not with designated initializers: GCC rejects them out of declaration order. A named-argument form can, at a cost in editor support | `measured` |
 | Should a QML-like file format come in? | Not now. It loses completion, types and messages at the user's line, for a look that C++ can come close to | reasoned |
@@ -120,14 +120,14 @@ Two things no option changed:
 - A nested block that breaks always comes out as `.style =` and then `{` on the next line, indented four more. This happens in versions 21, 22 and 23, with every option above. `measured`
 - `[...]` is a subscript. Children align under the bracket, three spaces in, and the closing stays `})[track_row]]];`. `measured`
 
-Once, clang-format returned a variant unchanged instead of formatting it: `lv::group({...})(...)` under `BlockIndent`. Its layout search seems to give up on deep nesting. A check must therefore compare output, not trust that it ran. `measured`
+Once, clang-format returned a variant unchanged instead of formatting it: `crui::group({...})(...)` under `BlockIndent`. Its layout search seems to give up on deep nesting. A check must therefore compare output, not trust that it ran. `measured`
 
 ### The best result with today's syntax
 
 The tree of the lists example, written with trailing commas, after clang-format with the configuration below and the small pass described next:
 
 ```cpp
-constexpr auto ui = lv::group({
+constexpr auto ui = crui::group({
     .flex_flow = "column",
     .size      = {320 * px, 240 * px},
     .style = {
@@ -136,25 +136,25 @@ constexpr auto ui = lv::group({
         .pad_all  = tok.space.edge,
         .pad_gap  = tok.space.gap,
     },
-})[lv::label({
-       .hidden = lv::bind(has_tracks),
+})[crui::label({
+       .hidden = crui::bind(has_tracks),
        .style = {
            .text_color = tok.color.quiet,
        },
        .text = "No tracks",
    }),
-   lv::group(
+   crui::group(
        {
            .flex_flow = "column",
-           .size      = {100 * pct, lv::size_content},
+           .size      = {100 * pct, crui::size_content},
            .style = {
                .pad_gap = tok.space.gap,
            },
        }
-   )[lv::each(
+   )[crui::each(
        tracks, &track::id,
        {
-           .selected = lv::bind(current),
+           .selected = crui::bind(current),
        }
    )[track_row]]];
 ```
@@ -164,14 +164,14 @@ The first block is the owner's form. The children are not: they hang under `[`, 
 Without trailing commas, a real file comes out cramped. This is the shell of the printer port as written today, under the same configuration: `measured`
 
 ```cpp
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
     {.size = {window_width * px, window_height * px},
      .style =
          {.bg_color    = tok.window.background,
           .bg_opa      = tok.solid,
           .clip_corner = true,
           .radius      = tok.window.radius}}
-)[lv::group({.id = "main", .size = {page_width * px, 100 * pct}, .x = sidebar_width * px}),
+)[crui::group({.id = "main", .size = {page_width * px, 100 * pct}, .x = sidebar_width * px}),
   ...
 ```
 
@@ -184,7 +184,7 @@ A prototype of 40 lines of Python joins `.style =` and the `{` below it into `.s
 - It changes only white space; the test compares the file without white space before and after.
 - It runs after clang-format, so a check runs both and compares with the file.
 - It cannot fix the children under `[`: that is clang-format's reading of a subscript, and a pass would have to re-indent whole sub-trees.
-- With a second rule it can join `lv::group(` and `{`. The children then sit to the right of the closing `},`, which reads worse than leaving it.
+- With a second rule it can join `crui::group(` and `{`. The children then sit to the right of the closing `},`, which reads worse than leaving it.
 
 Another formatter was not tried. Uncrustify has an option for a newline between `=` and `{` (`recalled`). It is not installed here, and a change of formatter would lose the editors' built-in clang-format.
 
@@ -192,7 +192,7 @@ Another formatter was not tried. Uncrustify has an option for a newline between 
 
 The trailing comma is the user's choice, and so it is the rule for short things:
 
-- A list without a trailing comma stays on one line while it fits: `lv::label({.text = "One"})`, `.style = {.text_color = tok.color.quiet}`. `measured`
+- A list without a trailing comma stays on one line while it fits: `crui::label({.text = "One"})`, `.style = {.text_color = tok.color.quiet}`. `measured`
 - A list with one is broken, whatever its length.
 - The rule for the docs: a block with one or two short properties stays on one line. A block with three or more, or with a nested block, ends with a comma.
 
@@ -202,9 +202,9 @@ This is QML's own habit, `Text { text: "x" }` on one line and larger objects as 
 
 Each was written into a copy of `examples/lists/main.cpp`, formatted, and compiled with `-fsyntax-only` against `include/` of `main` at `8d984c7`. Instructions are the least of three runs of the whole file.
 
-### A. Children as arguments: `lv::group({...}, child, child)`
+### A. Children as arguments: `crui::group({...}, child, child)`
 
-Two overloads take the properties first and the children after them. A third lets `lv::each` take its row template last. They forward to today's `[]`, which stays.
+Two overloads take the properties first and the children after them. A third lets `crui::each` take its row template last. They forward to today's `[]`, which stays.
 
 ```cpp
 template <class D = void, tree_kid... Kids>
@@ -217,7 +217,7 @@ constexpr auto operator()(const lazy_props<W, D>& p, const Kids&... kids) const 
 The lists screen, formatted with the configuration of section 5 and the pass:
 
 ```cpp
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
     {
         .flex_flow = "column",
         .size      = {320 * px, 240 * px},
@@ -228,18 +228,18 @@ constexpr auto ui = lv::group(
             .pad_gap  = tok.space.gap,
         },
     },
-    lv::label({
-        .hidden = lv::bind(has_tracks),
+    crui::label({
+        .hidden = crui::bind(has_tracks),
         .style  = {.text_color = tok.color.quiet},
         .text   = "No tracks",
     }),
-    lv::group(
+    crui::group(
         {
             .flex_flow = "column",
-            .size      = {100 * pct, lv::size_content},
+            .size      = {100 * pct, crui::size_content},
             .style     = {.pad_gap = tok.space.gap},
         },
-        lv::each(tracks, &track::id, {.selected = lv::bind(current)}, track_row)
+        crui::each(tracks, &track::id, {.selected = crui::bind(current)}, track_row)
     )
 );
 ```
@@ -249,19 +249,19 @@ constexpr auto ui = lv::group(
 | Compiles | Yes, the whole example | `measured` |
 | Compile time | 47.60 G today, 47.68 G in this form: 0.2 % | `measured` |
 | clang-format | Lays it out natively: properties as the first block, each child on its own line, one `)` per level | `measured` |
-| Difference from the owner's form | The first `{` stands on its own line under `lv::group(`. `.style = {` is not aligned with its siblings | `measured` |
-| A wrong call | `lv::label({...}, 5)` gives GCC's "no matching function" with the candidates. It needs a deleted fallback with a message, and a compile-fail test | reasoned |
+| Difference from the owner's form | The first `{` stands on its own line under `crui::group(`. `.style = {` is not aligned with its siblings | `measured` |
+| A wrong call | `crui::label({...}, 5)` gives GCC's "no matching function" with the candidates. It needs a deleted fallback with a message, and a compile-fail test | reasoned |
 | Editor stubs | The two overloads must be declared in `tools/editor/stubs`, and used in `tests/editor/api_uses.cpp` | `source` (CLAUDE.md) |
 | Reference data | Unchanged: it lists properties, not factories | `source` |
 | Existing code | Keeps compiling; it can move file by file | `measured` |
 
-### B. Children in a second call: `lv::group({...})(child, child)`
+### B. Children in a second call: `crui::group({...})(child, child)`
 
 clang-format treats the second `(` like `[`: the children align under it, and `BlockIndent` gave up on the file once. It formats no better than today. `measured`
 
 ### C. Properties and children in one braced block
 
-`lv::group{{...props...}, child, child}` or `.children = {...}` would need a class template per widget with deduction from the children. A braced list holds one type, so children of several types cannot sit in one `{}`. This is a redesign of every factory, for a layout that A already gives. Not tried.
+`crui::group{{...props...}, child, child}` or `.children = {...}` would need a class template per widget with deduction from the children. A braced list holds one type, so children of several types cannot sit in one `{}`. This is a redesign of every factory, for a layout that A already gives. Not tried.
 
 ### D. Properties in any order
 
@@ -277,24 +277,24 @@ Designated initializers must follow declaration order. GCC 16.2 says: "designato
 
 ```cpp
 // Shown while the list is empty.
-constexpr auto empty_note = lv::label({
-    .hidden = lv::bind(has_tracks),
+constexpr auto empty_note = crui::label({
+    .hidden = crui::bind(has_tracks),
     .style  = {.text_color = tok.color.quiet},
     .text   = "No tracks",
 });
 
 // One row per track; the selected one is checked.
-constexpr auto track_list = lv::group(
+constexpr auto track_list = crui::group(
     {
         .flex_flow = "column",
-        .size      = {100 * pct, lv::size_content},
+        .size      = {100 * pct, crui::size_content},
         .style     = {.pad_gap = tok.space.gap},
     },
-    lv::each(tracks, &track::id, {.selected = lv::bind(current)}, track_row)
+    crui::each(tracks, &track::id, {.selected = crui::bind(current)}, track_row)
 );
 
 // Groups: boxes without the theme's look, laid out as columns.
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
     {
         .flex_flow = "column",
         .size      = {320 * px, 240 * px},
@@ -337,7 +337,7 @@ Valgrind `Ir` of one `cc1plus` on CI, the nightly's method (run 44894359807, 202
 
 ### F. Looks, handlers, units
 
-- `.style` blocks shrink most when the look moves to the token file: `lv::look<"queue.card">` holds a whole style in one name. See [less-boilerplate.md](less-boilerplate.md), lever 1. `source`
+- `.style` blocks shrink most when the look moves to the token file: `crui::look<"queue.card">` holds a whole style in one name. See [less-boilerplate.md](less-boilerplate.md), lever 1. `source`
 - A handler in a constexpr tree is a function or a lambda without captures (`CLAUDE.md`). With `AllowShortLambdasOnASingleLine: None` its body gets lines of its own. `measured`
 - `320 * px` is already as short as a unit literal would be; a user-defined literal (`320_px`) would add a second spelling. Not proposed.
 
@@ -357,13 +357,13 @@ Valgrind `Ir` of one `cc1plus` for #189, on the head before the last merge with 
 | port_page | 297,110,167,730 | 298,072,629,729 | +0.324 % |
 | lists example, call form and named pieces | 44,599,484,935 | 44,723,132,878 | +0.277 % |
 
-- `lv::each` in one template, with the plain form `lv::each(tracks, &track::id, row)`, costs +0.05 % on `port_page`. Two more overloads cost +0.19 %.
+- `crui::each` in one template, with the plain form `crui::each(tracks, &track::id, row)`, costs +0.05 % on `port_page`. Two more overloads cost +0.19 %.
 - The parts do not add: on an older base the tree changes alone gave -0.11 % and the list change alone +0.26 %.
 - The nightly of 2026-11-21 measures main after the merge.
 
 ## 4. A declarative file
 
-A QML-like or JSON file, embedded with `#embed` and read at compile time, would give QML's look exactly. The parts exist: `lv::tokens` reads JSON in the compiler, and `lv::runtime` builds a tree from a document at run time. `source`
+A QML-like or JSON file, embedded with `#embed` and read at compile time, would give QML's look exactly. The parts exist: `crui::tokens` reads JSON in the compiler, and `crui::runtime` builds a tree from a document at run time. `source`
 
 What it would cost:
 
@@ -372,7 +372,7 @@ What it would cost:
 - Expressions. A binding, a handler, a lambda, `100 * pct`, a token by name: each needs a syntax and a reader. QML has JavaScript for this; we would have names that refer back to C++.
 - Compile time. Every file that includes the screen reads and parses the document in the constant evaluator. The token files cost 5 to 7 G each ([compile-diagnosis.md](compile-diagnosis.md)).
 
-It suits people who design screens in a tool and hand over a file; that is `lv::runtime`'s place. As the way to write code by hand, it trades the compiler's help for punctuation. Not recommended now.
+It suits people who design screens in a tool and hand over a file; that is `crui::runtime`'s place. As the way to write code by hand, it trades the compiler's help for punctuation. Not recommended now.
 
 ## 5. Enforcement and migration
 
@@ -443,10 +443,10 @@ The owner asked on 2026-11-20 whether properties can follow the order a person r
 - A WG21 liaison message of 2020 called a change of the order rule incompatible, needing a strong rationale. [liaison list](https://lists.isocpp.org/liaison/2020/08/0159.php) `summary`
 - [P2287](https://open-std.org/JTC1/SC22/WG21/docs/papers/2025/p2287r4.html) adds designators for base classes and keeps the order rule. `summary`
 
-GCC 16.2 on `lv::label({.text = "x", .hidden = true})`, verbatim: `measured`
+GCC 16.2 on `crui::label({.text = "x", .hidden = true})`, verbatim: `measured`
 
 ```
-error: designator order for field 'lv::detail::props_of<lv::detail::fixed<6>{"label"}, void>::type::hidden' does not match declaration order in 'lv::detail::lazy_props<lv::detail::fixed<6>{"label"}, void>' {aka 'const lv::detail::props_of<lv::detail::fixed<6>{"label"}, void>::type'}
+error: designator order for field 'crui::detail::props_of<crui::detail::fixed<6>{"label"}, void>::type::hidden' does not match declaration order in 'crui::detail::lazy_props<crui::detail::fixed<6>{"label"}, void>' {aka 'const crui::detail::props_of<crui::detail::fixed<6>{"label"}, void>::type'}
 ```
 
 Clang 23 on the same shape only warns, and names both fields: `measured`
@@ -461,8 +461,8 @@ warning: ISO C++ requires field designators to be specified in declaration order
 ### Option O1: alphabetical, as today
 
 ```cpp
-constexpr auto empty_note = lv::label({
-  .hidden = lv::bind(has_tracks),
+constexpr auto empty_note = crui::label({
+  .hidden = crui::bind(has_tracks),
   .style  = {.text_color = tok.color.quiet},
   .text   = "No tracks",
 });
@@ -476,17 +476,17 @@ constexpr auto empty_note = lv::label({
 The id, then the properties, then the styles, then the handlers. The group follows from the name alone: `id`, `style` and `style_...`, `on_...`, and everything else.
 
 ```cpp
-constexpr auto empty_note = lv::label({
-  .hidden = lv::bind(has_tracks),
+constexpr auto empty_note = crui::label({
+  .hidden = crui::bind(has_tracks),
   .text   = "No tracks",
   .style  = {.text_color = tok.color.quiet},
 });
 
-constexpr auto track_row = lv::button(
+constexpr auto track_row = crui::button(
   {
     .id            = "row",
     .flex_flow     = "row",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
     .style         = {...},
     .style_checked = {.bg_color = tok.color.selected},
@@ -512,9 +512,9 @@ constexpr auto track_row = lv::button(
 The id, then what the widget is for (its own setters: `text`, `value`, `src`). Then what every widget has (`align`, `size`, `hidden`), then styles, then handlers.
 
 ```cpp
-constexpr auto empty_note = lv::label({
+constexpr auto empty_note = crui::label({
   .text   = "No tracks",
-  .hidden = lv::bind(has_tracks),
+  .hidden = crui::bind(has_tracks),
   .style  = {.text_color = tok.color.quiet},
 });
 ```
@@ -529,7 +529,7 @@ A hand-written order per property (id, size, position, layout, content, style, h
 
 ### Option O5: free order with named values
 
-`lv::label("text"_p = "No tracks", "hidden"_p = lv::bind(has_tracks))` takes any order: section 3 D shows a sketch that compiles. It loses completion inside the string and adds a second way to write properties. Not recommended, unless P3405 is adopted and a future GCC accepts any order, which would make every option here unnecessary.
+`crui::label("text"_p = "No tracks", "hidden"_p = crui::bind(has_tracks))` takes any order: section 3 D shows a sketch that compiles. It loses completion inside the string and adds a second way to write properties. Not recommended, unless P3405 is adopted and a future GCC accepts any order, which would make every option here unnecessary.
 
 ### Recommendation
 
@@ -541,7 +541,7 @@ The owner read the candidates below and decided.
 
 | Question | Decision |
 |---|---|
-| Children | As call arguments: `lv::group({props}, child, child)`. `[...]` keeps compiling; examples and pages use the call form |
+| Children | As call arguments: `crui::group({props}, child, child)`. `[...]` keeps compiling; examples and pages use the call form |
 | Layout switch | A trailing comma, with clang-format and the small pass after it |
 | Indent | Two spaces, so examples, docs and `include/` share one indent. `include/` is not reformatted in this work |
 | Readability | Named pieces of at most about three levels per constant, taught as a rule with an id |
@@ -565,12 +565,12 @@ The same screen in each candidate:
 Today:
 
 ```cpp
-constexpr auto ui = lv::group({.flex_flow = "column", .size = {320 * px, 240 * px},
+constexpr auto ui = crui::group({.flex_flow = "column", .size = {320 * px, 240 * px},
                                .style = {.bg_color = tok.color.screen, .bg_opa = tok.opacity.opaque,
                                          .pad_all = tok.space.edge, .pad_gap = tok.space.gap}})[
-    lv::label({.hidden = lv::bind(has_tracks), .style = {.text_color = tok.color.quiet}, .text = "No tracks"}),
-    lv::group({.flex_flow = "column", .size = {100 * pct, lv::size_content}, .style = {.pad_gap = tok.space.gap}})[
-        lv::each(tracks, &track::id, {.selected = lv::bind(current)})[track_row]]];
+    crui::label({.hidden = crui::bind(has_tracks), .style = {.text_color = tok.color.quiet}, .text = "No tracks"}),
+    crui::group({.flex_flow = "column", .size = {100 * pct, crui::size_content}, .style = {.pad_gap = tok.space.gap}})[
+        crui::each(tracks, &track::id, {.selected = crui::bind(current)})[track_row]]];
 ```
 
 Today's syntax, formatted (decisions 2 to 4): the block in "The best result with today's syntax" above.

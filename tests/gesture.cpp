@@ -1,8 +1,8 @@
-// lv/gesture.hpp: a swipe gives its direction as a handler and as a wait, a hold gives its progress, and both
+// crui/gesture.hpp: a swipe gives its direction as a handler and as a wait, a hold gives its progress, and both
 // follow LVGL's rules for scrolling. The pointer is fed sample by sample, one read of LVGL for each.
-#include <lv/gesture.hpp>
-#include <lv/lv.hpp>
-#include <lv/pointer.hpp>
+#include <crui/gesture.hpp>
+#include <crui/crui.hpp>
+#include <crui/pointer.hpp>
 
 #include "check.hpp"
 
@@ -12,82 +12,82 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 int swipes = 0;
-lv::swipe last_swipe = lv::swipe::left;
-void on_swipe(lv::swipe direction) {
+crui::swipe last_swipe = crui::swipe::left;
+void on_swipe(crui::swipe direction) {
   ++swipes;
   last_swipe = direction;
 }
 
 // A page with a button, a list that scrolls up and down, and room below.
 //! [page]
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
     {.id = "page", .scroll_dir = "none", .size = {320 * px, 240 * px}, .on_swiped = &on_swipe},
-    lv::button({.id = "ring", .size = {100 * px, 40 * px}}),
-    lv::box({.id = "scroller", .scroll_dir = "ver", .size = {300 * px, 100 * px}},
-            lv::box({.id = "tall", .size = {300 * px, 400 * px}})),
-    lv::box({.id = "quiet", .align = "bottom_right", .gesture_bubble = false, .size = {80 * px, 20 * px}}));
+    crui::button({.id = "ring", .size = {100 * px, 40 * px}}),
+    crui::box({.id = "scroller", .scroll_dir = "ver", .size = {300 * px, 100 * px}},
+            crui::box({.id = "tall", .size = {300 * px, 400 * px}})),
+    crui::box({.id = "quiet", .align = "bottom_right", .gesture_bubble = false, .size = {80 * px, 20 * px}}));
 //! [page]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 // A wait for a swipe: what it saw, and how many times it ended.
 //! [waits]
 int waited = 0;
-lv::swipe waited_for = lv::swipe::left;
-lv::task<> wait_for_a_swipe(lv::obj page) {
-  waited_for = co_await lv::swiped(page);
+crui::swipe waited_for = crui::swipe::left;
+crui::task<> wait_for_a_swipe(crui::obj page) {
+  waited_for = co_await crui::swiped(page);
   ++waited;
 }
-lv::task<> wait_for_left_or_right(lv::obj page) {
-  waited_for = co_await lv::swiped<lv::swipe::left, lv::swipe::right>(page);
+crui::task<> wait_for_left_or_right(crui::obj page) {
+  waited_for = co_await crui::swiped<crui::swipe::left, crui::swipe::right>(page);
   ++waited;
 }
 //! [waits]
 
 // A hold, and what it gave.
 //! [hold]
-lv::state<lv::percent> progress{lv::percent{0}};
+crui::state<crui::percent> progress{crui::percent{0}};
 int hold_result = -1;  // -1: not done, 0: false, 1: true
-lv::task<> hold_the_ring(lv::obj ring, lv::duration time) {
-  hold_result = co_await lv::hold(ring, time, progress) ? 1 : 0;
+crui::task<> hold_the_ring(crui::obj ring, crui::duration time) {
+  hold_result = co_await crui::hold(ring, time, progress) ? 1 : 0;
 }
 //! [hold]
 
-// A wait for one direction only, a hold with no progress to show, and both as items of lv::first, whose
+// A wait for one direction only, a hold with no progress to show, and both as items of crui::first, whose
 // handlers take what the wait gives or nothing.
-lv::task<> wait_for_down(lv::obj page) {
-  waited_for = co_await lv::swiped<lv::swipe::down>(page);
+crui::task<> wait_for_down(crui::obj page) {
+  waited_for = co_await crui::swiped<crui::swipe::down>(page);
   ++waited;
 }
-lv::task<> hold_without_progress(lv::obj ring, lv::duration time) {
-  hold_result = co_await lv::hold(ring, time) ? 1 : 0;
+crui::task<> hold_without_progress(crui::obj ring, crui::duration time) {
+  hold_result = co_await crui::hold(ring, time) ? 1 : 0;
 }
 int first_result = 0;
-lv::task<> swipe_or_hold_with_values(lv::obj page, lv::obj ring) {
-  first_result = co_await lv::first(lv::swiped(page).then([](lv::swipe s) { return s == lv::swipe::right ? 1 : 2; }),
-                                    lv::hold(ring, 200 * ms).then([](bool held) { return held ? 3 : 4; }));
+crui::task<> swipe_or_hold_with_values(crui::obj page, crui::obj ring) {
+  first_result = co_await crui::first(crui::swiped(page).then([](crui::swipe s) { return s == crui::swipe::right ? 1 : 2; }),
+                                    crui::hold(ring, 200 * ms).then([](bool held) { return held ? 3 : 4; }));
 }
-lv::task<> swipe_or_hold_plain(lv::obj page, lv::obj ring) {
-  first_result = co_await lv::first(lv::swiped(page).then([] { return 5; }), lv::hold(ring, 200 * ms).then([] { return 6; }));
+crui::task<> swipe_or_hold_plain(crui::obj page, crui::obj ring) {
+  first_result = co_await crui::first(crui::swiped(page).then([] { return 5; }), crui::hold(ring, 200 * ms).then([] { return 6; }));
 }
 
-lv::point middle(lv::obj widget) {
+crui::point middle(crui::obj widget) {
   lv_area_t at;
   lv_obj_get_coords(widget.raw(), &at);
   return {(at.x1 + at.x2) / 2, (at.y1 + at.y2) / 2};
 }
 
 // One read of LVGL, `40 ms` after the one before.
-void read(lv::application& app) {
+void read(crui::application& app) {
   app.advance(40 * ms);
   app.step();
 }
 
 // A finger down at `from`, then `steps` moves of `dx` and `dy` each, one read each, and up again.
-void drag(lv::application& app, lv::pointer<>& mouse, lv::point from, std::int32_t dx, std::int32_t dy, int steps) {
+void drag(crui::application& app, crui::pointer<>& mouse, crui::point from, std::int32_t dx, std::int32_t dy, int steps) {
   mouse.press(from);
   read(app);
   for (int i = 1; i <= steps; ++i) {
@@ -101,14 +101,14 @@ void drag(lv::application& app, lv::pointer<>& mouse, lv::point from, std::int32
 // The thresholds are the pointer's: a swipe of 30 pixels at 2 pixels a read for a pointer that is told so, and no
 // swipe of that kind for one with LVGL's defaults. A struct of other members is no gesture settings.
 struct own_limits {
-  lv::length swipe_distance = lv::length::px(30);
-  lv::length swipe_speed = lv::length::px(2);
-  lv::length scroll_limit = lv::length::px(10);
-  lv::duration long_press = lv::duration{400};
+  crui::length swipe_distance = crui::length::px(30);
+  crui::length swipe_speed = crui::length::px(2);
+  crui::length scroll_limit = crui::length::px(10);
+  crui::duration long_press = crui::duration{400};
 };
-static_assert(lv::gesture_settings<own_limits> && lv::gesture_settings<lv::gesture_limits>);
-static_assert(!lv::gesture_settings<int> && !lv::gesture_settings<lv::point>);
-static_assert(std::is_same_v<decltype(lv::pointer{std::declval<lv::display&>(), own_limits{}}), lv::pointer<16>>);
+static_assert(crui::gesture_settings<own_limits> && crui::gesture_settings<crui::gesture_limits>);
+static_assert(!crui::gesture_settings<int> && !crui::gesture_settings<crui::point>);
+static_assert(std::is_same_v<decltype(crui::pointer{std::declval<crui::display&>(), own_limits{}}), crui::pointer<16>>);
 
 int ring_clicks = 0;
 void count_click(lv_event_t*) { ++ring_clicks; }
@@ -118,41 +118,41 @@ void reset() {
   swipes = 0;
   waited = 0;
   hold_result = -1;
-  progress.set(lv::percent{0});
+  progress.set(crui::percent{0});
 }
 
 // A swipe goes to the nearest widget that waits for it, so a wait above it sees nothing of what the page
 // takes; and a widget that keeps gestures with no wait turns the swipes off for what lies in it.
-void the_nearest_wait_gets_the_swipe(lv::application& app, lv::pointer<>& mouse, lv::obj quiet) {
+void the_nearest_wait_gets_the_swipe(crui::application& app, crui::pointer<>& mouse, crui::obj quiet) {
   reset();
-  auto holder = lv::screen_active().add<"obj">();
-  check(lv::spawn(wait_for_a_swipe(lv::screen_active()), holder));
+  auto holder = crui::screen_active().add<"obj">();
+  check(crui::spawn(wait_for_a_swipe(crui::screen_active()), holder));
   drag(app, mouse, {160, 215}, 10, 0, 6);
   check(swipes == 1 && waited == 0);  // the page took it; the screen's wait still waits
   drag(app, mouse, middle(quiet), -10, 0, 6);
   check(swipes == 1 && waited == 0);  // turned off for the quiet widget: nobody sees it
   lv_obj_delete(holder.raw());
-  lv_obj_set_gesture_bubble(lv::screen_active().raw(), true);
+  lv_obj_set_gesture_bubble(crui::screen_active().raw(), true);
 }
 
 // Sixty pixels in six reads, in each direction, give one swipe of that direction.
-void a_swipe_has_its_direction(lv::application& app, lv::pointer<>& mouse, lv::obj page) {
-  const lv::point blank{160, 215};
+void a_swipe_has_its_direction(crui::application& app, crui::pointer<>& mouse, crui::obj page) {
+  const crui::point blank{160, 215};
   reset();
   drag(app, mouse, blank, 10, 0, 6);
-  check(swipes == 1 && last_swipe == lv::swipe::right);
+  check(swipes == 1 && last_swipe == crui::swipe::right);
   drag(app, mouse, blank, -10, 0, 6);
-  check(swipes == 2 && last_swipe == lv::swipe::left);
+  check(swipes == 2 && last_swipe == crui::swipe::left);
   drag(app, mouse, {160, 170}, 0, 10, 6);
-  check(swipes == 3 && last_swipe == lv::swipe::down);
+  check(swipes == 3 && last_swipe == crui::swipe::down);
   drag(app, mouse, {160, 225}, 0, -10, 6);
-  check(swipes == 4 && last_swipe == lv::swipe::up);
+  check(swipes == 4 && last_swipe == crui::swipe::up);
   (void)page;
 }
 
 // A swipe that starts on a button and is taken clicks nothing: LVGL would click the button on release, as for
 // a tap. Taken by the page's .on_swiped, and by a wait; a tap still clicks.
-void a_taken_swipe_clicks_nothing(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj ring) {
+void a_taken_swipe_clicks_nothing(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
   lv_obj_add_event_cb(ring.raw(), &count_click, LV_EVENT_CLICKED, nullptr);  // C API
   reset();
   drag(app, mouse, middle(ring), 0, 0, 0);
@@ -169,7 +169,7 @@ void a_taken_swipe_clicks_nothing(lv::application& app, lv::pointer<>& mouse, lv
   lv_obj_add_event_cb(button.raw(), &count_click, LV_EVENT_CLICKED, nullptr);  // C API
   read(app);
   reset();
-  check(lv::spawn(wait_for_a_swipe(holder), holder));
+  check(crui::spawn(wait_for_a_swipe(holder), holder));
   drag(app, mouse, middle(button), 10, 0, 6);
   check(waited == 1 && ring_clicks == 0 && swipes == 0);
   lv_obj_delete(holder.raw());
@@ -177,30 +177,30 @@ void a_taken_swipe_clicks_nothing(lv::application& app, lv::pointer<>& mouse, lv
 }
 
 // A short drag, and a drag that is slow, are no swipe.
-void the_limits_are_the_pointers(lv::application& app, lv::display& display) {
+void the_limits_are_the_pointers(crui::application& app, crui::display& display) {
   reset();
-  const lv::point blank{160, 215};
+  const crui::point blank{160, 215};
   {
-    lv::pointer easy{display, own_limits{}};
+    crui::pointer easy{display, own_limits{}};
     drag(app, easy, blank, 10, 0, 4);  // 40 px: a swipe for this pointer
-    check(swipes == 1 && last_swipe == lv::swipe::right);
+    check(swipes == 1 && last_swipe == crui::swipe::right);
     drag(app, easy, blank, 2, 0, 20);  // 40 px at 2 px a read
     check(swipes == 2);
   }
   {
-    lv::pointer strict{display, lv::gesture_limits{.swipe_distance = lv::length::px(100)}};
+    crui::pointer strict{display, crui::gesture_limits{.swipe_distance = crui::length::px(100)}};
     drag(app, strict, blank, 10, 0, 8);  // 80 px: not enough for this one
     check(swipes == 2);
   }
   {
-    lv::pointer plain{display};
+    crui::pointer plain{display};
     drag(app, plain, blank, 10, 0, 4);  // 40 px: LVGL's 50 px is not reached
     check(swipes == 2);
   }
 }
 
-void a_short_or_slow_drag_is_no_swipe(lv::application& app, lv::pointer<>& mouse) {
-  const lv::point blank{160, 215};
+void a_short_or_slow_drag_is_no_swipe(crui::application& app, crui::pointer<>& mouse) {
+  const crui::point blank{160, 215};
   reset();
   drag(app, mouse, blank, 10, 0, 4);  // 40 px: under the distance
   check(swipes == 0);
@@ -209,40 +209,40 @@ void a_short_or_slow_drag_is_no_swipe(lv::application& app, lv::pointer<>& mouse
 }
 
 // A task that waits for a swipe gets its direction; a wait for two directions leaves the others alone.
-void a_task_waits_for_a_swipe(lv::application& app, lv::pointer<>& mouse, lv::obj page) {
-  const lv::point blank{160, 215};
+void a_task_waits_for_a_swipe(crui::application& app, crui::pointer<>& mouse, crui::obj page) {
+  const crui::point blank{160, 215};
   reset();
-  check(lv::spawn(wait_for_a_swipe(page), page));
+  check(crui::spawn(wait_for_a_swipe(page), page));
   drag(app, mouse, blank, 0, 10, 6);
-  check(waited == 1 && waited_for == lv::swipe::down);
+  check(waited == 1 && waited_for == crui::swipe::down);
 
   reset();
-  check(lv::spawn(wait_for_left_or_right(page), page));
+  check(crui::spawn(wait_for_left_or_right(page), page));
   drag(app, mouse, {160, 225}, 0, -10, 6);  // up: not wanted
   check(waited == 0);
   drag(app, mouse, blank, -10, 0, 6);
-  check(waited == 1 && waited_for == lv::swipe::left);
+  check(waited == 1 && waited_for == crui::swipe::left);
   check(!lv_obj_is_gesture_bubble(page.raw()));  // .on_swiped keeps the page's gestures for its whole life
 }
 
 // A list that scrolls up and down takes a vertical drag as a scroll, and gives no swipe for it. Across the
 // list a swipe goes sideways.
-void a_scroll_is_no_swipe(lv::application& app, lv::pointer<>& mouse, lv::obj scroller) {
+void a_scroll_is_no_swipe(crui::application& app, crui::pointer<>& mouse, crui::obj scroller) {
   reset();
-  const lv::point inside = middle(scroller);
+  const crui::point inside = middle(scroller);
   const auto before = lv_obj_get_scroll_y(scroller.raw());
   drag(app, mouse, inside, 0, -10, 6);
   check(lv_obj_get_scroll_y(scroller.raw()) > before);
   check(swipes == 0);
   drag(app, mouse, inside, 10, 0, 6);
-  check(swipes == 1 && last_swipe == lv::swipe::right);
+  check(swipes == 1 && last_swipe == crui::swipe::right);
   lv_obj_scroll_to_y(scroller.raw(), 0, LV_ANIM_OFF);
 }
 
 // A hold that lasts its time gives true, with the progress at the full value.
-void a_hold_that_lasts(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj ring) {
+void a_hold_that_lasts(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
   reset();
-  check(lv::spawn(hold_the_ring(ring, 1000 * ms), page));
+  check(crui::spawn(hold_the_ring(ring, 1000 * ms), page));
   mouse.press(middle(ring));
   read(app);
   check(hold_result == -1);
@@ -255,9 +255,9 @@ void a_hold_that_lasts(lv::application& app, lv::pointer<>& mouse, lv::obj page,
 }
 
 // A finger lifted before the time gives false, and the progress goes back to nothing.
-void a_hold_that_is_cut_short(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj ring) {
+void a_hold_that_is_cut_short(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
   reset();
-  check(lv::spawn(hold_the_ring(ring, 1000 * ms), page));
+  check(crui::spawn(hold_the_ring(ring, 1000 * ms), page));
   mouse.press(middle(ring));
   for (int i = 0; i < 10; ++i) read(app);
   check(hold_result == -1 && progress.get().value > 0);
@@ -269,22 +269,22 @@ void a_hold_that_is_cut_short(lv::application& app, lv::pointer<>& mouse, lv::ob
 }
 
 // A drag that becomes a scroll ends the hold with false.
-void a_hold_that_becomes_a_scroll(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj tall) {
+void a_hold_that_becomes_a_scroll(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj tall) {
   reset();
-  check(lv::spawn(hold_the_ring(tall, 1000 * ms), page));
-  drag(app, mouse, middle(lv::obj{lv_obj_get_parent(tall.raw())}), 0, -10, 6);
+  check(crui::spawn(hold_the_ring(tall, 1000 * ms), page));
+  drag(app, mouse, middle(crui::obj{lv_obj_get_parent(tall.raw())}), 0, -10, 6);
   for (int i = 0; i < 40; ++i) read(app);
   check(hold_result == 0 && progress.get().value == 0);
   lv_obj_scroll_to_y(lv_obj_get_parent(tall.raw()), 0, LV_ANIM_OFF);
 }
 
 // A task that ends with its owner leaves nothing: no handler on the widget, no animation.
-void nothing_is_left(lv::application& app) {
+void nothing_is_left(crui::application& app) {
   const auto round = [&] {
-    auto owner = lv::screen_active().add<"obj">();
+    auto owner = crui::screen_active().add<"obj">();
     auto button = owner.add<"button">();
-    check(lv::spawn(hold_the_ring(button, 5000 * ms), owner));
-    check(lv::spawn(wait_for_a_swipe(owner), owner));
+    check(crui::spawn(hold_the_ring(button, 5000 * ms), owner));
+    check(crui::spawn(wait_for_a_swipe(owner), owner));
     lv_obj_delete(owner.raw());
     read(app);
   };
@@ -297,43 +297,43 @@ void nothing_is_left(lv::application& app) {
 
 
 // A wait for one direction leaves the others alone, also the ones before it in the enum.
-void a_wait_for_one_direction(lv::application& app, lv::pointer<>& mouse, lv::obj page) {
+void a_wait_for_one_direction(crui::application& app, crui::pointer<>& mouse, crui::obj page) {
   reset();
-  check(lv::spawn(wait_for_down(page), page));
+  check(crui::spawn(wait_for_down(page), page));
   drag(app, mouse, {160, 215}, -10, 0, 6);  // left
   drag(app, mouse, {160, 215}, 10, 0, 6);   // right
   drag(app, mouse, {160, 225}, 0, -10, 6);  // up
   check(waited == 0);
   drag(app, mouse, {160, 170}, 0, 10, 6);
-  check(waited == 1 && waited_for == lv::swipe::down);
+  check(waited == 1 && waited_for == crui::swipe::down);
 }
 
 // A wait on a widget inside the page gets the swipe: the widget keeps it from the page while it waits, and
 // gives it back when the wait ends, by a swipe or by its task's end, so the next swipe reaches the page again.
-void a_wait_inside_the_page_gets_the_swipe(lv::application& app, lv::pointer<>& mouse, lv::obj tall) {
+void a_wait_inside_the_page_gets_the_swipe(crui::application& app, crui::pointer<>& mouse, crui::obj tall) {
   reset();
-  const lv::point inside = middle(lv::obj{lv_obj_get_parent(tall.raw())});
-  auto holder = lv::screen_active().add<"obj">();
-  check(lv::spawn(wait_for_a_swipe(tall), holder));
+  const crui::point inside = middle(crui::obj{lv_obj_get_parent(tall.raw())});
+  auto holder = crui::screen_active().add<"obj">();
+  check(crui::spawn(wait_for_a_swipe(tall), holder));
   check(!lv_obj_is_gesture_bubble(tall.raw()));
   drag(app, mouse, inside, 10, 0, 6);
-  check(waited == 1 && waited_for == lv::swipe::right && swipes == 0);
+  check(waited == 1 && waited_for == crui::swipe::right && swipes == 0);
   check(lv_obj_is_gesture_bubble(tall.raw()));
   drag(app, mouse, inside, 10, 0, 6);
   check(waited == 1 && swipes == 1);  // the page's .on_swiped
-  check(lv::spawn(wait_for_a_swipe(tall), holder));
+  check(crui::spawn(wait_for_a_swipe(tall), holder));
   lv_obj_delete(holder.raw());  // the task ends before a swipe
   check(lv_obj_is_gesture_bubble(tall.raw()));
 }
 
 // A finger that is down when the hold starts: the time runs from then, and the progress starts at nothing
 // whatever it held before. The hold is long, so one read moves it by less than one percent.
-void a_hold_that_starts_under_the_finger(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj ring) {
+void a_hold_that_starts_under_the_finger(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
   reset();
-  progress.set(lv::percent{50});
+  progress.set(crui::percent{50});
   mouse.press(middle(ring));
   read(app);
-  check(lv::spawn(hold_the_ring(ring, 100000 * ms), page));
+  check(crui::spawn(hold_the_ring(ring, 100000 * ms), page));
   check(progress.get().value == 0);
   read(app);
   check(hold_result == -1 && progress.get().value == 0);
@@ -343,9 +343,9 @@ void a_hold_that_starts_under_the_finger(lv::application& app, lv::pointer<>& mo
 }
 
 // The form with no progress gives its answer as the other does.
-void a_hold_without_progress(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj ring) {
+void a_hold_without_progress(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
   reset();
-  check(lv::spawn(hold_without_progress(ring, 200 * ms), page));
+  check(crui::spawn(hold_without_progress(ring, 200 * ms), page));
   mouse.press(middle(ring));
   for (int i = 0; i < 8; ++i) read(app);
   check(hold_result == 1 && progress.get().value == 0);
@@ -355,10 +355,10 @@ void a_hold_without_progress(lv::application& app, lv::pointer<>& mouse, lv::obj
 
 // LVGL's release and loss of the press end the hold at once, before the next step of its animation; so does
 // the pressed state going without either.
-void the_end_of_a_press_ends_the_hold(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj ring) {
+void the_end_of_a_press_ends_the_hold(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
   for (const lv_event_code_t code : {LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) {
     reset();
-    check(lv::spawn(hold_the_ring(ring, 1000 * ms), page));
+    check(crui::spawn(hold_the_ring(ring, 1000 * ms), page));
     mouse.press(middle(ring));
     for (int i = 0; i < 4; ++i) read(app);
     check(hold_result == -1 && progress.get().value > 0);
@@ -368,7 +368,7 @@ void the_end_of_a_press_ends_the_hold(lv::application& app, lv::pointer<>& mouse
     read(app);
   }
   reset();
-  check(lv::spawn(hold_the_ring(ring, 1000 * ms), page));
+  check(crui::spawn(hold_the_ring(ring, 1000 * ms), page));
   mouse.press(middle(ring));
   for (int i = 0; i < 4; ++i) read(app);
   lv_obj_remove_state(ring.raw(), LV_STATE_PRESSED);
@@ -379,9 +379,9 @@ void the_end_of_a_press_ends_the_hold(lv::application& app, lv::pointer<>& mouse
 }
 
 // A second press while the finger is down does not start the time again.
-void a_second_press_keeps_the_time(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj ring) {
+void a_second_press_keeps_the_time(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
   reset();
-  check(lv::spawn(hold_the_ring(ring, 1000 * ms), page));
+  check(crui::spawn(hold_the_ring(ring, 1000 * ms), page));
   mouse.press(middle(ring));
   for (int i = 0; i < 12; ++i) read(app);
   lv_obj_send_event(ring.raw(), LV_EVENT_PRESSED, nullptr);
@@ -391,22 +391,22 @@ void a_second_press_keeps_the_time(lv::application& app, lv::pointer<>& mouse, l
   read(app);
 }
 
-// In lv::first, a swipe and a hold give what their handlers return.
-void waits_in_first(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv::obj ring) {
+// In crui::first, a swipe and a hold give what their handlers return.
+void waits_in_first(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
   reset();
-  check(lv::spawn(swipe_or_hold_with_values(page, ring), page));
+  check(crui::spawn(swipe_or_hold_with_values(page, ring), page));
   drag(app, mouse, {160, 215}, 10, 0, 6);
   check(first_result == 1);
-  check(lv::spawn(swipe_or_hold_with_values(page, ring), page));
+  check(crui::spawn(swipe_or_hold_with_values(page, ring), page));
   mouse.press(middle(ring));
   for (int i = 0; i < 8; ++i) read(app);
   check(first_result == 3);
   mouse.release();
   read(app);
-  check(lv::spawn(swipe_or_hold_plain(page, ring), page));
+  check(crui::spawn(swipe_or_hold_plain(page, ring), page));
   drag(app, mouse, {160, 215}, -10, 0, 6);
   check(first_result == 5);
-  check(lv::spawn(swipe_or_hold_plain(page, ring), page));
+  check(crui::spawn(swipe_or_hold_plain(page, ring), page));
   mouse.press(middle(ring));
   for (int i = 0; i < 8; ++i) read(app);
   check(first_result == 6);
@@ -415,14 +415,14 @@ void waits_in_first(lv::application& app, lv::pointer<>& mouse, lv::obj page, lv
 }
 
 // A wait whose task ends with its owner leaves no handler and no animation on a widget that stays.
-void a_wait_that_ends_leaves_its_widget_alone(lv::application& app, lv::pointer<>& mouse, lv::obj ring) {
+void a_wait_that_ends_leaves_its_widget_alone(crui::application& app, crui::pointer<>& mouse, crui::obj ring) {
   reset();
   const auto handlers = lv_obj_get_event_count(ring.raw());
-  auto owner = lv::screen_active().add<"obj">();
+  auto owner = crui::screen_active().add<"obj">();
   mouse.press(middle(ring));
   read(app);
-  check(lv::spawn(hold_the_ring(ring, 1000 * ms), owner));
-  check(lv::spawn(wait_for_a_swipe(ring), owner));
+  check(crui::spawn(hold_the_ring(ring, 1000 * ms), owner));
+  check(crui::spawn(wait_for_a_swipe(ring), owner));
   read(app);
   check(progress.get().value > 0 && lv_obj_get_event_count(ring.raw()) > handlers);
   lv_obj_delete(owner.raw());
@@ -436,11 +436,11 @@ void a_wait_that_ends_leaves_its_widget_alone(lv::application& app, lv::pointer<
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
-  lv::pointer mouse{display};
+  crui::pointer mouse{display};
   read(app);  // the layout: the widgets get their places
 
   auto page = root->get<"page">();

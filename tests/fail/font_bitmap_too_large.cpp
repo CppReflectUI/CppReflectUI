@@ -1,15 +1,15 @@
 // A font whose pixels take more than the 1 MB that LVGL's font format can address: 189
 // characters at 240 px. The message gives the exact count, which the test checks.
-#include <lv/font.hpp>
-#include <lv/lv.hpp>
+#include <crui/font.hpp>
+#include <crui/crui.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr unsigned char barlow_ttf[] = {
 #embed "fonts/Barlow-Medium.ttf"
 };
 
-constexpr const lv_font_t* font = lv::font<barlow_ttf>(240 * px,
+constexpr const lv_font_t* font = crui::font<barlow_ttf>(240 * px,
     " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
     "\xC2\xA1\xC2\xA2\xC2\xA3\xC2\xA4\xC2\xA5\xC2\xA6\xC2\xA7\xC2\xA8\xC2\xA9\xC2\xAA\xC2\xAB"
     "\xC2\xAC\xC2\xAE\xC2\xAF\xC2\xB0\xC2\xB1\xC2\xB2\xC2\xB3\xC2\xB4\xC2\xB5\xC2\xB6\xC2\xB7"

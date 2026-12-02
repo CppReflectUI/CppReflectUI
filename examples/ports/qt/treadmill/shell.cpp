@@ -9,14 +9,14 @@
 namespace treadmill {
 namespace {
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {.size = {screen_width * px, screen_height * px}},
-  lv::group({.id = "main", .size = {screen_width * px, screen_height * px}}),
-  lv::group({.id = "splash", .size = {screen_width * px, screen_height * px}})
+  crui::group({.id = "main", .size = {screen_width * px, screen_height * px}}),
+  crui::group({.id = "splash", .size = {screen_width * px, screen_height * px}})
 );
 
-constexpr lv::duration splash_time = 5000 * ms;
-constexpr lv::duration hand_over =
+constexpr crui::duration splash_time = 5000 * ms;
+constexpr crui::duration hand_over =
   1 * ms;  // a page is not deleted inside the click that asked for it
 
 constexpr make_page main_maker(look l) {
@@ -31,38 +31,38 @@ constexpr make_page main_maker(look l) {
   return &mount_main_light;
 }
 
-lv::owned<lv::obj> main_page;
-lv::owned<lv::obj> splash_page;
+crui::owned<crui::obj> main_page;
+crui::owned<crui::obj> splash_page;
 
 // The look is a state. A new look is a new tree of the same screen, built after the click.
-lv::task<> follow_look(lv::obj host) {
+crui::task<> follow_look(crui::obj host) {
   main_page = main_maker(active_look.get())(host);
   for (;;) {
-    co_await lv::changed(active_look);
-    co_await lv::sleep(hand_over);
+    co_await crui::changed(active_look);
+    co_await crui::sleep(hand_over);
     main_page.reset();
     main_page = main_maker(active_look.get())(host);
   }
 }
 
-lv::task<> remove_splash(lv::obj host) {
+crui::task<> remove_splash(crui::obj host) {
   splash_page = mount_splash(host);
-  co_await lv::sleep(splash_time);
+  co_await crui::sleep(splash_time);
   splash_page.reset();
   host.set({.hidden = true});
 }
 
 }  // namespace
 
-bool start(lv::obj screen) {
-  static auto window = lv::mount<ui>(screen);
+bool start(crui::obj screen) {
+  static auto window = crui::mount<ui>(screen);
   if (!window) return false;
-  lv::spawn(follow_look(window->get<"main">()), window->get<"main">());
-  lv::spawn(remove_splash(window->get<"splash">()), window->get<"splash">());
+  crui::spawn(follow_look(window->get<"main">()), window->get<"main">());
+  crui::spawn(remove_splash(window->get<"splash">()), window->get<"splash">());
   // The workout clock and the automatic mode belong to the program, not to a screen: they
   // run as long as it does, so they have no owner.
-  lv::spawn(run_clock());
-  lv::spawn(run_auto());
+  crui::spawn(run_clock());
+  crui::spawn(run_auto());
   return start_readouts();
 }
 

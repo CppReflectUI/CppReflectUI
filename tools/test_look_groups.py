@@ -76,62 +76,62 @@ class VendorData(unittest.TestCase):
 
 class Uses(unittest.TestCase):
     def test_a_look_names_its_group(self):
-        self.assertNotIn("tile", unused('lv::look<"tile">'))
+        self.assertNotIn("tile", unused('crui::look<"tile">'))
 
     def test_a_list_names_each_group(self):
-        found = unused('lv::look<"tile tile-print">')
+        found = unused('crui::look<"tile tile-print">')
         self.assertNotIn("tile-print", found)
         self.assertIn("tile-usb", found)
 
     def test_a_look_over_several_lines(self):
-        self.assertNotIn("gauge", unused('lv::look<\n    "gauge">'))
+        self.assertNotIn("gauge", unused('crui::look<\n    "gauge">'))
 
     def test_a_design_after_the_path_does_not_hide_it(self):
-        self.assertNotIn("gauge", unused('lv::look<"gauge", Dark>'))
+        self.assertNotIn("gauge", unused('crui::look<"gauge", Dark>'))
 
     def test_look_of_names_every_group_under_its_prefix(self):
-        found = unused('lv::look<"tile"> | lv::look_of<"tile", Action>')
+        found = unused('crui::look<"tile"> | crui::look_of<"tile", Action>')
         self.assertNotIn("tile-print", found)
         self.assertNotIn("tile-usb", found)
 
     def test_look_of_reaches_the_siblings_of_its_prefix_only(self):
         tokens = {"a": {"radius": LENGTH}, "a-b": {"radius": LENGTH}, "a-b-c": {"radius": LENGTH},
                   "q": {"a-x": {"radius": LENGTH}}, "ab": {"radius": LENGTH}}
-        self.assertEqual(unused('lv::look_of<"a", E>', tokens), ["a", "q.a-x", "ab"])
+        self.assertEqual(unused('crui::look_of<"a", E>', tokens), ["a", "q.a-x", "ab"])
 
     def test_a_group_no_source_names_is_reported(self):
-        self.assertEqual(unused('lv::look<"tile">'), ["tile-print", "tile-usb", "status", "gauge"])
+        self.assertEqual(unused('crui::look<"tile">'), ["tile-print", "tile-usb", "status", "gauge"])
 
     def test_another_program_may_use_a_group(self):
         self.assertNotIn("gauge", unused("", ignore=("gauge",)))
 
     def test_a_text_that_only_looks_like_a_look_is_not_one(self):
-        self.assertIn("gauge", unused('// a look<"gauge"> in a comment, not lv::look'))
+        self.assertIn("gauge", unused('// a look<"gauge"> in a comment, not crui::look'))
 
     def test_a_look_in_a_comment_is_no_use(self):
-        self.assertIn("gauge", unused('// lv::look<"gauge">\n'))
-        self.assertIn("gauge", unused('/* lv::look<"gauge"> */'))
-        self.assertIn("tile-print", unused('lv::look<"tile"> // lv::look_of<"tile", E>'))
+        self.assertIn("gauge", unused('// crui::look<"gauge">\n'))
+        self.assertIn("gauge", unused('/* crui::look<"gauge"> */'))
+        self.assertIn("tile-print", unused('crui::look<"tile"> // crui::look_of<"tile", E>'))
 
     def test_a_look_in_a_string_is_no_use(self):
-        self.assertIn("gauge", unused('auto s = "lv::look<\\"gauge\\">";'))
-        self.assertIn("gauge", unused('auto s = R"(lv::look<"gauge">)";'))
+        self.assertIn("gauge", unused('auto s = "crui::look<\\"gauge\\">";'))
+        self.assertIn("gauge", unused('auto s = R"(crui::look<"gauge">)";'))
 
     def test_a_comment_sign_in_a_string_hides_nothing(self):
-        self.assertNotIn("gauge", unused('auto s = "//"; auto g = lv::look<"gauge">;'))
-        self.assertNotIn("gauge", unused("auto c = '\"'; auto g = lv::look<\"gauge\">;"))
-        self.assertNotIn("gauge", unused("auto n = 1'000; auto g = lv::look<\"gauge\">;"))
+        self.assertNotIn("gauge", unused('auto s = "//"; auto g = crui::look<"gauge">;'))
+        self.assertNotIn("gauge", unused("auto c = '\"'; auto g = crui::look<\"gauge\">;"))
+        self.assertNotIn("gauge", unused("auto n = 1'000; auto g = crui::look<\"gauge\">;"))
 
     def test_a_path_may_use_the_member_spelling(self):
-        found = unused('lv::look<"tile_print"> | lv::look<"gauge">', ignore=("tile", "status"))
+        found = unused('crui::look<"tile_print"> | crui::look<"gauge">', ignore=("tile", "status"))
         self.assertEqual(found, ["tile-usb"])
 
     def test_look_of_may_use_the_member_spelling(self):
         tokens = {"ink-tile": {"radius": LENGTH}, "ink-tile-print": {"radius": LENGTH}, "inkx": {"radius": LENGTH}}
-        self.assertEqual(unused('lv::look<"ink_tile"> | lv::look_of<"ink_tile", E>', tokens), ["inkx"])
+        self.assertEqual(unused('crui::look<"ink_tile"> | crui::look_of<"ink_tile", E>', tokens), ["inkx"])
 
     def test_a_report_keeps_the_spelling_of_the_token_file(self):
-        self.assertIn("tile-usb", unused('lv::look<"tile">'))
+        self.assertIn("tile-usb", unused('crui::look<"tile">'))
 
 
 class Reference(unittest.TestCase):
@@ -158,11 +158,11 @@ class Command(unittest.TestCase):
             return tool.main([f"{folder}/tokens.json", folder, *extra])
 
     def test_exit_status_is_one_for_an_unused_group(self):
-        self.assertEqual(self.run_tool(TOKENS, 'lv::look<"tile">'), 1)
+        self.assertEqual(self.run_tool(TOKENS, 'crui::look<"tile">'), 1)
 
     def test_exit_status_is_zero_when_every_group_is_used(self):
         tokens = {"tile": {"radius": LENGTH}}
-        self.assertEqual(self.run_tool(tokens, 'lv::look<"tile">'), 0)
+        self.assertEqual(self.run_tool(tokens, 'crui::look<"tile">'), 0)
 
     def test_a_missing_source_is_a_usage_error(self):
         self.assertEqual(tool.main(["tokens.json", "no/such/folder"]), 2)

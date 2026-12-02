@@ -10,7 +10,7 @@ purpose says so with the comment `// C API`.
 
 An example also includes the header of each name of CppReflectUI it uses, and no opt-in header it
 does not use (tools/check_includes.py --exact): what it includes is what it teaches. The quick
-start includes <lv/all.hpp>, as the documentation does.
+start includes <crui/all.hpp>, as the documentation does.
 
 Uses the standard library only. Exits with 1 and a list of the lines if any.
 """
@@ -22,7 +22,7 @@ import sys
 import check_includes
 
 EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
-# The one example that shows <lv/all.hpp>.
+# The one example that shows <crui/all.hpp>.
 EVERYTHING_ALLOWED = {EXAMPLES / "quick_start" / "main.cpp"}
 C_NAME = re.compile(r"\blv_[a-z0-9_]+\s*\(|\blv_[a-z0-9_]+_t\b|\bLV_[A-Z0-9_]+")
 

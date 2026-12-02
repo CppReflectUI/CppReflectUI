@@ -1,7 +1,7 @@
 # Examples that open a window. They need SDL2, so they are off by default:
 #   cmake --preset host-v96 -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON
-# The window is our own adapter, examples/platform/sdl_window.hpp: it shows an lv::frame and
-# feeds an lv::pointer. LVGL's own SDL driver is not used.
+# The window is our own adapter, examples/platform/sdl_window.hpp: it shows a crui::frame and
+# feeds a crui::pointer. LVGL's own SDL driver is not used.
 find_package(SDL2 REQUIRED)
 # LVGL redraws and steps its animations every LV_DEF_REFR_PERIOD milliseconds. Its default
 # of 33 gives 30 frames a second, which shows as stutter on a moving object.

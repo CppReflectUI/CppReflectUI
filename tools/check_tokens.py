@@ -15,7 +15,7 @@ type that comes from a group is pushed down to its tokens first (issue 439 of th
 Design Tokens Community Group). Each token is then validated alone, so a message names
 the token and the member at fault. The groups are validated with their tokens left out.
 
-A resolver document names the token files a project reads together, as lv::tokens_over does
+A resolver document names the token files a project reads together, as crui::tokens_over does
 (tools/editor/resolver_files.py): a file it names that does not exist is a violation, and a
 token path that two of those files hold is printed as a warning, since the later file wins
 silently (the setting allow.shadowed_tokens = false makes it a compile error).

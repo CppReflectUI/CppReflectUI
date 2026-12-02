@@ -1,31 +1,31 @@
 #!/usr/bin/env python3
 """Writes the token files of the built-in Signal theme from the design system.
 
-    python3 tools/signal_tokens.py          writes include/lv/signal/dark.json, day.json, lamps.json, type.json, motion.json and gesture.json
+    python3 tools/signal_tokens.py          writes include/crui/signal/dark.json, day.json, lamps.json, type.json, motion.json and gesture.json
     python3 tools/signal_tokens.py --check  fails when a written file is stale
 
 design/signal/tokens.design.json is the source. The written files are in the W3C Design
-Tokens format that lv::tokens reads. A token name loses its group prefix: `space-4` is
+Tokens format that crui::tokens reads. A token name loses its group prefix: `space-4` is
 `space.4`, `stroke-track` is `stroke.track`. A value that is not a length in pixels
 (`radius-face`, 50%) is left out.
 
-dark.json and day.json hold the colors and lengths of a theme: include/lv/signal.hpp
+dark.json and day.json hold the colors and lengths of a theme: include/crui/signal.hpp
 embeds them. type.json holds the typography, which is the same in every theme:
-include/lv/signal_type.hpp embeds it. It is a file of its own because every token costs
-compile time in the header that reads it, and lv/signal.hpp makes no font. `font` holds
+include/crui/signal_type.hpp embeds it. It is a file of its own because every token costs
+compile time in the header that reads it, and crui/signal.hpp makes no font. `font` holds
 the two families, each as the first name of its stack. `text` holds a typography token
 for every style, with its line height as a multiple of the font size, as the format
 writes it.
 
 A colour whose name starts with `lamp-` (LAMP_PREFIX) is a tell-tale lamp colour. It is not in
-dark.json and day.json but in lamps.json, which include/lv/signal_lamps.hpp embeds: the file has
+dark.json and day.json but in lamps.json, which include/crui/signal_lamps.hpp embeds: the file has
 one group for each theme, and a token loses its prefix, so `lamp-green` of the dark theme is
 `dark.green`. A cluster program that shows tell-tales pays for the file, and every other program
 that uses Signal does not. One file for both themes reads cheaper than one for each: every file
 costs a fixed amount of compile time before its first token.
 
 The motion section holds the durations and the easings, the same in every theme. They are in
-motion.json, which include/lv/signal_motion.hpp embeds, for the same reason as the lamps: a program
+motion.json, which include/crui/signal_motion.hpp embeds, for the same reason as the lamps: a program
 that animates nothing does not pay for them. A token named `duration-...` (DURATION_PREFIX) is a
 duration, `duration-press` is `duration.press`; one named `ease-...` (EASE_PREFIX) is a cubicBezier
 written in CSS, `cubic-bezier(0.2, 0.7, 0.2, 1)`, and `ease-out` is `ease.out`. A curve may overshoot:
@@ -43,7 +43,7 @@ import dtcg_fix  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "design" / "signal" / "tokens.design.json"
-OUT = ROOT / "include" / "lv" / "signal"
+OUT = ROOT / "include" / "crui" / "signal"
 LENGTHS = {"spacing": "space", "radius": "radius", "stroke": "stroke", "size": "size"}
 SCHEMA = "https://www.designtokens.org/schemas/2025.10/format.json"
 LAMP_PREFIX = "lamp-"
@@ -131,7 +131,7 @@ def motion(design: dict) -> str:
 
 def gesture(design: dict) -> str:
     """The thresholds of the pointer's gestures: lengths and a time, each a token of its own at the root, so that
-    the file is what lv::pointer takes."""
+    the file is what crui::pointer takes."""
     doc = {"$schema": SCHEMA, "$description": f"Signal, gesture limits. {WRITTEN}"}
     for token in design["gesture"]["tokens"]:
         value, name = token["value"], token["name"]

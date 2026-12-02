@@ -2,7 +2,7 @@
 
 Every value a property takes is typed: a length has a unit, an angle is in LVGL's unit, and an LVGL value is a name.
 
-Header: `<lv/lv.hpp>`, the core.
+Header: `<crui/crui.hpp>`, the core.
 
 ## The smallest example
 
@@ -15,10 +15,10 @@ Two arcs of LVGL's examples, each turned by an angle in degrees, with a size in 
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The same three-quarter arc, turned by 45 and by 135 degrees.
-constexpr auto turned_45 = lv::arc(
+constexpr auto turned_45 = crui::arc(
   {
     .bg_end_angle   = 270 * deg,
     .bg_start_angle = 0 * deg,
@@ -26,10 +26,10 @@ constexpr auto turned_45 = lv::arc(
     .size           = {120 * px, 120 * px},
     .value          = 60,
   },
-  lv::label({.align = "center", .text = "rot=45"})
+  crui::label({.align = "center", .text = "rot=45"})
 );
 
-constexpr auto turned_135 = lv::arc(
+constexpr auto turned_135 = crui::arc(
   {
     .bg_end_angle   = 270 * deg,
     .bg_start_angle = 0 * deg,
@@ -37,25 +37,25 @@ constexpr auto turned_135 = lv::arc(
     .size           = {120 * px, 120 * px},
     .value          = 60,
   },
-  lv::label({.align = "center", .text = "rot=135"})
+  crui::label({.align = "center", .text = "rot=135"})
 );
 
 }  // namespace
 
 // The screen itself is the row, as in the C example: the gap between the arcs is
 // the one the theme gives a screen. A tree has one root, so each arc is its own.
-void widgets::arc_rotation(lv::obj screen) {
+void widgets::arc_rotation(crui::obj screen) {
   screen.set({.flex_flow = "row", .style = spread_out});
-  lv::place<turned_45>(screen);
-  lv::place<turned_135>(screen);
+  crui::place<turned_45>(screen);
+  crui::place<turned_135>(screen);
 }
 ```
 
-`using namespace lv::units` brings `px`, `pct`, `deg`, `ms` and the rest.
+`using namespace crui::units` brings `px`, `pct`, `deg`, `ms` and the rest.
 
 ## How it works
 
-Each member of a props struct has the type of what its setter takes, worked out by reflection from LVGL's C API. A length is an `lv::length`, a time an `lv::duration`, an angle an `lv::angle` or an `lv::decidegrees`. A number without its unit is refused.
+Each member of a props struct has the type of what its setter takes, worked out by reflection from LVGL's C API. A length is a `crui::length`, a time a `crui::duration`, an angle a `crui::angle` or a `crui::decidegrees`. A number without its unit is refused.
 
 LVGL says which unit an angle takes only in its doc comments. CppReflectUI reads them from LVGL's headers when it compiles, and a test checks the result against the pixels LVGL draws.
 
@@ -69,7 +69,7 @@ A value of the application with a unit is an [mp-units](https://github.com/mpusz
 
 | A property takes | Write |
 |---|---|
-| A size or a position | `120 * px`, `50 * pct` or `lv::size_content` |
+| A size or a position | `120 * px`, `50 * pct` or `crui::size_content` |
 | An angle | `90 * deg` |
 | A time | `300 * ms` |
 | An opacity | `50 * pct` |
@@ -77,11 +77,11 @@ A value of the application with a unit is an [mp-units](https://github.com/mpusz
 
 ### Give an angle
 
-Most angles of LVGL are whole degrees: an arc, a scale. That is an `lv::angle`.
+Most angles of LVGL are whole degrees: an arc, a scale. That is a `crui::angle`.
 
-An image's rotation, and a style's `transform_rotation`, `transform_skew_x` and `transform_skew_y`, take tenths of a degree. That is an `lv::decidegrees`. Write `90 * deg` for both. `22.5 * deg` compiles only where LVGL takes tenths.
+An image's rotation, and a style's `transform_rotation`, `transform_skew_x` and `transform_skew_y`, take tenths of a degree. That is a `crui::decidegrees`. Write `90 * deg` for both. `22.5 * deg` compiles only where LVGL takes tenths.
 
-A setter that takes its angle unsigned, such as a spinner's `.arc_sweep = 270 * deg`, takes an `lv::nonnegative<lv::angle>`. A negative constant there is a compile error, and a negative value at run time breaks a contract.
+A setter that takes its angle unsigned, such as a spinner's `.arc_sweep = 270 * deg`, takes a `crui::nonnegative<crui::angle>`. A negative constant there is a compile error, and a negative value at run time breaks a contract.
 
 In a design token file an angle is a `number` token in degrees, such as `22.5`. In a run-time document it is `22.5` or `"22.5deg"`.
 
@@ -102,9 +102,9 @@ struct strength {                                 // a value with a name: a stru
   int value;
 };
 
-constinit lv::state chosen{drink::lungo};
-constinit lv::state bold{strength{3}};
-constinit lv::state beans{60 * g};  // a measure: a quantity with its unit
+constinit crui::state chosen{drink::lungo};
+constinit crui::state bold{strength{3}};
+constinit crui::state beans{60 * g};  // a measure: a quantity with its unit
 ```
 
 `set(CPPREFLECTUI_UNITS ON)` in CMake fetches mp-units for you, as the [quick start](quick-start.md) does. mp-units builds freestanding, and a quantity compiles to the same code as an `int`. [State and bindings](state.md) says what else a state holds.
@@ -115,28 +115,28 @@ A number where a length belongs:
 
 <!-- message: props_needs_unit -->
 ```text
-error: static assertion failed: lv: wrong value for this property. It takes a width or x (120 * lv::px, 50 * lv::pct or lv::size_content, not a vertical length). You gave int.
+error: static assertion failed: crui: wrong value for this property. It takes a width or x (120 * crui::px, 50 * crui::pct or crui::size_content, not a vertical length). You gave int.
 ```
 
 A fraction of a degree where LVGL takes whole degrees:
 
 <!-- snippet: tests/fail/props_fraction_for_whole_angle.cpp -->
 ```cpp
-#include <lv/lv.hpp>
-using namespace lv::units;
-constexpr auto ui = lv::arc({.rotation = 22.5 * deg});
+#include <crui/crui.hpp>
+using namespace crui::units;
+constexpr auto ui = crui::arc({.rotation = 22.5 * deg});
 ```
 
 <!-- message: props_fraction_for_whole_angle -->
 ```text
-error: static assertion failed: lv: wrong value for this property. It takes an angle in whole degrees (90 * lv::deg). You gave lv::decidegrees.
+error: static assertion failed: crui: wrong value for this property. It takes an angle in whole degrees (90 * crui::deg). You gave crui::decidegrees.
 ```
 
 A `bool` where a whole number belongs:
 
 <!-- message: props_bool_as_int -->
 ```text
-error: static assertion failed: lv: wrong value for this property. It takes a whole number (not bool, not floating point). You gave bool.
+error: static assertion failed: crui: wrong value for this property. It takes a whole number (not bool, not floating point). You gave bool.
 ```
 
 These stop the build too, each with a test of its own in `tests/fail/`:
@@ -159,7 +159,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 ## Rules
 
 <!-- rules: checked-1 checked-2 -->
-- [`checked-1`](rules.md#checked-1): Give every value a type that says what it is: a quantity, an `lv::counter`, or a struct of one member.
+- [`checked-1`](rules.md#checked-1): Give every value a type that says what it is: a quantity, a `crui::counter`, or a struct of one member.
 - [`checked-2`](rules.md#checked-2): Write an LVGL enumerator as its name in quotes, `.align = "center"`; a misspelled name stops the build and lists the right ones.
 <!-- rules: end -->
 
@@ -173,4 +173,4 @@ What is planned is on the [status page](https://cppreflectui.github.io/status.ht
 
 ## Names
 
-`<lv/lv.hpp>` declares `lv::length`, `lv::angle`, `lv::decidegrees`, `lv::nonnegative`, `lv::duration` and the units of `lv::units`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. What each property takes, and the names of each enum, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<crui/crui.hpp>` declares `crui::length`, `crui::angle`, `crui::decidegrees`, `crui::nonnegative`, `crui::duration` and the units of `crui::units`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. What each property takes, and the names of each enum, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).

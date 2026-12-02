@@ -4,18 +4,18 @@
 // value it takes. docs/looks.md sets the two side by side; tests/looks_example.cpp checks that
 // they draw the same pixels.
 
-#include <lv/font.hpp>
+#include <crui/font.hpp>
 
 #include "screen.hpp"
 
 namespace looks::before {
 
 //! [before]
-constexpr lv::typeface type({{"Barlow", 500, barlow}});
+constexpr crui::typeface type({{"Barlow", 500, barlow}});
 
 constexpr auto tile(const char* text, const auto& tint) {
   const auto& t = tok.tile;
-  return lv::button(
+  return crui::button(
     {
       .flex_align = {"center", "center", "center"},
       .flex_flow  = "column",
@@ -33,11 +33,11 @@ constexpr auto tile(const char* text, const auto& tint) {
       },
       .style_pressed = {.bg_opa = t.pressed.bg_opa},
     },
-    lv::label({.text = text})
+    crui::label({.text = text})
   );
 }
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
     .style = {
@@ -49,11 +49,11 @@ constexpr auto ui = lv::group(
       .text_font  = type(tok.page.text_font),
     },
   },
-  lv::label({
+  crui::label({
     .text  = "Printer",
     .style = {.text_font = type(tok.title.text_font)},
   }),
-  lv::group(
+  crui::group(
     {
       .flex_flow = "row",
       .style = {
@@ -65,7 +65,7 @@ constexpr auto ui = lv::group(
     tile(names::print, tok.tile_print), tile(names::scan, tok.tile_scan),
     tile(names::copy, tok.tile_copy)
   ),
-  lv::label({
+  crui::label({
     .checked       = true,
     .text          = "Ready to print",
     .style         = {.text_color = tok.status.text_color},

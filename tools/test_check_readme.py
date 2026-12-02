@@ -18,14 +18,14 @@ CLAUDE = "# x\n\n## Build and test\n\n```sh\ncmake --preset host-v96 && ctest --
 
 class OldForms(unittest.TestCase):
     def test_the_call_form_passes(self):
-        self.assertEqual(cr.old_form_problems("lv::column({.size = s}, lv::label({.text = \"a\"}))"), [])
+        self.assertEqual(cr.old_form_problems("crui::column({.size = s}, crui::label({.text = \"a\"}))"), [])
 
     def test_children_in_brackets_fail(self):
-        self.assertEqual(len(cr.old_form_problems("lv::button({.on_clicked = f})[lv::label()]")), 1)
-        self.assertEqual(len(cr.old_form_problems("constexpr auto ui = lv::column[lv::label()];")), 1)
+        self.assertEqual(len(cr.old_form_problems("crui::button({.on_clicked = f})[crui::label()]")), 1)
+        self.assertEqual(len(cr.old_form_problems("constexpr auto ui = crui::column[crui::label()];")), 1)
 
     def test_a_state_of_a_plain_int_fails(self):
-        self.assertEqual(len(cr.old_form_problems("lv::state<int> speed;")), 1)
+        self.assertEqual(len(cr.old_form_problems("crui::state<int> speed;")), 1)
 
 
 class CNames(unittest.TestCase):
@@ -38,7 +38,7 @@ class CNames(unittest.TestCase):
         self.assertEqual(cr.c_name_problems("<!-- c-api: shown -->\n```cpp\nlv_obj_create(p);\n```\n"), [])
 
     def test_names_of_cppreflectui_are_no_c_names(self):
-        self.assertEqual(cr.c_name_problems("cppreflectui_editor_support() and lv::state"), [])
+        self.assertEqual(cr.c_name_problems("cppreflectui_editor_support() and crui::state"), [])
 
 
 class Links(unittest.TestCase):

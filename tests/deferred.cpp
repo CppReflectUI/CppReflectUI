@@ -1,6 +1,6 @@
 // detail::deferred_queue: work that waits for the next refresh, in the order it was queued, once each; and defer(),
 // which wakes the refresh of the display that shows a widget.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -8,8 +8,8 @@
 
 namespace {
 
-using lv::detail::deferred_node;
-using lv::detail::deferred_queue;
+using crui::detail::deferred_node;
+using crui::detail::deferred_queue;
 
 static_assert(!std::is_copy_constructible_v<deferred_node> && !std::is_copy_assignable_v<deferred_node>);
 static_assert(!std::is_copy_constructible_v<deferred_queue> && !std::is_copy_assignable_v<deferred_queue>);
@@ -108,9 +108,9 @@ void remove_of_an_unqueued_node() {
 void settle_runs_the_queue_of_the_program() {
   ran = 0;
   work a{1, &record}, b{2, &record};
-  lv::detail::deferred().add(a);
-  lv::detail::deferred().add(b);
-  lv::settle();
+  crui::detail::deferred().add(a);
+  crui::detail::deferred().add(b);
+  crui::settle();
   check(ran == 2 && order[0] == 1 && order[1] == 2);
   check(!a.queued && !b.queued);
 }
@@ -146,10 +146,10 @@ void note_wake(deferred_node&) { woke = true; }
 void defer_wakes_the_refresh(lv_obj_t* screen) {
   lv_display_t* d = lv_obj_get_display(screen);
   lv_timer_t* refresh = lv_display_get_refr_timer(d);
-  lv_display_add_event_cb(d, &lv::detail::drain_deferred, LV_EVENT_REFR_START, nullptr);
+  lv_display_add_event_cb(d, &crui::detail::drain_deferred, LV_EVENT_REFR_START, nullptr);
   work w{1, &note_wake};
   lv_timer_pause(refresh);
-  lv::detail::defer(w, screen);
+  crui::detail::defer(w, screen);
   check(w.queued);
   lv_timer_ready(refresh);
   lv_timer_handler();

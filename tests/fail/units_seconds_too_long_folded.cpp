@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-struct pause { lv::duration d; };
-constexpr pause p{2'000'001 * lv::sec};
+#include <crui/crui.hpp>
+struct pause { crui::duration d; };
+constexpr pause p{2'000'001 * crui::sec};

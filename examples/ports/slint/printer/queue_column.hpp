@@ -3,7 +3,7 @@
 // The print queue as a column on the home page: a card for each job, which a tap opens.
 // It is a tree of its own, which the home page nests, so the cards live and die with the page.
 
-#include <lv/list.hpp>
+#include <crui/list.hpp>
 
 #include "fonts.hpp"
 #include "pages.hpp"
@@ -23,17 +23,17 @@ constexpr auto detail_font  = type(tok.text.detail);
 
 // One line of the details: the name of a value, and the value.
 constexpr auto detail_line(const char* name, auto value) {
-  return lv::group(
+  return crui::group(
     {
       .flex_flow = "row",
-      .size      = {100 * pct, lv::size_content},
+      .size      = {100 * pct, crui::size_content},
       .style     = {.pad_gap = tok.space.gap},
     },
-    lv::label({
+    crui::label({
       .text  = name,
       .style = {.text_color = tok.label.detail, .text_font = detail_font},
     }),
-    lv::label({
+    crui::label({
       .text  = value,
       .style = {.text_color = tok.label.value, .text_font = detail_font},
     })
@@ -43,8 +43,8 @@ constexpr auto detail_line(const char* name, auto value) {
 //! [card]
 // One card for every job. The dot and the words are blue while the job prints and gray while it
 // waits. A tap checks the card, and the checked card shows the details under its title.
-constexpr auto printing_dot = lv::group({
-  .checked = lv::bind(&job::printing),
+constexpr auto printing_dot = crui::group({
+  .checked = crui::bind(&job::printing),
   .size    = {8 * px, 8 * px},
   .style = {
     .bg_color = tok.label.tertiary,
@@ -54,56 +54,56 @@ constexpr auto printing_dot = lv::group({
   .style_checked = {.bg_color = tok.label.secondary},
 });
 
-constexpr auto status_line = lv::label({
-  .checked       = lv::bind(&job::printing),
-  .text          = lv::bind(&job::status),
+constexpr auto status_line = crui::label({
+  .checked       = crui::bind(&job::printing),
+  .text          = crui::bind(&job::status),
   .style         = {.text_color = tok.label.tertiary, .text_font = status_font},
   .style_checked = {.text_color = tok.label.secondary},
 });
 
-constexpr auto status_row = lv::group(
+constexpr auto status_row = crui::group(
   {
     .flex_align = {"start", "center", "center"},
     .flex_flow  = "row",
-    .size       = {100 * pct, lv::size_content},
+    .size       = {100 * pct, crui::size_content},
     .style      = {.pad_gap = tok.space.gap},
   },
   printing_dot, status_line
 );
 
-constexpr auto title_line = lv::label({
-  .size  = {100 * pct, lv::size_content},
-  .text  = lv::bind(&job::title),
+constexpr auto title_line = crui::label({
+  .size  = {100 * pct, crui::size_content},
+  .text  = crui::bind(&job::title),
   .style = {.text_color = tok.label.primary, .text_font = small_font},
 });
 
 // The details are folded away until the card is checked.
-constexpr auto details = lv::group(
+constexpr auto details = crui::group(
   {
     .flex_flow     = "column",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .style         = {.max_height = tok.space.none},
-    .style_checked = {.max_height = lv::raw(window_height * px), .pad_top = tok.space.gap},
+    .style_checked = {.max_height = crui::raw(window_height * px), .pad_top = tok.space.gap},
   },
-  detail_line("Job Owner", lv::bind(&job::owner)),
-  detail_line("Pages", lv::bind(&job::pages, "{}")), detail_line("Size", lv::bind(&job::size)),
-  detail_line("Submitted", lv::bind(&job::submitted))
+  detail_line("Job Owner", crui::bind(&job::owner)),
+  detail_line("Pages", crui::bind(&job::pages, "{}")), detail_line("Size", crui::bind(&job::size)),
+  detail_line("Submitted", crui::bind(&job::submitted))
 );
 
-constexpr auto title_and_details = lv::group(
+constexpr auto title_and_details = crui::group(
   {
     .flex_flow     = "column",
-    .size          = {100 * pct, lv::size_content},
+    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
   },
   title_line, details
 );
 
-constexpr auto card = lv::group(
+constexpr auto card = crui::group(
   {
     .checkable     = true,
     .flex_flow     = "column",
-    .size          = {card_width * px, lv::size_content},
+    .size          = {card_width * px, crui::size_content},
     .state_trickle = true,
     .style = {
       .bg_color     = tok.queue.card,
@@ -119,30 +119,30 @@ constexpr auto card = lv::group(
 );
 //! [card]
 
-constexpr auto queue_column = lv::group(
+constexpr auto queue_column = crui::group(
   {
     .size  = {column_width * px, 100 * pct},
     .x     = (page_width - column_width) * px,
     .style = {.bg_color = tok.queue.background, .bg_opa = tok.solid},
   },
-  lv::group({
+  crui::group({
     .size  = {1 * px, 100 * pct},
     .style = {.bg_color = tok.queue.separator, .bg_opa = tok.solid},
   }),
-  lv::label({
+  crui::label({
     .text  = "Printing Queue",
     .x     = margin * px,
     .y     = margin * px,
     .style = {.text_color = tok.label.primary, .text_font = heading_font},
   }),
-  lv::group(
+  crui::group(
     {
       .flex_flow = "column",
       .size      = {100 * pct, (window_height - list_top) * px},
       .y         = list_top * px,
       .style     = {.pad_all = tok.space.edge, .pad_gap = tok.space.card},
     },
-    lv::each(queue, &job::id, card)
+    crui::each(queue, &job::id, card)
   )
 );
 

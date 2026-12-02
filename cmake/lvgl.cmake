@@ -31,7 +31,7 @@ FetchContent_MakeAvailable(lvgl)
 # LVGL's headers are system headers to us: our warning flags do not apply to them.
 set_target_properties(lvgl PROPERTIES SYSTEM TRUE)
 
-# lv::write_png draws a widget through LVGL's snapshot. A program that never calls
+# crui::write_png draws a widget through LVGL's snapshot. A program that never calls
 # it does not link that code.
 target_compile_definitions(lvgl PUBLIC LV_USE_SNAPSHOT=1)
 
@@ -50,13 +50,13 @@ if(CPPREFLECTUI_HEAP)
   target_compile_definitions(lvgl PUBLIC LV_MEM_SIZE=${CPPREFLECTUI_HEAP})
 endif()
 
-# Fonts that the device draws from a TrueType file (lv::scaled_font). LVGL's TinyTTF
+# Fonts that the device draws from a TrueType file (crui::scaled_font). LVGL's TinyTTF
 # adds code and uses the heap, so a program asks for it.
 if(CPPREFLECTUI_TTF OR CPPREFLECTUI_BUILD_TESTS)
   target_compile_definitions(lvgl PUBLIC LV_USE_TINY_TTF=1)
 endif()
 
-# Pictures kept as files and decoded on the device (lv::encoded_image). Each decoder
+# Pictures kept as files and decoded on the device (crui::encoded_image). Each decoder
 # adds code and uses the heap, so a program asks for it. LVGL's JPEG decoder reads a
 # file in memory through its memory file system, which gets the drive letter M. The
 # tests compare screenshots with the PNG decoder.
@@ -67,7 +67,7 @@ if(CPPREFLECTUI_JPEG OR CPPREFLECTUI_BUILD_TESTS)
   target_compile_definitions(lvgl PUBLIC LV_USE_TJPGD=1 LV_USE_FS_MEMFS=1 LV_FS_MEMFS_LETTER=77)
 endif()
 
-# LVGL's default theme costs 2532 bytes of heap on the first display, and lv::display
+# LVGL's default theme costs 2532 bytes of heap on the first display, and crui::display
 # puts a theme of ours on top of it. A program with a complete theme of its own asks for
 # it to go. LVGL then falls back to its simple and its mono theme, so those go too. The
 # widgets have no look except that theme's.

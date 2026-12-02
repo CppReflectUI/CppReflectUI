@@ -19,7 +19,7 @@ code on a page is code the editor reads without an error.
 Without --verify every file must parse with no error and no warning. With --verify a file says
 which errors it expects, in Clang's own form, on the line they belong to:
 
-    lv::label({.align = "centre"})   // expected-error {{not a constant expression}}
+    crui::label({.align = "centre"})   // expected-error {{not a constant expression}}
 
 Uses the standard library only. Exits with 1 if a file does not do as expected.
 """

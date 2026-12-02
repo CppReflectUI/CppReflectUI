@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
-lv::task<> f(lv::view<"arc"> arc) {
-  co_await lv::first(lv::animate(arc, {.value = {0, 100}}, 100 * lv::ms).then([](int*) {}));
+#include <crui/crui.hpp>
+crui::task<> f(crui::view<"arc"> arc) {
+  co_await crui::first(crui::animate(arc, {.value = {0, 100}}, 100 * crui::ms).then([](int*) {}));
 }

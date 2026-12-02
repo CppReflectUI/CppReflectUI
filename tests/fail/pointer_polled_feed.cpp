@@ -1,7 +1,7 @@
-#include <lv/lv.hpp>
-#include <lv/pointer.hpp>
-lv::pointer_sample asked() { return {}; }
-void run(lv::display& d) {
-  lv::pointer touch{d, &asked};
-  touch.feed({1, 1}, lv::pressed);
+#include <crui/crui.hpp>
+#include <crui/pointer.hpp>
+crui::pointer_sample asked() { return {}; }
+void run(crui::display& d) {
+  crui::pointer touch{d, &asked};
+  touch.feed({1, 1}, crui::pressed);
 }

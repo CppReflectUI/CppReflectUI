@@ -1,4 +1,4 @@
-// Fuzz target for the JSON reader (include/lv/json.hpp).
+// Fuzz target for the JSON reader (include/crui/json.hpp).
 //
 // The reader is plain C++, so this target is built with Clang and libFuzzer:
 //   clang++ -std=c++23 -g -O1 -fsanitize=fuzzer,address,undefined -Iinclude
@@ -9,7 +9,7 @@
 // accessor. Beyond "no crash, no sanitizer report" it checks that what the reader
 // hands out stays inside the input and that its counts agree with each other.
 
-#include <lv/json.hpp>
+#include <crui/json.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -17,8 +17,8 @@
 
 namespace {
 
-using lv::json::kind;
-using lv::json::value;
+using crui::json::kind;
+using crui::json::value;
 
 // Stops the fuzzer with a crash when a property of the reader does not hold.
 void require(bool ok) {
@@ -46,7 +46,7 @@ void walk_object(value v, std::string_view document, int depth) {
   }
   require(v.member_at(n).text.empty());   // one past the end is empty
   std::size_t i = 0;                      // one walk gives the same members
-  for (const lv::json::member m : v.members()) {
+  for (const crui::json::member m : v.members()) {
     require(m.key == v.member_at(i).key && m.text == v.member_at(i).text);
     ++i;
   }

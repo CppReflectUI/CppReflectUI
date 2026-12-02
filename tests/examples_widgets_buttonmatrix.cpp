@@ -17,17 +17,17 @@ void lv_example_buttonmatrix_styling(void);
 namespace {
 
 // Presses the key at `index`: the matrix selects it and tells its listeners.
-void press_key(lv::obj root, std::uint32_t index) {
+void press_key(crui::obj root, std::uint32_t index) {
   lv_obj_t* keys = nth(root, &lv_buttonmatrix_class);
   lv_buttonmatrix_set_selected_button(keys, index);
   lv_obj_send_event(keys, LV_EVENT_VALUE_CHANGED, nullptr);
 }
 
-void press_5(lv::obj root) { press_key(root, 4); }
-void press_9(lv::obj root) { press_key(root, 8); }
+void press_5(crui::obj root) { press_key(root, 4); }
+void press_9(crui::obj root) { press_key(root, 8); }
 
 // Holds the third key down: the matrix draws it in a popover above the row.
-void hold_e(lv::obj root) {
+void hold_e(crui::obj root) {
   lv_obj_t* keys = nth(root, &lv_buttonmatrix_class);
   lv_buttonmatrix_set_selected_button(keys, 2);
   lv_obj_add_state(keys, LV_STATE_PRESSED);

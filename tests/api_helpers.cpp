@@ -1,14 +1,14 @@
-// The small functions of lv/detail/api.hpp that every message and every name lookup uses: what
+// The small functions of crui/detail/api.hpp that every message and every name lookup uses: what
 // a name character is, a number in decimal, a text joined from parts, a prefix test, and the
 // lookup of an LVGL function by name. All of it is constant evaluation, so the checks are static_asserts.
-#include <lv/detail/api.hpp>
+#include <crui/detail/api.hpp>
 
 #include <string>
 #include <string_view>
 
 namespace {
 
-using namespace lv::detail;
+using namespace crui::detail;
 
 // The characters of a C name: letters, digits and the underscore, and nothing next to them in ASCII.
 static_assert(is_name_char('a') && is_name_char('z') && is_name_char('A') && is_name_char('Z') && is_name_char('0') &&

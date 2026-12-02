@@ -1,12 +1,12 @@
-// The fonts lv::font makes are the bytes that one constant evaluation of the whole font
+// The fonts crui::font makes are the bytes that one constant evaluation of the whole font
 // made. This test compares a digest of every table of a font with the digest of that font,
 // so that a change in how the compiler draws a font cannot change a pixel unnoticed.
 //
 //   font_bytes            checks the digests
 //   font_bytes --print    prints them
 
-#include <lv/font.hpp>
-#include <lv/lv.hpp>
+#include <crui/font.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -17,7 +17,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr unsigned char barlow_ttf[] = {
 #embed "fonts/Barlow-Medium.ttf"
@@ -90,13 +90,13 @@ struct case_ {
 };
 
 constexpr case_ cases[] = {
-    {"Barlow Medium, 32 px, the space to the tilde", lv::font<barlow_ttf>(32 * px), 0xade9bd71bae2445e},
-    {"Barlow Medium, 16 px, three characters not in a row", lv::font<barlow_ttf>(16 * px, "\xC2\xB0""C9"), 0x76cd30964b54cd7a},
-    {"Barlow Condensed SemiBold, 64 px, digits and colon", lv::font<condensed_ttf>(64 * px, "0123456789:"), 0x4bf419ea87089ae3},
-    {"Barlow Condensed SemiBold, 104 px, numerals", lv::font<condensed_ttf>(104 * px, "0123456789.:-%\xC2\xB0 "), 0x02a72cf8d1aacd18},
-    {"Barlow Condensed SemiBold, 208 px, numerals", lv::font<condensed_ttf>(208 * px, "0123456789.:-%\xC2\xB0 "), 0xd940d46534a8ca9e},
-    {"Ubuntu Medium, 24 px, four-byte offsets", lv::font<ubuntu_ttf>(24 * px, "AVTo."), 0x3ed34a12a85ee133},
-    {"Montserrat Medium, 24 px, kerning in lookups of type 9", lv::font<montserrat_ttf>(24 * px, "AVTo."), 0x6d085eae620472e8},
+    {"Barlow Medium, 32 px, the space to the tilde", crui::font<barlow_ttf>(32 * px), 0xade9bd71bae2445e},
+    {"Barlow Medium, 16 px, three characters not in a row", crui::font<barlow_ttf>(16 * px, "\xC2\xB0""C9"), 0x76cd30964b54cd7a},
+    {"Barlow Condensed SemiBold, 64 px, digits and colon", crui::font<condensed_ttf>(64 * px, "0123456789:"), 0x4bf419ea87089ae3},
+    {"Barlow Condensed SemiBold, 104 px, numerals", crui::font<condensed_ttf>(104 * px, "0123456789.:-%\xC2\xB0 "), 0x02a72cf8d1aacd18},
+    {"Barlow Condensed SemiBold, 208 px, numerals", crui::font<condensed_ttf>(208 * px, "0123456789.:-%\xC2\xB0 "), 0xd940d46534a8ca9e},
+    {"Ubuntu Medium, 24 px, four-byte offsets", crui::font<ubuntu_ttf>(24 * px, "AVTo."), 0x3ed34a12a85ee133},
+    {"Montserrat Medium, 24 px, kerning in lookups of type 9", crui::font<montserrat_ttf>(24 * px, "AVTo."), 0x6d085eae620472e8},
 };
 
 }  // namespace

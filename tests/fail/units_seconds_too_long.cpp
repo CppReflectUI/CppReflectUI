@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr auto d = 2'000'001 * lv::sec;
+#include <crui/crui.hpp>
+constexpr auto d = 2'000'001 * crui::sec;

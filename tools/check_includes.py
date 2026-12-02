@@ -4,8 +4,8 @@
     python3 tools/check_includes.py [-I dir ...] main.cpp parts.hpp ...
     python3 tools/check_includes.py --exact examples/lists/main.cpp
 
-<lv/lv.hpp> is the core. A name of an opt-in header (lv::list, lv::look, lv::theme, ...) needs
-that header, or <lv/all.hpp>. Which header declares which name is docs/reference/headers.json,
+<crui/crui.hpp> is the core. A name of an opt-in header (crui::list, crui::look, crui::theme, ...) needs
+that header, or <crui/all.hpp>. Which header declares which name is docs/reference/headers.json,
 printed by reflection (tools/reference/headers.cpp). A header counts when the file includes it,
 when one of our headers that the file includes includes it, or when a header of the user's
 own, included with quotes, does. Comments and strings are not read.
@@ -18,9 +18,9 @@ and writes DEPFILE, so that the build checks the file again only when one of the
 markers; --check-page FILE fails when the table there is stale.
 
 --exact also reports an opt-in header that the file includes and does not use, and
-<lv/all.hpp>: what an example includes is what it shows.
+<crui/all.hpp>: what an example includes is what it shows.
 
-Prints "file:line: lv::list needs #include <lv/list.hpp>" for each name, and exits with 1 if
+Prints "file:line: crui::list needs #include <crui/list.hpp>" for each name, and exits with 1 if
 there is any. Uses the standard library only.
 """
 
@@ -35,13 +35,13 @@ import include_graph  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TABLE = ROOT / "docs" / "reference" / "headers.json"
 HEADERS = ROOT / "include"
-EVERYTHING = "lv/all.hpp"
-CORE = "lv/lv.hpp"
+EVERYTHING = "crui/all.hpp"
+CORE = "crui/crui.hpp"
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.M)
-NAME = re.compile(r"\blv::([A-Za-z_]\w*)")
-# lv::bind of a pointer to a member binds a field of a row: lv/list.hpp.
-ROW_BIND = re.compile(r"\blv::bind\s*\(\s*&")
+NAME = re.compile(r"\bcrui::([A-Za-z_]\w*)")
+# crui::bind of a pointer to a member binds a field of a row: crui/list.hpp.
+ROW_BIND = re.compile(r"\bcrui::bind\s*\(\s*&")
 NOT_CODE = re.compile(r'//[^\n]*|/\*.*?\*/|R"(\w*)\((?:.|\n)*?\)\1"|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 
 
@@ -72,7 +72,7 @@ def our_includes(header: str) -> set[str]:
         if not path.exists():
             continue
         for _, name in INCLUDE.findall(path.read_text()):
-            if name.startswith("lv/") and name not in seen:
+            if name.startswith("crui/") and name not in seen:
                 seen.add(name)
                 todo.append(name)
     return seen
@@ -103,7 +103,7 @@ def provided(path: pathlib.Path, seen: set[pathlib.Path] | None = None, include_
     seen.add(path)
     found: set[str] = set()
     for _, kind, name in include_graph.includes_of(path.read_text()):
-        if kind == "<" and name.startswith("lv/"):
+        if kind == "<" and name.startswith("crui/"):
             found |= {name} | our_includes(name)
             continue
         own = include_graph.resolve(name, kind, path, list(include_dirs))
@@ -115,10 +115,10 @@ def provided(path: pathlib.Path, seen: set[pathlib.Path] | None = None, include_
 
 
 def direct_includes(text: str) -> list[tuple[int, str]]:
-    """The <lv/...> headers a file names itself, with their lines."""
+    """The <crui/...> headers a file names itself, with their lines."""
     lines = []
     for match in INCLUDE.finditer(without_comments(text)):
-        if match.group(1) == "<" and match.group(2).startswith("lv/"):
+        if match.group(1) == "<" and match.group(2).startswith("crui/"):
             lines.append((text.count("\n", 0, match.start()) + 1, match.group(2)))
     return lines
 
@@ -135,14 +135,14 @@ def problems(path: pathlib.Path, table: dict[str, list[str]], exact: bool = Fals
         for header in header_choices:
             needed.setdefault(header, line)
         if not any(h in have for h in header_choices):
-            found.append(f"{path}:{line}: lv::{name} needs #include <{header_choices[0]}>")
+            found.append(f"{path}:{line}: crui::{name} needs #include <{header_choices[0]}>")
 
     for match in NAME.finditer(code):
         line = code.count("\n", 0, match.start()) + 1
         if match.group(1) in table:
             need(table[match.group(1)], match.group(1), line)
     for match in ROW_BIND.finditer(code):
-        need(["lv/list.hpp"], "bind(&row::field)", code.count("\n", 0, match.start()) + 1)
+        need(["crui/list.hpp"], "bind(&row::field)", code.count("\n", 0, match.start()) + 1)
     if exact:
         for line, header in direct_includes(text):
             if header == EVERYTHING:
@@ -164,9 +164,9 @@ def page_table(table: dict[str, list[str]]) -> str:
             by_header.setdefault(header, []).append(name)
     rows = ["| Header | Names |", "|---|---|"]
     for header in sorted(by_header):
-        names = ", ".join(f"`lv::{n}`" for n in sorted(by_header[header]))
+        names = ", ".join(f"`crui::{n}`" for n in sorted(by_header[header]))
         rows.append(f"| `<{header}>` | {names} |")
-    rows.append("| `<lv/list.hpp>` | `lv::bind(&row::field)`: a field of a row |")
+    rows.append("| `<crui/list.hpp>` | `crui::bind(&row::field)`: a field of a row |")
     return "\n".join(rows)
 
 

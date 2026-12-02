@@ -15,35 +15,35 @@ void lv_example_spinbox_value(void);
 
 namespace {
 
-void click_plus(lv::obj root) {
+void click_plus(crui::obj root) {
   lv_obj_send_event(nth(root, &lv_button_class, 1), LV_EVENT_CLICKED, nullptr);
 }
 
-void click_minus(lv::obj root) {
+void click_minus(crui::obj root) {
   lv_obj_send_event(nth(root, &lv_button_class, 0), LV_EVENT_CLICKED, nullptr);
 }
 
-void hold_plus(lv::obj root) {
+void hold_plus(crui::obj root) {
   lv_obj_send_event(nth(root, &lv_button_class, 1), LV_EVENT_LONG_PRESSED_REPEAT, nullptr);
 }
 
 // Holds the minus button for longer than the value can fall: it stops at 0.
-void minus_to_the_end(lv::obj root) {
+void minus_to_the_end(crui::obj root) {
   for (int i = 0; i < 120; ++i) click_minus(root);
 }
 
-void plus_to_the_end(lv::obj root) {
+void plus_to_the_end(crui::obj root) {
   for (int i = 0; i < 120; ++i) click_plus(root);
 }
 
-void increment(lv::obj root) { lv_spinbox_increment(nth(root, &lv_spinbox_class)); }
+void increment(crui::obj root) { lv_spinbox_increment(nth(root, &lv_spinbox_class)); }
 
-void increment_twice(lv::obj root) {
+void increment_twice(crui::obj root) {
   increment(root);
   increment(root);
 }
 
-void decrement(lv::obj root) { lv_spinbox_decrement(nth(root, &lv_spinbox_class)); }
+void decrement(crui::obj root) { lv_spinbox_decrement(nth(root, &lv_spinbox_class)); }
 
 }  // namespace
 

@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-using namespace lv::units;
-constexpr auto ui = lv::box({.style = {.bg_color = lv::rgb(0x1b2430)}});
+#include <crui/crui.hpp>
+using namespace crui::units;
+constexpr auto ui = crui::box({.style = {.bg_color = crui::rgb(0x1b2430)}});

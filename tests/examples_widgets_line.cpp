@@ -11,7 +11,7 @@ void lv_example_line_points(void);
 
 namespace {
 
-void empty_screen(lv::obj) {}
+void empty_screen(crui::obj) {}
 
 }  // namespace
 

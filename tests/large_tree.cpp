@@ -5,7 +5,7 @@
 // CMake compiles this file with a fixed -fconstexpr-ops-limit (tests/CMakeLists.txt):
 // the number of steps the compiler may take in one constant evaluation. If a node
 // becomes expensive for the compiler again, this file stops compiling.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -13,48 +13,48 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr char tokens_json[] = {
 #embed "tokens.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
-constinit lv::state taps{lv::counter{}};
+constinit crui::state taps{crui::counter{}};
 void tapped() { ++taps; }
 
 // A button with its text: 2 widgets.
 constexpr auto action(const char* text) {
-  return lv::button({.style = {.bg_color = tok.color.primary, .bg_opa = tok.opacity.opaque,
+  return crui::button({.style = {.bg_color = tok.color.primary, .bg_opa = tok.opacity.opaque,
                                .radius = tok.card.radius},
                      .style_pressed = {.bg_color = tok.color.outline},
                      .on_clicked = &tapped})[
-      lv::label({.text = text, .style = {.text_color = tok.color.text}})];
+      crui::label({.text = text, .style = {.text_color = tok.color.text}})];
 }
 
 // A number with its name: 3 widgets.
 constexpr auto reading(const char* name) {
-  return lv::row[lv::label({.text = name, .style = {.text_color = tok.color.text}}),
-                 lv::label({.text = lv::bind(taps, "{}")})];
+  return crui::row[crui::label({.text = name, .style = {.text_color = tok.color.text}}),
+                 crui::label({.text = crui::bind(taps, "{}")})];
 }
 
 // A card with a title, two readings and two actions: 12 widgets.
 constexpr auto card(const char* title) {
-  return lv::box({.style = {.bg_color = tok.color.card, .bg_opa = tok.opacity.opaque,
+  return crui::box({.style = {.bg_color = tok.color.card, .bg_opa = tok.opacity.opaque,
                             .pad_all = tok.card.padding, .radius = tok.card.radius}})[
-      lv::label({.text = title}), reading("now"), reading("total"), action("-"), action("+")];
+      crui::label({.text = title}), reading("now"), reading("total"), action("-"), action("+")];
 }
 
 // A page of three cards: 37 widgets.
 constexpr auto page(const char* id) {
-  return lv::column({.id = id, .size = {100 * pct, 100 * pct}})[
+  return crui::column({.id = id, .size = {100 * pct, 100 * pct}})[
       card("Speed"), card("Power"), card("Range")];
 }
 
 // Three pages in a group: 112 widgets.
-constexpr auto ui = lv::group({.id = "pages"})[page("first"), page("second"), page("third")];
+constexpr auto ui = crui::group({.id = "pages"})[page("first"), page("second"), page("third")];
 
-static_assert(lv::detail::id_count<ui> == 4);
+static_assert(crui::detail::id_count<ui> == 4);
 
 // A node keeps a style only where one is written.
 static_assert(action("+").p.style.has && action("+").p.style_pressed.has);
@@ -62,23 +62,23 @@ static_assert(!action("+").p.style_checked.has && !reading("now").p.style.has);
 static_assert(action("+").p.style_pressed.value.bg_color.set &&
               !action("+").p.style_pressed.value.bg_opa.set);
 
-// lv::group fills its parent and starts without the theme's styles; lv::row and
-// lv::column lay their children out. What the node itself says comes first.
-static_assert(ui.how == lv::detail::start::group && !ui.p.size.set);
-static_assert(lv::group({.size = {10 * px, 20 * px}}).p.size.v.v0 == 10 &&
-              lv::group({.size = {10 * px, 20 * px}}).p.size.v.v1 == 20);
-static_assert(lv::row().how == lv::detail::start::row && lv::column().how == lv::detail::start::column &&
-              !lv::row().p.flex_flow.set);
-static_assert(lv::column({.flex_flow = LV_FLEX_FLOW_ROW_WRAP}).p.flex_flow.v.v0 ==
+// crui::group fills its parent and starts without the theme's styles; crui::row and
+// crui::column lay their children out. What the node itself says comes first.
+static_assert(ui.how == crui::detail::start::group && !ui.p.size.set);
+static_assert(crui::group({.size = {10 * px, 20 * px}}).p.size.v.v0 == 10 &&
+              crui::group({.size = {10 * px, 20 * px}}).p.size.v.v1 == 20);
+static_assert(crui::row().how == crui::detail::start::row && crui::column().how == crui::detail::start::column &&
+              !crui::row().p.flex_flow.set);
+static_assert(crui::column({.flex_flow = LV_FLEX_FLOW_ROW_WRAP}).p.flex_flow.v.v0 ==
               LV_FLEX_FLOW_ROW_WRAP);
 
 // A node made while the program runs keeps what is set, as one made at compile time.
 void keeps_what_is_set() {
   volatile int unknown = 120;  // a width the compiler cannot work out
   const int width = unknown;
-  const auto made = lv::button({.size = {width * px, 40 * px},
+  const auto made = crui::button({.size = {width * px, 40 * px},
                                 .style_pressed = {.bg_color = tok.color.outline}})[
-      lv::label({.text = "made at run time"})];
+      crui::label({.text = "made at run time"})];
   check(made.p.size.set && made.p.size.v.v0 == 120 && made.p.size.v.v1 == 40);
   check(!made.p.x.set && !made.p.on_clicked.set);
   check(!made.p.style.has && made.p.style_pressed.has);
@@ -108,8 +108,8 @@ bool same_color(lv_color_t a, lv_color_t b) {
   return a.red == b.red && a.green == b.green && a.blue == b.blue;
 }
 
-void mounts_every_widget(lv::obj screen) {
-  auto root = lv::mount<ui>(screen);
+void mounts_every_widget(crui::obj screen) {
+  auto root = crui::mount<ui>(screen);
   check(root.has_value());
   if (!root) return;
 
@@ -147,7 +147,7 @@ int main() {
   lv_init();
   lv_test_display_create(320, 240);
   keeps_what_is_set();
-  mounts_every_widget(lv::screen_active());
+  mounts_every_widget(crui::screen_active());
   lv_deinit();
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;

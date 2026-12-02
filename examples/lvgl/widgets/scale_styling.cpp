@@ -3,17 +3,18 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The line along the scale.
-constexpr auto axis = lv::style({.line_color = tok.scale.axis, .line_width = tok.scale.axis_width});
+constexpr auto axis =
+  crui::style({.line_color = tok.scale.axis, .line_width = tok.scale.axis_width});
 
 // The minor ticks.
 constexpr auto minor =
-  lv::style({.line_color = tok.scale.minor, .line_width = tok.scale.minor_width});
+  crui::style({.line_color = tok.scale.minor, .line_width = tok.scale.minor_width});
 
 // The major ticks and their labels: in the accent color, and the labels tilted.
-constexpr auto accent = lv::style({
+constexpr auto accent = crui::style({
   .line_color         = tok.scale.accent,
   .line_width         = tok.scale.accent_width,
   .pad_bottom         = tok.scale.label_pad,
@@ -21,9 +22,9 @@ constexpr auto accent = lv::style({
   .transform_rotation = tok.scale.label_tilt,
 });
 
-constexpr auto ui = lv::group(
-  {.flex_flow = "column", .style = centered | lv::style({.pad_row = tok.gap.lg})},
-  lv::widget<"scale">({
+constexpr auto ui = crui::group(
+  {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
+  crui::widget<"scale">({
     .label_show       = true,
     .major_tick_every = 4,
     .max_value        = 100,
@@ -39,4 +40,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::scale_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::scale_styling(crui::obj screen) { crui::place<ui>(screen); }

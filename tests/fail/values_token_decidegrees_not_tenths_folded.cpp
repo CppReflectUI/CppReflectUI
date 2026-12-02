@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-static_assert(lv::styled<lv::decidegrees>{lv::token<double>{22.55, lv::detail::from_design_tokens{}}}.raw() == 225);
+#include <crui/crui.hpp>
+static_assert(crui::styled<crui::decidegrees>{crui::token<double>{22.55, crui::detail::from_design_tokens{}}}.raw() == 225);

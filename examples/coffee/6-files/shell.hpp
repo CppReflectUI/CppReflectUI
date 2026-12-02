@@ -4,7 +4,7 @@
 
 #include "design/design.hpp"
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 namespace coffee {
 
@@ -14,6 +14,6 @@ inline constexpr int height = tok.size.screen_height->raw();
 
 // Builds the frame on `screen`, with the page of the current screen in it. False if LVGL has no
 // memory for it.
-bool start(lv::obj screen);
+bool start(crui::obj screen);
 
 }  // namespace coffee

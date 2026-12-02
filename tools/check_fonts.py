@@ -4,26 +4,26 @@
     python3 tools/check_fonts.py [-I dir ...] main.cpp screens.hpp font_title.cpp ...
     python3 tools/check_fonts.py --defined text.body --defined-image espresso-72 main.cpp
 
-A file that styles with lv::font_of<"text.title"> holds the address of an object that another
-file defines (include/lv/look.hpp). A program that names a font and has no file that defines it
+A file that styles with crui::font_of<"text.title"> holds the address of an object that another
+file defines (include/crui/look.hpp). A program that names a font and has no file that defines it
 fails at the link, with the mangled name of a variable template. This check says it first, where
 the font is named:
 
     screens.hpp:12: the font 'text.title' has no file that draws it. Add font_text_title.cpp with
-    template <> const lv::drawn_font lv::font_object<"text.title"> = lv::draw<"text.title">(type);
+    template <> const crui::drawn_font crui::font_object<"text.title"> = crui::draw<"text.title">(type);
 
 The files are the sources of one program and the files they include, beside the file that names
 them or through an include directory (-I dir, as the target has them: tools/include_graph.py). An
 include that no directory resolves is a warning on stderr, never read as a file without fonts. Comments and
 strings are not read, so a name in a comment or in a text is no use. --defined NAME says that a
 library that the program links draws that font (the property CPPREFLECTUI_FONTS of a target): `text.title`, or
-`text.title@lv::signal::type_design` for a font of another design.
+`text.title@crui::signal::type_design` for a font of another design.
 
-A picture is the same: lv::image_of<"espresso-72"> names an object that one file defines
-(include/lv/image.hpp), and the message names the file to add:
+A picture is the same: crui::image_of<"espresso-72"> names an object that one file defines
+(include/crui/image.hpp), and the message names the file to add:
 
     screens.hpp:14: the picture 'espresso-72' has no file that defines it. Add image_espresso_72.cpp with
-    template <> const lv::decoded_image lv::image_object<"espresso-72"> = *lv::image_file<espresso_72_png>;
+    template <> const crui::decoded_image crui::image_object<"espresso-72"> = *crui::image_file<espresso_72_png>;
 
 --defined-image NAME says that a library that the program links defines that picture (the property
 CPPREFLECTUI_IMAGES of a target). --no-fonts and --no-images leave one kind out (CPPREFLECTUI_CHECK_FONTS,
@@ -42,7 +42,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import include_graph  # noqa: E402
 
 # A font of the project is named by its token alone; a font of another design adds the design
-# (lv::font_of<"text.title", lv::signal::type_design>), and is told apart by it.
+# (crui::font_of<"text.title", crui::signal::type_design>), and is told apart by it.
 USE = re.compile(r'\bfont_of\s*<\s*"([^"]+)"\s*(?:,\s*([\w:]+)\s*)?>')
 DEFINITION = re.compile(r'\bfont_object\s*<\s*"([^"]+)"\s*(?:,\s*([\w:]+)\s*)?>\s*=')
 IMAGE_USE = re.compile(r'\bimage_of\s*<\s*"([^"]+)"\s*>')
@@ -94,13 +94,13 @@ def missing_fonts(files: list[pathlib.Path], defined: set[str]) -> list[str]:
         if design:
             out.append(
                 f"{path.name}:{line}: the font '{name}' of the design {design} has no file that draws it. Link the library "
-                f"that draws it, or add {file_name_of(name)} with template <> const lv::drawn_font "
-                f'lv::font_object<"{name}", {design}> = lv::draw<"{name}", {design}>(type);'
+                f"that draws it, or add {file_name_of(name)} with template <> const crui::drawn_font "
+                f'crui::font_object<"{name}", {design}> = crui::draw<"{name}", {design}>(type);'
             )
             continue
         out.append(
             f"{path.name}:{line}: the font '{name}' has no file that draws it. Add {file_name_of(name)} with "
-            f'template <> const lv::drawn_font lv::font_object<"{name}"> = lv::draw<"{name}">(type);'
+            f'template <> const crui::drawn_font crui::font_object<"{name}"> = crui::draw<"{name}">(type);'
         )
     return out
 
@@ -115,7 +115,7 @@ def missing_images(files: list[pathlib.Path], defined: set[str]) -> list[str]:
             uses.setdefault(match.group(1), (path, text.count("\n", 0, match.start()) + 1))
     return [
         f"{path.name}:{line}: the picture '{name}' has no file that defines it. Add {file_name_of(name, 'image_')} with "
-        f'template <> const lv::decoded_image lv::image_object<"{name}"> = *lv::image_file<{symbol_of(name)}_png>;'
+        f'template <> const crui::decoded_image crui::image_object<"{name}"> = *crui::image_file<{symbol_of(name)}_png>;'
         for name, (path, line) in uses.items()
         if name not in defined
     ]

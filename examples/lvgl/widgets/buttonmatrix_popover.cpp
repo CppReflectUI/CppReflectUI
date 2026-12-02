@@ -7,12 +7,12 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // One row of keys. A held key shows itself in a popover above the row.
 constexpr const char* const keys[] = {"Q", "W", "E", "R", "T", "Y", nullptr};
 
-constexpr auto ui = lv::widget<"buttonmatrix">({
+constexpr auto ui = crui::widget<"buttonmatrix">({
   .align           = "center",
   .button_ctrl_all = "popover",
   .map             = keys,
@@ -21,4 +21,4 @@ constexpr auto ui = lv::widget<"buttonmatrix">({
 
 }  // namespace
 
-void widgets::buttonmatrix_popover(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::buttonmatrix_popover(crui::obj screen) { crui::place<ui>(screen); }

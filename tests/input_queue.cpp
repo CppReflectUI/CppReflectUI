@@ -1,5 +1,5 @@
 // detail::input_queue: samples in the order they came, a ring of a fixed size, a merge into the newest when it is full.
-#include <lv/detail/input_queue.hpp>
+#include <crui/detail/input_queue.hpp>
 
 #include "check.hpp"
 
@@ -8,7 +8,7 @@
 
 namespace {
 
-using lv::detail::input_queue;
+using crui::detail::input_queue;
 
 // A merge that folds a sample into the newest one when both have the same kind, and refuses otherwise.
 struct sample {

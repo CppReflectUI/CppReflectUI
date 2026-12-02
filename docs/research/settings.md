@@ -27,7 +27,7 @@ How the work was done.
 | Can two files disagree? | Not inside one CMake build, and a pre-link scan of objects catches a library built elsewhere. |
 | What do the four restrictions cover? | CppReflectUI's own API, found by grep; the user's own code is out of reach of a compile error. |
 | Is a check of the linked program worth it? | Yes, as a second level after the stack budget, which needs the same step. |
-| Where are settings described? | As annotations on the members of `lv::config`, printed by reflection to `docs/reference/` with a JSON Schema. |
+| Where are settings described? | As annotations on the members of `crui::config`, printed by reflection to `docs/reference/` with a JSON Schema. |
 | What does the skill do? | It asks what the program is and where it runs, proposes a file, and lets the developer adjust it. |
 
 ## What others learned
@@ -95,7 +95,7 @@ Decided 2026-11-19, in an interview.
 | 5 | Settings hold for the whole program; two files compiled with different settings are a build error. |
 | 6 | A stack limit, later: a compile error at the call, and a build step over GCC's stack report, `cppreflectui_stack_budget(target bytes)`. |
 | 7 | The first restrictions: no dynamic allocation, no threads, no files or standard streams, no floating point at run time. |
-| 8 | The spelling is `"allow": {"allocation": false, ...}`; a message reads "lv: lv::ui_scheduler needs threads, and this project does not allow them (allow.threads)." |
+| 8 | The spelling is `"allow": {"allocation": false, ...}`; a message reads "crui: crui::ui_scheduler needs threads, and this project does not allow them (allow.threads)." |
 | 9 | One JSON file, such as `cppreflectui.json`, read by CMake (`cppreflectui_settings(target cppreflectui.json)`) and embedded by the compiler. |
 | 10 | LVGL's own options join the same file later, with a compile-time check that LVGL was built to match. |
 | 11 | A skill first, which interviews the developer and proposes a file; a wizard built with CppReflectUI later, driven through the MCP server. |
@@ -110,7 +110,7 @@ The owner decided 2, 3, 4 and 5; the team lead decided 1, 6 and 7 on this note's
 | # | Choice | Decision |
 |---|---|---|
 | 14 | 1, thin or eager | The thin force-included header with a lazy read. The real thin header is measured on an empty file, `smoke` and `large_tree`, and `large_tree` must not get dearer. |
-| 15 | 2, file and C++ form | "Using both is an error; one or the other". A project with `cppreflectui.json` may not also specialize `lv::cfg`: a compile error that names the file. The C++ form stays for a build without CMake and for the library's tests. |
+| 15 | 2, file and C++ form | "Using both is an error; one or the other". A project with `cppreflectui.json` may not also specialize `crui::cfg`: a compile error that names the file. The C++ form stays for a build without CMake and for the library's tests. |
 | 16 | 3, the strict settings | "A section of their own, rules": `"rules": {"raw_style_values": true}`, with `raw_integer_state` beside it, strict by default. `allow` keeps one meaning: everything permitted by default. `compile_time_image_pixels` goes to `limits`. |
 | 17 | 4, what allocation is | "The system heap only; LVGL's fixed pool is allowed". `"allocation": false` forbids `new`, `malloc` and growing standard containers. Tasks are an error under it until the fixed task region exists, a known limit in the docs and the status page. |
 | 18 | 5, units | "A value and a unit, as design tokens do": `{"value": 4, "unit": "KiB"}`. A unit typo is a compile error that lists the units, and the schema lists them too. A fraction that gives no whole number is refused. |
@@ -145,12 +145,12 @@ What `cppreflectui_settings(target file)` does.
 The generated header, as prototyped:
 
 ```cpp
-#include <lv/config.hpp>
+#include <crui/config.hpp>
 constexpr char cppreflectui_settings_json[] = {
 #embed "cppreflectui.json"
     , 0};
 template <>
-inline constexpr const char* lv::settings_file<lv::override> = cppreflectui_settings_json;
+inline constexpr const char* crui::settings_file<crui::override> = cppreflectui_settings_json;
 ```
 
 It also carries the file's hash as text, for two reasons.
@@ -177,21 +177,21 @@ It fails when it finds a hash other than the program's.
 It gives a build error on every linker, with a message that names both files.
 The undefined reference stays as a fallback where no CMake step runs.
 
-### From the file to `lv::config`
+### From the file to `crui::config`
 
-`lv::config` stays the one source.
+`crui::config` stays the one source.
 It gets nested structs for the sections of the file: `allow` now, `limits` and `lvgl` later.
 The reader walks the JSON object and the struct's members by reflection, in constant evaluation.
 
 | Mistake | Message, as the prototype prints it | Mark |
 |---|---|---|
-| Unknown key | "lv: settings: unknown key 'thread' in allow. Valid keys: allocation, threads, files, floating_point." | `measured` |
-| Wrong type | "lv: settings: allow.threads takes true or false" | `measured` |
-| Not an object | "lv: settings: the file is not a JSON object" | prototyped, not run |
+| Unknown key | "crui: settings: unknown key 'thread' in allow. Valid keys: allocation, threads, files, floating_point." | `measured` |
+| Wrong type | "crui: settings: allow.threads takes true or false" | `measured` |
+| Not an object | "crui: settings: the file is not a JSON object" | prototyped, not run |
 
 As built in the slice, after the checkpoint.
 
-- "Did you mean" by edit distance, with the helpers that `lv::look` uses, now in `include/lv/detail/nearest.hpp`.
+- "Did you mean" by edit distance, with the helpers that `crui::look` uses, now in `include/crui/detail/nearest.hpp`.
 - Only `$schema`, at the top, is skipped.
 - A limit refuses a negative value, one beyond 2^53 and a fraction that gives no whole number of its base unit.
 - GCC 16.2 prints the message of a failed constant evaluation three times, in every context tried (`measured`).
@@ -206,24 +206,24 @@ The three settings of today, as decided.
 | `raw_integer_state` | `rules.raw_integer_state`, default false |
 | `compile_time_image_pixels` | `limits.compile_time_image`, `{"value": 16384, "unit": "px"}` |
 
-The C++ form stays for a build without the file and for the library's tests: `lv::cfg<lv::override>{.rules = {.raw_style_values = true}}`.
+The C++ form stays for a build without the file and for the library's tests: `crui::cfg<crui::override>{.rules = {.raw_style_values = true}}`.
 
 Both at once is a compile error without the eager cost.
-The header that CMake writes specializes `lv::cfg<lv::override>` with the defaults, on one line whose comment says what to do.
-A second specialization is then a redefinition, and GCC shows that line: "lv: the settings of this project are in cppreflectui.json; use the file or a specialization of lv::cfg, not both" (`measured`, `fail/settings_both_forms.cpp`).
+The header that CMake writes specializes `crui::cfg<crui::override>` with the defaults, on one line whose comment says what to do.
+A second specialization is then a redefinition, and GCC shows that line: "crui: the settings of this project are in cppreflectui.json; use the file or a specialization of crui::cfg, not both" (`measured`, `fail/settings_both_forms.cpp`).
 The settings themselves come from the file, read on first use by `detail::project<O>`; the specialization only takes the place.
 
 ### Numbers with units
 
 Decided: a value and a unit, as design tokens do: `{"value": 4, "unit": "KiB"}` (decision 18).
 
-- A limit's type in C++ carries its table of units: `lv::pixel_count` takes `px`, `lv::byte_count` takes `B`, `KiB` and `MiB`.
+- A limit's type in C++ carries its table of units: `crui::pixel_count` takes `px`, `crui::byte_count` takes `B`, `KiB` and `MiB`.
 - The reader finds the table by the type, and the schema lists the same units as an `enum`.
-- No limit of bytes exists in this slice; `lv::byte_count` is read by the tests, for the stack and the heap that follow.
+- No limit of bytes exists in this slice; `crui::byte_count` is read by the tests, for the stack and the heap that follow.
 
 ### The four restrictions
 
-Evidence for each: `grep` of `include/lv` at `b67550f`, and the symbols of the linked Cortex-M4 slice.
+Evidence for each: `grep` of `include/crui` at `b67550f`, and the symbols of the linked Cortex-M4 slice.
 
 The slice links no `operator new`, no `__aeabi_` floating-point helper, and nothing of threads (`measured`).
 It links newlib's `_malloc_r`, called only from `__smakebuf_r`, the buffer of `printf` in the example's own `main` (`measured`).
@@ -231,28 +231,28 @@ Its FPU is not enabled (`-mcpu=cortex-m4 -mthumb`), so floating point would show
 
 | Restriction | What needs it in CppReflectUI | A template? | Where the check goes |
 |---|---|---|---|
-| `allow.threads` | `lv::ui_scheduler` (`std::mutex`, `new` of posted work) | No | A `static_assert` in `ui_scheduler.hpp`: fires when the header is included. |
-| `allow.threads` | `lv/host.hpp` includes `<thread>` for `sleep_for` only | No | Not a thread: allowed. |
-| `allow.files` | `lv::write_png` (`std::fopen`) in `png.hpp` | No | In the header. |
-| `allow.files` | `lv::mcp::server::serve` (`std::FILE*`, stdin and stdout) | Yes | At instantiation. |
-| `allow.allocation` | `lv::encode_png` returns a `std::vector` | No | In the header, with files. |
-| `allow.allocation` | `lv::ui_scheduler::post` (`new (std::nothrow)`) | No | In the header, with threads. |
-| `allow.allocation` | `lv::mcp::server` (`std::string` answers) | Yes | At instantiation. |
+| `allow.threads` | `crui::ui_scheduler` (`std::mutex`, `new` of posted work) | No | A `static_assert` in `ui_scheduler.hpp`: fires when the header is included. |
+| `allow.threads` | `crui/host.hpp` includes `<thread>` for `sleep_for` only | No | Not a thread: allowed. |
+| `allow.files` | `crui::write_png` (`std::fopen`) in `png.hpp` | No | In the header. |
+| `allow.files` | `crui::mcp::server::serve` (`std::FILE*`, stdin and stdout) | Yes | At instantiation. |
+| `allow.allocation` | `crui::encode_png` returns a `std::vector` | No | In the header, with files. |
+| `allow.allocation` | `crui::ui_scheduler::post` (`new (std::nothrow)`) | No | In the header, with threads. |
+| `allow.allocation` | `crui::mcp::server` (`std::string` answers) | Yes | At instantiation. |
 | `allow.allocation` | A row field of type `std::string` in a list | Yes | In `check_field`, where row types are checked today. |
 | `allow.allocation` | A task's frame, from `lv_malloc` per spawn (`task.hpp`) | Yes | In the promise type; see below. |
-| `allow.floating_point` | `lv::runtime` reads numbers as `double` at run time | Yes | At instantiation. |
-| `allow.floating_point` | A state, computed value or row field of a floating type | Yes | In `lv::state` and `lv::computed`, beside today's integer check. |
+| `allow.floating_point` | `crui::runtime` reads numbers as `double` at run time | Yes | At instantiation. |
+| `allow.floating_point` | A state, computed value or row field of a floating type | Yes | In `crui::state` and `crui::computed`, beside today's integer check. |
 
 Compile time is free: fonts, images and tokens use `float` in constant evaluation, which no restriction touches.
-A check in a non-template fires on include; `lv/lv.hpp` includes none of `png.hpp`, `host.hpp`, `ui_scheduler.hpp` or `mcp.hpp` (`source`).
+A check in a non-template fires on include; `crui/crui.hpp` includes none of `png.hpp`, `host.hpp`, `ui_scheduler.hpp` or `mcp.hpp` (`source`).
 
 "Dynamic allocation", defined.
 
 - `allow.allocation: false` means the program takes nothing from the system heap: no `malloc`, no `operator new`, no standard container at run time.
 - LVGL's heap is a fixed pool in the program's memory, and stays allowed.
 - A task frame is taken from LVGL's pool on each spawn, in a number the compiler does not know.
-  Under the restriction it is an error, until frames come from the task region of `lv::memory`.
-- `lv::memory` and `lv::tasks` do not exist on `main` yet (`source`, grep).
+  Under the restriction it is an error, until frames come from the task region of `crui::memory`.
+- `crui::memory` and `crui::tasks` do not exist on `main` yet (`source`, grep).
   So the Cortex-M4 slice, which runs a task, cannot set `allocation: false` in this slice.
 
 Four more sites take from LVGL's pool while a tree is built or used: open choice 4.
@@ -279,11 +279,11 @@ They must be identical, since a restriction changes no generated code.
 
 ### The settings as data
 
-One source, the struct, with descriptions as annotations, as `lv::caption` already is in `repeat.hpp`:
+One source, the struct, with descriptions as annotations, as `crui::caption` already is in `repeat.hpp`:
 
 ```cpp
 struct allowances {
-  [[=lv::described{"Taking memory from the system heap at run time."}]] bool allocation = true;
+  [[=crui::described{"Taking memory from the system heap at run time."}]] bool allocation = true;
   // ...
 };
 ```
@@ -346,7 +346,7 @@ How it is tested.
 1. **Limits**: `limits.stack_bytes` and the two-level stack check, then the post-link symbol scan on the same step.
 2. **LVGL's options through the file**: an `lvgl` section that CMake turns into compile definitions.
    The compile-time match uses the macro's value in an expression, as `image.hpp` reads `LV_COLOR_DEPTH`; no `#if`.
-3. **The task region**: when `lv::memory` and `lv::tasks` exist, tasks work under `allocation: false`.
+3. **The task region**: when `crui::memory` and `crui::tasks` exist, tasks work under `allocation: false`.
 4. **Variants**: bindings in `set()` first, each with both states in the tests.
    `docs/research/visibility.md` names two more, `hidden_display` (`"stop_marking"` or `"hide_screen"`) and `pause_when_hidden` (a bool, default true).
    They go into a fourth section, `behaviour`, as that note proposes: neither is a permission (`allow`), a strictness (`rules`) or a bound (`limits`).
@@ -362,11 +362,11 @@ They are decided: see "The design checkpoint" above.
 
 1. **Thin header, or eager read?**
    (a) Thin: the force-included header names the file, and `cfg` reads it on first use, for 0.04 G a file.
-   (b) Eager: the header specializes `lv::cfg<lv::override>` itself, so a second specialization is a redefinition error.
+   (b) Eager: the header specializes `crui::cfg<crui::override>` itself, so a second specialization is a redefinition error.
    It costs about 4 G in a file that uses no setting.
    Recommendation: (a).
 2. **A file and the C++ form at once?**
-   Under (a), a file that specializes `lv::cfg<lv::override>` overrides the settings file in that file only.
+   Under (a), a file that specializes `crui::cfg<crui::override>` overrides the settings file in that file only.
    Options: forbid by documentation; or move the C++ form to a test-only name; or pay (b).
    Recommendation: the C++ form stays for builds without a file, and the docs forbid both.
    The object scan does not see that mismatch, so it stays a documented rule.
@@ -375,8 +375,8 @@ They are decided: see "The design checkpoint" above.
    Recommendation: `allow`, with the exception written in the reference.
 4. **Is LVGL's pool, used while a tree is built, allocation?**
    (a) No: only the system heap and task frames count, as defined above.
-   (b) Yes: every site in the table becomes an error until `lv::memory` gives it a region.
-   Recommendation: (a) now, revisit with `lv::memory`.
+   (b) Yes: every site in the table becomes an error until `crui::memory` gives it a region.
+   Recommendation: (a) now, revisit with `crui::memory`.
 5. **Units in the file**: the unit in the key's name, or the DTCG object.
    Recommendation: the unit in the name.
 6. **The mismatch check**: the pre-link scan in CMake, or the undefined reference alone.

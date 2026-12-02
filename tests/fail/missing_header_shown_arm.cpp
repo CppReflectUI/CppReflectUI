@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 enum class page { home, settings };
-constexpr auto a = lv::label();
-constexpr auto arm = lv::is<page::home>(a);
+constexpr auto a = crui::label();
+constexpr auto arm = crui::is<page::home>(a);

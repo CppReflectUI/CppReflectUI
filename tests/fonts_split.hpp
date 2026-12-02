@@ -4,17 +4,17 @@
 // No file holds the font files; font_label.cpp and font_small.cpp embed them.
 // tests/fonts_split_main.cpp names the fonts and links with both.
 
-#include <lv/look.hpp>
-#include <lv/lv.hpp>
+#include <crui/look.hpp>
+#include <crui/crui.hpp>
 
 namespace split_project {
 
 constexpr char tokens_json[] = {
 #embed "look_tokens.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 }  // namespace split_project
 
 template <>
-inline constexpr lv::design_of<decltype(split_project::tok)> lv::design<lv::override>{.tokens = split_project::tok};
+inline constexpr crui::design_of<decltype(split_project::tok)> crui::design<crui::override>{.tokens = split_project::tok};

@@ -9,22 +9,22 @@ Public preview: GCC 16.2 or newer only.
 
 <!-- snippet: examples/quick_start/main.cpp readme -->
 ```cpp
-constinit lv::state speed{0 * km / h};
+constinit crui::state speed{0 * km / h};
 
 void reset() { speed = 0 * km / h; }
 
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({.text = "Speed"}),
-  lv::arc(
+  crui::label({.text = "Speed"}),
+  crui::arc(
     {
       .range = {0, 240},
       .size  = {120 * px, 120 * px},
-      .value = lv::bind(speed),
+      .value = crui::bind(speed),
     },
-    lv::label({.align = "center", .text = lv::bind(speed)})
+    crui::label({.align = "center", .text = crui::bind(speed)})
   ),
-  lv::button({.on_clicked = &reset}, lv::label({.text = "Reset"}))
+  crui::button({.on_clicked = &reset}, crui::label({.text = "Reset"}))
 );
 ```
 
@@ -52,26 +52,26 @@ A state holds a typed value of the application. Widgets follow it, and so do val
 
 <!-- snippet: examples/state/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::dropdown({
-    .options  = lv::options_of<drink>,
-    .selected = lv::bind(chosen),
+  crui::dropdown({
+    .options  = crui::options_of<drink>,
+    .selected = crui::bind(chosen),
     .width    = 140 * px,
   }),
   stepper<cups>(cups_text),
-  lv::slider({
+  crui::slider({
     .range = {1, 5},
-    .value = lv::bind(bold),
+    .value = crui::bind(bold),
     .width = 200 * px,
-  }),                                                    // follows, and writes back
-  lv::label({.text = lv::bind(dose)}),                   // a quantity shows its unit: "18 g"
-  lv::label({.text = lv::bind(needed, "{} g in all")}),  // a format shows the number only
-  lv::label({.hidden = lv::bind(enough), .text = "Not enough beans"})
+  }),                                                        // follows, and writes back
+  crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
+  crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
+  crui::label({.hidden = crui::bind(enough), .text = "Not enough beans"})
 );
 ```
 
-`chosen`, `cups` and `bold` are states. `dose`, `needed` and `enough` are `lv::computed` values made from them. The dropdown and the slider write the user's choice back. A state of a plain `int` stops the build, because the number does not say what it is.
+`chosen`, `cups` and `bold` are states. `dose`, `needed` and `enough` are `crui::computed` values made from them. The dropdown and the slider write the user's choice back. A state of a plain `int` stops the build, because the number does not say what it is.
 
 [State and bindings](docs/state.md) has the rest.
 
@@ -88,14 +88,14 @@ struct track_id {
 struct track {
   track_id id;  // names the row
   const char* title;
-  lv::counter plays;
+  crui::counter plays;
 };
 
-constinit lv::list<track, 8> tracks;       // room for eight rows
-constinit lv::state current{track_id{0}};  // the selected row; no track has the id 0
+constinit crui::list<track, 8> tracks;       // room for eight rows
+constinit crui::state current{track_id{0}};  // the selected row; no track has the id 0
 ```
 
-`lv::each(tracks, &track::id, {.selected = lv::bind(current)}, track_row)` shows the rows. The list holds its rows inside itself, with room for eight. `tracks.update(row, [](track& t) { ++t.plays; })` sets the labels of that one row again.
+`crui::each(tracks, &track::id, {.selected = crui::bind(current)}, track_row)` shows the rows. The list holds its rows inside itself, with room for eight. `tracks.update(row, [](track& t) { ++t.plays; })` sets the labels of that one row again.
 
 [Lists](docs/lists.md) has the rest.
 
@@ -106,28 +106,30 @@ An element names its look, and the token file says how it looks.
 <!-- snippet: examples/looks/screen.hpp tree -->
 ```cpp
 constexpr auto tile = []<action Action> {
-  return lv::button(
-    {.style = lv::look<"tile"> | lv::look_of<"tile", Action>},
-    lv::label({.text = lv::like<Action, names>})
+  return crui::button(
+    {.style = crui::look<"tile"> | crui::look_of<"tile", Action>},
+    crui::label({.text = crui::like<Action, names>})
   );
 };
 
-constexpr auto ui = lv::group(
-  {.style = lv::look<"page">}, lv::label({.text = "Printer", .style = lv::look<"title">}),
-  lv::group({.style = lv::look<"tiles">}, lv::for_each<action, lv::but<action::none>>(tile)),
-  lv::label({
+constexpr auto ui = crui::group(
+  {.style = crui::look<"page">}, crui::label({.text = "Printer", .style = crui::look<"title">}),
+  crui::group(
+    {.style = crui::look<"tiles">}, crui::for_each<action, crui::but<action::none>>(tile)
+  ),
+  crui::label({
     .checked = true,
     .text    = "Ready to print",
-    .style   = lv::look<"status">,
+    .style   = crui::look<"status">,
   })
 );
 ```
 
 ![The screen of the looks example: a title, three tiles Print, Scan and Copy, and a status line](docs/media/looks.png)
 
-`lv::look<"tile">` builds a constant style from the group `tile` of [tokens.json](examples/looks/tokens.json). The compiler checks each entry against the style property of its name. The token file stays plain Design Tokens Format 2025.10, which design tools open.
+`crui::look<"tile">` builds a constant style from the group `tile` of [tokens.json](examples/looks/tokens.json). The compiler checks each entry against the style property of its name. The token file stays plain Design Tokens Format 2025.10, which design tools open.
 
-A project's token file may name another file's tokens instead of copying them: `lv::tokens_over<tokens_json, lv::signal::day_document>` reads it over Signal's colours. [Looks](docs/looks.md) and [Design tokens](docs/tokens.md) have the rest.
+A project's token file may name another file's tokens instead of copying them: `crui::tokens_over<tokens_json, crui::signal::day_document>` reads it over Signal's colours. [Looks](docs/looks.md) and [Design tokens](docs/tokens.md) have the rest.
 
 ## A task
 
@@ -135,25 +137,25 @@ A task is a coroutine on LVGL's loop. It waits for events, time and animations, 
 
 <!-- snippet: examples/bounce/scene.hpp bounce -->
 ```cpp
-inline lv::task<> bounce(lv::view<"obj"> box_view) {
+inline crui::task<> bounce(crui::view<"obj"> box_view) {
   for (bool to_right = true;; to_right = !to_right) {
-    lv::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
+    crui::spawn(slide(box_view, to_right ? left : right, to_right ? right : left), box_view);
     co_await fall(box_view, drop_height);
     for (int height = next_height(drop_height); height > last_height;
          height     = next_height(height)) {
       co_await rise(box_view, height);
       co_await fall(box_view, height);
     }
-    co_await lv::sleep(rest);
+    co_await crui::sleep(rest);
     co_await rise(box_view, drop_height);  // picked up again
-    co_await lv::sleep(held);
+    co_await crui::sleep(held);
   }
 }
 ```
 
-A ball falls, bounces lower each time, rests and is picked up again. `lv::spawn(task, owner)` ties a task to a widget, and the task ends when the widget is deleted.
+A ball falls, bounces lower each time, rests and is picked up again. `crui::spawn(task, owner)` ties a task to a widget, and the task ends when the widget is deleted.
 
-A display can follow a state: `display.follow(mode, {lv::signal::day, lv::signal::dark})` makes the theme of the state's value the display's theme, and setting the state restyles every widget in place ([Themes](docs/themes.md)). `.look = lv::mode_look<"tile">` takes the same group of two token files, one for each mode, and its styles follow the state too ([Looks](docs/looks.md)) `lv::animate` moves a widget's properties and its local style values, such as `.opa` and `.translate_y`; `lv::in<"knob", "pressed">(view)` names the part and the state of a style value. [Tasks](docs/tasks.md) and [Animation](docs/animation.md) have the rest.
+A display can follow a state: `display.follow(mode, {crui::signal::day, crui::signal::dark})` makes the theme of the state's value the display's theme, and setting the state restyles every widget in place ([Themes](docs/themes.md)). `.look = crui::mode_look<"tile">` takes the same group of two token files, one for each mode, and its styles follow the state too ([Looks](docs/looks.md)) `crui::animate` moves a widget's properties and its local style values, such as `.opa` and `.translate_y`; `crui::in<"knob", "pressed">(view)` names the part and the state of a style value. [Tasks](docs/tasks.md) and [Animation](docs/animation.md) have the rest.
 
 ## A design system: Signal
 
@@ -162,32 +164,32 @@ Signal comes with CppReflectUI: design tokens, themes and typefaces. Its theme s
 <!-- snippet: examples/signal_type/main.cpp readme -->
 ```cpp
 // A copy: a reference to the tokens would keep the token file in the program.
-constexpr auto text = lv::signal::type_tokens.text;
+constexpr auto text = crui::signal::type_tokens.text;
 
-constexpr auto title = lv::signal::type(text.title);  // 24 px, the space to the tilde
+constexpr auto title = crui::signal::type(text.title);  // 24 px, the space to the tilde
 constexpr auto reading =
-  lv::signal::numerals(text.numeral_l);  // 72 px, the sixteen characters of a reading
+  crui::signal::numerals(text.numeral_l);  // 72 px, the sixteen characters of a reading
 
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {
     .flex_align = {"center", "center", "center"},
     .size       = {320 * px, 240 * px},
-    .style      = {.pad_gap = lv::signal::dark_tokens.space._2},
+    .style      = {.pad_gap = crui::signal::dark_tokens.space._2},
   },
-  lv::label(
-    {.text = "LIVING ROOM", .style = lv::style({.text_font = title}) | text.title}
+  crui::label(
+    {.text = "LIVING ROOM", .style = crui::style({.text_font = title}) | text.title}
   ),  // and its spacing
-  lv::label({
+  crui::label({
     .text  = "21.5°",
     .style = {.text_font = reading},
   }),
-  lv::label({.text = "Heating to 22 degrees."}), lv::button(lv::label({.text = "HOLD"}))
+  crui::label({.text = "Heating to 22 degrees."}), crui::button(crui::label({.text = "HOLD"}))
 );
 ```
 
 ![The screen in Signal: the title LIVING ROOM, the reading 21.5 degrees in large condensed digits, a line of text and a lime button that says HOLD](docs/media/theme-signal-type.png)
 
-The display takes the theme: `lv::display display{app, frame, lv::signal::dark_with_type};`. The compiler draws the two fonts from Signal's TrueType files into read-only memory. A program of many files links them once, through the library `cppreflectui::signal_type`.
+The display takes the theme: `crui::display display{app, frame, crui::signal::dark_with_type};`. The compiler draws the two fonts from Signal's TrueType files into read-only memory. A program of many files links them once, through the library `cppreflectui::signal_type`.
 
 [Themes](docs/themes.md) has the rest, and how to make a theme of your own.
 
@@ -197,18 +199,18 @@ The printer port keeps each page in a file of its own. The shell declares them:
 
 <!-- snippet: examples/ports/slint/printer/pages.hpp pages -->
 ```cpp
-// The pages, each defined in its own file as lv::page_of<ui>: the shell shows them with
-// lv::shown, and none of their trees is compiled in the shell.
-extern const lv::page home_page;
-extern const lv::page settings_page;
-extern const lv::page ink_page;
-extern const lv::page print_page;
-extern const lv::page scan_page;
-extern const lv::page copy_page;
-extern const lv::page usb_page;
+// The pages, each defined in its own file as crui::page_of<ui>: the shell shows them with
+// crui::shown, and none of their trees is compiled in the shell.
+extern const crui::page home_page;
+extern const crui::page settings_page;
+extern const crui::page ink_page;
+extern const crui::page print_page;
+extern const crui::page scan_page;
+extern const crui::page copy_page;
+extern const crui::page usb_page;
 ```
 
-A page's file ends with `constinit const lv::page home_page = lv::page_of<ui>;`. The shell shows the page of a state with `lv::shown(active_page, lv::is<page::home>(home_page), ...)`. Every value has an arm, and nobody writes a size.
+A page's file ends with `constinit const crui::page home_page = crui::page_of<ui>;`. The shell shows the page of a state with `crui::shown(active_page, crui::is<page::home>(home_page), ...)`. Every value has an arm, and nobody writes a size.
 
 [Pages that follow a state](docs/mounting.md#pages-that-follow-a-state) and the [printer walkthrough](docs/port-slint-printer.md) have the rest.
 
@@ -247,7 +249,7 @@ The repository is also a Claude Code plugin. Its skill `write-ui` tells an agent
 
 ## In your editor
 
-clangd cannot parse reflection, so CppReflectUI gives it stub headers of the public API. Add `cppreflectui_editor_support()` to your `CMakeLists.txt`, and your editor completes the members of `lv::arc({.` and marks a wrong name. [Editor support](docs/editor-support.md) says what works.
+clangd cannot parse reflection, so CppReflectUI gives it stub headers of the public API. Add `cppreflectui_editor_support()` to your `CMakeLists.txt`, and your editor completes the members of `crui::arc({.` and marks a wrong name. [Editor support](docs/editor-support.md) says what works.
 
 ## Website
 

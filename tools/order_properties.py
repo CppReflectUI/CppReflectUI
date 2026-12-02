@@ -6,14 +6,14 @@
 
 Designated initializers must follow the order of the members. CppReflectUI puts them in four groups, each
 in alphabetical order: `id`, then every other property (`size`, `text`, ...), then `style` and
-`style_pressed`, ..., then the handlers (`on_clicked`, ...). The same rule is in include/lv/props.hpp
+`style_pressed`, ..., then the handlers (`on_clicked`, ...). The same rule is in include/crui/props.hpp
 (`property_group`). A list that is out of order is a compile error, and this tool moves the properties.
 
 The tool changes the order of the properties of a list and nothing else: it keeps the white space
 between them, and each property keeps its own padding. A list that holds a comment between its
 properties is left alone and reported: move it by hand. A list that is out of order for a test says "order on purpose" in a comment on its line, and is skipped.
 A file may be C++ or Markdown with C++ blocks.
-It reads: lv::<widget>({...}, lv::widget<"name">({...}), `.set({...})` and lv::props<"name"> p{...}.
+It reads: crui::<widget>({...}, crui::widget<"name">({...}), `.set({...})` and crui::props<"name"> p{...}.
 Uses the standard library only.
 """
 
@@ -29,9 +29,9 @@ FACTORIES = (
     "row scale slider spangroup spinbox spinner table tabview textarea tileview toggle widget win"
 ).split()
 OPENING = re.compile(
-    r"(?:\blv::(?:" + "|".join(FACTORIES) + r")(?:<\"[a-z_]+\">)?\(\s*"  # lv::label({
+    r"(?:\bcrui::(?:" + "|".join(FACTORIES) + r")(?:<\"[a-z_]+\">)?\(\s*"  # crui::label({
     r"|\.set(?:<\"[a-z_]+\">)?\(\s*"  # view.set({
-    r"|\blv::props<\"[a-z_]+\">\s+\w+\s*)"  # lv::props<"arc"> p{
+    r"|\bcrui::props<\"[a-z_]+\">\s+\w+\s*)"  # crui::props<"arc"> p{
     r"\{"
 )
 DESIGNATOR = re.compile(r"\.([A-Za-z_]\w*)")
@@ -40,7 +40,7 @@ ON_PURPOSE = "order on purpose"  # in a comment on the line of a list that is wr
 
 
 def group_of(name: str) -> int:
-    """0 for the id, 1 for properties, 2 for styles, 3 for handlers: property_group in include/lv/props.hpp."""
+    """0 for the id, 1 for properties, 2 for styles, 3 for handlers: property_group in include/crui/props.hpp."""
     if name == "id":
         return 0
     if name == "look" or name == "style" or name.startswith("style_"):

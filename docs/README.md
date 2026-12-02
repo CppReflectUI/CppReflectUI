@@ -130,7 +130,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 
 ### The outline of a guide
 
-A guide explains one feature. It opens with its title, one sentence of what the feature is for, and the line `Header:` with the header in backticks: `` Header: `<lv/list.hpp>` ``, or `` Header: `<lv/lv.hpp>`, the core. `` for a feature of the core.
+A guide explains one feature. It opens with its title, one sentence of what the feature is for, and the line `Header:` with the header in backticks: `` Header: `<crui/list.hpp>` ``, or `` Header: `<crui/crui.hpp>`, the core. `` for a feature of the core.
 
 Then come these sections, in this order. A section that does not apply holds one line that says so.
 

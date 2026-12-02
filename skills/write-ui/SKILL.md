@@ -1,12 +1,12 @@
 ---
 name: write-ui
-description: Use when writing or changing application code that uses CppReflectUI: a screen, a widget tree, a style, a theme, a list, a font, a picture, a task, input, or a program's main. Also use when a CppReflectUI build fails, for example with "is not a member of 'lv'" or "needs #include". Points to the page for each feature and to the rules that the compiler and the build enforce.
+description: Use when writing or changing application code that uses CppReflectUI: a screen, a widget tree, a style, a theme, a list, a font, a picture, a task, input, or a program's main. Also use when a CppReflectUI build fails, for example with "is not a member of 'crui'" or "needs #include". Points to the page for each feature and to the rules that the compiler and the build enforce.
 version: 0.1.0
 ---
 
 # Writing a user interface with CppReflectUI
 
-CppReflectUI is a C++26 framework over LVGL, in namespace `lv`.
+CppReflectUI is a C++26 framework over LVGL, in namespace `crui`.
 The pages under [docs/](../../docs/README.md) are the source; this skill holds no copy of them.
 Read the page of a feature before writing code that uses it.
 
@@ -21,12 +21,12 @@ The compiler is GCC 16.2 or newer, with `-std=c++26 -freflection`. No other comp
 
 ## Which header
 
-`<lv/lv.hpp>` is the core. A feature that costs compile time has a header of its own, and `<lv/all.hpp>` holds them all.
+`<crui/crui.hpp>` is the core. A feature that costs compile time has a header of its own, and `<crui/all.hpp>` holds them all.
 [docs/which-header.md](../../docs/which-header.md) lists every name with its header, and the error texts that mean a header is missing.
 
-- Include `<lv/lv.hpp>` and the header of each feature the file uses. Use `<lv/all.hpp>` only for a first program.
-- When the build prints `main.cpp:12: lv::list needs #include <lv/list.hpp>`, or the compiler `lv::list is in <lv/list.hpp>: add #include <lv/list.hpp>`, add that include. Do not look for another cause.
-- When GCC says `'list' is not a member of 'lv'`, look the name up on that page.
+- Include `<crui/crui.hpp>` and the header of each feature the file uses. Use `<crui/all.hpp>` only for a first program.
+- When the build prints `main.cpp:12: crui::list needs #include <crui/list.hpp>`, or the compiler `crui::list is in <crui/list.hpp>: add #include <crui/list.hpp>`, add that include. Do not look for another cause.
+- When GCC says `'list' is not a member of 'crui'`, look the name up on that page.
 
 ## The page for each feature
 
@@ -61,17 +61,17 @@ Look a name up there; do not guess it from LVGL's C names.
 
 ## Rules the code must follow
 
-- A program starts LVGL with `lv::application` and gets its screen from an `lv::display`. It calls no `lv_init`, `lv_display_*`, `lv_tick_*` or `lv_timer_handler`.
+- A program starts LVGL with `crui::application` and gets its screen from a `crui::display`. It calls no `lv_init`, `lv_display_*`, `lv_tick_*` or `lv_timer_handler`.
 - Application code names no `lv_` function, `lv_..._t` type or `LV_` name. `raw()` is the one door to the C API, for what CppReflectUI has no form for.
 - An LVGL enumerator is a name in quotes: `.align = "center"`.
-- A tree and a `view.set` call the setters in the order of the properties, except for the few that LVGL needs in another (the map of a button matrix first, its controls and the cursor of a text area last): [detail/setter_order.hpp](../../include/lv/detail/setter_order.hpp) lists them. Write the properties in the order of the group rule below; nothing else is needed.
+- A tree and a `view.set` call the setters in the order of the properties, except for the few that LVGL needs in another (the map of a button matrix first, its controls and the cursor of a text area last): [detail/setter_order.hpp](../../include/crui/detail/setter_order.hpp) lists them. Write the properties in the order of the group rule below; nothing else is needed.
 - Properties go in four groups, each alphabetical: the `id`, the properties (`size`, `text`, ...), the styles (`style`, `style_pressed`), the handlers (`on_clicked`). A list out of order is a compile error that names one field; `python3 tools/order_properties.py <files>` puts the properties of existing code in order.
-- Children are arguments of the call: `lv::group({...}, child, child)`. Build a screen from named pieces (small constants, each at most about three levels deep) that the screen lists. A comma after the last property puts one property on each line. Then run `python3 tools/format_ui.py <files>` (clang-format 21 to 23): it lays the tree out, and a check fails on a file it would change. `python3 tools/call_form.py <files>` turns `[...]` children into arguments.
-- A project of several files draws each font once, in a file of its own: `font_<token>.cpp` defines `lv::font_object<"text.title">` with `lv::draw<"text.title">(type)`, and every other file writes `.text_font = lv::font_of<"text.title">`. A one-file program keeps `type(token)`. The build names a missing file; see [docs/fonts.md](../../docs/fonts.md).
-- A style takes design tokens. Add a missing token to the project's token file; `lv::raw(...)` marks a reasoned exception.
-- A measure is a quantity with a unit (`120 * px`, `120 * km / h`), a count is `lv::counter`, anything else a named type. A plain integer in a state is refused.
-- Only `lv::mount` and `lv::owned` own widgets. A view never deletes one.
-- Work that goes on while a part of the screen exists is started with `lv::spawn(task, owner)`: it ends when the owner is deleted.
+- Children are arguments of the call: `crui::group({...}, child, child)`. Build a screen from named pieces (small constants, each at most about three levels deep) that the screen lists. A comma after the last property puts one property on each line. Then run `python3 tools/format_ui.py <files>` (clang-format 21 to 23): it lays the tree out, and a check fails on a file it would change. `python3 tools/call_form.py <files>` turns `[...]` children into arguments.
+- A project of several files draws each font once, in a file of its own: `font_<token>.cpp` defines `crui::font_object<"text.title">` with `crui::draw<"text.title">(type)`, and every other file writes `.text_font = crui::font_of<"text.title">`. A one-file program keeps `type(token)`. The build names a missing file; see [docs/fonts.md](../../docs/fonts.md).
+- A style takes design tokens. Add a missing token to the project's token file; `crui::raw(...)` marks a reasoned exception.
+- A measure is a quantity with a unit (`120 * px`, `120 * km / h`), a count is `crui::counter`, anything else a named type. A plain integer in a state is refused.
+- Only `crui::mount` and `crui::owned` own widgets. A view never deletes one.
+- Work that goes on while a part of the screen exists is started with `crui::spawn(task, owner)`: it ends when the owner is deleted.
 - No macros and no `#if` for settings: the settings file decides.
 - Do not put CppReflectUI's headers into a precompiled header. GCC 16.2 then silently drops precondition checks.
 
@@ -87,7 +87,7 @@ CppReflectUI turns a mistake into a compile error whose message says how to fix 
 ## Checking the work
 
 - Build and run the program's tests; a tree that compiles is already checked against the widgets' properties.
-- For a picture of the screen, write one with `lv::write_png` from `<lv/png.hpp>`, as the quick start does.
+- For a picture of the screen, write one with `crui::write_png` from `<crui/png.hpp>`, as the quick start does.
 - A change of syntax or of a feature in this repository also updates `README.md` and `site/index.html`; `python3 tools/check_readme.py` holds the README to the code.
 
 ## What not to do

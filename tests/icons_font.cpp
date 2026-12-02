@@ -1,19 +1,19 @@
-// The Phosphor Bold file that lv/icons.hpp gives, drawn into a font of the icons a program names.
-#include <lv/font.hpp>
-#include <lv/icons.hpp>
-#include <lv/icons_font.hpp>
-#include <lv/lv.hpp>
+// The Phosphor Bold file that crui/icons.hpp gives, drawn into a font of the icons a program names.
+#include <crui/font.hpp>
+#include <crui/icons.hpp>
+#include <crui/icons_font.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
-constexpr auto icon_type = lv::typeface({{"Phosphor", 700, lv::icons::phosphor_bold_ttf, lv::glyphs<"arrow-left", "check", "gear">}});
+constexpr auto icon_type = crui::typeface({{"Phosphor", 700, crui::icons::phosphor_bold_ttf, crui::glyphs<"arrow-left", "check", "gear">}});
 
 // The font of the three icons at 24 px: three glyphs, and the characters are those of the icons.
-constexpr const lv_font_t* font24 = lv::font<lv::icons::phosphor_bold_ttf>(24 * px, lv::glyphs<"arrow-left", "check", "gear">);
+constexpr const lv_font_t* font24 = crui::font<crui::icons::phosphor_bold_ttf>(24 * px, crui::glyphs<"arrow-left", "check", "gear">);
 static_assert(font24->line_height > 0);
 
 }  // namespace

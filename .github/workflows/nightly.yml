@@ -8,7 +8,7 @@ on:
     inputs:
       since:
         description: >-
-          Mutate the lines of include/lv changed since this git ref, instead of since the last
+          Mutate the lines of include/crui changed since this git ref, instead of since the last
           good nightly run. The base of the nightly run does not move.
         required: false
         type: string
@@ -495,7 +495,7 @@ jobs:
           echo "A probe is more than its drift limit above its baseline: see the summary of this job."
           exit 1
 
-  # Mutation testing of the lines of include/lv that changed since the last good run: one
+  # Mutation testing of the lines of include/crui that changed since the last good run: one
   # shard for each changed header (tools/mutation_plan.py; tools/mutation_tests.json says
   # which tests judge it). Locally a fixed-seed sample is enough for a quick look.
   mutation-plan:
@@ -629,7 +629,7 @@ jobs:
         run: |
           gh issue create --repo "${{ github.repository }}" \
             --title "Mutants survived the nightly run ($(date -u +%F))" \
-            --body "Mutation testing of the changed lines of include/lv found mutants that the tests do not kill, or ran out of time before it judged them all. The run: ${RUN_URL}
+            --body "Mutation testing of the changed lines of include/crui found mutants that the tests do not kill, or ran out of time before it judged them all. The run: ${RUN_URL}
 
           Each shard of the run has a summary with the survivors (file, line, the mutant) and an artifact, mutation-<header>, with mutation-report.json and the log.
 

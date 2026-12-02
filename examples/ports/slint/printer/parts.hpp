@@ -4,7 +4,7 @@
 // tree. A page's file instantiates the ones it uses, so it pays for those alone. Fonts come in
 // as arguments: a font costs compile time, and each page makes the sizes it shows.
 
-#include <lv/image.hpp>
+#include <crui/image.hpp>
 
 #include "icons.hpp"
 #include "state.hpp"
@@ -15,11 +15,11 @@ namespace printer {
 // ---- looks the parts share ----------------------------------------------------------
 
 // A button has no shadow. No token says "no shadow", so the one place that does is here.
-constexpr auto no_shadow = lv::raw(0 * px);
+constexpr auto no_shadow = crui::raw(0 * px);
 
 // A button in one color: rounded and flat.
 constexpr auto flat_look(const auto& fill) {
-  return lv::style({
+  return crui::style({
     .bg_color     = fill,
     .bg_opa       = tok.solid,
     .pad_all      = tok.space.none,
@@ -30,7 +30,7 @@ constexpr auto flat_look(const auto& fill) {
 
 // A button that fades from one color to another, from left to right.
 constexpr auto across_look(const auto& from, const auto& to) {
-  return lv::style({
+  return crui::style({
     .bg_color      = from,
     .bg_grad_color = to,
     .bg_grad_dir   = "hor",
@@ -43,7 +43,7 @@ constexpr auto across_look(const auto& from, const auto& to) {
 
 // The box of a choice, with its text in `font`.
 constexpr auto dropdown_look(const auto& font) {
-  return lv::style({
+  return crui::style({
     .bg_color          = tok.control.background,
     .bg_opa            = tok.solid,
     .border_color      = tok.control.border,
@@ -58,9 +58,9 @@ constexpr auto dropdown_look(const auto& font) {
 // A picture of an icon, tinted by a design color.
 template <const auto& Icon>
 constexpr auto picture(const auto& tint) {
-  return lv::image({
+  return crui::image({
     .align = "center",
-    .src   = lv::image_file<Icon>,
+    .src   = crui::image_file<Icon>,
     .style = {.image_recolor = tint, .image_recolor_opa = tok.tint},
   });
 }
@@ -69,7 +69,7 @@ constexpr auto picture(const auto& tint) {
 
 // The line under a header of `height`.
 constexpr auto header_rule(int height) {
-  return lv::group({
+  return crui::group({
     .size  = {100 * pct, 2 * px},
     .y     = (height - 2) * px,
     .style = {.bg_color = tok.header.separator, .bg_opa = tok.solid},
@@ -77,13 +77,13 @@ constexpr auto header_rule(int height) {
 }
 
 // The look of a header's ground.
-constexpr auto header_look = lv::style({.bg_color = tok.header.background, .bg_opa = tok.solid});
+constexpr auto header_look = crui::style({.bg_color = tok.header.background, .bg_opa = tok.solid});
 
 // The header of a page that has no way back: its title, and a line under it.
 constexpr auto plain_header(const char* title, const auto& title_font) {
-  return lv::group(
+  return crui::group(
     {.size = {100 * pct, plain_header_height * px}, .style = header_look},
-    lv::label({
+    crui::label({
       .text  = title,
       .x     = margin * px,
       .y     = 28 * px,
@@ -96,7 +96,7 @@ constexpr auto plain_header(const char* title, const auto& title_font) {
 // A square button with a picture: back, fewer, more.
 template <const auto& Icon>
 constexpr auto icon_button(int size, const auto& fill, const auto& tint, void (*clicked)()) {
-  return lv::button(
+  return crui::button(
     {
       .size       = {size * px, size * px},
       .style      = flat_look(fill),
@@ -110,9 +110,9 @@ constexpr auto icon_button(int size, const auto& fill, const auto& tint, void (*
 constexpr auto back_header(
   const char* title, const char* subtitle, const auto& title_font, const auto& line_font
 ) {
-  return lv::group(
+  return crui::group(
     {.size = {100 * pct, header_height * px}, .style = header_look},
-    lv::group(
+    crui::group(
       {
         .size = {36 * px, 36 * px},
         .x    = margin * px,
@@ -120,13 +120,13 @@ constexpr auto back_header(
       },
       icon_button<icons::back>(36, tok.header.background, tok.label.primary, &close_subpage)
     ),
-    lv::label({
+    crui::label({
       .text  = title,
       .x     = (margin + 48) * px,
       .y     = 8 * px,
       .style = {.text_color = tok.label.primary, .text_font = title_font},
     }),
-    lv::label({
+    crui::label({
       .text  = subtitle,
       .x     = (margin + 48) * px,
       .y     = 54 * px,
@@ -144,29 +144,29 @@ template <class Count>
 constexpr auto spin_box(
   const char* name, const Count& count, void (*fewer)(), void (*more)(), const auto& font
 ) {
-  return lv::group(
+  return crui::group(
     {
       .flex_align = {"start", "center", "center"},
       .flex_flow  = "row",
       .size       = {item_width * px, control_height * px},
     },
-    lv::group(
+    crui::group(
       {.size = {spin_name_width * px, control_height * px}},
-      lv::label({
+      crui::label({
         .align = "left_mid",
         .text  = name,
         .style = {.text_color = tok.label.primary, .text_font = font},
       })
     ),
     icon_button<icons::minus>(control_height, tok.spinbox.button, tok.spinbox.text, fewer),
-    lv::group(
+    crui::group(
       {
         .size  = {spin_value_width * px, control_height * px},
         .style = {.pad_left = tok.space.card},
       },
-      lv::label({
+      crui::label({
         .align = "left_mid",
-        .text  = lv::bind(count, "{}"),
+        .text  = crui::bind(count, "{}"),
         .style = {.text_color = tok.label.primary, .text_font = font},
       })
     ),
@@ -180,17 +180,17 @@ constexpr auto choice(
   const char* name, const char* options, const auto& font, int width = item_width,
   std::string_view id = ""
 ) {
-  return lv::group(
+  return crui::group(
     {.size = {width * px, choice_height * px}},
-    lv::label({
+    crui::label({
       .text  = name,
       .style = {.text_color = tok.label.primary, .text_font = font},
     }),
-    lv::dropdown({
+    crui::dropdown({
       .id      = id,
       .options = options,
       .size    = {width * px, 52 * px},
-      .symbol  = lv::image_file<icons::down>,
+      .symbol  = crui::image_file<icons::down>,
       .y       = 26 * px,
       .style   = dropdown_look(font),
     })
@@ -202,13 +202,13 @@ constexpr auto wide_button(
   const char* name, int width, int height, void (*clicked)(), const auto& from, const auto& to,
   const auto& font
 ) {
-  return lv::button(
+  return crui::button(
     {
       .size       = {width * px, height * px},
       .style      = across_look(from, to),
       .on_clicked = clicked,
     },
-    lv::label({
+    crui::label({
       .align = "center",
       .text  = name,
       .style = {.text_color = tok.label.on_button, .text_font = font},
@@ -221,15 +221,15 @@ template <class ColorName>
 constexpr auto color_button(
   const ColorName& color_name, int width, int height, void (*clicked)(), const auto& font
 ) {
-  return lv::button(
+  return crui::button(
     {
       .size       = {width * px, height * px},
       .style      = across_look(tok.button.color.from, tok.button.color.to),
       .on_clicked = clicked,
     },
-    lv::label({
+    crui::label({
       .align = "center",
-      .text  = lv::bind(color_name),
+      .text  = crui::bind(color_name),
       .style = {.text_color = tok.label.on_button, .text_font = font},
     })
   );
@@ -240,25 +240,25 @@ template <const auto& Icon>
 constexpr auto icon_text_button(
   std::string_view id, const char* name, void (*clicked)(), const auto& fill, const auto& font
 ) {
-  return lv::button(
+  return crui::button(
     {
       .id         = id,
       .size       = {110 * px, control_height * px},
       .style      = flat_look(fill),
       .on_clicked = clicked,
     },
-    lv::group(
+    crui::group(
       {
         .flex_align = {"center", "center", "center"},
         .flex_flow  = "row",
         .size       = {100 * pct, 100 * pct},
         .style      = {.pad_gap = tok.space.gap},
       },
-      lv::image({
-        .src   = lv::image_file<Icon>,
+      crui::image({
+        .src   = crui::image_file<Icon>,
         .style = {.image_recolor = tok.label.on_button, .image_recolor_opa = tok.tint},
       }),
-      lv::label({
+      crui::label({
         .text  = name,
         .style = {.text_color = tok.label.on_button, .text_font = font},
       })

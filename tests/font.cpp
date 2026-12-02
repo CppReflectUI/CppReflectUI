@@ -1,10 +1,10 @@
-// lv::font and lv::typeface: the compiler makes a constant font from a TrueType file.
+// crui::font and crui::typeface: the compiler makes a constant font from a TrueType file.
 // editor-check: skip, the test reads the file of a typeface and the glyphs of a font, which the stubs do not declare
 //
 //   font <reference.png>
 
-#include <lv/font.hpp>
-#include <lv/lv.hpp>
+#include <crui/font.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -13,7 +13,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr unsigned char barlow_ttf[] = {
 #embed "fonts/Barlow-Medium.ttf"
@@ -33,73 +33,73 @@ constexpr unsigned char montserrat_ttf[] = {
 constexpr char tokens_json[] = {
 #embed "tokens.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 // The test tokens call their family Montserrat; here Barlow stands in for it.
-constexpr auto type = lv::typeface({{"Montserrat", 400, barlow_ttf}, {"Montserrat", 700, condensed_ttf}});
+constexpr auto type = crui::typeface({{"Montserrat", 400, barlow_ttf}, {"Montserrat", 700, condensed_ttf}});
 
 // The file of a token is the one of its family and its weight, wherever it is in the list.
-constexpr lv::typeface no_files{};
-constexpr auto before = lv::typeface({{"Abc", 400, barlow_ttf}, {"Montserrat", 400, condensed_ttf}});
-constexpr auto after = lv::typeface({{"Zzz", 400, barlow_ttf}, {"Montserrat", 400, condensed_ttf}});
-constexpr auto heavy_first = lv::typeface({{"Montserrat", 700, barlow_ttf}, {"Montserrat", 400, condensed_ttf}});
+constexpr crui::typeface no_files{};
+constexpr auto before = crui::typeface({{"Abc", 400, barlow_ttf}, {"Montserrat", 400, condensed_ttf}});
+constexpr auto after = crui::typeface({{"Zzz", 400, barlow_ttf}, {"Montserrat", 400, condensed_ttf}});
+constexpr auto heavy_first = crui::typeface({{"Montserrat", 700, barlow_ttf}, {"Montserrat", 400, condensed_ttf}});
 static_assert(type.file_of(tok.text.body) == 0 && type.file_of(tok.text.title) == 1);
 static_assert(before.file_of(tok.text.body) == 1 && after.file_of(tok.text.body) == 1);
 static_assert(heavy_first.file_of(tok.text.body) == 1 && heavy_first.file_of(tok.text.title) == 0);
 
 constexpr auto body = type(tok.text.body);    // 14 px, weight 400
 constexpr auto title = type(tok.text.title);  // 20 px, weight 700
-constexpr const lv_font_t* odd = lv::font<barlow_ttf>(32 * px);
-constexpr const lv_font_t* digits = lv::font<condensed_ttf>(64 * px, "0123456789:");
-constexpr const lv_font_t* two = lv::font<barlow_ttf>(16 * px, "\xC2\xB0""C9");  // the degree sign, C and 9: not in a row
+constexpr const lv_font_t* odd = crui::font<barlow_ttf>(32 * px);
+constexpr const lv_font_t* digits = crui::font<condensed_ttf>(64 * px, "0123456789:");
+constexpr const lv_font_t* two = crui::font<barlow_ttf>(16 * px, "\xC2\xB0""C9");  // the degree sign, C and 9: not in a row
 
 // A font of blank glyphs only: it has no pixels at all.
-constexpr const lv_font_t* blank = lv::font<barlow_ttf>(16 * px, " ");
+constexpr const lv_font_t* blank = crui::font<barlow_ttf>(16 * px, " ");
 
 // A font whose first character kerns with its second.
-constexpr const lv_font_t* pair = lv::font<barlow_ttf>(32 * px, "AV");
+constexpr const lv_font_t* pair = crui::font<barlow_ttf>(32 * px, "AV");
 
-constexpr const lv_font_t* ubuntu = lv::font<ubuntu_ttf>(24 * px, "AVTo.");
-constexpr const lv_font_t* montserrat = lv::font<montserrat_ttf>(24 * px, "AVTo.");
+constexpr const lv_font_t* ubuntu = crui::font<ubuntu_ttf>(24 * px, "AVTo.");
+constexpr const lv_font_t* montserrat = crui::font<montserrat_ttf>(24 * px, "AVTo.");
 
 // The same file, size and characters are one font in memory. Checked at run time: under
 // a sanitizer GCC 16.2 does not compare two static addresses in a constant expression.
-constexpr const lv_font_t* title_again = lv::font<condensed_ttf>(20 * px);
+constexpr const lv_font_t* title_again = crui::font<condensed_ttf>(20 * px);
 
 // Barlow: 1000 units to the em, ascender 1000, descender -200.
 static_assert(odd->line_height == 39 && odd->base_line == 7);
 static_assert((*body)->line_height == 17 && (*body)->base_line == 3);
 
-static_assert(lv::detail::characters_of("ba\xC2\xB0""a") == std::vector<std::uint32_t>{'a', 'b', 0xb0});
-static_assert(lv::detail::characters_of("\xE2\x82\xAC") == std::vector<std::uint32_t>{0x20ac});
-static_assert(lv::detail::characters_of("\xF0\x9F\x98\x80") == std::vector<std::uint32_t>{0x1f600});
-static_assert(lv::detail::hex(0xb0) == "00B0" && lv::detail::hex(0x1f600) == "1F600");
+static_assert(crui::detail::characters_of("ba\xC2\xB0""a") == std::vector<std::uint32_t>{'a', 'b', 0xb0});
+static_assert(crui::detail::characters_of("\xE2\x82\xAC") == std::vector<std::uint32_t>{0x20ac});
+static_assert(crui::detail::characters_of("\xF0\x9F\x98\x80") == std::vector<std::uint32_t>{0x1f600});
+static_assert(crui::detail::hex(0xb0) == "00B0" && crui::detail::hex(0x1f600) == "1F600");
 
-constexpr auto ui = lv::column({.size = {320 * px, 240 * px}})[
-    lv::label({.id = "body", .text = "The quick brown fox, AVATAR To.", .style = {.text_font = body}}),
-    lv::label({.id = "title", .text = "Speed 120 km/h", .style = {.text_font = title}}),
-    lv::label({.id = "odd", .text = "Reset {}[]@#", .style = {.text_font = lv::raw(odd)}}),
-    lv::label({.id = "digits", .text = "12:45", .style = {.text_font = lv::raw(digits)}})];
+constexpr auto ui = crui::column({.size = {320 * px, 240 * px}})[
+    crui::label({.id = "body", .text = "The quick brown fox, AVATAR To.", .style = {.text_font = body}}),
+    crui::label({.id = "title", .text = "Speed 120 km/h", .style = {.text_font = title}}),
+    crui::label({.id = "odd", .text = "Reset {}[]@#", .style = {.text_font = crui::raw(odd)}}),
+    crui::label({.id = "digits", .text = "12:45", .style = {.text_font = crui::raw(digits)}})];
 
 // The default characters and two more: the euro sign and the middle dot, as a price and a separator.
-constexpr const lv_font_t* priced = lv::font<barlow_ttf>(16 * px, lv::ascii_plus<"\u20AC\u00B7">);
-constexpr const lv_font_t* plain = lv::font<barlow_ttf>(16 * px);
-constexpr const lv_font_t* reversed = lv::font<barlow_ttf>(16 * px, lv::ascii_plus<"\u00B7\u20AC\u20AC">);
+constexpr const lv_font_t* priced = crui::font<barlow_ttf>(16 * px, crui::ascii_plus<"\u20AC\u00B7">);
+constexpr const lv_font_t* plain = crui::font<barlow_ttf>(16 * px);
+constexpr const lv_font_t* reversed = crui::font<barlow_ttf>(16 * px, crui::ascii_plus<"\u00B7\u20AC\u20AC">);
 //! [extra]
-constexpr auto price_type = lv::typeface({{"Montserrat", 400, barlow_ttf, lv::ascii_plus<"€·">}});
+constexpr auto price_type = crui::typeface({{"Montserrat", 400, barlow_ttf, crui::ascii_plus<"€·">}});
 constexpr auto price = price_type(tok.text.body);  // the default characters, and the euro sign and the middle dot
 //! [extra]
-static_assert(lv::ascii_plus<""> == lv::detail::ascii);
-static_assert(lv::ascii_plus<"\u20AC\u00B7">.size() == lv::detail::ascii.size() + 3 + 2);
-static_assert(lv::ascii_plus<"\u20AC\u00B7">.starts_with(lv::detail::ascii));
-static_assert(lv::detail::invalid_utf8_at("abc") == 3 && lv::detail::invalid_utf8_at("\u20AC") == 3);
-static_assert(lv::detail::invalid_utf8_at("a\x80") == 1 && lv::detail::invalid_utf8_at("a\xE2\x82") == 1);
-static_assert(lv::detail::invalid_utf8_at("a\xE2\x20\x20") == 2 && lv::detail::invalid_utf8_at("\xF8") == 0);
+static_assert(crui::ascii_plus<""> == crui::detail::ascii);
+static_assert(crui::ascii_plus<"\u20AC\u00B7">.size() == crui::detail::ascii.size() + 3 + 2);
+static_assert(crui::ascii_plus<"\u20AC\u00B7">.starts_with(crui::detail::ascii));
+static_assert(crui::detail::invalid_utf8_at("abc") == 3 && crui::detail::invalid_utf8_at("\u20AC") == 3);
+static_assert(crui::detail::invalid_utf8_at("a\x80") == 1 && crui::detail::invalid_utf8_at("a\xE2\x82") == 1);
+static_assert(crui::detail::invalid_utf8_at("a\xE2\x20\x20") == 2 && crui::detail::invalid_utf8_at("\xF8") == 0);
 // A lead byte past the end, every continuation byte checked, and the edges of the ranges of bytes that lead nothing.
-static_assert(lv::detail::invalid_utf8_at("\xE2") == 0 && lv::detail::invalid_utf8_at("\xE2\x82\x41") == 2);
-static_assert(lv::detail::invalid_utf8_at("\xC3\xC3\x41") == 1);
-static_assert(lv::detail::invalid_utf8_at("\x80\x41") == 0 && lv::detail::invalid_utf8_at("\x81\x41") == 0);
-static_assert(lv::detail::invalid_utf8_at("\xF9\x80\x80\x80") == 0);
+static_assert(crui::detail::invalid_utf8_at("\xE2") == 0 && crui::detail::invalid_utf8_at("\xE2\x82\x41") == 2);
+static_assert(crui::detail::invalid_utf8_at("\xC3\xC3\x41") == 1);
+static_assert(crui::detail::invalid_utf8_at("\x80\x41") == 0 && crui::detail::invalid_utf8_at("\x81\x41") == 0);
+static_assert(crui::detail::invalid_utf8_at("\xF9\x80\x80\x80") == 0);
 
 struct glyph {
   bool found;
@@ -192,7 +192,7 @@ int main(int argc, char** argv) {
   kerns();
   reads_other_files();
   {
-    auto root = lv::mount<ui>(lv::screen_active());
+    auto root = crui::mount<ui>(crui::screen_active());
     check(root.has_value());
     if (root) {
       check(lv_obj_get_style_text_font(root->get<"title">().raw(), LV_PART_MAIN) == *title);

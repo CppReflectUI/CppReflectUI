@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of tools/icons_names.py and of include/lv/icons/phosphor.names. Run: python3 tools/test_icons_names.py"""
+"""Tests of tools/icons_names.py and of include/crui/icons/phosphor.names. Run: python3 tools/test_icons_names.py"""
 
 import pathlib
 import sys

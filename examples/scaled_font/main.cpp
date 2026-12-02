@@ -1,10 +1,10 @@
 // A font whose size changes while the program runs. docs/fonts.md shows this file.
 // It needs LVGL's TinyTTF: set(CPPREFLECTUI_TTF ON) in CMake.
 
-#include <lv/lv.hpp>
-#include <lv/scaled_font.hpp>
+#include <crui/crui.hpp>
+#include <crui/scaled_font.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 namespace {
 
@@ -15,35 +15,35 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 //! [font]
-constinit lv::scaled_font reading{barlow_ttf, tok.text.label};  // the size of the token: 16 px
+constinit crui::scaled_font reading{barlow_ttf, tok.text.label};  // the size of the token: 16 px
 
-constexpr auto ui = lv::column(
-  {.size = {320 * px, 240 * px}}, lv::label({
+constexpr auto ui = crui::column(
+  {.size = {320 * px, 240 * px}}, crui::label({
                                     .id    = "reading",
                                     .text  = "21.5",
-                                    .style = {.text_font = lv::bind(reading)},
+                                    .style = {.text_font = crui::bind(reading)},
                                   })
 );
 //! [font]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 }  // namespace
 
 int main() {
-  lv::application app;
-  lv::display display{app, frame};
-  auto root = lv::mount<ui>(display.screen());
+  crui::application app;
+  crui::display display{app, frame};
+  auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   app.advance(50 * ms), app.step();  // one frame: the layout is worked out
   const auto small = root->get<"reading">().get<"height">();
 
   //! [resize]
-  reading.resize(tok.text.title);    // 28 px: the label follows
-  reading.resize(lv::raw(31 * px));  // a size that no token names
+  reading.resize(tok.text.title);      // 28 px: the label follows
+  reading.resize(crui::raw(31 * px));  // a size that no token names
   //! [resize]
 
   app.advance(50 * ms), app.step();  // one frame: the layout is worked out

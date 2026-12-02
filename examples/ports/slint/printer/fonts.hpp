@@ -5,8 +5,8 @@
 //
 //   constexpr auto body = printer::type(tok.text.body);
 
-#include <lv/font.hpp>
-#include <lv/lv.hpp>
+#include <crui/font.hpp>
+#include <crui/crui.hpp>
 
 namespace printer {
 
@@ -17,7 +17,7 @@ constexpr unsigned char inter_medium[] = {
 #embed "fonts/Inter-24pt-Medium.ttf"
 };
 
-constexpr auto type = lv::typeface({
+constexpr auto type = crui::typeface({
   {"Inter 24pt", 400, inter_regular},
   {"Inter 24pt", 500, inter_medium},
 });

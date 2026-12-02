@@ -1,15 +1,15 @@
-// The registration comes after a look has read the design: like lv::cfg, it must come first.
-#include <lv/look.hpp>
-#include <lv/lv.hpp>
+// The registration comes after a look has read the design: like crui::cfg, it must come first.
+#include <crui/look.hpp>
+#include <crui/crui.hpp>
 
 constexpr char tokens_json[] = {
 #embed "look_tokens.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
-constexpr auto ui = lv::box({.style = lv::look<"tile">});
+constexpr auto ui = crui::box({.style = crui::look<"tile">});
 
 template <>
-inline constexpr lv::design_of<decltype(tok)> lv::design<lv::override>{.tokens = tok};
+inline constexpr crui::design_of<decltype(tok)> crui::design<crui::override>{.tokens = tok};
 
 int main() {}

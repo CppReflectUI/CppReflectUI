@@ -8,10 +8,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The panel: white, rounded, with a thin border and room around the keys.
-constexpr auto panel = lv::style({
+constexpr auto panel = crui::style({
   .bg_color     = tok.buttonmatrix.styled.panel.fill,
   .bg_opa       = tok.opacity.opaque,
   .border_color = tok.buttonmatrix.styled.panel.border,
@@ -23,7 +23,7 @@ constexpr auto panel = lv::style({
 });
 
 // A key: light gray with a gray border.
-constexpr auto key = lv::style({
+constexpr auto key = crui::style({
   .bg_color     = tok.buttonmatrix.styled.key.fill,
   .bg_opa       = tok.opacity.opaque,
   .border_color = tok.buttonmatrix.styled.key.border,
@@ -33,7 +33,7 @@ constexpr auto key = lv::style({
 });
 
 // The checked key: indigo, with white text and a faint ring around it.
-constexpr auto checked_key = lv::style({
+constexpr auto checked_key = crui::style({
   .bg_color      = tok.buttonmatrix.styled.checked.fill,
   .outline_color = tok.buttonmatrix.styled.checked.ring,
   .outline_opa   = opacity_step(80),
@@ -45,23 +45,23 @@ constexpr auto checked_key = lv::style({
 // The days of a week. Every key can be checked, one at a time, and Wednesday is.
 constexpr const char* const days[] = {"M", "T", "W", "T", "F", "S", "S", nullptr};
 
-constexpr auto week = lv::widget<"buttonmatrix">({
+constexpr auto week = crui::widget<"buttonmatrix">({
   .button_ctrl     = {2, "checked"},
   .button_ctrl_all = "checkable",
   .map             = days,
   .one_checked     = true,
   .size            = {90 * pct, 80 * px},
-  .style           = panel | lv::on("items", key) | lv::on("items", "checked", checked_key),
+  .style           = panel | crui::on("items", key) | crui::on("items", "checked", checked_key),
 });
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
-    .style     = centered | lv::style({.pad_row = tok.gap.lg}),
+    .style     = centered | crui::style({.pad_row = tok.gap.lg}),
   },
   week
 );
 
 }  // namespace
 
-void widgets::buttonmatrix_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::buttonmatrix_styling(crui::obj screen) { crui::place<ui>(screen); }

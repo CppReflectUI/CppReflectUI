@@ -4,7 +4,7 @@
 
 ### lvgl26 is now CppReflectUI
 
-The project has a new name, a home of its own and new build names. The namespace `lv` and the headers `<lv/...>` stay, so the code of a program does not change; its CMake lines do. No old name is kept as an alias.
+The project has a new name, a home of its own, new build names, a new namespace and new header paths. A program changes its CMake lines, its includes and the namespace in its code. No old name is kept as an alias.
 
 | Was | Is |
 |---|---|
@@ -20,8 +20,11 @@ The project has a new name, a home of its own and new build names. The namespace
 | Signal's files in the build directory, `lvgl26/signal/day.json` | `cppreflectui/signal/day.json` |
 | The Claude Code plugin `lvgl26@lvgl26` | `cppreflectui@cppreflectui` |
 | The MCP server's default name `lvgl26` | `cppreflectui` |
+| The namespace `lv::` (`lv::group`, `lv::state`, ...) | `crui::` (`crui::group`, `crui::state`, ...). LVGL's own `lv_` and `LV_` names are not touched |
+| The headers `<lv/lv.hpp>`, `<lv/all.hpp>`, `<lv/list.hpp>`, ... | `<crui/crui.hpp>`, `<crui/all.hpp>`, `<crui/list.hpp>`, ... (the directory `include/lv` is now `include/crui`) |
+| The prefix of the library's compile-time messages, `lv: ...` | `crui: ...` |
 
-A token file of a project names the vendor key in its `$extensions`: replace `io.github.filipsajdak.lvgl26` with `io.github.cppreflectui`, or the reader does not see those entries.
+A token file of a project names the vendor key in its `$extensions`: replace `io.github.filipsajdak.lvgl26` with `io.github.cppreflectui`, or the reader does not see those entries. To move a program's code: replace `lv::` with `crui::` and `<lv/` with `<crui/`, and `<crui/lv.hpp>` with `<crui/crui.hpp>`; `perl -pi -e 's/\blv::/crui::/g; s#<lv/lv\.hpp>#<crui/crui.hpp>#g; s#<lv/#<crui/#g' <files>` does it.
 
 ## 0.1.0 - 2026-11-29 - public preview (released as lvgl26)
 

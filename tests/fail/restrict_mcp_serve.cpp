@@ -1,13 +1,13 @@
 // A part of CppReflectUI that needs files, in a project that does not allow it.
-#include <lv/config.hpp>
+#include <crui/config.hpp>
 
 template <>
-inline constexpr lv::config lv::cfg<lv::override>{.allow = {.files = false}};
+inline constexpr crui::config crui::cfg<crui::override>{.allow = {.files = false}};
 
-#include <lv/lv.hpp>
-#include <lv/mcp.hpp>
+#include <crui/crui.hpp>
+#include <crui/mcp.hpp>
 
 void use() {
-  lv::mcp::server<"obj", "label"> agent{lv::screen_active()};
+  crui::mcp::server<"obj", "label"> agent{crui::screen_active()};
   agent.serve();
 }

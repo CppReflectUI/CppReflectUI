@@ -9,7 +9,7 @@ Every mark is dated 2026-11-17 unless its row says otherwise.
 - `measured`: a sketch compiled and run in this session; "Measured here" says how.
 - `summary` and `recalled`: as the README says.
 
-The question comes from the owner's answers about `lv::shown(state)[...]` and `lv::when(flag)[tree]`.
+The question comes from the owner's answers about `crui::shown(state)[...]` and `crui::when(flag)[tree]`.
 The last two quotes are his two principles for all of CppReflectUI's design.
 
 - On storage: "I want to avoid allocation - can we research the best solution that will also be extendable, maintainable, and follow open-close principle."
@@ -17,7 +17,7 @@ The last two quotes are his two principles for all of CppReflectUI's design.
 - On buffers: "if we can calculate something in compiletime it should not allocate but it should use calculated buffers that can be created on stack."
 - On the aim: "create expressive abstraction that helps to write less code but as expressive as possible and that provide information for compiler that it can use to optimize it."
 
-`docs/research/shown-theme-format.md` (pull request 99) proposed a heap block per shown node, as `lv::each` has one.
+`docs/research/shown-theme-format.md` (pull request 99) proposed a heap block per shown node, as `crui::each` has one.
 The owner rejected that.
 `docs/research/mounted-storage.md` on the local branch `spike/non-movable-mounted` measured bindings kept inside a non-movable `mounted`.
 This note builds on both and does not repeat them.
@@ -28,7 +28,7 @@ What the compiler can size, it sizes, and the caller decides where it lives.
 
 - The run-time storage of a tree is one plain object, whose type and size come from the tree at compile time.
 - Every buffer whose size the compiler knows is part of it.
-  That is a formatted text, the rows of `lv::each` up to its capacity, the arms of `lv::shown`, an animation in flight.
+  That is a formatted text, the rows of `crui::each` up to its capacity, the arms of `crui::shown`, an animation in flight.
 - CppReflectUI allocates nothing of its own for a tree: not at mount, not per change, not per switch.
 - The caller places the object: on the stack, as a `constinit` global, as a member, or with placement new in a region reserved at start.
 - No placement is assumed by the library, and none is hidden: there is no static per tree.
@@ -54,7 +54,7 @@ What the compiler can size, it sizes, and the caller decides where it lives.
 | A style value that follows a state, without heap? | Yes: an `lv_style_t` and its property array in the node's storage, changed in place: 0 bytes per change | Sketch (v) |
 | Does LVGL run out of memory cleanly during a mount? | Ours does, at all 342 points. LVGL itself crashes in `lv_obj_add_style` when its theme's realloc fails | Sketch (vii) |
 | Does the mechanism make an ordinary tree dearer to compile? | No: the same instructions and the same largest evaluation for the 112-widget tree of `large_tree` | Measurement (iv) |
-| Does it remove the heap block of `lv::each`? | Yes, its 200 bytes on the host move into the tree's storage. The migration is small; see "Migrating lv::each" | Reasoned |
+| Does it remove the heap block of `crui::each`? | Yes, its 200 bytes on the host move into the tree's storage. The migration is small; see "Migrating crui::each" | Reasoned |
 
 ## Measured here
 
@@ -65,12 +65,12 @@ Pointers are 8 bytes: a Cortex-M4 needs about two thirds of each byte figure.
 Heap is `lv_mem_monitor`: `total_size - free_size` in bytes, and `used_cnt` in blocks.
 Apple's linker has no `--wrap`, so LVGL's allocations cannot be counted by symbol here.
 Instead each sketch counts its own calls that make LVGL allocate: `lv_obj_add_event_cb`, `lv_timer_create`, `lv_display_add_event_cb`.
-It also compares the heap with a control: the same widgets built by `lv::detail::build` alone.
+It also compares the heap with a control: the same widgets built by `crui::detail::build` alone.
 The sketches live outside the repository, in a scratch directory; this note quotes what they printed.
 `proto_storage.hpp` is the mount code, `proto_kinds.hpp` the kinds `text` and `shown`, `proto_stamp.hpp` a kind added later, `proto_mounted.hpp` the storage inside the returned object.
 
-The sketch's state is not `lv::state`.
-`lv::state` on main makes an LVGL subject and an observer per binding, which allocate.
+The sketch's state is not `crui::state`.
+`crui::state` on main makes an LVGL subject and an observer per binding, which allocate.
 The sketch uses a state with an intrusive list of watchers, as the spike did, with a safe walk (see "The state's list").
 
 | Sketch | What | Result |
@@ -97,7 +97,7 @@ The sketch uses a state with an intrusive list of watchers, as the spike did, wi
 | (vi) | The scope ends | The heap is back where it was before the mount, in all three runs |
 | (vi) | Two screens placed with placement new in one `constinit` region | 296 bytes, its offsets computed as constant expressions; both mount and switch |
 | (vii) | The mount with 8 more bytes of heap each time, until it succeeds | 342 failures; none leaves storage alive, a watcher on a state, or heap behind |
-| (vii) | The same loop with the default theme, with our mount or main's `lv::mount` | Crash in `lv_memset(NULL, 0, 16)` from `lv_obj_add_style`, called by the theme |
+| (vii) | The same loop with the default theme, with our mount or main's `crui::mount` | Crash in `lv_memset(NULL, 0, 16)` from `lv_obj_add_style`, called by the theme |
 
 ### Compile cost, measurement (iv)
 
@@ -108,12 +108,12 @@ The operations limit was bisected with `-fsyntax-only` to within 20,000.
 | File | What it compiles | Instructions (G) | Smallest `-fconstexpr-ops-limit` |
 |---|---|---|---|
 | `iv_tree_only_bind` | The tree as in `large_tree`, no mount | 82.07 to 82.21 | 5,750,000 to 5,761,718 |
-| `iv_base` | That tree, `lv::mount` of main | 92.01 to 92.24 | 5,750,000 to 5,761,718 |
+| `iv_base` | That tree, `crui::mount` of main | 92.01 to 92.24 | 5,750,000 to 5,761,718 |
 | `iv_storage` | That tree through the storage mechanism: `storage_for<ui>::place` | 91.91 to 92.13 | 5,750,000 to 5,761,718 |
 | `iv_tree_only` | The tree with its 18 bound labels as 18 text nodes that keep storage, no mount | 82.06 to 82.28 | 5,750,000 to 5,761,718 |
 | `iv_size_only` | The same, plus `sizeof(storage_t<ui>)`: 1,008 bytes | 84.51 to 84.64 | 5,750,000 to 5,761,718 |
 | `iv_nodes` | The same, mounted | 97.20 to 97.47 | 5,750,000 to 5,761,718 |
-| `e_empty` | Only the headers: `proto_kinds.hpp`, which includes `lv/lv.hpp` | 36.85 to 36.90 | |
+| `e_empty` | Only the headers: `proto_kinds.hpp`, which includes `crui/crui.hpp` | 36.85 to 36.90 | |
 | `e_tokens` | The headers and the tokens of `large_tree` | 43.09 to 43.20 | |
 
 What the numbers say.
@@ -221,13 +221,13 @@ The life of a scope.
 
 - Mount: construct the tree's storage, build the widgets, add one handler to the root.
 - A switch: destroy the old arm's storage, delete its root, construct the new arm's storage, build it.
-- The root deleted by anyone, through `lv::mounted`, its parent or the C API: the root's `LV_EVENT_DELETE` ends the storage while the widgets still exist.
+- The root deleted by anyone, through `crui::mounted`, its parent or the C API: the root's `LV_EVENT_DELETE` ends the storage while the widgets still exist.
 - Out of memory during a build: the scope's storage is destroyed, then its partial widgets deleted.
   Sketch (vii) found nothing left at 342 points.
 
 ### The state's list
 
-A state keeps its watchers in an intrusive list, as `lv::list` keeps its views (`watcher_chain` in `include/lv/list.hpp`).
+A state keeps its watchers in an intrusive list, as `crui::list` keeps its views (`watcher_chain` in `include/crui/list.hpp`).
 
 - A switch destroys the old arm's storage while the state tells its watchers.
 - That unlinks watchers of the same list: the arm's own bindings to the state.
@@ -242,7 +242,7 @@ A state keeps its watchers in an intrusive list, as `lv::list` keeps its views (
 
 | | S1 Heap block per node | S2 Inside a non-movable `mounted` | S3 Caller storage, `mounted` a handle | S4 A static per tree | S5 Inside a widget of our own class |
 |---|---|---|---|---|---|
-| What the user writes | `auto root = lv::mount<ui>(parent);` as today | The same line; or `constinit lv::mounted<ui> page;` and `page.mount(parent)`; or placement new | `constinit lv::storage_for<ui> s;` then `lv::mount<ui>(parent, s)` | `lv::mount<ui>(parent)`; a second mount of `ui` fails | Not possible |
+| What the user writes | `auto root = crui::mount<ui>(parent);` as today | The same line; or `constinit crui::mounted<ui> page;` and `page.mount(parent)`; or placement new | `constinit crui::storage_for<ui> s;` then `crui::mount<ui>(parent, s)` | `crui::mount<ui>(parent)`; a second mount of `ui` fails | Not possible |
 | Allocations of CppReflectUI at mount | One block per structural node, plus its handler | One root handler (48 bytes on the host), or none with `watch::none` | The same as S2 | The same as S2 | |
 | Allocations per change and per switch | None | None, measured | None | None | |
 | RAM | Heap, while shown | Exactly the tree's storage, where the caller puts it | The same, in a second object | Every tree ever mounted, all the time | |
@@ -250,17 +250,17 @@ A state keeps its watchers in an intrusive list, as `lv::list` keeps its views (
 | Two mounts of one tree | Yes | Yes | Yes, two storages | No, or a count in the type | |
 | Address | Stable | Stable: not movable | Stable; the handle moves | Stable | |
 | `std::expected<mounted, E>` | Kept | Lost: `mounted` carries the failure, with the same `->`, `*` and `operator bool` | Kept for the handle | Kept | |
-| `lv::place`, page functions in other files | Work | Need storage from the caller | Take the storage | Work | |
+| `crui::place`, page functions in other files | Work | Need storage from the caller | Take the storage | Work | |
 | Compile cost | None | None for an ordinary tree, measured | The same | The same | |
 | Maintainability | Each kind writes its own allocation, delete handler and failure path | Two hooks per kind; one place builds, sizes and ends scopes | The same, plus a handle to keep in step | The same as S2 | |
 | Code size | One small allocation path per kind | Not measured; the generic part is a few functions per tree | Not measured | Not measured | |
 | Debuggability | A block reached from a handler's `user_data` | lldb shows the storage by member: `s0`, the shown node's `arm`, `holder`, `src`; an arm's region shows as bytes | The same | The same | |
 | Main risk | It is what the owner rejected | Code that moves a `mounted` stops compiling | Two objects whose lifetimes must match | Hidden static RAM | `lv_obj_class_t` is private |
 
-Recommended: S2, with S3 as the form for page functions and `lv::place`.
+Recommended: S2, with S3 as the form for page functions and `crui::place`.
 
 - S2 is the owner's rule taken literally: the object is exactly sized, and the caller's variable is where it lives.
-- `auto root = lv::mount<ui>(parent);` keeps compiling: the prvalue is built in place, guaranteed by the language (sketch (vi)).
+- `auto root = crui::mount<ui>(parent);` keeps compiling: the prvalue is built in place, guaranteed by the language (sketch (vi)).
 - `mounted` keeps the shape of `std::expected`: `if (!root)`, `root->get<"id">()`, `root.error()`.
 - S3 is the same storage type with no owner around it, for code that hands the widgets away.
 - S4 is rejected as a default: its RAM is hidden, and a tree mounted twice needs a count.
@@ -272,25 +272,25 @@ What S2 asks of the API and of lifetimes.
   `std::vector<mounted>` and returning a named one stop compiling.
   The spike found only one example and one test that did either.
 - It stays an owner: when it goes out of scope, its widgets are deleted, as today.
-- A screen replaced by assignment becomes a `std::optional<lv::mounted<ui>>` with `emplace`, or a page in `lv::shown`.
+- A screen replaced by assignment becomes a `std::optional<crui::mounted<ui>>` with `emplace`, or a page in `crui::shown`.
 - `std::expected<mounted, E>` cannot be returned: the build happens at the final address, and its failure is known only after the object exists.
 - Two other ways keep `std::expected`, both reasoned.
   The spike's two steps build on the stack, then link in the final object.
   Every kind then needs a third hook, `link`, and the mount needs twice the stack.
-  The form `constinit lv::mounted<ui> page;` with `page.mount(parent)` returns `std::expected<void, mount_error>`.
+  The form `constinit crui::mounted<ui> page;` with `page.mount(parent)` returns `std::expected<void, mount_error>`.
 
 ### How a kind is found: the customization point
 
 | Way | How a kind says it keeps storage | Open-closed | Cost for the compiler | Error when wrong | Mark |
 |---|---|---|---|---|---|
 | Nested template found by reflection (the sketch) | `template <const auto& Tree, std::size_t... Path> struct storage;` in the kind | Yes | `members_of` once per structural type | Ordinary, at the kind's `storage` | `measured` |
-| A trait specialised outside | `template <> struct lv::storage_of<my_kind> {...}` | Yes, in the kind's header | One lookup | Forgotten silently: the kind has no storage | reasoned |
+| A trait specialised outside | `template <> struct crui::storage_of<my_kind> {...}` | Yes, in the kind's header | One lookup | Forgotten silently: the kind has no storage | reasoned |
 | A concept with required members | `requires { typename K::template storage<...>; K::template build<...>; }` | Yes | One check per use | The concept names what is missing | reasoned |
 | A function found by argument-dependent lookup, as `tag_invoke` | `storage_for(tag, const my_kind&)` | Yes | Overload resolution per node | Long candidate lists | reasoned |
-| A registry built with `std::meta` from annotations | `[[=lv::keeps_storage]]` on the kind | Yes | A scan of annotated types | Depends on GCC's annotation support, not checked | `recalled` |
+| A registry built with `std::meta` from annotations | `[[=crui::keeps_storage]]` on the kind | Yes | A scan of annotated types | Depends on GCC's annotation support, not checked | `recalled` |
 
 Recommended: the nested template, checked by a concept at the place where a structural node is accepted.
-It follows the idiom that `lv::each` uses for `build`, and Xilem's `ViewState` is the same shape.
+It follows the idiom that `crui::each` uses for `build`, and Xilem's `ViewState` is the same shape.
 
 ### What each kind keeps
 
@@ -298,18 +298,18 @@ Sizes are for the host, from the sketches where marked.
 
 | Kind | Its storage | Sized from | Mark |
 |---|---|---|---|
-| Binding to a state (`.value = lv::bind(speed)`) | A watcher: next, previous, function; the widget | The property | The spike measured 12 bytes on a Cortex-M4 |
-| Formatted text (`lv::bind("{}% - {:.12}", progress, word)`) | A watcher per state, the label, and the text buffer | A consteval parse of the format: the widest result | `measured` for one `%d` (text node, sketch (ii)); several values reasoned |
+| Binding to a state (`.value = crui::bind(speed)`) | A watcher: next, previous, function; the widget | The property | The spike measured 12 bytes on a Cortex-M4 |
+| Formatted text (`crui::bind("{}% - {:.12}", progress, word)`) | A watcher per state, the label, and the text buffer | A consteval parse of the format: the widest result | `measured` for one `%d` (text node, sketch (ii)); several values reasoned |
 | A custom formatter, a capture-free function into `std::span<char, N>` | The same buffer; N is the function's parameter type | The span's extent | reasoned |
-| A style value that follows a state (`.bg_color = lv::bind(accent)`) | An `lv_style_t` and its property array, a watcher | The property | `measured`, sketch (v) |
-| `lv::shown` / `lv::when` | Watcher, pending link, holder, root, arm, the arm region | The largest arm, or the two largest | `measured`, sketch (ii) |
-| `lv::each` | Today's `each_view` and its keys; the rows' storage | The list's capacity | reasoned; see "Migrating lv::each" |
+| A style value that follows a state (`.bg_color = crui::bind(accent)`) | An `lv_style_t` and its property array, a watcher | The property | `measured`, sketch (v) |
+| `crui::shown` / `crui::when` | Watcher, pending link, holder, root, arm, the arm region | The largest arm, or the two largest | `measured`, sketch (ii) |
+| `crui::each` | Today's `each_view` and its keys; the rows' storage | The list's capacity | reasoned; see "Migrating crui::each" |
 | An animation in flight (`.enter`, `.leave`) | Start time, duration, from, to, a link in a list of running animations | The animation | reasoned |
 | A task spawned for a tree | A slot of declared size for the coroutine frame | The user's size, checked at run time | reasoned; `memory.md` measured a frame in caller memory |
-| The ids of a tree, for `get<"id">()` and handlers | None needed: a path known at compile time | The tree | reasoned; `lv::row_view` follows one today |
+| The ids of a tree, for `get<"id">()` and handlers | None needed: a path known at compile time | The tree | reasoned; `crui::row_view` follows one today |
 | Mode-aware tokens and the theme | None per node | | reasoned; see "A style value that follows a state" |
 
-### The arms of `lv::shown`: largest, pairs, or sum
+### The arms of `crui::shown`: largest, pairs, or sum
 
 | Layout | Bytes, the sketch's three arms (64, 272, 0) | When it is enough | Mark |
 |---|---|---|---|
@@ -336,7 +336,7 @@ The page's storage then belongs to the parent's region, so its size must be a co
 | Way | What the page's header holds | Cost in the parent's file | Mark |
 |---|---|---|---|
 | The page's tree is in its header; its build is compiled in its own file | The constexpr tree; `extern` build function taking the storage | Sizing only: about 2.4 G instructions for 18 storage nodes in 112 widgets | `measured` for the sizing |
-| The page declares its size | `lv::page<&home_page, 256>`; the page's file checks it with `static_assert` | None | reasoned |
+| The page declares its size | `crui::page<&home_page, 256>`; the page's file checks it with `static_assert` | None | reasoned |
 | The page keeps a static storage in its own file | Nothing | None, but every page's storage exists all the time | reasoned |
 
 Recommended: the declared size, checked with `static_assert` in the page's file.
@@ -350,26 +350,26 @@ Recommended: the declared size, checked with `static_assert` in the page's file.
 
 ### Handlers that find widgets by id
 
-The owner chose handlers whose parameters name widgets by type, `lv::view<"label", "title">`, without a capture.
+The owner chose handlers whose parameters name widgets by type, `crui::view<"label", "title">`, without a capture.
 
 - A handler is generated for one node, at a path known at compile time.
 - From the widget that fired, it goes up the length of that path to its scope's root, then down the path of the id.
-- `lv::row_view` already goes down such a path (`child_on_path` in `include/lv/list.hpp`), and `lists.cpp` runs it.
+- `crui::row_view` already goes down such a path (`child_on_path` in `include/crui/list.hpp`), and `lists.cpp` runs it.
 - So the id needs no storage, no table and no allocation; the walk is a few pointer loads.
-- Inside a scope of `lv::each` or `lv::shown`, the walk up ends at the scope's root.
+- Inside a scope of `crui::each` or `crui::shown`, the walk up ends at the scope's root.
   So an id is found in its own row or arm.
 - If a table is wanted instead, the root's handler `user_data` leads to the storage: `lv_obj_get_event_dsc` and `lv_event_dsc_get_user_data` are public.
 
 ### Lifetime, the C API, `owned`, `spawn`, `weak`
 
-- `lv::owned` and `lv::weak` add a delete callback each, which allocates.
+- `crui::owned` and `crui::weak` add a delete callback each, which allocates.
   `mounted` no longer needs them: the root's one handler does their work.
 - A widget deep in a tree, deleted alone through the C API, leaves its binding's watcher behind.
   The spike measured that.
 - Through the public API, the only free hook per widget is `lv_obj_set_external_data`, which needs `LV_USE_EXT_DATA`.
 - So the rule: "a widget of a mounted tree goes with its tree".
   A checked build can look the widget up by address below the root before each update; `lv_obj_is_valid` reads it.
-- `lv::spawn(work, owner)` allocates the frame, a watch record and its handler.
+- `crui::spawn(work, owner)` allocates the frame, a watch record and its handler.
   A task slot in the storage removes the frame; the record can be part of the slot.
 - A task tied to an arm ends when the arm's widgets go, as today: sketch (iii) saw the task end once in every policy.
 - Some kinds hold memory that LVGL points into: a text buffer shown with `lv_label_set_text_static`, a style of way B.
@@ -377,16 +377,16 @@ The owner chose handlers whose parameters name widgets by type, `lv::view<"label
   In the root's handler the memory is the `mounted` object itself, which outlives the delete it is running.
 - The focus and two values that share one arm need no storage: the first is read from LVGL's group, the second compares arm numbers.
 
-### Migrating `lv::each`
+### Migrating `crui::each`
 
 - `each_view` is no template, and lives in one `lv_malloc` block with its keys: 200 bytes on the host for 20 rows (`docs/research/lists.md`).
 - Its storage is `sizeof(each_view)` plus `capacity + 1` keys: both known at compile time from the list's type.
 - The migration: `each_node` declares `storage` holding `each_view` and the keys, and `start` takes it instead of calling `lv_malloc`.
 - `on_outlet_delete` goes: the storage ends in the root's handler, while the rows still exist, so `close()` works as today.
-- Rows whose template keeps storage need a slot per row: `capacity` slots of the row scope, with a free list, as `lv::list` keeps its cells.
+- Rows whose template keeps storage need a slot per row: `capacity` slots of the row scope, with a free list, as `crui::list` keeps its cells.
 - The selection still adds one handler per row and an observer, which allocate.
   They go when the state has its own list and the outlet catches bubbled clicks.
-- Estimated at about 60 changed lines in `include/lv/list.hpp` and the tests that measure the block.
+- Estimated at about 60 changed lines in `include/crui/list.hpp` and the tests that measure the block.
 
 ## B. When a switch happens
 
@@ -457,8 +457,8 @@ Recommended: B3, deferred and drained at the start of the display's refresh.
 - Several changes in one handler build once, with the last value.
 - The new page is built before the next frame, so no frame shows a page that the state no longer names.
 - A coroutine resumed by a click finishes its step with its page intact; the drain then cancels it, as it cancels a task today.
-- `lv::settle()` drains at once: for tests, and for code that needs the new page in the same step.
-- B1 stays available as an option of the node for a program that wants it: `.switch_at = lv::at_once`.
+- `crui::settle()` drains at once: for tests, and for code that needs the new page in the same step.
+- B1 stays available as an option of the node for a program that wants it: `.switch_at = crui::at_once`.
 - B4 is rejected: its behaviour changes with who sent the event, and coroutines and timers are not covered.
 
 What "the old page after `state = x;`" means for users.
@@ -469,7 +469,7 @@ What "the old page after `state = x;`" means for users.
 
 ## A style value that follows a state
 
-The owner wants `.bg_color = lv::bind(accent)` in this round, without heap of ours.
+The owner wants `.bg_color = crui::bind(accent)` in this round, without heap of ours.
 Sketch (v) ran five ways on a button, 1,000 changes each, on v9.6 and the v10 pin with the same numbers.
 
 | Way | Heap to attach | Heap of 1,000 changes | Domain | Where its data lives |
@@ -495,7 +495,7 @@ Mode-aware tokens (`tok.surface` resolving through the active mode) need no stor
 
 - Each mode's styles are constant, built at compile time, in flash: one table per mode with the same order.
 - A swap walks the widgets once and replaces each mode style with its counterpart (`lv_obj_replace_style`, 0 bytes per change in sketch (v)).
-- The state of the mode belongs to `lv::display`, with one watcher there.
+- The state of the mode belongs to `crui::display`, with one watcher there.
 - It shares `lv_obj_replace_style` with way A, not the node storage: nothing per node changes.
 
 ## A region for the whole program
@@ -505,12 +505,12 @@ This section hands that question to its own research; it is not answered here.
 
 What this mechanism already gives.
 
-- The size and alignment of a tree's storage are constants: `sizeof(lv::mounted<ui>)` and `alignof`, or `lv::storage_size<ui>` as a name for them.
+- The size and alignment of a tree's storage are constants: `sizeof(crui::mounted<ui>)` and `alignof`, or `crui::storage_size<ui>` as a name for them.
 - A program can add up its screens in a constant expression and declare one `constinit` region.
   Sketch (vi) placed two screens in 296 bytes.
-- Nothing assumes a placement: the same type works on the stack, as a global, as a member, and with `::new (place) lv::mounted<ui>(parent)`.
-- `lv::mount_in<ui>(place, parent)` would be the same placement new with a name.
-- Screens alive one at a time can share one region, as the arms of `lv::shown` share theirs: the union is the largest.
+- Nothing assumes a placement: the same type works on the stack, as a global, as a member, and with `::new (place) crui::mounted<ui>(parent)`.
+- `crui::mount_in<ui>(place, parent)` would be the same placement new with a name.
+- Screens alive one at a time can share one region, as the arms of `crui::shown` share theirs: the union is the largest.
 
 What is still open.
 
@@ -583,7 +583,7 @@ How each one works, and its limits.
 - A global hook through `lv_obj_free_id` would be one function for the program.
   It needs `LV_USE_OBJ_ID` and takes the ids from the user.
   Reasoned, not run.
-- A holder that CppReflectUI creates anyway: `lv::display` creates or owns its screens.
+- A holder that CppReflectUI creates anyway: `crui::display` creates or owns its screens.
   It can put W2's handlers on them once, when the display starts.
   Then a tree mounted on a display's screen costs nothing at mount, and the program pays two descriptors per screen at its start.
 
@@ -591,9 +591,9 @@ With W2 and W3, the storage of a tree whose root went alone ends after its widge
 So a kind's destructor must not touch a widget: the rule of "How it works" holds without exceptions.
 `each_view::close()` today removes handlers from its rows; in the migration it lets them go with the rows.
 
-Recommended: W2, with its handlers put on `lv::display`'s screens and layers when the display starts.
+Recommended: W2, with its handlers put on `crui::display`'s screens and layers when the display starts.
 
-- A tree mounted on a screen of `lv::display` allocates nothing at mount.
+- A tree mounted on a screen of `crui::display` allocates nothing at mount.
   The handlers were made once at the start, as the owner's region goal wants.
 - A tree mounted under any other parent pays two descriptors once for that parent, never again for it.
 - W3 is used instead when LVGL is built with `LV_USE_EXT_DATA`: found by reflection, as `detail::find` finds optional functions.
@@ -607,31 +607,31 @@ Recommended: W2, with its handlers put on `lv::display`'s screens and layers whe
 
 1. The storage of a tree is one plain object, `storage_t<Tree>`, made by reflection from what each node kind declares.
 2. A kind keeps run-time data by declaring `template <const auto& Tree, std::size_t... Path> struct storage;`, checked by a concept.
-3. `lv::mounted<Tree>` contains it, is not movable, owns its widgets, and carries its own failure in the shape of `std::expected`.
-4. `lv::storage_size<Tree>` and `alignof` are constants; `lv::mount_in` and `lv::place` take caller memory.
-5. The root is watched through its parent: two handlers per parent, made at the start for `lv::display`'s screens.
+3. `crui::mounted<Tree>` contains it, is not movable, owns its widgets, and carries its own failure in the shape of `std::expected`.
+4. `crui::storage_size<Tree>` and `alignof` are constants; `crui::mount_in` and `crui::place` take caller memory.
+5. The root is watched through its parent: two handlers per parent, made at the start for `crui::display`'s screens.
    `watch::none` drops the watch, under a documented rule.
 6. Arms share a union; with `.leave`, a region of the largest and the second largest arm.
 
 ### B: switch timing
 
-Deferred, drained at the start of the display's refresh, with `lv::settle()` to drain at once.
+Deferred, drained at the start of the display's refresh, with `crui::settle()` to drain at once.
 
 ### The smallest first slice
 
 - `build_state` gets the address of the scope's storage; `tree.hpp` gets `any_storage`, `storage_t` and `locate`.
-- `lv::mounted` becomes non-movable with the storage inside; `mount` returns it as a prvalue.
-- `lv::shown` over an enum or bool `lv::state`, arms as trees, union storage, deferred switch drained at the refresh.
-- Before it: `lv::state` gets its intrusive list with the safe walk, as sketch (viii) ran it, and keeps a subject only for `raw()`.
-- Without that step every `lv::bind` inside an arm allocates on each switch.
+- `crui::mounted` becomes non-movable with the storage inside; `mount` returns it as a prvalue.
+- `crui::shown` over an enum or bool `crui::state`, arms as trees, union storage, deferred switch drained at the refresh.
+- Before it: `crui::state` gets its intrusive list with the safe walk, as sketch (viii) ran it, and keeps a subject only for `raw()`.
+- Without that step every `crui::bind` inside an arm allocates on each switch.
   That is an observer, a delete handler and the text: 68 bytes per bound label on a Cortex-M4 (`memory.md`).
 - Tests: the 2,000 switches with `lv_mem_monitor`, the coroutine click, the out-of-memory loop without LVGL's theme, `large_tree` against its limit.
 
 ### The migration path
 
-1. `lv::state` with its own list of watchers, and bindings as storage nodes: the spike's work, with the safe walk.
-2. `lv::shown` and `lv::when` on the new storage.
-3. `lv::each`: its block moves into the storage; rows with storage get slots.
+1. `crui::state` with its own list of watchers, and bindings as storage nodes: the spike's work, with the safe walk.
+2. `crui::shown` and `crui::when` on the new storage.
+3. `crui::each`: its block moves into the storage; rows with storage get slots.
 4. Formatted text of several values, with custom formatters.
 5. A style value that follows a state: way B.
 6. Animations of `.enter` and `.leave`, and task slots.
@@ -649,14 +649,14 @@ Deferred, drained at the start of the display's refresh, with `lv::settle()` to 
 | Out of memory at every point of a mount, nothing left | Yes, both versions, without LVGL's theme | | |
 | The safe walk: unlinking the next watcher, itself, a nested change | Yes, both versions | | |
 | Four ways to watch the root, including LVGL built with `LV_USE_EXT_DATA` | Yes, both versions | | |
-| A watch through `lv_obj_free_id`; W2's handlers put on `lv::display`'s screens | | | Yes |
+| A watch through `lv_obj_free_id`; W2's handlers put on `crui::display`'s screens | | | Yes |
 | The wake of a deferred switch for a hidden holder and a screen not loaded | Yes, both versions | | |
 | Compile cost and operations of the storage computation | | Yes, v9.6 | |
 | Arms of a leave played backwards from both ends of a region | | | Yes |
 | Page functions with a declared size | | | Yes; the cost of a tree in a header measured |
 | Handlers finding ids by a path | | | Yes; `row_view` runs the downward half |
 | Formatted text of several values, custom formatters | | | Yes; one value measured |
-| Migrating `lv::each`, task slots, animations in storage | | | Yes |
+| Migrating `crui::each`, task slots, animations in storage | | | Yes |
 | Mode-aware tokens without storage per node | | | Yes; the swap call measured |
 | Annotations as a registry | | | `recalled` |
 
@@ -673,42 +673,42 @@ Deferred, drained at the start of the display's refresh, with `lv::settle()` to 
 
 1. Where does a tree's storage live?
    Options: S2 inside a non-movable `mounted`; S3 caller storage with a handle; S4 a static per tree.
-   Recommendation: S2, with S3 for page functions and `lv::place`.
+   Recommendation: S2, with S3 for page functions and `crui::place`.
    Cost: `mounted` cannot be moved; `std::vector<mounted>` and returning a named one stop compiling.
 2. What does `mount` return?
    Options: `mounted` carrying its failure, shaped like `std::expected`; the spike's two steps keeping `std::expected`; `page.mount(parent)` returning `std::expected<void, mount_error>`.
    Recommendation: `mounted` carrying its failure, plus `page.mount(parent)` for globals.
-   Cost: code that names `std::expected<lv::mounted<ui>, lv::mount_error>` changes; `auto root = ...` does not.
+   Cost: code that names `std::expected<crui::mounted<ui>, crui::mount_error>` changes; `auto root = ...` does not.
 3. How does a node kind declare its storage?
    Options: a nested template found by reflection; a trait; a concept; a function found by lookup.
    Recommendation: the nested template, checked by a concept.
    Cost: a kind's author writes a template with `Tree` and `Path`.
 4. How does a mounted tree notice that its root went from outside?
    Options: W1 a handler per root; W2 two handlers per parent, shared; W3 LVGL's external data; W4 no watch, a rule.
-   Recommendation: W2, put on `lv::display`'s screens at the start; W3 when LVGL has it; W4 as `watch::none`.
+   Recommendation: W2, put on `crui::display`'s screens at the start; W3 when LVGL has it; W4 as `watch::none`.
    Cost: two descriptors per parent other than a display's screen, 112 bytes in 3 blocks on the host, once.
 5. A widget of a mounted tree deleted alone through the C API?
    Options: a rule, checked in a checked build; a handler per bound widget; LVGL's external data when enabled.
    Recommendation: the rule, checked in a checked build by our own address lookup: `lv_obj_is_valid` reads the widget.
    Cost: such a deletion is a bug that a release build does not see.
-6. How large is the region of `lv::shown`'s arms?
+6. How large is the region of `crui::shown`'s arms?
    Options: the union; the largest plus the second largest; two slots of the largest; the sum.
    Recommendation: the union without `.leave`, the largest plus the second largest with it.
    Cost: a node with `.leave` takes up to twice the RAM of one arm.
 7. How does a page function from another file give its size?
    Options: its tree in a header and its build in its file; a declared size checked there; a static storage of its own.
-   Recommendation: a declared size, `lv::page<&home_page, 256>`, checked in the page's file.
+   Recommendation: a declared size, `crui::page<&home_page, 256>`, checked in the page's file.
    Cost: a number to keep up to date by hand; the check says the right one.
 8. When does a switch happen?
    Options: immediate; deferred to a paused timer; deferred to the display's refresh; hybrid.
-   Recommendation: deferred to the display's refresh, with `lv::settle()`, and immediate as an option of the node.
+   Recommendation: deferred to the display's refresh, with `crui::settle()`, and immediate as an option of the node.
    Cost: code after `state = x;` sees the old page; one handler per display.
 9. How does a style value follow a state?
    Options: way B, a style of ours changed in place; way A for finite domains; LVGL's binding.
    Recommendation: B, with A as an optimisation later.
    Cost: 48 bytes of storage per bound style value on the host, and 16 bytes of LVGL's style list.
-10. Does `lv::state` get its own list of watchers before `lv::shown`?
-    Options: before, as the spike did; after `lv::shown` lands.
+10. Does `crui::state` get its own list of watchers before `crui::shown`?
+    Options: before, as the spike did; after `crui::shown` lands.
     Recommendation: before: without it every binding inside an arm allocates on each switch.
     Cost: C code reaches a state only through `raw()`, which makes a subject on demand.
 11. Should we report `lv_obj_add_style`'s unchecked realloc upstream?
@@ -723,16 +723,16 @@ The number is the decision it answers.
 
 | # | Decision |
 |---|---|
-| 1 | A tree's storage lives inside a non-movable `mounted`. Caller memory goes through `lv::place` and `lv::mount_in`. Page functions use storage they declare. |
+| 1 | A tree's storage lives inside a non-movable `mounted`. Caller memory goes through `crui::place` and `crui::mount_in`. Page functions use storage they declare. |
 | 2 | `mounted` carries its own failure: `if (!root)`, `root->`, `root.error()`. A global uses `page.mount(parent)`. |
 | 3 | A kind declares a nested `storage<Tree, Path...>` template, checked by a concept. |
-| 4 | Two handlers for each parent, shared by every tree mounted there (W2). `lv::display` puts them on its screens and layers at start, so a mount there allocates nothing. `watch::none` means no watch, under the rule that the parent outlives the tree. |
+| 4 | Two handlers for each parent, shared by every tree mounted there (W2). `crui::display` puts them on its screens and layers at start, so a mount there allocates nothing. `watch::none` means no watch, under the rule that the parent outlives the tree. |
 | 5 | A widget deleted alone through the C API is under a documented rule, checked in a checked build with our own address lookup. |
 | 6 | The arm region is the largest arm, or the largest plus the second largest with a leave animation. |
 | 7 | A page function's size is declared by the page and checked in its own file. |
-| 8 | The switch is deferred to the display's next refresh, with `lv::settle()`. A node may opt into immediate. |
+| 8 | The switch is deferred to the display's next refresh, with `crui::settle()`. A node may opt into immediate. |
 | 9 | A bound style value keeps its `lv_style_t` in the node's storage, changed in place. |
-| 10 | `lv::state` gets its own watcher list, as the first slice. |
+| 10 | `crui::state` gets its own watcher list, as the first slice. |
 | 11 | The LVGL bug is drafted as an upstream report for the owner to file: `docs/research/lvgl-upstream.md`. |
 
 ### The mount cycle and the one-of slot
@@ -741,21 +741,21 @@ Decided 2026-11-18, while the first storage slice was in review.
 
 | # | Decision |
 |---|---|
-| 12 | `lv::mounted` has `has_value()`, as `std::expected` has. |
+| 12 | `crui::mounted` has `has_value()`, as `std::expected` has. |
 | 13 | A page that was never mounted reports `mount_error::not_mounted`. |
 | 14 | A global page has the full cycle: `page.unmount()`, and `page.mount(parent)` whenever it is not mounted, in the same memory. Mounting a page that is still mounted is a contract violation. |
-| 15 | `unmount()` is for the lifetime of a root, such as a window that closes. Pages inside a tree are switched with `lv::shown`. No example builds a pager by hand. |
-| 16 | A static page is shown as `constinit lv::mounted<dialog> asked;`. `lv::mount_in` stays as the door for a region of memory. |
-| 17 | `lv::one_of<home, settings, dialog>` is one slot for one of several trees, under the rules of `std::variant`: size and alignment are the largest, and one tree is alive at a time. |
+| 15 | `unmount()` is for the lifetime of a root, such as a window that closes. Pages inside a tree are switched with `crui::shown`. No example builds a pager by hand. |
+| 16 | A static page is shown as `constinit crui::mounted<dialog> asked;`. `crui::mount_in` stays as the door for a region of memory. |
+| 17 | `crui::one_of<home, settings, dialog>` is one slot for one of several trees, under the rules of `std::variant`: size and alignment are the largest, and one tree is alive at a time. |
 | 18 | `slot.mount<settings>(parent)` ends the tree that is there first, as `emplace` does. A failed mount leaves the slot empty with its error. A tree that is not in the list is a compile error. |
-| 19 | The one-of region is built once. `lv::shown` and `lv::one_of` both use it, and so does `lv::one_of<>` in the memory layout. |
-| 20 | `slot.visit(arms...)` takes any number of functions, with no `lv::overloaded`. The parameter type of an arm is its pattern: `lv::mounted<home>&`, or `auto&` for every other tree. Decision 23 replaced the parameter with `lv::held<home>`, and `auto&` with `auto`. |
-| 21 | An arm for the empty slot, `lv::not_mounted`, is optional. Without it, arms that return nothing are skipped on an empty slot, and arms that return `R` give `std::optional<R>`. With it the result is `R`. |
+| 19 | The one-of region is built once. `crui::shown` and `crui::one_of` both use it, and so does `crui::one_of<>` in the memory layout. |
+| 20 | `slot.visit(arms...)` takes any number of functions, with no `crui::overloaded`. The parameter type of an arm is its pattern: `crui::mounted<home>&`, or `auto&` for every other tree. Decision 23 replaced the parameter with `crui::held<home>`, and `auto&` with `auto`. |
+| 21 | An arm for the empty slot, `crui::not_mounted`, is optional. Without it, arms that return nothing are skipped on an empty slot, and arms that return `R` give `std::optional<R>`. With it the result is `R`. |
 | 22 | A tree of the slot that no arm accepts is a compile error. So is an arm that can never be called, with a message that lists the slot's trees. |
-| 23 | An arm receives `lv::held<home>` by value, not `lv::mounted<home>&`: a handle that never owns and checks at each use that the slot holds that tree. `if (page)` asks without a violation. Writing `lv::mounted<home>&` in an arm is a compile error that says to write `lv::held<home>`. |
+| 23 | An arm receives `crui::held<home>` by value, not `crui::mounted<home>&`: a handle that never owns and checks at each use that the slot holds that tree. `if (page)` asks without a violation. Writing `crui::mounted<home>&` in an arm is a compile error that says to write `crui::held<home>`. |
 | 24 | An arm may mount another tree into the same slot. Using its handle afterwards is a contract violation, not a dead reference. |
 | 25 | The result of `visit` is the `std::common_type` of the arms' results, as `std::visit` allows. `visit<R>(arms...)` names it, as `std::visit<R>` does: every result converts to `R`, and `visit<void>` discards. |
-| 26 | A tree listed twice in one `lv::one_of` is a compile error that names it. |
+| 26 | A tree listed twice in one `crui::one_of` is a compile error that names it. |
 
-An arm that names the widgets it needs, such as `lv::view<"label", "title">`, belongs to the handler injection slice.
-The owner chose functions over a `then()` chain here: `lv::is` and `lv::otherwise` stay with `lv::shown`, where an arm is a tree.
+An arm that names the widgets it needs, such as `crui::view<"label", "title">`, belongs to the handler injection slice.
+The owner chose functions over a `then()` chain here: `crui::is` and `crui::otherwise` stay with `crui::shown`, where an arm is a tree.

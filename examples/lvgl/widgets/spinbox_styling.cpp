@@ -3,9 +3,9 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
-constexpr auto field = lv::style({
+constexpr auto field = crui::style({
   .bg_color          = tok.field.surface,
   .bg_opa            = tok.opacity.opaque,
   .border_color      = tok.field.border,
@@ -17,7 +17,7 @@ constexpr auto field = lv::style({
 });
 
 // The digit under the cursor: no fill and no text, with an outline around it.
-constexpr auto cursor = lv::style({
+constexpr auto cursor = crui::style({
   .bg_opa       = tok.opacity.none,
   .border_color = tok.field.accent,
   .border_width = tok.field.spinbox.cursor_border,
@@ -26,9 +26,9 @@ constexpr auto cursor = lv::style({
   .text_opa     = tok.opacity.none,
 });
 
-constexpr auto ui = lv::group(
-  {.flex_flow = "column", .style = centered | lv::style({.pad_row = tok.gap.lg})},
-  lv::widget<"spinbox">({
+constexpr auto ui = crui::group(
+  {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
+  crui::widget<"spinbox">({
     .dec_point_pos = 2,
     .digit_count   = 5,
     .step          = 1,
@@ -41,4 +41,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::spinbox_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::spinbox_styling(crui::obj screen) { crui::place<ui>(screen); }

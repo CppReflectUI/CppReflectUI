@@ -20,12 +20,12 @@ constexpr auto label_font = type(tok.text.label);
 // One of the four actions: a colored tile with a picture and a name, centered as one block.
 template <const auto& Icon, class Colors>
 constexpr auto tile(const char* name, const Colors& colors, void (*open)()) {
-  return lv::button(
+  return crui::button(
     {
       .flex_align = {"center", "center", "center"},
       .flex_flow  = "column",
       .size       = {tile_width * px, tile_height * px},
-      .style      = lv::style({
+      .style      = crui::style({
              .bg_color      = colors.from,
              .bg_grad_color = colors.to,
              .bg_grad_dir   = "ver",
@@ -37,7 +37,7 @@ constexpr auto tile(const char* name, const Colors& colors, void (*open)()) {
       }),
       .on_clicked = open,
     },
-    lv::group(
+    crui::group(
       {
         .size = {inner_size * px, inner_size * px},
         .style = {
@@ -48,7 +48,7 @@ constexpr auto tile(const char* name, const Colors& colors, void (*open)()) {
       },
       picture<Icon>(tok.label.on_tile)
     ),
-    lv::label({
+    crui::label({
       .size  = {tile_width * px, name_height * px},
       .text  = name,
       .style = {
@@ -60,15 +60,15 @@ constexpr auto tile(const char* name, const Colors& colors, void (*open)()) {
   );
 }
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {.size = {100 * pct, 100 * pct}},
-  lv::label({
+  crui::label({
     .text  = "Printer",
     .x     = margin * px,
     .y     = margin * px,
     .style = {.text_color = tok.label.primary, .text_font = title_font},
   }),
-  lv::group(
+  crui::group(
     {
       .flex_flow = "row_wrap",
       .size      = {tiles_width * px, tiles_height * px},
@@ -86,6 +86,6 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-constinit const lv::page home_page = lv::page_of<ui>;
+constinit const crui::page home_page = crui::page_of<ui>;
 
 }  // namespace printer

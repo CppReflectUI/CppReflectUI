@@ -2,26 +2,26 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 // How often the button was clicked. The label follows it.
 // One difference from the C example: that one shows "Button" until the first
 // click, this one shows "Button: 0".
-constinit lv::state clicks{lv::counter{}};
+constinit crui::state clicks{crui::counter{}};
 
 void count_click() { ++clicks; }
 
-constexpr auto ui = lv::group(
-  lv::button(
+constexpr auto ui = crui::group(
+  crui::button(
     {
       .pos        = {10 * px, 10 * px},
       .size       = {120 * px, 50 * px},
       .on_clicked = &count_click,
     },
-    lv::label({.align = "center", .text = lv::bind(clicks, "Button: {}")})
+    crui::label({.align = "center", .text = crui::bind(clicks, "Button: {}")})
   )
 );
 
 }  // namespace
 
-void get_started::button(lv::obj screen) { lv::place<ui>(screen); }
+void get_started::button(crui::obj screen) { crui::place<ui>(screen); }

@@ -100,7 +100,7 @@ class Exceptions(Gate):
 
 
 class Resolver(unittest.TestCase):
-    """A resolver document names the files a project reads together (lv::tokens_over)."""
+    """A resolver document names the files a project reads together (crui::tokens_over)."""
 
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

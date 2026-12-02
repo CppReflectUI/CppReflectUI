@@ -9,11 +9,11 @@ endif()
 option(CPPREFLECTUI_BUILD_TESTS "Build the CppReflectUI tests" ${PROJECT_IS_TOP_LEVEL})
 option(CPPREFLECTUI_BUILD_WINDOW_EXAMPLES "Build the examples that open a window (needs SDL2)" OFF)
 option(CPPREFLECTUI_BUILD_MCU_EXAMPLE "Build the slice for a microcontroller (preset arm-m4)" OFF)
-option(CPPREFLECTUI_PNG "Build LVGL with its PNG decoder, for PNG files decoded on the device (lv::encoded_image)" OFF)
-option(CPPREFLECTUI_JPEG "Build LVGL with its JPEG decoder, for JPEG files decoded on the device (lv::encoded_image)" OFF)
-option(CPPREFLECTUI_TTF "Build LVGL with TinyTTF, for fonts drawn on the device (lv::scaled_font)" OFF)
-option(CPPREFLECTUI_NO_DEFAULT_THEME "Build LVGL without its own themes (default, simple, mono): 2.5 KB less heap on a microcontroller. Give the display a theme of your own (lv::theme)" OFF)
-option(CPPREFLECTUI_SIGNAL_TYPE "Build cppreflectui::signal_type, Signal's fonts drawn once in a library (lv/signal_fonts.hpp)" OFF)
+option(CPPREFLECTUI_PNG "Build LVGL with its PNG decoder, for PNG files decoded on the device (crui::encoded_image)" OFF)
+option(CPPREFLECTUI_JPEG "Build LVGL with its JPEG decoder, for JPEG files decoded on the device (crui::encoded_image)" OFF)
+option(CPPREFLECTUI_TTF "Build LVGL with TinyTTF, for fonts drawn on the device (crui::scaled_font)" OFF)
+option(CPPREFLECTUI_NO_DEFAULT_THEME "Build LVGL without its own themes (default, simple, mono): 2.5 KB less heap on a microcontroller. Give the display a theme of your own (crui::theme)" OFF)
+option(CPPREFLECTUI_SIGNAL_TYPE "Build cppreflectui::signal_type, Signal's fonts drawn once in a library (crui/signal_fonts.hpp)" OFF)
 option(CPPREFLECTUI_UNITS "Fetch mp-units and link it to CppReflectUI, for values with a unit" OFF)
 option(CPPREFLECTUI_UPDATE_REFERENCES "Let the tests write missing reference screenshots" OFF)
 
@@ -36,20 +36,20 @@ target_include_directories(cppreflectui INTERFACE include)
 target_compile_features(cppreflectui INTERFACE cxx_std_26)
 # Designated initializers leave most members of a props struct out on purpose.
 target_compile_options(cppreflectui INTERFACE -freflection -Wno-missing-field-initializers)
-# CppReflectUI reads LVGL's headers as text with #embed (see include/lv/detail/angle_docs.hpp).
+# CppReflectUI reads LVGL's headers as text with #embed (see include/crui/detail/angle_docs.hpp).
 # GCC looks for an embedded file in its embed directories, not in the include path.
 target_compile_options(cppreflectui INTERFACE
   "$<LIST:TRANSFORM,$<TARGET_PROPERTY:lvgl::lvgl,INTERFACE_INCLUDE_DIRECTORIES>,PREPEND,--embed-dir=>")
 # A contract check keeps the file it is written in (std::source_location), so a program names the headers of
 # CppReflectUI by the path they were built from: the home directory of whoever built the firmware ended up in it, and
-# two builds of one source in two places differed. The map names them "cppreflectui/include/lv/...". Only the macro
+# two builds of one source in two places differed. The map names them "cppreflectui/include/crui/...". Only the macro
 # form: the paths of debug information and of coverage stay real, for debuggers and gcovr.
 target_compile_options(cppreflectui INTERFACE "-fmacro-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/include/=cppreflectui/include/")
 
 # Signal's token files where a project's resolver document names them, cppreflectui/signal/ in the build tree of the
-# project, whether CppReflectUI is its own project, a subdirectory or fetched (docs/tokens.md, lv::resolved_tokens).
+# project, whether CppReflectUI is its own project, a subdirectory or fetched (docs/tokens.md, crui::resolved_tokens).
 foreach(mode IN ITEMS day dark)
-  configure_file(include/lv/signal/${mode}.json ${CMAKE_BINARY_DIR}/cppreflectui/signal/${mode}.json COPYONLY)
+  configure_file(include/crui/signal/${mode}.json ${CMAKE_BINARY_DIR}/cppreflectui/signal/${mode}.json COPYONLY)
 endforeach()
 # stdc++exp holds GCC's default contract violation handler.
 target_link_libraries(cppreflectui INTERFACE lvgl::lvgl stdc++exp)

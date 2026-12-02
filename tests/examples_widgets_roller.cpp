@@ -16,16 +16,16 @@ void lv_example_roller_visible_rows(void);
 namespace {
 
 // Chooses an option the way a swipe does: it selects, and tells its listeners.
-void choose(lv::obj root, std::uint32_t index) {
+void choose(crui::obj root, std::uint32_t index) {
   lv_obj_t* roller = nth(root, &lv_roller_class);
   lv_roller_set_selected(roller, index, LV_ANIM_OFF);
   lv_obj_send_event(roller, LV_EVENT_VALUE_CHANGED, nullptr);
 }
 
-void choose_fourth(lv::obj root) { choose(root, 3); }
-void choose_fifth(lv::obj root) { choose(root, 4); }
+void choose_fourth(crui::obj root) { choose(root, 3); }
+void choose_fifth(crui::obj root) { choose(root, 4); }
 
-void click_button(lv::obj root) {
+void click_button(crui::obj root) {
   lv_obj_send_event(nth(root, &lv_button_class), LV_EVENT_CLICKED, nullptr);
 }
 

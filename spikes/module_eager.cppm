@@ -4,14 +4,14 @@ module;
 #include <string>
 #include <string_view>
 export module lv2;
-namespace lv::detail {
+namespace crui::detail {
 consteval std::meta::info find(std::string_view name) {
   for (auto m : std::meta::members_of(^^::, std::meta::access_context::unchecked()))
     if (std::meta::is_function(m) && std::meta::has_identifier(m) && std::meta::identifier_of(m) == name) return m;
   throw "no such LVGL function";
 }
 }
-export namespace lv {
+export namespace crui {
 using obj_ptr = ::lv_obj_t*;
 // reflection resolved while compiling the module, exported as a constant
 inline constexpr auto label_set_text = &[: detail::find("lv_label_set_text") :];

@@ -31,7 +31,7 @@
       "milestone": "0.3",
       "size": "M",
       "state": "planned",
-      "what": "Tabs, menu pages, chart series and list items as nodes of a tree: lv::tab, lv::menu_page, lv::series, lv::list_item.",
+      "what": "Tabs, menu pages, chart series and list items as nodes of a tree: crui::tab, crui::menu_page, crui::series, crui::list_item.",
       "unblocks": [
         "about 20 of LVGL's examples",
         "the thermostat's schedule and statistics",
@@ -226,7 +226,7 @@
       "milestone": "later",
       "size": "M",
       "state": "planned",
-      "what": "import lv; next to the headers.",
+      "what": "import crui; next to the headers.",
       "unblocks": [
         "programs built with modules"
       ]

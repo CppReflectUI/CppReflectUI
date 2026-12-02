@@ -1,5 +1,5 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 bool negated() {
-  lv::computed off{[](bool b) { return !b; }, lv::state<bool>{false}};
+  crui::computed off{[](bool b) { return !b; }, crui::state<bool>{false}};
   return off.get();
 }

@@ -7,32 +7,32 @@
 
 #include "design.hpp"
 
-#include <lv/look.hpp>
-#include <lv/lv.hpp>
+#include <crui/look.hpp>
+#include <crui/crui.hpp>
 
 namespace coffee {
 
 //! [fonts]
 inline constexpr auto title_text =
-  lv::style({.text_font = lv::font_of<"text.title">}) | tok.text.title;
+  crui::style({.text_font = crui::font_of<"text.title">}) | tok.text.title;
 inline constexpr auto label_text =
-  lv::style({.text_font = lv::font_of<"text.label">}) | tok.text.label;
-inline constexpr auto fact_text     = lv::style({.text_font = lv::font_of<"text.label">});
-inline constexpr auto price_text    = lv::style({.text_font = lv::font_of<"text.price">});
-inline constexpr auto caption_text  = lv::style({.text_font = lv::font_of<"text.caption">});
-inline constexpr auto currency_text = lv::style({.text_font = lv::font_of<"text.currency">});
+  crui::style({.text_font = crui::font_of<"text.label">}) | tok.text.label;
+inline constexpr auto fact_text     = crui::style({.text_font = crui::font_of<"text.label">});
+inline constexpr auto price_text    = crui::style({.text_font = crui::font_of<"text.price">});
+inline constexpr auto caption_text  = crui::style({.text_font = crui::font_of<"text.caption">});
+inline constexpr auto currency_text = crui::style({.text_font = crui::font_of<"text.currency">});
 inline constexpr auto note_text =
-  lv::style({.text_font = lv::font_of<"text.overline">}) | tok.text.note;
-inline constexpr auto numeral_text = lv::style({.text_font = lv::font_of<"text.numeral">});
-inline constexpr auto body_text    = lv::style({.text_font = lv::font_of<"text.body">});
+  crui::style({.text_font = crui::font_of<"text.overline">}) | tok.text.note;
+inline constexpr auto numeral_text = crui::style({.text_font = crui::font_of<"text.numeral">});
+inline constexpr auto body_text    = crui::style({.text_font = crui::font_of<"text.body">});
 inline constexpr auto overline_text =
-  lv::style({.text_font = lv::font_of<"text.overline">}) | tok.text.overline;
+  crui::style({.text_font = crui::font_of<"text.overline">}) | tok.text.overline;
 inline constexpr auto headline_text =
-  lv::style({.text_font = lv::font_of<"text.numeral">}) | tok.text.headline;
+  crui::style({.text_font = crui::font_of<"text.numeral">}) | tok.text.headline;
 inline constexpr auto seconds_text =
-  lv::style({.text_font = lv::font_of<"text.numeral-large">}) | tok.text.numeral_large;
-inline constexpr auto mark_text   = lv::style({.text_font = lv::font_of<"icon.mark">});
-inline constexpr auto small_icons = lv::style({.text_font = lv::font_of<"icon.small">});
+  crui::style({.text_font = crui::font_of<"text.numeral-large">}) | tok.text.numeral_large;
+inline constexpr auto mark_text   = crui::style({.text_font = crui::font_of<"icon.mark">});
+inline constexpr auto small_icons = crui::style({.text_font = crui::font_of<"icon.small">});
 //! [fonts]
 
 }  // namespace coffee

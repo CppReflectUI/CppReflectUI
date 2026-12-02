@@ -9,11 +9,11 @@
 #include "../parts/header.hpp"
 #include "../state.hpp"
 
-#include <lv/gesture.hpp>
-#include <lv/look.hpp>
-#include <lv/lv.hpp>
-#include <lv/mode_look.hpp>
-#include <lv/shown.hpp>
+#include <crui/gesture.hpp>
+#include <crui/look.hpp>
+#include <crui/crui.hpp>
+#include <crui/mode_look.hpp>
+#include <crui/shown.hpp>
 
 #include <mp-units/systems/si.h>
 
@@ -22,7 +22,7 @@
 
 namespace coffee {
 
-using namespace lv::units;
+using namespace crui::units;
 using namespace mp_units::si::unit_symbols;
 
 //! [brewing]
@@ -35,7 +35,7 @@ constexpr seconds brew_time(drink d) { return brew_times[std::to_underlying(d)];
 
 }  // namespace
 
-constinit lv::state<seconds> left{brew_time(drink::espresso)};
+constinit crui::state<seconds> left{brew_time(drink::espresso)};
 
 namespace {
 
@@ -47,7 +47,7 @@ constexpr const char* stage_at(seconds gone, seconds total) {
   return "FINISHING";
 }
 
-constinit lv::computed stage{
+constinit crui::computed stage{
   [](drink d, seconds still) { return stage_at(brew_time(d) - still, brew_time(d)); }, chosen, left
 };
 
@@ -59,11 +59,11 @@ constexpr int filled(seconds gone, seconds total) {
 }
 
 // Each second moves the ring on for a second and counts one down; at the end the cup is ready.
-lv::task<> count_down(lv::view<"arc"> ring) {
+crui::task<> count_down(crui::view<"arc"> ring) {
   const seconds total = brew_time(chosen.get());
   for (left = total; left.get() > 0 * s; left -= 1 * s) {
     const seconds gone = total - left.get();
-    co_await lv::animate(
+    co_await crui::animate(
       ring, {.value = {filled(gone, total), filled(gone + 1 * s, total)}}, 1 * sec
     );
   }
@@ -71,61 +71,61 @@ lv::task<> count_down(lv::view<"arc"> ring) {
 }
 
 // A finger that stays on the ring for a second cancels; one that leaves sooner does not.
-lv::task<> hold_to_cancel(lv::view<"obj"> ring) {
-  while (!co_await lv::hold(ring, 1 * sec)) {
+crui::task<> hold_to_cancel(crui::view<"obj"> ring) {
+  while (!co_await crui::hold(ring, 1 * sec)) {
   }
   go<screen::your_cup>();
 }
 
-constexpr auto ring = lv::group(
-  {.id = "ring-box", .style = lv::look<"ring-box">},
-  lv::arc({
+constexpr auto ring = crui::group(
+  {.id = "ring-box", .style = crui::look<"ring-box">},
+  crui::arc({
     .id        = "ring",
-    .bg_angles = {0 * lv::deg, 360 * lv::deg},
+    .bg_angles = {0 * crui::deg, 360 * crui::deg},
     .clickable = false,
     .range     = {0, ring_full},
-    .rotation  = 270 * lv::deg,
+    .rotation  = 270 * crui::deg,
     .value     = 0,
-    .look      = lv::mode_look<"ring">,
-    .style     = lv::style({.arc_rounded = false}) | lv::on("indicator", {.arc_rounded = false}),
+    .look      = crui::mode_look<"ring">,
+    .style = crui::style({.arc_rounded = false}) | crui::on("indicator", {.arc_rounded = false}),
   }),
   // The middle passes a press on to the ring's box, which the hold waits on.
-  lv::group(
-    {.clickable = false, .style = lv::look<"ring-centre">},
-    lv::label({.text = lv::bind(left, "{}"), .style = seconds_text}),
-    lv::label(
-      {.text = "SECONDS LEFT", .look = lv::mode_look<"seconds-label">, .style = overline_text}
+  crui::group(
+    {.clickable = false, .style = crui::look<"ring-centre">},
+    crui::label({.text = crui::bind(left, "{}"), .style = seconds_text}),
+    crui::label(
+      {.text = "SECONDS LEFT", .look = crui::mode_look<"seconds-label">, .style = overline_text}
     )
   )
 );
 
 // A fact of the cup: its name, and its value.
-constexpr auto fact(const char* what, const lv::dependency auto& value) {
-  return lv::group(
-    {.size = {100 * pct, lv::size_content}, .look = lv::mode_look<"fact">},
-    lv::label({.text = what, .look = lv::mode_look<"fact-name">, .style = body_text}),
-    lv::label({.text = lv::bind(value), .style = fact_text})
+constexpr auto fact(const char* what, const crui::dependency auto& value) {
+  return crui::group(
+    {.size = {100 * pct, crui::size_content}, .look = crui::mode_look<"fact">},
+    crui::label({.text = what, .look = crui::mode_look<"fact-name">, .style = body_text}),
+    crui::label({.text = crui::bind(value), .style = fact_text})
   );
 }
 
-constexpr auto side = lv::group(
-  {.size = {100 * pct, lv::size_content}, .style = lv::look<"side">},
-  lv::group(
-    {.size = {100 * pct, lv::size_content}, .style = lv::look<"stage">},
-    lv::label({.text = "NOW", .look = lv::mode_look<"overline">, .style = overline_text}),
-    lv::label({.id = "stage", .text = lv::bind(stage), .style = label_text})
+constexpr auto side = crui::group(
+  {.size = {100 * pct, crui::size_content}, .style = crui::look<"side">},
+  crui::group(
+    {.size = {100 * pct, crui::size_content}, .style = crui::look<"stage">},
+    crui::label({.text = "NOW", .look = crui::mode_look<"overline">, .style = overline_text}),
+    crui::label({.id = "stage", .text = crui::bind(stage), .style = label_text})
   ),
-  lv::group(
-    {.size = {100 * pct, lv::size_content}, .style = lv::look<"facts">}, fact("Drink", drink_name),
-    fact("Strength", strength_name), fact("Size", cup)
+  crui::group(
+    {.size = {100 * pct, crui::size_content}, .style = crui::look<"facts">},
+    fact("Drink", drink_name), fact("Strength", strength_name), fact("Size", cup)
   )
 );
 
 // The brewing takes no swipe: the page keeps the swipes of what lies in it and does nothing with
 // them. Only the hold of the ring, or CANCEL, stops it.
-constexpr auto brewing = lv::group(
-  {.gesture_bubble = false, .look = lv::mode_look<"page">}, header("BREWING", 3, "3 / 4"),
-  lv::group({.style = lv::look<"brew">}, ring, side),
+constexpr auto brewing = crui::group(
+  {.gesture_bubble = false, .look = crui::mode_look<"page">}, header("BREWING", 3, "3 / 4"),
+  crui::group({.style = crui::look<"brew">}, ring, side),
   footer(outline("CANCEL", &go<screen::your_cup>), nothing)
 );
 
@@ -136,14 +136,14 @@ bool extracting() { return std::string_view{stage.get()} == "EXTRACTING"; }
 namespace {
 
 // The tasks of the brewing belong to the ring: leaving the page ends them.
-void start_brewing(lv::held<brewing> page) {
-  lv::spawn(count_down(page->get<"ring">()), page->get<"ring">());
-  lv::spawn(hold_to_cancel(page->get<"ring-box">()), page->get<"ring-box">());
+void start_brewing(crui::held<brewing> page) {
+  crui::spawn(count_down(page->get<"ring">()), page->get<"ring">());
+  crui::spawn(hold_to_cancel(page->get<"ring-box">()), page->get<"ring-box">());
 }
 //! [brewing]
 
 }  // namespace
 
-constinit const lv::page brewing_page = lv::page_of<brewing, {.on_shown = &start_brewing}>;
+constinit const crui::page brewing_page = crui::page_of<brewing, {.on_shown = &start_brewing}>;
 
 }  // namespace coffee

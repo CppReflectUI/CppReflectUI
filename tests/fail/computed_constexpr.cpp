@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
-constinit lv::state<bool> on{false};
+#include <crui/crui.hpp>
+constinit crui::state<bool> on{false};
 // A computed is `constinit`, like a state.
-constexpr lv::computed off{[](bool b) { return !b; }, on};
+constexpr crui::computed off{[](bool b) { return !b; }, on};

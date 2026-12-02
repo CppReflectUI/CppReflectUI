@@ -3,12 +3,12 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // Six scales, one for each way to lay a scale out: ticks above, ticks below, a ring
 // with ticks outside, a ring with ticks inside, and two upright ones.
-constexpr auto ui = lv::group(
-  lv::widget<"scale">({
+constexpr auto ui = crui::group(
+  crui::widget<"scale">({
     .align            = "left_mid",
     .label_show       = true,
     .major_tick_every = 2,
@@ -20,7 +20,7 @@ constexpr auto ui = lv::group(
     .x                = 20 * px,
     .y                = 20 * px,
   }),
-  lv::widget<"scale">({
+  crui::widget<"scale">({
     .align            = "left_mid",
     .label_show       = true,
     .major_tick_every = 2,
@@ -32,7 +32,7 @@ constexpr auto ui = lv::group(
     .x                = 20 * px,
     .y                = -20 * px,
   }),
-  lv::widget<"scale">({
+  crui::widget<"scale">({
     .align            = "center",
     .label_show       = true,
     .major_tick_every = 2,
@@ -42,7 +42,7 @@ constexpr auto ui = lv::group(
     .size             = {120 * px, 120 * px},
     .total_tick_count = 11,
   }),
-  lv::widget<"scale">({
+  crui::widget<"scale">({
     .align            = "center",
     .label_show       = true,
     .major_tick_every = 2,
@@ -52,7 +52,7 @@ constexpr auto ui = lv::group(
     .size             = {90 * px, 90 * px},
     .total_tick_count = 11,
   }),
-  lv::widget<"scale">({
+  crui::widget<"scale">({
     .align            = "right_mid",
     .label_show       = true,
     .major_tick_every = 2,
@@ -63,7 +63,7 @@ constexpr auto ui = lv::group(
     .total_tick_count = 11,
     .x                = -20 * px,
   }),
-  lv::widget<"scale">({
+  crui::widget<"scale">({
     .align            = "right_mid",
     .label_show       = true,
     .major_tick_every = 2,
@@ -78,4 +78,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::scale_modes(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::scale_modes(crui::obj screen) { crui::place<ui>(screen); }

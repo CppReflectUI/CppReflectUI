@@ -1,15 +1,15 @@
 // A typo in a nested path: the message lists the groups there and the nearest.
-#include <lv/look.hpp>
+#include <crui/look.hpp>
 
 #include "legacy_tokens.hpp"
 
 constexpr char tokens_json[] = {
 #embed "look_bad.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json, legacy_tokens>;
+constexpr auto tok = crui::tokens<tokens_json, legacy_tokens>;
 template <>
-inline constexpr lv::design_of<decltype(tok)> lv::design<lv::override>{.tokens = tok};
+inline constexpr crui::design_of<decltype(tok)> crui::design<crui::override>{.tokens = tok};
 
-constexpr auto ui = lv::box({.style = lv::look<"queue.crad">});
+constexpr auto ui = crui::box({.style = crui::look<"queue.crad">});
 
 int main() {}

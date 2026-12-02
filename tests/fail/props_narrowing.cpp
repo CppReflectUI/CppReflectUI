@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr auto ui = lv::arc({.value = 1.5});
+#include <crui/crui.hpp>
+constexpr auto ui = crui::arc({.value = 1.5});

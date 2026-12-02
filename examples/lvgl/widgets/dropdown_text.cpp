@@ -3,17 +3,17 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // Without a text the button shows the chosen option. With one, it always shows the text.
-constexpr auto ui = lv::group(
-  lv::dropdown({
+constexpr auto ui = crui::group(
+  crui::dropdown({
     .align   = "center",
     .options = {"Cut", "Copy", "Paste"},
     .width   = 110 * px,
     .x       = -100 * px,
   }),
-  lv::dropdown({
+  crui::dropdown({
     .align   = "center",
     .options = {"Cut", "Copy", "Paste"},
     .text    = "Menu",
@@ -24,4 +24,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::dropdown_text(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::dropdown_text(crui::obj screen) { crui::place<ui>(screen); }

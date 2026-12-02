@@ -5,8 +5,8 @@
   "modifiers": {
     "mode": {
       "contexts": {
-        "day": [{"$ref": "../../../../include/lv/signal/day.json"}],
-        "dark": [{"$ref": "../../../../include/lv/signal/dark.json"}]
+        "day": [{"$ref": "../../../../include/crui/signal/day.json"}],
+        "dark": [{"$ref": "../../../../include/crui/signal/dark.json"}]
       },
       "default": "day"
     }

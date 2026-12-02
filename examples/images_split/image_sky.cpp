@@ -1,6 +1,6 @@
 // The only file that decodes the picture "sky".
 //! [image]
-#include <lv/image.hpp>
+#include <crui/image.hpp>
 
 namespace {
 
@@ -11,5 +11,5 @@ constexpr unsigned char sky_png[] = {
 }  // namespace
 
 template <>
-const lv::decoded_image lv::image_object<"sky"> = *lv::image_file<sky_png>;
+const crui::decoded_image crui::image_object<"sky"> = *crui::image_file<sky_png>;
 //! [image]

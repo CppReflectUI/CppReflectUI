@@ -3,28 +3,28 @@
 //
 //   theme    writes theme_signal.png and theme_paper.png
 
-#include <lv/lv.hpp>
-#include <lv/png.hpp>
-#include <lv/signal.hpp>
-#include <lv/theme.hpp>
+#include <crui/crui.hpp>
+#include <crui/png.hpp>
+#include <crui/signal.hpp>
+#include <crui/theme.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 namespace {
 
 //! [tree]
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({.text = "Battery"}),
-  lv::arc(
+  crui::label({.text = "Battery"}),
+  crui::arc(
     {
       .range = {0, 100},
       .size  = {110 * px, 110 * px},
       .value = 72,
     },
-    lv::label({.align = "center", .text = "72 %"})
+    crui::label({.align = "center", .text = "72 %"})
   ),
-  lv::button(lv::label({.text = "Charge"}))
+  crui::button(crui::label({.text = "Charge"}))
 );
 //! [tree]
 
@@ -33,10 +33,10 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 constexpr auto paper =
-  lv::theme(
+  crui::theme(
     {
       //! [arc]
       .arc = {
@@ -76,13 +76,13 @@ constexpr auto paper =
   );
 //! [paper]
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 //! [draw]
-bool draw(lv::application& app, lv::theme_styles theme, const char* file) {
-  lv::display display{app, frame, theme};
-  auto root = lv::mount<ui>(display.screen());
-  return root && lv::write_png(display.screen(), file);
+bool draw(crui::application& app, crui::theme_styles theme, const char* file) {
+  crui::display display{app, frame, theme};
+  auto root = crui::mount<ui>(display.screen());
+  return root && crui::write_png(display.screen(), file);
 }
 //! [draw]
 
@@ -90,8 +90,8 @@ bool draw(lv::application& app, lv::theme_styles theme, const char* file) {
 
 //! [main]
 int main() {
-  lv::application app;
-  if (!draw(app, lv::signal::dark, "theme_signal.png")) return 1;
+  crui::application app;
+  if (!draw(app, crui::signal::dark, "theme_signal.png")) return 1;
   if (!draw(app, paper, "theme_paper.png")) return 2;
   return 0;
 }

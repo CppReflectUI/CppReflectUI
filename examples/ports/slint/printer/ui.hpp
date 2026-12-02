@@ -7,18 +7,18 @@
 #include "icons.hpp"
 #include "sizes.hpp"
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 namespace printer {
 
-using namespace lv::units;
+using namespace crui::units;
 
 //! [tokens]
 constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 //! [tokens]
 
 }  // namespace printer

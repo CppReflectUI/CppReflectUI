@@ -1,8 +1,8 @@
 // The window of the printer panel: the side bar that switches pages, the place where the page
 // is shown, and the place where a sub-page slides in over it.
 
-#include <lv/image.hpp>
-#include <lv/shown.hpp>
+#include <crui/image.hpp>
+#include <crui/shown.hpp>
 
 #include "pages.hpp"
 #include "ui.hpp"
@@ -20,9 +20,9 @@ constexpr bool is(page now) {
   return now == P;
 }
 
-constinit lv::computed is_home{&is<page::home>, active_page};
-constinit lv::computed is_settings{&is<page::settings>, active_page};
-constinit lv::computed is_ink{&is<page::ink>, active_page};
+constinit crui::computed is_home{&is<page::home>, active_page};
+constinit crui::computed is_settings{&is<page::settings>, active_page};
+constinit crui::computed is_ink{&is<page::ink>, active_page};
 
 template <page P>
 void go() {
@@ -36,18 +36,18 @@ constexpr int icon_size = 40;
 // The picture follows the page itself: a state that is set before the children exist does not trickle.
 template <const auto& Icon, class Current>
 constexpr auto side_icon(const Current& current, void (*go_to)()) {
-  return lv::group(
+  return crui::group(
     {
-      .checked       = lv::bind(current),
+      .checked       = crui::bind(current),
       .size          = {icon_size * px, icon_size * px},
       .style         = {.radius = tok.sidebar.icon_radius},
       .style_checked = {.bg_color = tok.sidebar.active, .bg_opa = tok.solid},
       .on_clicked    = go_to,
     },
-    lv::image({
+    crui::image({
       .align         = "center",
-      .checked       = lv::bind(current),
-      .src           = lv::image_file<Icon>,
+      .checked       = crui::bind(current),
+      .src           = crui::image_file<Icon>,
       .style         = {.image_recolor = tok.sidebar.icon, .image_recolor_opa = tok.tint},
       .style_checked = {.image_recolor = tok.sidebar.icon_active},
     })
@@ -59,33 +59,33 @@ constexpr auto side_icon(const Current& current, void (*go_to)()) {
 //! [shown]
 // A sub-page slides in from the right over the page, and out again.
 constexpr auto slide_in =
-  lv::transition({.x = {page_width * px, 0 * px}}, tok.motion.slide_time, tok.motion.slide);
+  crui::transition({.x = {page_width * px, 0 * px}}, tok.motion.slide_time, tok.motion.slide);
 constexpr auto slide_out =
-  lv::transition({.x = {0 * px, page_width * px}}, tok.motion.slide_time, tok.motion.slide);
+  crui::transition({.x = {0 * px, page_width * px}}, tok.motion.slide_time, tok.motion.slide);
 
-constexpr auto pages = lv::group(
+constexpr auto pages = crui::group(
   {.size = {page_width * px, 100 * pct}, .x = sidebar_width * px},
-  lv::shown(
-    active_page, lv::is<page::home>(home_page), lv::is<page::settings>(settings_page),
-    lv::is<page::ink>(ink_page)
+  crui::shown(
+    active_page, crui::is<page::home>(home_page), crui::is<page::settings>(settings_page),
+    crui::is<page::ink>(ink_page)
   )
 );
 
 // Over the page, and not clickable itself: with no sub-page shown, taps reach the page below.
-constexpr auto subpages = lv::group(
+constexpr auto subpages = crui::group(
   {
     .clickable = false,
     .size      = {page_width * px, 100 * pct},
     .x         = sidebar_width * px,
   },
-  lv::shown(
-    active_subpage, {.enter = slide_in, .leave = slide_out}, lv::is<subpage::none>(),
-    lv::is<subpage::print>(print_page), lv::is<subpage::scan>(scan_page),
-    lv::is<subpage::copy>(copy_page), lv::is<subpage::usb>(usb_page)
+  crui::shown(
+    active_subpage, {.enter = slide_in, .leave = slide_out}, crui::is<subpage::none>(),
+    crui::is<subpage::print>(print_page), crui::is<subpage::scan>(scan_page),
+    crui::is<subpage::copy>(copy_page), crui::is<subpage::usb>(usb_page)
   )
 );
 
-constexpr auto sidebar = lv::group(
+constexpr auto sidebar = crui::group(
   {
     .flex_align = {"start", "center", "center"},
     .flex_flow  = "column",
@@ -102,7 +102,7 @@ constexpr auto sidebar = lv::group(
   side_icon<icons::ink>(is_ink, &go<page::ink>)
 );
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .size = {window_width * px, window_height * px},
     .style = {
@@ -118,11 +118,11 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-bool start(lv::obj screen) {
-  static auto window = lv::mount<ui>(screen);
+bool start(crui::obj screen) {
+  static auto window = crui::mount<ui>(screen);
   if (!window) return false;
   load_demo_queue();
-  lv::spawn(run_queue());  // the queue runs as long as the program
+  crui::spawn(run_queue());  // the queue runs as long as the program
   return true;
 }
 

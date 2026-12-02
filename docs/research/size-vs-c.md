@@ -31,10 +31,10 @@ How the work was done.
 |---|---|---|---|---|---|
 | `dial.set({.value = v})` | 283,724 | 0 | 4,224 | 988 / 128 | `measured` |
 | `dial.set<"value">(v)` | 249,700 | −34,024 | 624 | 988 / 128 | `measured` |
-| The dial follows a state, `.value = lv::bind(speed)` | 249,868 | −33,856 | 604 | 1,060 / 128 | `measured` |
+| The dial follows a state, `.value = crui::bind(speed)` | 249,868 | −33,856 | 604 | 1,060 / 128 | `measured` |
 | C, `lv_arc_set_value(dial, v)` | 244,472 | | 184 | 964 / 36 | `measured` |
 
-Why. `view::set` takes `set_props<W>`, an aggregate with one member for each property of the widget. Which members the caller wrote is known only at run time, so `apply_set_props` (`include/lv/props.hpp`) visits every member with `if (is_set(p.[:m:]))`. Each branch names its setter, so every arc and object setter, the local style setters (`apply_style_local`, 139 members) and the bind path of every member are linked. `--gc-sections` cannot drop a function that a live branch names.
+Why. `view::set` takes `set_props<W>`, an aggregate with one member for each property of the widget. Which members the caller wrote is known only at run time, so `apply_set_props` (`include/crui/props.hpp`) visits every member with `if (is_set(p.[:m:]))`. Each branch names its setter, so every arc and object setter, the local style setters (`apply_style_local`, 139 members) and the bind path of every member are linked. `--gc-sections` cannot drop a function that a live branch names.
 
 | Removed by `set<"value">` | Bytes | Mark |
 |---|---|---|
@@ -50,7 +50,7 @@ API forms for the owner. None is built yet.
 | Form | Sketch | What it costs | Mark |
 |---|---|---|---|
 | A. One property by name | `dial.set<"value">(v)` (exists) | Links one setter. Several properties need several calls. | `measured` |
-| B. Props whose members are types | `dial.set({.value = v})` deduces a struct whose unwritten members have an empty type: `set(auto&& p)` and `if constexpr` on the member type. Needs a designated-initializer target that is deduced, which C++26 does not have; a factory such as `lv::with<"value", "range">(v, r)` gives the same. | Links only what is written. | `estimate` |
+| B. Props whose members are types | `dial.set({.value = v})` deduces a struct whose unwritten members have an empty type: `set(auto&& p)` and `if constexpr` on the member type. Needs a designated-initializer target that is deduced, which C++26 does not have; a factory such as `crui::with<"value", "range">(v, r)` gives the same. | Links only what is written. | `estimate` |
 | C. Split by kind | Keep `set({...})`, but test the members of a kind (style, bind, handler) only when the struct holds one of that kind, with a flag set by the constructor of the member type. | Keeps the API. The plain setters of the widget stay linked: ~6 KB of the 15 KB. | `estimate` |
 | D. A list of names checked at compile time | `dial.set<"value", "range">(v, {0, 240})` | Like A, several at once. | `estimate` |
 
@@ -105,7 +105,7 @@ Both programs link the same LVGL, so a smaller configuration helps both. CppRefl
 
 - The default theme alone is 70 KB of flash. It checks the class of every widget it styles, so it links the classes, and with them the code, of widgets the program never makes (chart, scale, textarea, table). `measured` (map)
 - The widget and draw-format lists are the ceiling of a configuration written by reflection: −117 KB in both programs. The draw formats were chosen by hand; a program that draws an image or a layer in ARGB8888 needs that format back. `measured`, the choice `estimate`
-- `LV_USE_FLEX 0` fails in CppReflectUI: `include/lv/style.hpp:661` names `LV_LAYOUT_FLEX` and `LV_FLEX_FLOW_*` without a guard. `measured`
+- `LV_USE_FLEX 0` fails in CppReflectUI: `include/crui/style.hpp:661` names `LV_LAYOUT_FLEX` and `LV_FLEX_FLOW_*` without a guard. `measured`
 
 This matches C with the same hand work; it does not beat it.
 
@@ -119,7 +119,7 @@ Slope over N extra label and arc pairs, built the same way in both programs. All
 | C, `lv_label_set_text` | 244,472 / 244,692 / 245,380 | 57 | 468 | `measured` |
 | C, from a table of descriptors (appendix A9) | 244,868 at 4, 245,812 at 16 | 79 | 456 | `measured` |
 
-Where the 188 bytes go, from the slice object at N = 4 and 16: 141 bytes of code in `main`, into which the mount is inlined, and 47.5 bytes of constants. For each property the code copies an `lv::arg<...>` constant of 20 to 24 bytes from flash to the stack (`ldmia`/`stmia`), calls an out-of-line `apply_member<W, I>` with its address, and tests each new widget for null. C does `movs r1, #value; bl setter`. `measured` (objdump of `main`)
+Where the 188 bytes go, from the slice object at N = 4 and 16: 141 bytes of code in `main`, into which the mount is inlined, and 47.5 bytes of constants. For each property the code copies a `crui::arg<...>` constant of 20 to 24 bytes from flash to the stack (`ldmia`/`stmia`), calls an out-of-line `apply_member<W, I>` with its address, and tests each new widget for null. C does `movs r1, #value; bl setter`. `measured` (objdump of `main`)
 
 A table-driven mount does not win: the C prototype with one descriptor for each widget and one for each property is 79 bytes per pair, more than C's direct calls. The cheaper fix is in the code the mount emits: pass a scalar property as a scalar (`apply_member<W, I>(o, 120)`), or pass the address of the constant in flash instead of a copy. Expected: about 60 bytes per pair, close to C. `estimate`
 
@@ -151,7 +151,7 @@ C, 16 pairs, a flex column against the same children placed with `lv_obj_set_pos
 
 ## 7. Constant styles and themes
 
-Styled pair: four style properties on every widget (background colour, padding, radius, text colour). CppReflectUI uses one constant `lv::style`; C uses `lv_obj_set_style_*`, or one shared `lv_style_t`.
+Styled pair: four style properties on every widget (background colour, padding, radius, text colour). CppReflectUI uses one constant `crui::style`; C uses `lv_obj_set_style_*`, or one shared `lv_style_t`.
 
 | Program | Flash N = 0 / 16 | Heap N = 0 / 16 | Per pair flash / heap | Mark |
 |---|---|---|---|---|
@@ -196,7 +196,7 @@ Gains are for the slice with LVGL v9.6.0, measured against the row before unless
 | 3 | Write LVGL's configuration from the tree: themes, widgets, draw formats | −117 KB in both programs | −100 (data −80, bss −20) | −2,532 theme, −21 per widget | L: reflection over the tree, plus what LVGL needs inside | Medium: a draw format turned off is a blank widget, not an error | Matches C with a hand-tuned `lv_conf.h` | `measured` ceiling |
 | 4 | Signal or a project theme with `CPPREFLECTUI_NO_DEFAULT_THEME` by default on the Arm preset | −66,264 against the default theme | 0 | −2,532 | S | Widgets the theme does not cover lose LVGL's look | Beats C as usually written; matches careful C | `measured` |
 | 5 | Full LTO, with the structured-binding pack workaround of [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | −12,108 after 1 and 2 | −80 | 0 | S once the workaround is in | Low | Gap +1,972 (checks off), +2,672 (checks on) | `measured` |
-| 6 | Mount code: pass scalars, not copies of `lv::arg` | ~−130 per widget pair | 0 | 0 | M | Low | Toward C's 57 bytes per pair | `estimate` |
+| 6 | Mount code: pass scalars, not copies of `crui::arg` | ~−130 per widget pair | 0 | 0 | M | Low | Toward C's 57 bytes per pair | `estimate` |
 | 7 | `-ffile-prefix-map=<source>=.` | −272 without 1; 0 after 1 (the paths go with the records) | 0 | 0 | S | None; removes the home path from the firmware | Reproducible builds | `measured` |
 | 8 | Guard flex in `style.hpp` so `LV_USE_FLEX 0` builds | −3,008 for a program with no flex | 0 | 0 | S | Low | Matches C | `measured` (C) |
 | 9 | The size gate of section 8 | none | none | none | M | None | Keeps the gap from coming back | |
@@ -219,7 +219,7 @@ The flag variants changed no file. They added to `CMAKE_<LANG>_FLAGS_MINSIZEREL`
 | minimal widgets | `-DCPPREFLECTUI_LVGL_DEFINITIONS=` `LV_USE_<W>=0` for animimg, arclabel, bar, button, buttonmatrix, calendar, canvas, chart, checkbox, dropdown, imagebutton, keyboard, led, line, list, menu, msgbox, roller, scale, slider, span, spinbox, spinner, switch, textarea, table, tabview, tileview, win, 3dtexture; `LV_USE_GRID=0` |
 | minimal draw | and `LV_DRAW_SW_SUPPORT_<F>=0` for RGB565_SWAPPED, RGB565A8, RGB888, XRGB8888, ARGB8888_PREMULTIPLIED, L8, AL88, A8, I1 |
 
-The slope and styled variants come from a generator: N pairs of `lv::label({.text = "Item i"})` and `lv::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = i})`, and the same calls in C. A5 and A6 show N = 4 with styles.
+The slope and styled variants come from a generator: N pairs of `crui::label({.text = "Item i"})` and `crui::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = i})`, and the same calls in C. A5 and A6 show N = 4 with styles.
 
 #### A1. One property: set<"value">
 ```diff
@@ -227,7 +227,7 @@ The slope and styled variants come from a generator: N pairs of `lv::label({.tex
 +++ examples/mcu/slice.cpp
 @@ -39,7 +39,7 @@
    for (int i = 0; i < 3; ++i) {
-     co_await lv::sleep(100 * ms);
+     co_await crui::sleep(100 * ms);
      ++ticks;
 -    dial.set({.value = 60 * (i + 1)});
 +    dial.set<"value">(60 * (i + 1));
@@ -241,31 +241,31 @@ The slope and styled variants come from a generator: N pairs of `lv::label({.tex
 --- examples/mcu/slice.cpp
 +++ examples/mcu/slice.cpp
 @@ -22,6 +22,10 @@
- using namespace lv::units;
+ using namespace crui::units;
  
- constinit lv::state ticks{lv::counter{}};
+ constinit crui::state ticks{crui::counter{}};
 +struct speed {
 +  int value;
 +};
-+constinit lv::state dial_speed{speed{120}};
++constinit crui::state dial_speed{speed{120}};
  
- constexpr auto ui = lv::column(
-   {.size = {320 * px, 240 * px}}, lv::label({.id = "title", .text = "Speed"}),
+ constexpr auto ui = crui::column(
+   {.size = {320 * px, 240 * px}}, crui::label({.id = "title", .text = "Speed"}),
 @@ -29,17 +33,17 @@
      .id    = "speedo",
      .range = {0, 240},
      .size  = {110 * px, 110 * px},
 -    .value = 120,
-+    .value = lv::bind(dial_speed),
++    .value = crui::bind(dial_speed),
    }),
-   lv::label({.id = "count", .text = lv::bind(ticks, "{} ticks")})
+   crui::label({.id = "count", .text = crui::bind(ticks, "{} ticks")})
  );
  
  // A task: wait, count, and move the dial, three times.
--lv::task<> run(lv::view<"arc"> dial) {
-+lv::task<> run(lv::view<"arc">) {
+-crui::task<> run(crui::view<"arc"> dial) {
++crui::task<> run(crui::view<"arc">) {
    for (int i = 0; i < 3; ++i) {
-     co_await lv::sleep(100 * ms);
+     co_await crui::sleep(100 * ms);
      ++ticks;
 -    dial.set({.value = 60 * (i + 1)});
 +    dial_speed = speed{60 * (i + 1)};
@@ -288,20 +288,20 @@ The slope and styled variants come from a generator: N pairs of `lv::label({.tex
 @@ -2,6 +2,7 @@
  // It mounts a compile-time tree, runs a task that waits and counts, binds a label to a
  // state, and prints what it did and what it cost through the debugger's console.
- #include <lv/lv.hpp>
-+#include <lv/signal.hpp>
+ #include <crui/crui.hpp>
++#include <crui/signal.hpp>
  
  #include <contracts>
  #include <cstddef>
 @@ -51,7 +52,7 @@
  
  int main() {
-   lv::application app;
--  lv::display display{app, band, &discard};
-+  lv::display display{app, band, &discard, lv::signal::dark};
+   crui::application app;
+-  crui::display display{app, band, &discard};
++  crui::display display{app, band, &discard, crui::signal::dark};
  
    const std::size_t before = app.heap().used;
-   auto root                = lv::mount<ui>(display.screen());
+   auto root                = crui::mount<ui>(display.screen());
 ```
 
 #### A4. A violated precondition (on A1)
@@ -315,7 +315,7 @@ The slope and styled variants come from a generator: N pairs of `lv::label({.tex
 +  volatile bool trip = true;
 +  if (trip) {
 +    std::printf("violating\n");
-+    (void)lv::view<"label">::create(lv::view<"obj">{nullptr});
++    (void)crui::view<"label">::create(crui::view<"obj">{nullptr});
 +    std::printf("not stopped\n");
 +  }
    ticks.reset();
@@ -329,37 +329,37 @@ The slope and styled variants come from a generator: N pairs of `lv::label({.tex
 +++ examples/mcu/slice.cpp
 @@ -23,15 +23,33 @@
  
- constinit lv::state ticks{lv::counter{}};
+ constinit crui::state ticks{crui::counter{}};
  
 +constexpr lv_color_t ink{.blue = 40, .green = 40, .red = 40};
 +constexpr lv_color_t paper{.blue = 230, .green = 240, .red = 250};  // C API
-+constexpr auto card = lv::style({
-+  .bg_color   = lv::raw(paper),
-+  .pad_all    = lv::raw(4 * px),
-+  .radius     = lv::raw(6 * px),
-+  .text_color = lv::raw(ink),
++constexpr auto card = crui::style({
++  .bg_color   = crui::raw(paper),
++  .pad_all    = crui::raw(4 * px),
++  .radius     = crui::raw(6 * px),
++  .text_color = crui::raw(ink),
 +});
 +
- constexpr auto ui = lv::column(
--  {.size = {320 * px, 240 * px}}, lv::label({.id = "title", .text = "Speed"}),
-+  {.size = {320 * px, 240 * px}}, lv::label({.id = "title", .text = "Speed", .style = card}),
-   lv::arc({
+ constexpr auto ui = crui::column(
+-  {.size = {320 * px, 240 * px}}, crui::label({.id = "title", .text = "Speed"}),
++  {.size = {320 * px, 240 * px}}, crui::label({.id = "title", .text = "Speed", .style = card}),
+   crui::arc({
      .id    = "speedo",
      .range = {0, 240},
      .size  = {110 * px, 110 * px},
      .value = 120,
 +    .style = card,
    }),
--  lv::label({.id = "count", .text = lv::bind(ticks, "{} ticks")})
-+  lv::label({.id = "count", .text = lv::bind(ticks, "{} ticks"), .style = card}),
-+  lv::label({.text = "Item 0", .style = card}),
-+  lv::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = 0, .style = card}),
-+  lv::label({.text = "Item 1", .style = card}),
-+  lv::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = 1, .style = card}),
-+  lv::label({.text = "Item 2", .style = card}),
-+  lv::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = 2, .style = card}),
-+  lv::label({.text = "Item 3", .style = card}),
-+  lv::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = 3, .style = card})
+-  crui::label({.id = "count", .text = crui::bind(ticks, "{} ticks")})
++  crui::label({.id = "count", .text = crui::bind(ticks, "{} ticks"), .style = card}),
++  crui::label({.text = "Item 0", .style = card}),
++  crui::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = 0, .style = card}),
++  crui::label({.text = "Item 1", .style = card}),
++  crui::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = 1, .style = card}),
++  crui::label({.text = "Item 2", .style = card}),
++  crui::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = 2, .style = card}),
++  crui::label({.text = "Item 3", .style = card}),
++  crui::arc({.range = {0, 240}, .size = {40 * px, 40 * px}, .value = 3, .style = card})
  );
  
  // A task: wait, count, and move the dial, three times.

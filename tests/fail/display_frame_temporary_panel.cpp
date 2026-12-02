@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-lv::frame<320, 240> frame;
-void f(lv::application& app) { lv::display display{app, frame, [](lv::area) {}}; }
+#include <crui/crui.hpp>
+crui::frame<320, 240> frame;
+void f(crui::application& app) { crui::display display{app, frame, [](crui::area) {}}; }
