@@ -58,7 +58,7 @@
       <div>
         <p class="eyebrow">Status</p>
         <h1>What works today, and what does not yet.</h1>
-        <p class="lede">CppReflectUI is early: version 0.1.0, a public preview (<a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/CHANGELOG.md">the changelog</a>). This page shows what works on <code>main</code> by area, then the roadmap with a size and a way to fund each item, then the limits to know before you start, and every feature with the header and the test behind it.</p>
+        <p class="lede">CppReflectUI is early: version 0.2.0, a public preview (<a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/CHANGELOG.md">the changelog</a>). This page shows what works on <code>main</code> by area, then the roadmap with a size and a way to fund each item, then the limits to know before you start, and every feature with the header and the test behind it.</p>
         <div class="actions">
           <a class="btn primary" href="#glance">At a glance</a>
           <a class="btn" href="#roadmap">Roadmap</a>
@@ -68,7 +68,7 @@
       </div>
     </div>
     <dl class="titleblock">
-      <div><dt>Version</dt><dd>0.1.0</dd></div>
+      <div><dt>Version</dt><dd>0.2.0</dd></div>
       <div><dt>Compiler</dt><dd>GCC 16.2 or newer</dd></div>
       <div><dt>LVGL</dt><dd>v9.6.0 and v10 pin</dd></div>
       <div><dt>Tested on</dt><dd>Linux host, in CI</dd></div>
@@ -229,7 +229,7 @@
           <li><strong>A program without allocation runs no task.</strong> A task's frame is taken while the program runs, so <code>"allocation": false</code> makes <code>crui::spawn</code> a compile error until tasks get a fixed region of memory. The Cortex-M4 slice runs a task, so it does not forbid allocation yet. A restriction covers CppReflectUI's own functions, not the program's own code, and <code>allow.files</code> does not cover LVGL's own file drivers yet.</li>
           <li><strong>ThreadSanitizer runs on Linux only.</strong></li>
           <li><strong>The v10 line is a pinned commit.</strong> LVGL v10 has no release yet and keeps moving.</li>
-          <li><strong>Early.</strong> Version 0.1.0, a public preview. Names and signatures can still change.</li>
+          <li><strong>Early.</strong> Version 0.2.0, a public preview. Names and signatures can still change.</li>
         </ul>
       </div>
       <div class="prose">

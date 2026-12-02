@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        CppReflectUI 0.1.0 is a public preview, and your feedback decides what comes next. Short notes are welcome.
+        CppReflectUI 0.2.0 is a public preview, and your feedback decides what comes next. Short notes are welcome.
   - type: textarea
     id: tried
     attributes:

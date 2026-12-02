@@ -99,7 +99,7 @@ A colour with an alpha, `"#3366ff80"`, gets an `"alpha"` member, and its token s
 A bare number for a length, a percentage written as a dimension and a `"$type": "string"` have no form in the standard: the tool leaves them, and `tools/check_tokens.py` names them.
 
 While a project converts, `rules.tokens_legacy_values` in the [settings](settings.md) makes `crui::tokens` read the old forms again.
-It is in 0.1.0, off by default, and a later release removes it.
+It is in 0.1.0 and 0.2.0, off by default, and a later release removes it.
 
 ## If you have a `.clangd` already
 
