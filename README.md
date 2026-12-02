@@ -257,7 +257,7 @@ The site, <https://cppreflectui.github.io/>, is the plain HTML and CSS in `site/
 
 ## Feedback
 
-CppReflectUI 0.1.0 is a public preview. Tell us what you built, what worked, and what got in your way: [open a feedback issue](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=feedback.yml), or [report a bug](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=bug.yml) with the smallest code that shows it. Your feedback decides what comes next.
+CppReflectUI 0.2.0 is a public preview. Tell us what you built, what worked, and what got in your way: [open a feedback issue](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=feedback.yml), or [report a bug](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=bug.yml) with the smallest code that shows it. Your feedback decides what comes next.
 
 ## Licence
 

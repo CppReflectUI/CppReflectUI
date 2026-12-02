@@ -1,6 +1,6 @@
 {
   "name": "cppreflectui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Build embedded UIs with CppReflectUI, a C++26 framework over LVGL: what is already known about LVGL, C++26, device UI standards and 3D, with sources.",
   "homepage": "https://github.com/CppReflectUI/CppReflectUI",
   "repository": "https://github.com/CppReflectUI/CppReflectUI",

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased: 0.2.0
+## 0.2.0 - 2026-12-02 - CppReflectUI
+
+The rename is a breaking change, so this is 0.2.0 and not 0.1.1. The items planned for 0.2 (child node kinds such as tabs and menu pages, a page that follows the finger, the thermostat and media player ports) move to 0.3; the roadmap on the status page lists them with their sizes.
 
 ### lvgl26 is now CppReflectUI
 
@@ -25,6 +27,14 @@ The project has a new name, a home of its own, new build names, a new namespace 
 | The prefix of the library's compile-time messages, `lv: ...` | `crui: ...` |
 
 A token file of a project names the vendor key in its `$extensions`: replace `io.github.filipsajdak.lvgl26` with `io.github.cppreflectui`, or the reader does not see those entries. To move a program's code: replace `lv::` with `crui::` and `<lv/` with `<crui/`, and `<crui/lv.hpp>` with `<crui/crui.hpp>`; `perl -pi -e 's/\blv::/crui::/g; s#<lv/lv\.hpp>#<crui/crui.hpp>#g; s#<lv/#<crui/#g' <files>` does it.
+
+### What else is new
+
+- **The site:** a new overview with a tutorial showcase, a contribute-and-fund band and an FAQ; guides for working with agents (`docs/agents.md`, `docs/agent-kit.md`); a design page built around the pieces of a design system, each shown as a picture, as token JSON and as code; design tools (Penpot tried, Figma and Claude Design as documented); comparisons with Qt, Slint and TouchGFX; a status page with a roadmap by milestone, sizes and a way to fund each item.
+- **Discovery:** `robots.txt`, a sitemap, canonical and Open Graph tags, JSON-LD and an `llms.txt` that says what the project is and when to choose it.
+- **Contributing and funding:** `CONTRIBUTING.md`, a DCO sign-off check, the "Fund a feature or partnership" issue template, and a roadmap (`docs/roadmap.json`) that the pages are written from.
+- **Docs that stay true:** a `Header:` line on every page that teaches an opt-in header, checked against the code the page shows; measured numbers written by one tool with their date; a check that fails a snippet marker with no code block; checks of heading levels, contrast (WCAG AA) and keyboard access on the site.
+- **`<crui/all.hpp>`** now includes swipes and holds (`gesture.hpp`) and icons (`icons.hpp`); `icons_font.hpp` is left out because of its compile cost.
 
 ## 0.1.0 - 2026-11-29 - public preview (released as lvgl26)
 
