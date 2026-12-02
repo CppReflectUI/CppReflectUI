@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes include/lv/icons/phosphor.names, the names of Phosphor's icons and their code points.
+"""Writes include/crui/icons/phosphor.names, the names of Phosphor's icons and their code points.
 
     python3 tools/icons_names.py path/to/phosphor-web/src/regular/style.css
 
@@ -11,7 +11,7 @@ import pathlib
 import re
 import sys
 
-OUT = pathlib.Path(__file__).resolve().parent.parent / "include" / "lv" / "icons" / "phosphor.names"
+OUT = pathlib.Path(__file__).resolve().parent.parent / "include" / "crui" / "icons" / "phosphor.names"
 RULE = re.compile(r'\.ph\.ph-([a-z0-9-]+):before\s*\{\s*content:\s*"\\([0-9a-f]+)"')
 
 

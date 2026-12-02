@@ -18,8 +18,8 @@
     {
       "id": "no-boilerplate-1",
       "quality": "no-boilerplate",
-      "rule": "Write a screen as one constant tree, `constexpr auto ui = lv::column(...)`, and mount it; never create its widgets one by one.",
-      "why": "The compiler checks the whole tree against the widgets' properties, and `lv::mount` builds every widget and deletes them all when it ends.",
+      "rule": "Write a screen as one constant tree, `constexpr auto ui = crui::column(...)`, and mount it; never create its widgets one by one.",
+      "why": "The compiler checks the whole tree against the widgets' properties, and `crui::mount` builds every widget and deletes them all when it ends.",
       "example": "examples/state/main.cpp tree",
       "check": null,
       "guide": "tree.md",
@@ -28,7 +28,7 @@
     {
       "id": "no-boilerplate-2",
       "quality": "no-boilerplate",
-      "rule": "Make a property follow a state with `lv::bind`, instead of a handler that copies the value into the widget.",
+      "rule": "Make a property follow a state with `crui::bind`, instead of a handler that copies the value into the widget.",
       "why": "A binding sets every widget that shows the value after each change, and an arc, a slider or a dropdown writes the user's change back.",
       "example": "examples/state/main.cpp smallest",
       "check": null,
@@ -48,7 +48,7 @@
     {
       "id": "no-boilerplate-4",
       "quality": "no-boilerplate",
-      "rule": "Show rows that change with `lv::each` over an `lv::list`, and change the list, never the widgets.",
+      "rule": "Show rows that change with `crui::each` over a `crui::list`, and change the list, never the widgets.",
       "why": "The list builds, moves and deletes the widgets of one row at a time. A loop that builds rows by hand repeats that work for every change.",
       "example": "examples/lists/main.cpp tree",
       "check": null,
@@ -58,7 +58,7 @@
     {
       "id": "no-boilerplate-5",
       "quality": "no-boilerplate",
-      "rule": "Write a set that is fixed when the program is written with `lv::for_each`: a part for each enumerator, captioned member or constant record.",
+      "rule": "Write a set that is fixed when the program is written with `crui::for_each`: a part for each enumerator, captioned member or constant record.",
       "why": "The compiler writes the repeated widgets, so a new enumerator or member gets its widget without a new line in the tree.",
       "example": "examples/repeat/main.cpp tiles",
       "check": null,
@@ -68,8 +68,8 @@
     {
       "id": "no-boilerplate-6",
       "quality": "no-boilerplate",
-      "rule": "Give a dropdown or a roller its options as a list, `{\"Cut\", \"Copy\"}`, or as `lv::options_of<E>`, never as one text with line breaks.",
-      "why": "The compiler joins the list into LVGL's text in read-only memory, and `lv::options_of<E>` keeps the options and a state of `E` in step.",
+      "rule": "Give a dropdown or a roller its options as a list, `{\"Cut\", \"Copy\"}`, or as `crui::options_of<E>`, never as one text with line breaks.",
+      "why": "The compiler joins the list into LVGL's text in read-only memory, and `crui::options_of<E>` keeps the options and a state of `E` in step.",
       "example": "examples/options/main.cpp but",
       "check": null,
       "guide": "options.md",
@@ -88,7 +88,7 @@
     {
       "id": "no-boilerplate-8",
       "quality": "no-boilerplate",
-      "rule": "Start the program with `lv::application`, take the screen from an `lv::display`, and end `main` with `return app.run();`.",
+      "rule": "Start the program with `crui::application`, take the screen from a `crui::display`, and end `main` with `return app.run();`.",
       "why": "The two objects start and stop LVGL, and `run()` is the loop. A program has no start-up code, no tick and no loop of its own.",
       "example": "examples/window/main.cpp main",
       "check": null,
@@ -98,7 +98,7 @@
     {
       "id": "no-boilerplate-9",
       "quality": "no-boilerplate",
-      "rule": "Switch the pages of a tree with `lv::shown(state)`, and one of several dialogs at a root with an `lv::one_of` slot; never write a pager.",
+      "rule": "Switch the pages of a tree with `crui::shown(state)`, and one of several dialogs at a root with a `crui::one_of` slot; never write a pager.",
       "why": "The library builds the page or the dialog that is current and ends the one before, in memory of the tree's own, and allocates nothing for the switch.",
       "example": "examples/pages/main.cpp tree",
       "check": null,
@@ -124,24 +124,24 @@
       "example": "examples/lists/main.cpp move",
       "check": null,
       "guide": "lists.md",
-      "evidence": {"source": "docs/research/lists.md", "date": "2026-11-17", "finding": "A job added to the printer's queue of six: the port's own loop built all six cards again, and `lv::each` built none of them."},
+      "evidence": {"source": "docs/research/lists.md", "date": "2026-11-17", "finding": "A job added to the printer's queue of six: the port's own loop built all six cards again, and `crui::each` built none of them."},
       "probe_needed": "instructions and pixels flushed for one row inserted into a list of twenty, against building the twenty rows again"
     },
     {
       "id": "fast-run-3",
       "quality": "fast-run",
-      "rule": "Show a text field of a row through `lv::bind`; do not copy it into a buffer of your own.",
+      "rule": "Show a text field of a row through `crui::bind`; do not copy it into a buffer of your own.",
       "why": "A list keeps each row at one address, so a label shows the row's text where it is. A copy costs heap in every row.",
       "example": "examples/lists/main.cpp row",
       "check": null,
       "guide": "lists.md",
-      "evidence": {"source": "docs/research/lists.md", "date": "2026-11-17", "finding": "A row of two labels took 960 bytes of LVGL's heap through `lv::each`, and 1094 bytes as a tree of its own with copied texts."},
-      "probe_needed": "LVGL's heap of a row that shows a text field through lv::bind, against one that copies the text"
+      "evidence": {"source": "docs/research/lists.md", "date": "2026-11-17", "finding": "A row of two labels took 960 bytes of LVGL's heap through `crui::each`, and 1094 bytes as a tree of its own with copied texts."},
+      "probe_needed": "LVGL's heap of a row that shows a text field through crui::bind, against one that copies the text"
     },
     {
       "id": "fast-run-4",
       "quality": "fast-run",
-      "rule": "Start work that belongs to a part of the screen with `lv::spawn(task, owner)`, so that it ends when the owner is deleted.",
+      "rule": "Start work that belongs to a part of the screen with `crui::spawn(task, owner)`, so that it ends when the owner is deleted.",
       "why": "A task that outlives its widgets keeps its frame and its timers, and goes on working for a screen that nobody sees.",
       "example": null,
       "example_note": "No snippet yet: step 4 of the tutorial (`examples/coffee/4-time/main.cpp`) and the bounce scene (`examples/bounce/scene.hpp`) spawn their tasks with an owner.",
@@ -153,13 +153,13 @@
     {
       "id": "fast-run-5",
       "quality": "fast-run",
-      "rule": "Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `lv::style({...})` built in the call.",
+      "rule": "Change a mounted widget with `set({...})` written in place, and give it a named style or a look rather than `crui::style({...})` built in the call.",
       "why": "One `set` takes about 2.6 KB of stack on a Cortex-M4 (2,600 bytes in the nightly probe of 2026-11-30), and a style built inside the call adds to it.",
       "example": null,
       "example_note": "No snippet yet: the `set` of the mounting example sits next to test code.",
       "check": null,
       "guide": "run-fast.md",
-      "evidence": {"source": "docs/research/memory.md", "date": "2026-11-19", "finding": "One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `lv::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. Since 24994e3c (2026-11-29) a handler is carried alone and `set_value` takes 2,600 bytes; the inline style was not measured again.", "probe": "set_stack"},
+      "evidence": {"source": "docs/research/memory.md", "date": "2026-11-19", "finding": "One `set({.value = v})` took 3,504 bytes of stack on a Cortex-M4 at -Os; with `crui::style({...})` inside it 6,120 bytes; with a look 3,504 bytes. Since 24994e3c (2026-11-29) a handler is carried alone and `set_value` takes 2,600 bytes; the inline style was not measured again.", "probe": "set_stack"},
       "wins_over": "a style written inline where it is used: on a Cortex-M4 the stack decides."
     },
     {
@@ -210,7 +210,7 @@
     {
       "id": "fast-run-10",
       "quality": "fast-run",
-      "rule": "Make a property follow a state through `lv::bind`; never poll a value in a timer or a loop to set the property.",
+      "rule": "Make a property follow a state through `crui::bind`; never poll a value in a timer or a loop to set the property.",
       "why": "A binding works only when the value changes, and sets only the widgets that show it. A poll works on every tick, changed or not.",
       "example": "examples/state/main.cpp smallest",
       "check": null,
@@ -244,10 +244,10 @@
     {
       "id": "fast-build-1",
       "quality": "fast-build",
-      "rule": "Include `<lv/lv.hpp>` and the header of each feature the file uses; include `<lv/all.hpp>` only in a first program.",
+      "rule": "Include `<crui/crui.hpp>` and the header of each feature the file uses; include `<crui/all.hpp>` only in a first program.",
       "why": "The core costs a file about a third less than all headers together, and an opt-in header costs only the files that use its feature.",
       "example": "examples/lists/main.cpp includes",
-      "check": {"by": "build", "tool": "cmake/check_includes.cmake", "scope": "every target that links CppReflectUI through its CMake, unless CPPREFLECTUI_CHECK_INCLUDES is off", "test": "include_check_build", "pinned_in": "tests/include_check/run.cmake", "message": "parts.hpp:8: lv::list needs #include <lv/list.hpp>"},
+      "check": {"by": "build", "tool": "cmake/check_includes.cmake", "scope": "every target that links CppReflectUI through its CMake, unless CPPREFLECTUI_CHECK_INCLUDES is off", "test": "include_check_build", "pinned_in": "tests/include_check/run.cmake", "message": "parts.hpp:8: crui::list needs #include <crui/list.hpp>"},
       "guide": "which-header.md",
       "evidence": {"source": "docs/research/header-structure.md", "date": "2026-11-20", "finding": "A file that includes only the core: 9.01 G instructions, against 13.00 G for all headers before the split. On top of the core, look.hpp adds 3.28 G, font.hpp 1.97 G and list.hpp 0.17 G.", "probe": "include_lv"},
       "wins_over": "the ease of one header for everything, which is worth it in a first program only."
@@ -265,14 +265,14 @@
     {
       "id": "fast-build-6",
       "quality": "fast-build",
-      "rule": "Draw each font in a file of its own, and name it everywhere else with `lv::font_of<\"text.title\">`.",
+      "rule": "Draw each font in a file of its own, and name it everywhere else with `crui::font_of<\"text.title\">`.",
       "why": "A file that names a font holds an address and draws nothing, so the drawing, which is most of the cost of a font, is paid once for the program and in parallel with the other files.",
       "example": "examples/fonts_split/main.cpp tree",
       "check": {
         "by": "tool",
         "tool": "tools/check_fonts.py",
         "test": "check_fonts_missing",
-        "message": "the font 'text.small' has no file that draws it. Add font_text_small.cpp with template <> const lv::drawn_font lv::font_object<\"text.small\"> = lv::draw<\"text.small\">(type);"
+        "message": "the font 'text.small' has no file that draws it. Add font_text_small.cpp with template <> const crui::drawn_font crui::font_object<\"text.small\"> = crui::draw<\"text.small\">(type);"
       },
       "guide": "fonts.md",
       "evidence": null
@@ -280,10 +280,10 @@
     {
       "id": "fast-build-4",
       "quality": "fast-build",
-      "rule": "Let the compiler decode pictures up to the limit in the settings, and decode larger ones on the device with `lv::encoded_image`.",
+      "rule": "Let the compiler decode pictures up to the limit in the settings, and decode larger ones on the device with `crui::encoded_image`.",
       "why": "The compiler's work grows with the pixels, so a large picture makes every build of its file slow.",
       "example": "examples/images/main.cpp files",
-      "check": {"by": "compiler", "test": "image_too_large", "message": "error: constexpr message: lv: this picture is 200 x 100 pixels, and the compiler decodes at most 16384 (a large picture makes the build slow). To allow it, raise limits.compile_time_image in the settings."},
+      "check": {"by": "compiler", "test": "image_too_large", "message": "error: constexpr message: crui: this picture is 200 x 100 pixels, and the compiler decodes at most 16384 (a large picture makes the build slow). To allow it, raise limits.compile_time_image in the settings."},
       "guide": "images.md",
       "evidence": null
     },
@@ -300,10 +300,10 @@
     {
       "id": "checked-1",
       "quality": "checked",
-      "rule": "Give every value a type that says what it is: a quantity, an `lv::counter`, or a struct of one member.",
+      "rule": "Give every value a type that says what it is: a quantity, a `crui::counter`, or a struct of one member.",
       "why": "A length is then no speed, a speed converts by its unit, and the compiler refuses a state of a plain integer.",
       "example": "examples/state/main.cpp typed",
-      "check": {"by": "compiler", "test": "state_plain_int", "message": "error: static assertion failed: lv: a state of a plain integer does not say what the number is. If it is a measure, give it a unit with mp-units: `lv::state speed{0 * km / h};`. If it counts things, use lv::counter: `lv::state clicks{lv::counter{}};`. For anything else, name it: `struct tab_index { int value; };`. To allow plain integers, set rules.raw_integer_state in the settings."},
+      "check": {"by": "compiler", "test": "state_plain_int", "message": "error: static assertion failed: crui: a state of a plain integer does not say what the number is. If it is a measure, give it a unit with mp-units: `crui::state speed{0 * km / h};`. If it counts things, use crui::counter: `crui::state clicks{crui::counter{}};`. For anything else, name it: `struct tab_index { int value; };`. To allow plain integers, set rules.raw_integer_state in the settings."},
       "guide": "state.md",
       "evidence": null
     },
@@ -313,17 +313,17 @@
       "rule": "Write an LVGL enumerator as its name in quotes, `.align = \"center\"`; a misspelled name stops the build and lists the right ones.",
       "why": "The names are read from LVGL's headers, so they are complete, and the same on both LVGL versions.",
       "example": "examples/lists/main.cpp row",
-      "check": {"by": "compiler", "test": "enumerator_unknown_name", "message": "error: constexpr message: lv: align has no value 'centre'. Its values: default, top_left, top_mid, top_right, bottom_left, bottom_mid, bottom_right, left_mid, right_mid, center, out_top_left, out_top_mid, out_top_right, out_bottom_left, out_bottom_mid, out_bottom_right, out_left_top, out_left_mid, out_left_bottom, out_right_top, out_right_mid, out_right_bottom."},
+      "check": {"by": "compiler", "test": "enumerator_unknown_name", "message": "error: constexpr message: crui: align has no value 'centre'. Its values: default, top_left, top_mid, top_right, bottom_left, bottom_mid, bottom_right, left_mid, right_mid, center, out_top_left, out_top_mid, out_top_right, out_bottom_left, out_bottom_mid, out_bottom_right, out_left_top, out_left_mid, out_left_bottom, out_right_top, out_right_mid, out_right_bottom."},
       "guide": "tree.md",
       "evidence": null
     },
     {
       "id": "checked-3",
       "quality": "checked",
-      "rule": "Give a style design tokens, and mark a value that no token should name with `lv::raw(...)`.",
+      "rule": "Give a style design tokens, and mark a value that no token should name with `crui::raw(...)`.",
       "why": "The design then lives in one token file, and a value typed straight into a style stops the build.",
       "example": "examples/lists/main.cpp row",
-      "check": {"by": "compiler", "test": "style_needs_token", "message": "error: static assertion failed: lv: wrong value for this property. It takes a design token (for example tok.space.md) or lv::raw(...), holding a length (120 * lv::px, 50 * lv::pct or lv::size_content). You gave lv::length. A bare value is no token: write lv::raw(...) around it, or take it from the token file."},
+      "check": {"by": "compiler", "test": "style_needs_token", "message": "error: static assertion failed: crui: wrong value for this property. It takes a design token (for example tok.space.md) or crui::raw(...), holding a length (120 * crui::px, 50 * crui::pct or crui::size_content). You gave crui::length. A bare value is no token: write crui::raw(...) around it, or take it from the token file."},
       "guide": "tokens.md",
       "evidence": null,
       "wins_over": "the shorter raw value: one source for the design is worth the name of a token."
@@ -334,14 +334,14 @@
       "rule": "Name one settings file for the program, and forbid in it what the product may not use: allocation, threads, files, floating point.",
       "why": "A part of CppReflectUI that needs a forbidden feature is then a compile error that names the key, and a restriction changes no generated code.",
       "example": "examples/settings/presets/microcontroller.json",
-      "check": {"by": "compiler", "test": "restrict_from_file", "message": "error: static assertion failed: lv: lv::ui_scheduler needs threads, and this project does not allow them (allow.threads in settings/restricted.json)."},
+      "check": {"by": "compiler", "test": "restrict_from_file", "message": "error: static assertion failed: crui: crui::ui_scheduler needs threads, and this project does not allow them (allow.threads in settings/restricted.json)."},
       "guide": "settings.md",
       "evidence": null
     },
     {
       "id": "checked-5",
       "quality": "checked",
-      "rule": "Handle the `std::expected` that `lv::mount`, `insert` and `assign` return: a full list or a heap without room is a value, not a crash.",
+      "rule": "Handle the `std::expected` that `crui::mount`, `insert` and `assign` return: a full list or a heap without room is a value, not a crash.",
       "why": "On a small device memory runs out; the result says so, nothing is left half built, and the program decides what to show.",
       "example": "examples/lists/main.cpp fill",
       "check": null,
@@ -388,24 +388,24 @@
       "rule": "Reach a widget of a mounted tree by its id, `root->get<\"title\">()`; never keep a pointer to it or search for it at run time.",
       "why": "The compiler turns the id into the widget's place in the tree, and gives a view of its kind. A wrong id stops the build.",
       "example": "examples/mounting/main.cpp mount-global",
-      "check": {"by": "compiler", "test": "unknown_id", "message": "error: constexpr message: lv: the tree has no id 'titel'. Its ids: title."},
+      "check": {"by": "compiler", "test": "unknown_id", "message": "error: constexpr message: crui: the tree has no id 'titel'. Its ids: title."},
       "guide": "views.md",
       "evidence": null
     },
     {
       "id": "expressive-1",
       "quality": "expressive",
-      "rule": "Write a choice as an enum, and let the compiler derive from it: `lv::options_of<E>` for its options, `lv::match` for one arm per value.",
-      "why": "A new enumerator then reaches every place that lists the choices, and an `lv::match` that misses one stops the build.",
+      "rule": "Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value.",
+      "why": "A new enumerator then reaches every place that lists the choices, and a `crui::match` that misses one stops the build.",
       "example": "examples/state/main.cpp tree",
-      "check": {"by": "compiler", "test": "match_missing_case", "message": "error: static assertion failed: lv::match does not cover: sport. Add an arm for each, or a last arm `lv::otherwise.then(...)`."},
+      "check": {"by": "compiler", "test": "match_missing_case", "message": "error: static assertion failed: crui::match does not cover: sport. Add an arm for each, or a last arm `crui::otherwise.then(...)`."},
       "guide": "options.md",
       "evidence": null
     },
     {
       "id": "expressive-2",
       "quality": "expressive",
-      "rule": "Name a value made from states as an `lv::computed`, and bind it like a state: `.hidden = lv::bind(enough)`.",
+      "rule": "Name a value made from states as a `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`.",
       "why": "The tree then reads as what the screen means, and a computed that nothing binds stores nothing and does no work.",
       "example": "examples/state/main.cpp computed",
       "check": null,
@@ -415,7 +415,7 @@
     {
       "id": "expressive-3",
       "quality": "expressive",
-      "rule": "Write a sequence in time, such as wait for a click, pause, then animate, as one `lv::task` coroutine, not as callbacks and timers.",
+      "rule": "Write a sequence in time, such as wait for a click, pause, then animate, as one `crui::task` coroutine, not as callbacks and timers.",
       "why": "The steps read in the order they happen, and the task ends with its owner.",
       "example": "examples/bounce/scene.hpp bounce",
       "check": null,
@@ -425,13 +425,13 @@
     {
       "id": "expressive-4",
       "quality": "expressive",
-      "rule": "Name the look of an element, `lv::look<\"tile\">`, and keep its values in the token file.",
+      "rule": "Name the look of an element, `crui::look<\"tile\">`, and keep its values in the token file.",
       "why": "The tree says what an element is, the token file says how it looks, and a designer can change the look without touching the code.",
       "example": "examples/looks/screen.hpp tree",
       "check": null,
       "guide": "looks.md",
       "evidence": null,
-      "wins_over": "a little build time: `<lv/look.hpp>` adds about 3.3 G instructions to a file that uses it, less than one new widget kind."
+      "wins_over": "a little build time: `<crui/look.hpp>` adds about 3.3 G instructions to a file that uses it, less than one new widget kind."
     },
     {
       "id": "expressive-5",
@@ -484,7 +484,7 @@
     {
       "id": "extendable-2",
       "quality": "extendable",
-      "rule": "Make a reusable piece of screen a function that returns a tree, and constrain each parameter with a public concept: `lv::dependency`, `lv::tree_handler`, `lv::tree_node`.",
+      "rule": "Make a reusable piece of screen a function that returns a tree, and constrain each parameter with a public concept: `crui::dependency`, `crui::tree_handler`, `crui::tree_node`.",
       "why": "A wrong argument is then refused at the call, with the name of the concept, and not deep inside the part.",
       "example": "examples/state/main.cpp part",
       "check": {"by": "compiler", "test": "part_dependency_requires_clause", "message": "error: no matching function for call to 'shown<plain>()'\ncandidate 1: 'template<auto& Count>  requires  dependency<typename std::remove_cvref<decltype(Count)>::type> constexpr auto shown()'"},
@@ -514,7 +514,7 @@
     {
       "id": "extendable-5",
       "quality": "extendable",
-      "rule": "Connect a platform as an object that feeds `lv::display` and `lv::pointer` and joins the loop with `lv::in_loop`; the application names no platform.",
+      "rule": "Connect a platform as an object that feeds `crui::display` and `crui::pointer` and joins the loop with `crui::in_loop`; the application names no platform.",
       "why": "The same application then runs in a window, in a browser and on a board, and each platform is one file.",
       "example": "examples/window/main.cpp main",
       "check": null,
@@ -524,7 +524,7 @@
     {
       "id": "extendable-6",
       "quality": "extendable",
-      "rule": "Reach a widget that has no short name with `lv::widget<\"spinbox\">`: its properties and events come from LVGL's headers, as for every widget.",
+      "rule": "Reach a widget that has no short name with `crui::widget<\"spinbox\">`: its properties and events come from LVGL's headers, as for every widget.",
       "why": "Nothing is written by hand for one widget, so a widget of a new LVGL version works once that version builds.",
       "example": null,
       "example_note": "No example yet: the ports of LVGL's spin box examples use it, without a marked part to show.",

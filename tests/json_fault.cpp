@@ -1,13 +1,13 @@
-// Where a JSON document stops being well-formed, for the message of a settings file (lv/detail/json_fault.hpp).
-#include <lv/detail/json_fault.hpp>
+// Where a JSON document stops being well-formed, for the message of a settings file (crui/detail/json_fault.hpp).
+#include <crui/detail/json_fault.hpp>
 
 #include <string>
 #include <string_view>
 
 namespace {
 
-using lv::json::detail::find_fault;
-using lv::json::detail::npos;
+using crui::json::detail::find_fault;
+using crui::json::detail::npos;
 using namespace std::string_view_literals;
 
 consteval bool at(std::string_view doc, std::size_t where, std::string_view expected) {
@@ -29,7 +29,7 @@ static_assert(at(R"({"a": 1} x)", 9, "the end of the file"));
 static_assert(at("{\n  \"a\": tru\n}", 9, "a value: a string, a number, true, false, null, an object or a list"));
 
 consteval std::string_view described(std::string_view doc) {
-  return std::define_static_string(lv::json::detail::describe_fault(doc, find_fault(doc)));
+  return std::define_static_string(crui::json::detail::describe_fault(doc, find_fault(doc)));
 }
 static_assert(described(R"({"allow": {)") == "At line 1, column 12 it expects a key in quotes or '}', and the file ends there."sv);
 static_assert(described("{\n  \"a\": tru\n}") ==
@@ -103,7 +103,7 @@ consteval std::string_view deep_message() {
   return find_fault(text).expected;
 }
 static_assert(deep_message() == "fewer levels: a document nests 64 at most"sv);
-constexpr auto deepest = lv::json::detail::deepest_nesting;
+constexpr auto deepest = crui::json::detail::deepest_nesting;
 static_assert(deepest == 64);
 
 // The place in words: the line, the column and what is there, on every line.

@@ -11,7 +11,7 @@ This note widens the question from "a window is hidden" to "something is not vis
 
 The owner decided all eight points on 2026-11-19. See "What the owner decided" at the end, and "The order of the work".
 
-It builds on `docs/research/task-handles.md`. Decided there: `lv::run<fn>` pauses while its display is hidden, `lv::run<fn, lv::always>` keeps running, time keeps counting, a task "wakes once, at once", and `lv::display` carries a visible state.
+It builds on `docs/research/task-handles.md`. Decided there: `crui::run<fn>` pauses while its display is hidden, `crui::run<fn, crui::always>` keeps running, time keeps counting, a task "wakes once, at once", and `crui::display` carries a visible state.
 
 ## Short answers
 
@@ -25,9 +25,9 @@ It builds on `docs/research/task-handles.md`. Decided there: `lv::run<fn>` pause
   A widget at opacity 0 costs 74.9 M and flushes the same pixels. `measured`
 - **A hidden window is the big one, and LVGL cannot know it.** LVGL keeps rendering into a frame nobody sees: 438 M a second. Stopping invalidation takes it to 15 M. Hiding the screen object takes it to 1.1 M. `measured`
 - **The pattern in the toolkits read:** visibility is a state that the toolkit reports and the program acts on. Drawing stops by itself. Logic stops only by an explicit act or a declared policy. Work with an effect outside the screen, such as audio, is exempt by declaration. `source`
-- **Recommendation.** Build the display level only, as decided: a visible state that stops invalidation and pauses `lv::run` tasks.
+- **Recommendation.** Build the display level only, as decided: a visible state that stops invalidation and pauses `crui::run` tasks.
   Leave widget-level visibility to LVGL. Do not track it, because its callbacks cost 0.1% of the visible cost.
-  A task, an animation or a binding whose only effect is pixels may pause. A task with an effect elsewhere says `lv::always`. For the podcast, split the task.
+  A task, an animation or a binding whose only effect is pixels may pause. A task with an effect elsewhere says `crui::always`. For the podcast, split the task.
 - **Animations keep their clock.** They are not paused separately. On show, they are where they would be now, as a sleeping task wakes at once. `measured` for the cost, `reasoned` for the rule.
 
 ## What LVGL does today
@@ -97,12 +97,12 @@ Arcs, instructions in millions for one simulated second, and what the display fl
 
 ## What CppReflectUI adds on top
 
-- **`lv::animate`** starts an `lv_anim` and keeps its pointer (`running`) while it runs. A pause is possible with `lv_anim_pause(running)`. It is the same animation as the arcs: its cost when hidden is the 570 instructions a call above. `source` (`include/lv/animate.hpp`)
-- **Bindings** follow a state through a `detail::watch_node` and set a property of the widget. They do not look at visibility, so a bound label of a hidden widget gets its text set: the 4,000 instructions a set that the label rows show. `source` (`CLAUDE.md`, `include/lv/detail/watch.hpp`), `measured` for LVGL's side
+- **`crui::animate`** starts an `lv_anim` and keeps its pointer (`running`) while it runs. A pause is possible with `lv_anim_pause(running)`. It is the same animation as the arcs: its cost when hidden is the 570 instructions a call above. `source` (`include/crui/animate.hpp`)
+- **Bindings** follow a state through a `detail::watch_node` and set a property of the widget. They do not look at visibility, so a bound label of a hidden widget gets its text set: the 4,000 instructions a set that the label rows show. `source` (`CLAUDE.md`, `include/crui/detail/watch.hpp`), `measured` for LVGL's side
 - **Tasks that sleep and set properties** wake on an LVGL timer and set a property. A hidden widget makes the set cheap, but the wake and the coroutine step are paid. `source`
-- **`lv::each` rows off screen.** `docs/research/lists.md` plans recycling of rows. A row that is not built costs nothing, which is the better answer than a hidden one. Not measured here.
-- **A page of `lv::shown`** does not exist while it is not shown: its tree is not built, its storage is not made, and a `lv::run` in it has ended. It comes back when the page is shown, and starts again. `source` (`CLAUDE.md`, `one_of_region`)
-  That is "ended and restarted", not "paused and resumed", so the state of such a task must live in an `lv::state`.
+- **`crui::each` rows off screen.** `docs/research/lists.md` plans recycling of rows. A row that is not built costs nothing, which is the better answer than a hidden one. Not measured here.
+- **A page of `crui::shown`** does not exist while it is not shown: its tree is not built, its storage is not made, and a `crui::run` in it has ended. It comes back when the page is shown, and starts again. `source` (`CLAUDE.md`, `one_of_region`)
+  That is "ended and restarted", not "paused and resumed", so the state of such a task must live in a `crui::state`.
 
 ## What others do
 
@@ -164,7 +164,7 @@ The model below uses the same shape at the unit CppReflectUI already owns, the d
 |---|---|---|---|---|
 | 1. The display or window is hidden | No: it keeps rendering | The platform writes `display.set_visible(false)` (decided) | An event, no cost between changes | Everything below, for every tree of the display |
 | 2. The screen is not the active one | Yes: `SCREEN_LOADED` and `SCREEN_UNLOADED`; no invalidation | A callback on the screen events, once for each display | One LVGL event descriptor for each display | Drawing already; tasks and bindings of its trees if CppReflectUI follows it (below) |
-| 3. A page of `lv::shown` that is not the current arm | Not applicable: it is not built | It does not exist, so nothing to learn | None | Nothing to pause: its tasks ended and start again when it is shown |
+| 3. A page of `crui::shown` that is not the current arm | Not applicable: it is not built | It does not exist, so nothing to learn | None | Nothing to pause: its tasks ended and start again when it is shown |
 | 4. A widget hidden by its flag or an ancestor's | The flag, with no event | Through CppReflectUI's own setters only; a flag set through the C API is unseen. Or a pull with `lv_obj_is_visible` | 115 to 555 instructions a pull | Drawing already |
 | 5. A widget outside the visible area (scrolled, clipped) | Geometry, with no event but `SCROLL` | A pull only | 706 to 711 instructions a pull | Drawing already |
 | 6. A widget fully covered or at opacity 0 | No: it renders and flushes | A program that knows what it covers | None | Nothing, unless the program says so |
@@ -183,22 +183,22 @@ What the measurements say about the levels:
 | What | Pauses when | How | Saved |
 |---|---|---|---|
 | Drawing | Levels 2 to 5: by LVGL. Level 1: by CppReflectUI, by the setting `hidden_display` | `stop_marking` (the default): `lv_display_enable_invalidation(disp, false)` while hidden, and an invalidation of the screen on show. `hide_screen`: the screen object's hidden flag | 96.6% of the visible cost for arcs with `stop_marking`; 99.8% with `hide_screen` |
-| `lv::run<fn>` tasks | The display is hidden (decided) | The gate in `resume_task`, "wakes once, at once" | The coroutine steps |
-| `lv::run<fn, lv::always>` | Never | | |
-| `lv::animate` of a paused task | With its task | An animation follows its task, see below | |
-| Free `lv::animate`, not awaited by a task | Nothing, in the first build | They keep their clock; invalidation is off, so nothing is drawn | The rest is 0.39 M a second for 24 animations. Not worth the machinery |
+| `crui::run<fn>` tasks | The display is hidden (decided) | The gate in `resume_task`, "wakes once, at once" | The coroutine steps |
+| `crui::run<fn, crui::always>` | Never | | |
+| `crui::animate` of a paused task | With its task | An animation follows its task, see below | |
+| Free `crui::animate`, not awaited by a task | Nothing, in the first build | They keep their clock; invalidation is off, so nothing is drawn | The rest is 0.39 M a second for 24 animations. Not worth the machinery |
 | A binding that sets a widget's property | Its display is hidden | It sets nothing and marks itself dirty. On show it applies the state's latest value. See "The rule for followers of a state" | 4,000 instructions a text set. Needs a dirty mark and a walk on show |
-| An effect, `lv::changed`, and a computed that one of them reads | Never | They may change something outside the screen | |
-| Tasks under a `lv::run` deeper than the root | The display is hidden. Not the node's own parent | The gate follows the display only | See the question below |
+| An effect, `crui::changed`, and a computed that one of them reads | Never | They may change something outside the screen | |
+| Tasks under a `crui::run` deeper than the root | The display is hidden. Not the node's own parent | The gate follows the display only | See the question below |
 | List rows off screen | Not built, by the list design | | All of it |
 
-**A `lv::run` on a sub-tree.** Does it pause with that sub-tree being hidden?
+**A `crui::run` on a sub-tree.** Does it pause with that sub-tree being hidden?
 
 - Option A: only with the display. One flag, event driven, nothing to learn at levels 4 and 5.
 - Option B: with its parent widget, by a pull at each wake-up: `lv_obj_is_visible(parent)` costs 115 to 905 instructions on every wake. A held wake-up then needs something to resume it, and there is no LVGL event for "became visible". A poll timer would do, at 36 bytes and a wake for each held task.
 - Option C: B with a draw event on the widget to resume. It needs an LVGL event descriptor for each task.
 
-**Recommendation: A.** A task that wants to skip work for a hidden widget asks itself: `lv::is_visible(view)` is a thin call of `lv_obj_is_visible`.
+**Recommendation: A.** A task that wants to skip work for a hidden widget asks itself: `crui::is_visible(view)` is a thin call of `lv_obj_is_visible`.
 That is the pattern of Android and Flutter: the toolkit reports, the program decides. Cost: one function, no machinery.
 
 ### What must keep going, and how the program says so
@@ -206,12 +206,12 @@ That is the pattern of Android and Flutter: the toolkit reports, the program dec
 The rule: **work whose only effect is pixels may pause. Work with an effect outside the screen does not.**
 
 - An effect outside the screen is sound, a network transfer, a motor, a measurement, a timer the user set, a log.
-- A task is the unit of program logic, so the program says it: `lv::always` on the task (decided).
+- A task is the unit of program logic, so the program says it: `crui::always` on the task (decided).
 - An animation of a widget property and a binding to a widget property have no effect but pixels, by what they are. They need no `always`.
-- An animation awaited by an `lv::always` task is part of that task. It keeps running, because the task needs it to end. It draws nothing while invisible.
-- So the rule "split the task: one for the sound with `lv::always`, one for the picture without" is enough, and the state is what joins them.
+- An animation awaited by a `crui::always` task is part of that task. It keeps running, because the task needs it to end. It draws nothing while invisible.
+- So the rule "split the task: one for the sound with `crui::always`, one for the picture without" is enough, and the state is what joins them.
 
-The decided rule for tasks makes the split natural: logic writes an `lv::state`, and the pixels follow the state. A hidden tree's bindings catch up when it is shown, at the latest value.
+The decided rule for tasks makes the split natural: logic writes a `crui::state`, and the pixels follow the state. A hidden tree's bindings catch up when it is shown, at the latest value.
 
 ### The rule for followers of a state
 
@@ -221,28 +221,28 @@ A state's list holds `detail::watch_node`s, and the kinds below are all of what 
 
 | Follower | What its watcher does | Side | Why |
 |---|---|---|---|
-| A binding of a property, `lv::bind(state)`, and of a text, `lv::bind(state, "{} rpm")` (`bound_node`, `show_value`, `show_text` in `props.hpp`) | Sets one property of one widget | Pixels. **Skips** | It reads the state when it shows, so the latest value is what it sets. A hidden `.hidden` or `.checked` is also a property of a widget |
+| A binding of a property, `crui::bind(state)`, and of a text, `crui::bind(state, "{} rpm")` (`bound_node`, `show_value`, `show_text` in `props.hpp`) | Sets one property of one widget | Pixels. **Skips** | It reads the state when it shows, so the latest value is what it sets. A hidden `.hidden` or `.checked` is also a property of a widget |
 | A style value that follows a state (`docs/research/node-storage.md`) | Sets a style property of a widget | Pixels. **Skips** | The same |
 | The write-back of a bound widget the user changes (`write_back`) | Writes the widget's value to the state, on a widget event | Not a follower | A hidden window gets no input. It is not changed |
-| `lv::computed` bound by a widget (`dependency_node`) | Runs its function and tells the bound widgets if the result changed | Follows its followers: skips only if every follower of it skips | `get()` always evaluates and never needs the watcher, so a read by an effect or a task is right either way. An effect that depends on a computed makes it follow, so the computed must run |
-| `lv::effect` | Runs its body on each change | Outside. **Never skips** | The body is any code: it can write a file or a database, or call a service |
-| `lv::changed(state)`, the wait of a task (`change_source` in `task.hpp`) | Wakes the task | The watcher never skips. The task decides | A paused `lv::run` task holds the wake-up and reads the latest value on resume (decided). An `lv::always` task, a `lv::start` job and a `lv::spawn` task run |
+| `crui::computed` bound by a widget (`dependency_node`) | Runs its function and tells the bound widgets if the result changed | Follows its followers: skips only if every follower of it skips | `get()` always evaluates and never needs the watcher, so a read by an effect or a task is right either way. An effect that depends on a computed makes it follow, so the computed must run |
+| `crui::effect` | Runs its body on each change | Outside. **Never skips** | The body is any code: it can write a file or a database, or call a service |
+| `crui::changed(state)`, the wait of a task (`change_source` in `task.hpp`) | Wakes the task | The watcher never skips. The task decides | A paused `crui::run` task holds the wake-up and reads the latest value on resume (decided). A `crui::always` task, a `crui::start` job and a `crui::spawn` task run |
 | LVGL's own binder, kept where `keeps_lvgl_binder` says (`checked`, an animation started after the first draw) | An LVGL observer of the state's subject | LVGL's. Not gated | It is not a watcher of ours, and it costs little |
 | An observer of `raw()`, the subject for C code | The program's callback | The program's | The program may do anything in it |
-| `lv::shown` and `lv::one_of`, which choose a tree by a state (planned) | Mounts and unmounts a tree | Outside. **Never skips** | A tree may hold `lv::run` tasks, which start and end with it, and a storage that holds effects. Skipping would start the sound of a page late |
-| Rows of `lv::each` | Follow a list model, not a state | Not read for this note | Treat as a binding when the list is built |
+| `crui::shown` and `crui::one_of`, which choose a tree by a state (planned) | Mounts and unmounts a tree | Outside. **Never skips** | A tree may hold `crui::run` tasks, which start and end with it, and a storage that holds effects. Skipping would start the sound of a page late |
+| Rows of `crui::each` | Follow a list model, not a state | Not read for this note | Treat as a binding when the list is built |
 
 What the table settles:
 
 - **A binding is pixels only by what it is.** The state is the carrier. The widget is where it ends. So a binding needs no mark.
-- **`lv::effect` is the safe default, and stays always on.** The cost is that an effect that only sets a widget is not skipped.
-  The way to write a pixel-only reaction to a state is a binding, with a `lv::computed` for the function: `.text = lv::bind(label_of_speed)`.
-  So there is no marker on `lv::effect`. Add one (`lv::effect` with `lv::while_hidden::skip`) only for a use that a binding cannot say, such as a chart that takes a point for each change.
+- **`crui::effect` is the safe default, and stays always on.** The cost is that an effect that only sets a widget is not skipped.
+  The way to write a pixel-only reaction to a state is a binding, with a `crui::computed` for the function: `.text = crui::bind(label_of_speed)`.
+  So there is no marker on `crui::effect`. Add one (`crui::effect` with `crui::while_hidden::skip`) only for a use that a binding cannot say, such as a chart that takes a point for each change.
 - **A computed's side is the AND of its followers.** A counter of followers that do not skip gives it in one read.
   The counter changes as followers are added and removed. If it is 0, the computed does not run while the display is hidden.
 - **A property set can send a widget event.** A handler on `LV_EVENT_VALUE_CHANGED` runs when the binding applies.
   It runs once with the latest value, not for each change that was skipped.
-  A program must not carry an outside effect in a handler that only a binding triggers. That is what `lv::effect` is for.
+  A program must not carry an outside effect in a handler that only a binding triggers. That is what `crui::effect` is for.
 - **What the skip costs.** A hidden label's text set costs about 4,000 instructions. A skipped binding costs the visibility check at the notification, and on show a walk over the dirty bindings.
   Each bound node needs a pointer to its display and a link for the dirty list: about 16 bytes on LVGL's heap. Measure it in the build. `reasoned`
 
@@ -251,38 +251,38 @@ What the table settles:
 The sound must go on when the window is hidden. The picture and the progress ring need not.
 
 ```cpp
-constinit lv::state progress{lv::counter{}};    // seconds played
-constinit lv::state title{std::string_view{"Episode 12"}};
+constinit crui::state progress{crui::counter{}};    // seconds played
+constinit crui::state title{std::string_view{"Episode 12"}};
 
 // Logic with an effect outside the screen: it plays the sound and keeps the position.
-lv::task<> play_audio() {
+crui::task<> play_audio() {
   for (;;) {
-    co_await lv::sleep(1000 * lv::ms);
+    co_await crui::sleep(1000 * crui::ms);
     ++progress;                       // the pixels follow this state
   }
 }
 
 // Pixels only: it moves the artwork. It pauses with the display.
-lv::task<> drift_artwork(lv::view<"artwork"> artwork) {
+crui::task<> drift_artwork(crui::view<"artwork"> artwork) {
   for (;;) {
-    co_await lv::animate(artwork, {.x = {0 * lv::px, 12 * lv::px}}, 4000 * lv::ms);
-    co_await lv::animate(artwork, {.x = {12 * lv::px, 0 * lv::px}}, 4000 * lv::ms);
+    co_await crui::animate(artwork, {.x = {0 * crui::px, 12 * crui::px}}, 4000 * crui::ms);
+    co_await crui::animate(artwork, {.x = {12 * crui::px, 0 * crui::px}}, 4000 * crui::ms);
   }
 }
 
-constexpr auto player = lv::column({...})[
-    lv::image({.id = "artwork", .src = cover}),
-    lv::label({.text = lv::bind(title)}),
-    lv::arc({.value = lv::bind(progress)}),
-    lv::run<play_audio, lv::always>,          // keeps running with the window hidden
-    lv::run<drift_artwork, "artwork">];       // pauses with it
+constexpr auto player = crui::column({...})[
+    crui::image({.id = "artwork", .src = cover}),
+    crui::label({.text = crui::bind(title)}),
+    crui::arc({.value = crui::bind(progress)}),
+    crui::run<play_audio, crui::always>,          // keeps running with the window hidden
+    crui::run<drift_artwork, "artwork">];       // pauses with it
 ```
 
 - While the window is hidden: `play_audio` goes on and sets `progress` each second. Nothing is drawn, since invalidation is off. The arc's binding marks itself dirty and sets nothing.
 - `drift_artwork` is held at its `co_await`. When the window is shown it resumes once, at once, and the artwork is where the animation would be now.
 - The arc then shows the latest `progress`, not the first change that happened while hidden.
 - A real player would call the platform's audio from `play_audio`. That call is the effect that makes the task `always`.
-- The task could ask for the window itself: `lv::display_of(artwork).show()` on a notification, which the decided design allows.
+- The task could ask for the window itself: `crui::display_of(artwork).show()` on a notification, which the decided design allows.
 
 ### Resuming an animation
 
@@ -292,10 +292,10 @@ When the display is shown again, what should an animation do?
   Cost: the 0.39 M a second for 24 animations, and nothing else. No LVGL pointer is kept.
 - **Option 2: freeze, and continue from where it stopped.** `lv_anim_pause` does this. It stops the callbacks too: 0.22 M a second instead of 0.61 M.
   Cost: the pointer of each running animation, a pause and a resume call for each, and a rule that differs from a sleeping task's. A transition frozen after one of its two seconds would delay its task by the hidden time.
-  A `lv::sleep` does not.
+  A `crui::sleep` does not.
 - **Option 3: restart.** The animation begins again on show. It loses the position and cannot be awaited consistently.
 
-**Recommendation: option 1.** It follows the clock rule that the owner decided for tasks. The saving of option 2 is 0.39 M a second for 24 animations, which is 15 thousand instructions a second for each. Option 2 stays open for an infinite decorative animation, as `lv::animate(..., lv::paused_when_hidden)` if a use appears.
+**Recommendation: option 1.** It follows the clock rule that the owner decided for tasks. The saving of option 2 is 0.39 M a second for 24 animations, which is 15 thousand instructions a second for each. Option 2 stays open for an infinite decorative animation, as `crui::animate(..., crui::paused_when_hidden)` if a use appears.
 
 ### Defaults and the opt-out
 
@@ -303,7 +303,7 @@ Decided: two settings in the project settings.
 
 - **Where.** `docs/research/settings.md` was not on `main` or on any remote branch on 2026-11-19.
   The place and the names are proposals to align with it.
-  A section for behaviour in `cppreflectui.json`, read into `lv::config` as `CLAUDE.md` asks:
+  A section for behaviour in `cppreflectui.json`, read into `crui::config` as `CLAUDE.md` asks:
 
 ```json
 {
@@ -314,7 +314,7 @@ Decided: two settings in the project settings.
 }
 ```
 
-- **`pause_when_hidden`**: a bool, default true. With it false, `lv::run<fn>` means `lv::run<fn, lv::always>`, bindings never skip, and `hidden_display` still decides drawing.
+- **`pause_when_hidden`**: a bool, default true. With it false, `crui::run<fn>` means `crui::run<fn, crui::always>`, bindings never skip, and `hidden_display` still decides drawing.
 - **`hidden_display`**: how a hidden display stops drawing. It has two values.
 
 | Value | What it does | Cost a second, 24 arcs | Other costs |
@@ -322,7 +322,7 @@ Decided: two settings in the project settings.
 | `"stop_marking"` (the default) | `lv_display_enable_invalidation(disp, false)` while hidden. On show, invalidate the screen | 15.0 M | No widget state is touched. One full redraw on show |
 | `"hide_screen"` | The screen object gets the hidden flag. On show, clear it | 1.09 M | One full redraw when hiding (4 flushes, 153,600 pixels, measured) and one on show. The screen's flag is changed, which a program that reads it sees. `lv_layer_top` and `lv_layer_sys` are separate objects and keep drawing |
 
-- A per-task opt-out already exists: `lv::always`. There is no per-display opt-out. Add it only for a use.
+- A per-task opt-out already exists: `crui::always`. There is no per-display opt-out. Add it only for a use.
 
 ### A check that it works
 
@@ -345,7 +345,7 @@ A hidden widget costs nothing only if a test says so, or the saving will regress
 | Option | What it is | Cost |
 |---|---|---|
 | A. The display | One visible state, decided. Trees follow it | An event on the platform change. Nothing a widget pays |
-| B. The display and a tree | A tree may also be hidden by the program: `tree.hide()` hides its root widget and pauses its `lv::run`, its animations and its bindings. It is Flutter's `TickerMode` at the tree. It is how a page covered by a modal would stop | A bool and a watch list for each tree, and the walk on show |
+| B. The display and a tree | A tree may also be hidden by the program: `tree.hide()` hides its root widget and pauses its `crui::run`, its animations and its bindings. It is Flutter's `TickerMode` at the tree. It is how a page covered by a modal would stop | A bool and a watch list for each tree, and the walk on show |
 | C. Every widget | Visibility derived for each widget and followed | No LVGL event exists. A pull costs 115 to 905 instructions and needs a poll timer to resume |
 
 **Recommendation: A now.** B when a covered page appears, and A already gives the hook. C: no.
@@ -376,7 +376,7 @@ Measure it before building: the 4,000 instructions a set are small beside the wa
 
 ## Not confirmed
 
-- Nothing here ran on a Cortex-M4 or with CppReflectUI. The probe used LVGL's C API. The numbers for `lv::animate`, bindings and tasks are reasoned from it.
+- Nothing here ran on a Cortex-M4 or with CppReflectUI. The probe used LVGL's C API. The numbers for `crui::animate`, bindings and tasks are reasoned from it.
 - Why `lv_display_enable_invalidation(false)` leaves 15 M a second for arcs while hidden labels cost 1.0 M. The probe did not look into `lv_arc_set_value`.
 - `lv_obj_is_visible` was measured on v9.6.0 only.
 - The first full redraw on show was not timed. LVGL redraws what was invalidated, and an invalidation of the whole screen on show would cost one full frame.
@@ -403,9 +403,9 @@ Measure it before building: the 4,000 instructions a set are small beside the wa
    Options: set always; skip and apply the latest on show.
    Recommendation: skip and apply the latest.
    Cost: a dirty bit and a walk on show.
-5. **A `lv::run` under a hidden widget.**
+5. **A `crui::run` under a hidden widget.**
    Options: with the display only; with its parent by a pull; with its parent by a draw event.
-   Recommendation: with the display only, and `lv::is_visible(view)` for a task that wants to ask.
+   Recommendation: with the display only, and `crui::is_visible(view)` for a task that wants to ask.
    Cost: one thin function.
 6. **Screens.**
    Options: leave a screen that is not active to LVGL; pause the tasks of its trees too.
@@ -423,7 +423,7 @@ Measure it before building: the 4,000 instructions a set are small beside the wa
 ## The order of the work
 
 - **Being built now**, in the `app.run()` pull request (branch `feat/app-run`): the display's visible state, and stopping the marking while it is hidden.
-- **With the `lv::run` pull request**, after `lv::start` and `lv::job`: the pause of `lv::run`, the rule for bindings, and the settings.
+- **With the `crui::run` pull request**, after `crui::start` and `crui::job`: the pause of `crui::run`, the rule for bindings, and the settings.
 - **Later**: the ctest test with counters comes with the first of these, and the probe in the nightly job when that job exists.
 
 ## What the owner decided
@@ -435,9 +435,9 @@ Decided 2026-11-19, on this note.
 | 1 | The unit of visibility is the display only. |
 | 2 | How a hidden display stops drawing is a setting, `hidden_display`. The first value, and the default, switches off marking (`"stop_marking"`). Hiding the screen object (`"hide_screen"`) is the other value. The place and the names are proposals, to align with `docs/research/settings.md`. |
 | 3 | Animations keep the clock, so tasks and animations follow one rule. |
-| 4 | Bindings: skip and apply the latest, unless the code changes external state, such as a file, a database or an external service. A binding that sets a widget's property is pixels only and skips while its display is hidden. `lv::effect`, `lv::changed`, and a computed that an effect or an always-running task reads, are never skipped. The table "The rule for followers of a state" applies this to every kind of follower. |
-| 5 | A `lv::run` under a hidden widget pauses with the display only. `lv::is_visible(view)` is for a task that wants to ask. |
+| 4 | Bindings: skip and apply the latest, unless the code changes external state, such as a file, a database or an external service. A binding that sets a widget's property is pixels only and skips while its display is hidden. `crui::effect`, `crui::changed`, and a computed that an effect or an always-running task reads, are never skipped. The table "The rule for followers of a state" applies this to every kind of follower. |
+| 5 | A `crui::run` under a hidden widget pauses with the display only. `crui::is_visible(view)` is for a task that wants to ask. |
 | 6 | A screen that is not active is left to LVGL. |
 | 7 | The opt-out is the setting `pause_when_hidden`, default true. |
 | 8 | The check is both: a ctest test with counters, and the probe in the nightly job. The probe is proposed at `tools/probes/visibility.cpp`, and reports one row for each pin, kind and scenario. |
-| 9 | The order: the display's visible state and the stop of marking come with the `app.run()` pull request. The pause of `lv::run`, the bindings rule and the settings come with the `lv::run` pull request, after `lv::start` and `lv::job`. |
+| 9 | The order: the display's visible state and the stop of marking come with the `app.run()` pull request. The pause of `crui::run`, the bindings rule and the settings come with the `crui::run` pull request, after `crui::start` and `crui::job`. |

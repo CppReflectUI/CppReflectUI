@@ -1,6 +1,6 @@
-// lv/lv.hpp alone: the error names the header of the name (lv/detail/missing.hpp).
-#include <lv/lv.hpp>
+// crui/crui.hpp alone: the error names the header of the name (crui/detail/missing.hpp).
+#include <crui/crui.hpp>
 
-constexpr auto a = lv::label();
-constexpr auto b = lv::button();
-lv::one_of<a, b> slot;
+constexpr auto a = crui::label();
+constexpr auto b = crui::button();
+crui::one_of<a, b> slot;

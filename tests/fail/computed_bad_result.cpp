@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-constinit lv::state clicks{lv::counter{}};
-constinit lv::computed half{[](lv::counter c) { return c.value / 2.0; }, clicks};
+#include <crui/crui.hpp>
+constinit crui::state clicks{crui::counter{}};
+constinit crui::computed half{[](crui::counter c) { return c.value / 2.0; }, clicks};

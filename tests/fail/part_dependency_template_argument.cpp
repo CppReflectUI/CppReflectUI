@@ -1,5 +1,5 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 int plain = 0;
-template <lv::dependency auto& Count>
-constexpr auto shown() { return lv::label({.text = lv::bind(Count, "{}")}); }
+template <crui::dependency auto& Count>
+constexpr auto shown() { return crui::label({.text = crui::bind(Count, "{}")}); }
 constexpr auto ui = shown<plain>();  // an int is not a state

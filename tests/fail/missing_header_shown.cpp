@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 enum class page { home, settings };
-constinit lv::state<page> current{page::home};
-auto node = lv::shown(current);
+constinit crui::state<page> current{page::home};
+auto node = crui::shown(current);

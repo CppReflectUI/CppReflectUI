@@ -111,16 +111,16 @@ button.on_event(|_btn, event| {
 
 The same three things in CppReflectUI.
 The tree is [`docs/quick-start.md`](../quick-start.md), shortened.
-The style is the example in the header comment of [`include/lv/style.hpp`](../../include/lv/style.hpp).
+The style is the example in the header comment of [`include/crui/style.hpp`](../../include/crui/style.hpp).
 I did not compile them together.
 
 ```cpp
-constexpr auto card = lv::style({.bg_color = tok.color.card, .radius = tok.radius.card});
-lv::box({.style = card})
+constexpr auto card = crui::style({.bg_color = tok.color.card, .radius = tok.radius.card});
+crui::box({.style = card})
 
-lv::arc({.range = {0, 240}, .size = {120 * px, 120 * px}, .value = lv::bind(speed)})[
-    lv::label({.align = "center", .text = lv::bind(speed)})],
-lv::button({.on_clicked = &reset})[lv::label({.text = "Reset"})]
+crui::arc({.range = {0, 240}, .size = {120 * px, 120 * px}, .value = crui::bind(speed)})[
+    crui::label({.align = "center", .text = crui::bind(speed)})],
+crui::button({.on_clicked = &reset})[crui::label({.text = "Reset"})]
 ```
 
 ### 1.4 Coverage and how it is tracked
@@ -142,8 +142,8 @@ lv::button({.on_clicked = &reset})[lv::label({.text = "Reset"})]
 | | Rust binding | CppReflectUI |
 |---|---|---|
 | Source of names | Function names of bindgen's output, split by regex. | Reflection over the headers: `std::meta::identifier_of`. |
-| Source of types | A table of five Rust types. Enums are written by hand, or become `i32`. | The parameter types of the setters. An unmapped type stays its C type: [`values.hpp`](../../include/lv/values.hpp) `value_type`. |
-| What it drops | Silently, everything outside the table. | Setters that are variadic, deprecated, named like a keyword or style setters: [`is_usable_setter`](../../include/lv/props.hpp). |
+| Source of types | A table of five Rust types. Enums are written by hand, or become `i32`. | The parameter types of the setters. An unmapped type stays its C type: [`values.hpp`](../../include/crui/values.hpp) `value_type`. |
+| What it drops | Silently, everything outside the table. | Setters that are variadic, deprecated, named like a keyword or style setters: [`is_usable_setter`](../../include/crui/props.hpp). |
 | Prefix test | `lv_btn` also matches `lv_btnmatrix_*`. | `lv_<widget>_set_`, with both underscores. |
 | Units and enum names | One `Align` enum of 21 values, written by hand. | Names in quotes (`.align = "center"`), read from the enum by reflection. |
 | What is generated | Widget methods that fit the table, and 89 listed style setters. | 35 widgets, 210 widget properties, 139 style properties, 78 events and 38 enums at v9.6.0. |
@@ -221,13 +221,13 @@ lv::button({.on_clicked = &reset})[lv::label({.text = "Reset"})]
 
 | Topic | In the Rust binding | In CppReflectUI | Mark |
 |---|---|---|---|
-| Widget lifetime | `Obj` has no `Drop`, and no `lv_obj_del` appears in the files I read. Widgets live until LVGL ends. `Obj<'a>` holds a `PhantomData` marker. | A view never deletes. `lv::owned` deletes, `lv::weak` empties itself through `lv_obj_add_delete_cb`. | `source` |
+| Widget lifetime | `Obj` has no `Drop`, and no `lv_obj_del` appears in the files I read. Widgets live until LVGL ends. `Obj<'a>` holds a `PhantomData` marker. | A view never deletes. `crui::owned` deletes, `crui::weak` empties itself through `lv_obj_add_delete_cb`. | `source` |
 | Parent and child | `create(parent: &'a mut ...)` borrows the parent mutably, so two children cannot coexist. Generated `create` returns an unbounded lifetime. | The parent owns the child. `view::create` takes a view by value. | `source`: issue #166 |
 | Styles | `add_style(&'a mut Style)`: the style must outlive the widget. `Style` is a `Box<lv_style_t>` in LVGL's heap; the files I read never call `lv_style_reset`. | A style is a const `lv_style_t` in read-only memory. LVGL stores a pointer to it. | `source` |
-| Strings | `set_text` takes `&CStr`. `get_text` was proposed as `&'static str`, which a reviewer called a memory-safety issue. | A constant `.text` is kept by pointer through `lv_label_set_text_static`, unless the label cuts with dots. | `source`: #192, [`props.hpp`](../../include/lv/props.hpp) `static_text_of` |
+| Strings | `set_text` takes `&CStr`. `get_text` was proposed as `&'static str`, which a reviewer called a memory-safety issue. | A constant `.text` is kept by pointer through `lv_label_set_text_static`, unless the label cuts with dots. | `source`: #192, [`props.hpp`](../../include/crui/props.hpp) `static_text_of` |
 | Fonts | `Font` copies the `lv_font_t` into LVGL's heap and leaks it. A built-in font needs the nightly feature `cfg_accessible`. A custom font needs `unsafe`. | A font is a typography token. | `source` |
 | Callbacks | `on_event` boxes the closure into the widget's one `user_data` slot. A second call replaces it. | `on<Code>(f)` keeps state in the event's own `user_data`. A handler captures nothing or one pointer-sized value. | `source` |
-| Start and stop | `ctor` runs `lv_init` before `main`. A feature turns it off for bare metal. `deinit` is `unsafe`. | `lv::application` starts LVGL when built and stops it when it ends. | `source` |
+| Start and stop | `ctor` runs `lv_init` before `main`. A feature turns it off for bare metal. `deinit` is `unsafe`. | `crui::application` starts LVGL when built and stops it when it ends. | `source` |
 | Threads | `Send` was removed from `Obj`. No file I read calls `lv_lock` or uses a mutex. | `ui_scheduler` and tests under ThreadSanitizer. | `source` |
 | Errors | `LvResult` with four error kinds, plus `unwrap` in `Label::from`. | Compile error, then contract, then `std::expected`. Nothing throws. | `source` |
 
@@ -409,7 +409,7 @@ None overturns a recorded decision of the owner.
 1. **Do not drop silently; say what is left out.**
    The generator's `Skip` fits [#122](https://github.com/lvgl/lv_binding_rust/issues/122) and [#162](https://github.com/lvgl/lv_binding_rust/issues/162).
    Pull request [#197](https://github.com/lvgl/lv_binding_rust/pull/197) still lists 70 skipped functions.
-   We do better: an unmapped type passes through, and the exclusions are named rules in `is_usable_setter` ([`include/lv/props.hpp`](../../include/lv/props.hpp)).
+   We do better: an unmapped type passes through, and the exclusions are named rules in `is_usable_setter` ([`include/crui/props.hpp`](../../include/crui/props.hpp)).
    We can do more.
    List each excluded setter with its reason in `docs/reference/lvgl-*.json`, and let the test `reference_data` fail when a setter is excluded without one.
    The status page can then state a coverage figure, which the Rust README never did.
@@ -419,7 +419,7 @@ None overturns a recorded decision of the owner.
    Its event converter maps the rest to `CLICKED`.
    CppReflectUI reads 78 events, 139 style properties and 38 enums from the headers.
    Keep it so.
-   Each new hand-written table of names in `include/lv` needs a reason in review, because the next LVGL release breaks it.
+   Each new hand-written table of names in `include/crui` needs a reason in review, because the next LVGL release breaks it.
 
 3. **A pin needs an owner and a canary.**
    The pin of master is a commit of 2023-05-03.
@@ -450,16 +450,16 @@ None overturns a recorded decision of the owner.
 5. **Own widgets with delete callbacks, not with lifetimes.**
    Rust tried borrow markers and ended with widgets that are never freed ([#111](https://github.com/lvgl/lv_binding_rust/issues/111), [#140](https://github.com/lvgl/lv_binding_rust/issues/140), [#144](https://github.com/lvgl/lv_binding_rust/pull/144)).
    The case it could not solve is a child deleted by its parent.
-   `lv::owned` and `lv::weak` ([`include/lv/owned.hpp`](../../include/lv/owned.hpp)) solve it with `lv_obj_add_delete_cb`.
+   `crui::owned` and `crui::weak` ([`include/crui/owned.hpp`](../../include/crui/owned.hpp)) solve it with `lv_obj_add_delete_cb`.
    We do better, at 24 bytes per tracked widget ([`memory.md`](memory.md)).
    Embedded users also asked for the opposite ([#158](https://github.com/lvgl/lv_binding_rust/issues/158)): a UI that is never deleted and pays nothing.
-   Make sure `lv::mount` has such a path.
-   [`memory.md`](memory.md) already lists that `lv::mount` registers its delete callback four times.
+   Make sure `crui::mount` has such a path.
+   [`memory.md`](memory.md) already lists that `crui::mount` registers its delete callback four times.
 
 6. **A constant style beats a checked borrow.**
    Rust's fix for dangling styles ([#110](https://github.com/lvgl/lv_binding_rust/issues/110)) forced `&'a mut Style` and a heap `Box` for each style.
    It blocks a UI that is built in several functions ([#149](https://github.com/lvgl/lv_binding_rust/issues/149)).
-   CppReflectUI's const `lv_style_t` in read-only memory has no lifetime and no heap ([`include/lv/style.hpp`](../../include/lv/style.hpp)).
+   CppReflectUI's const `lv_style_t` in read-only memory has no lifetime and no heap ([`include/crui/style.hpp`](../../include/crui/style.hpp)).
    This confirms the owner's decision that styles take design tokens only.
    Keep it.
 
@@ -467,7 +467,7 @@ None overturns a recorded decision of the owner.
    Rust keeps one closure for each widget, and the animation trampoline reads the same slot.
    A CI run of [#205](https://github.com/lvgl/lv_binding_rust/pull/205) failed on it on 2026-01-07.
    CppReflectUI's `on<Code>` keeps state in the event's own `user_data` and accepts stateless or pointer-sized handlers.
-   Any other capture stops with a message that says how to fix it ([`include/lv/view.hpp`](../../include/lv/view.hpp)).
+   Any other capture stops with a message that says how to fix it ([`include/crui/view.hpp`](../../include/crui/view.hpp)).
    `tests/l1_views.cpp` registers handlers of four kinds on one button, and `tests/fail/big_capture.cpp` guards the message.
    Keep both.
 
@@ -483,9 +483,9 @@ None overturns a recorded decision of the owner.
 9. **Start LVGL by object, and say what happens when the order is wrong.**
    Rust's [#69](https://github.com/lvgl/lv_binding_rust/issues/69) was undefined behaviour before `lv_init`.
    The fix was `ctor`, which runs before `main` and needs an `unsafe` opt-out on bare metal.
-   `lv::application` starts and stops LVGL by object and has `pre(!lv_is_initialized())` ([`include/lv/application.hpp`](../../include/lv/application.hpp)).
+   `crui::application` starts and stops LVGL by object and has `pre(!lv_is_initialized())` ([`include/crui/application.hpp`](../../include/crui/application.hpp)).
    Its header says to declare the application first.
-   Types already cover most of the rest: a screen comes from `lv::display`, which takes the application.
+   Types already cover most of the rest: a screen comes from `crui::display`, which takes the application.
    I did not look for a path around that, such as `raw()`, so confirm it before relying on it.
    A lifetime rule belongs in types, not in a contract, so I propose no `pre` on `view::create`.
    Do not copy the `no_mangle` libc functions ([#180](https://github.com/lvgl/lv_binding_rust/issues/180)).

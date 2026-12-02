@@ -5,7 +5,7 @@ module;
 #include <vector>
 #include <string_view>
 export module lv3;
-namespace lv::detail {
+namespace crui::detail {
 consteval std::vector<std::meta::info> collect(std::string_view prefix) {
   std::vector<std::meta::info> v;
   for (auto m : std::meta::members_of(^^::, std::meta::access_context::unchecked()))
@@ -20,7 +20,7 @@ consteval std::meta::info pick(std::span<const std::meta::info> table, std::stri
   throw "unknown property";
 }
 }
-export namespace lv {
+export namespace crui {
 struct label {
   ::lv_obj_t* p;
   template <detail::fixed P, class... A> label& set(A... a) {

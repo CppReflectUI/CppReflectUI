@@ -1,13 +1,13 @@
 // A display follows the state of an enum: its values name the themes.
-#include <lv/lv.hpp>
-#include <lv/signal.hpp>
+#include <crui/crui.hpp>
+#include <crui/signal.hpp>
 
-constinit lv::state<lv::counter> count{lv::counter{}};
-constinit lv::frame<64, 48> frame;
+constinit crui::state<crui::counter> count{crui::counter{}};
+constinit crui::frame<64, 48> frame;
 
-void f(lv::application& app) {
-  lv::display display{app, frame};
-  display.follow(count, {lv::signal::day, lv::signal::dark});
+void f(crui::application& app) {
+  crui::display display{app, frame};
+  display.follow(count, {crui::signal::day, crui::signal::dark});
 }
 
 int main() {}

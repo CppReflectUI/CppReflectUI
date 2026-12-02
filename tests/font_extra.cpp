@@ -1,11 +1,11 @@
-// The characters of a drawn font beyond the default set: lv::ascii_plus for a few, lv::latin1 for the accents of
+// The characters of a drawn font beyond the default set: crui::ascii_plus for a few, crui::latin1 for the accents of
 // Latin-1. A picture shows a price with the euro sign and a line with the middle dot.
 //
 //   font_extra <reference.png>
 // editor-check: skip, the test reads the glyphs of a font, which the stubs do not declare
 
-#include <lv/font.hpp>
-#include <lv/lv.hpp>
+#include <crui/font.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -15,7 +15,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 using namespace std::string_view_literals;
 
 constexpr unsigned char barlow_ttf[] = {
@@ -23,30 +23,30 @@ constexpr unsigned char barlow_ttf[] = {
 };
 
 // The sets as text: the default 95 first, then what is added, each character once.
-constexpr std::string_view latin1_text = lv::latin1;
-static_assert(latin1_text.size() == lv::detail::ascii.size() + 2 * 96);
-static_assert(latin1_text.starts_with(lv::detail::ascii));
-static_assert(latin1_text.substr(lv::detail::ascii.size(), 2) == " "sv);
+constexpr std::string_view latin1_text = crui::latin1;
+static_assert(latin1_text.size() == crui::detail::ascii.size() + 2 * 96);
+static_assert(latin1_text.starts_with(crui::detail::ascii));
+static_assert(latin1_text.substr(crui::detail::ascii.size(), 2) == " "sv);
 static_assert(latin1_text.ends_with("ÿ"sv));
-static_assert(lv::latin1_plus<""> == latin1_text);
-static_assert(lv::latin1_plus<"€">.size() == latin1_text.size() + 3);
-static_assert(lv::latin1_plus<"€">.starts_with(lv::latin1));
-static_assert(lv::detail::characters_of(latin1_text).size() == 95 + 96);
+static_assert(crui::latin1_plus<""> == latin1_text);
+static_assert(crui::latin1_plus<"€">.size() == latin1_text.size() + 3);
+static_assert(crui::latin1_plus<"€">.starts_with(crui::latin1));
+static_assert(crui::detail::characters_of(latin1_text).size() == 95 + 96);
 // Latin-1 stops at U+00FF: the Polish ł (U+0142) and the euro sign are not in it.
-static_assert(lv::detail::characters_of(latin1_text).back() == 0xff);
-static_assert(lv::detail::characters_of(lv::latin1_plus<"€·">).size() == 95 + 96 + 1);  // the dot is in Latin-1
+static_assert(crui::detail::characters_of(latin1_text).back() == 0xff);
+static_assert(crui::detail::characters_of(crui::latin1_plus<"€·">).size() == 95 + 96 + 1);  // the dot is in Latin-1
 
 // The font of the price and of the strength: the default set, the euro sign, the middle dot and three letters.
-constexpr const lv_font_t* text_font = lv::font<barlow_ttf>(20 * px, lv::ascii_plus<"€·éÑú">);
+constexpr const lv_font_t* text_font = crui::font<barlow_ttf>(20 * px, crui::ascii_plus<"€·éÑú">);
 
 // Latin-1 whole, at a small size to keep the build short.
-constexpr const lv_font_t* accents = lv::font<barlow_ttf>(10 * px, lv::latin1);
+constexpr const lv_font_t* accents = crui::font<barlow_ttf>(10 * px, crui::latin1);
 
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
     {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-    lv::label({.text = "2.20 €", .style = {.text_font = lv::raw(text_font)}}),
-    lv::label({.text = "4 of 5 · Strong", .style = {.text_font = lv::raw(text_font)}}),
-    lv::label({.text = "Café Ñandú", .style = {.text_font = lv::raw(text_font)}}));
+    crui::label({.text = "2.20 €", .style = {.text_font = crui::raw(text_font)}}),
+    crui::label({.text = "4 of 5 · Strong", .style = {.text_font = crui::raw(text_font)}}),
+    crui::label({.text = "Café Ñandú", .style = {.text_font = crui::raw(text_font)}}));
 
 lv_font_glyph_dsc_t glyph_of(const lv_font_t* font, std::uint32_t character) {
   lv_font_glyph_dsc_t dsc{};
@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
   lv_test_display_create(320, 240);
   the_sets_hold_their_glyphs();
   {
-    auto root = lv::mount<ui>(lv::screen_active());
+    auto root = crui::mount<ui>(crui::screen_active());
     check(root.has_value());
     if (root) check(lv_test_screenshot_compare(argv[1]) == LV_TEST_SCREENSHOT_RESULT_PASSED);
   }

@@ -1,13 +1,13 @@
 // A font path that goes on after a token: a token holds no group.
-#include <lv/look.hpp>
+#include <crui/look.hpp>
 
 constexpr char tokens_json[] = {
 #embed "look_tokens.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 template <>
-inline constexpr lv::design_of<decltype(tok)> lv::design<lv::override>{.tokens = tok};
+inline constexpr crui::design_of<decltype(tok)> crui::design<crui::override>{.tokens = tok};
 
-constexpr auto font = lv::font_of<"text.label.big">;
+constexpr auto font = crui::font_of<"text.label.big">;
 
 int main() {}

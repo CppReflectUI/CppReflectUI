@@ -1,5 +1,5 @@
-#include <lv/lv.hpp>
-#include <lv/pointer.hpp>
-constinit lv::frame<32, 32> frame;
-lv::pointer_sample asked() { return {}; }
-void run(lv::application& app) { lv::pointer<0> touch{lv::display{app, frame}, &asked}; }
+#include <crui/crui.hpp>
+#include <crui/pointer.hpp>
+constinit crui::frame<32, 32> frame;
+crui::pointer_sample asked() { return {}; }
+void run(crui::application& app) { crui::pointer<0> touch{crui::display{app, frame}, &asked}; }

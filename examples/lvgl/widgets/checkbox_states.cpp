@@ -5,11 +5,11 @@ namespace {
 using namespace widgets;
 
 // Unticked, ticked, and the same two again as boxes that cannot be used.
-constexpr auto ui = lv::group(
-  {.flex_flow = "column", .style = centered | lv::style({.pad_row = tok.gap.lg})},
-  lv::checkbox({.text = "Unchecked"}), lv::checkbox({.checked = true, .text = "Checked"}),
-  lv::checkbox({.disabled = true, .text = "Disabled"}),
-  lv::checkbox({
+constexpr auto ui = crui::group(
+  {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
+  crui::checkbox({.text = "Unchecked"}), crui::checkbox({.checked = true, .text = "Checked"}),
+  crui::checkbox({.disabled = true, .text = "Disabled"}),
+  crui::checkbox({
     .checked  = true,
     .disabled = true,
     .text     = "Disabled + Checked",
@@ -18,4 +18,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::checkbox_states(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::checkbox_states(crui::obj screen) { crui::place<ui>(screen); }

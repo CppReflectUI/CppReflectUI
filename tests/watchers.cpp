@@ -1,5 +1,5 @@
-#include <lv/lv.hpp>
-#include <lv/detail/watch.hpp>
+#include <crui/crui.hpp>
+#include <crui/detail/watch.hpp>
 
 #include "check.hpp"
 
@@ -9,8 +9,8 @@
 
 // What a state's watchers see: the order they are told in, which changes tell them, and
 // what happens when a watcher changes the state or its neighbours while it is told. The
-// watchers here are lv::effect objects and bound widgets: the two ways to follow a state
-// through the public API. include/lv/state.hpp says what is promised.
+// watchers here are crui::effect objects and bound widgets: the two ways to follow a state
+// through the public API. include/crui/state.hpp says what is promised.
 
 namespace {
 
@@ -35,46 +35,46 @@ bool log_is(const char* expected) { return std::strcmp(log_text.data(), expected
 // Each effect records its own letter. They are started in the order of the letters.
 struct recorder {
   char who;
-  void operator()(lv::counter c) const { tell(who, c.value); }
+  void operator()(crui::counter c) const { tell(who, c.value); }
 };
 
 // Watchers are told in the order they started following.
 void told_in_order() {
-  lv::state n{lv::counter{0}};
-  lv::effect a{recorder{'a'}, n};
-  lv::effect b{recorder{'b'}, n};
-  lv::effect c{recorder{'c'}, n};
+  crui::state n{crui::counter{0}};
+  crui::effect a{recorder{'a'}, n};
+  crui::effect b{recorder{'b'}, n};
+  crui::effect c{recorder{'c'}, n};
   reset_log();
   check(a.start() && b.start() && c.start());
   check(log_is("a0b0c0"));  // each runs once when it starts
 
   reset_log();
-  n = lv::counter{1};
+  n = crui::counter{1};
   check(log_is("a1b1c1"));
 
   // The order is the order of starting, not of the objects: b follows again after c.
   b.reset();
   check(b.start());
   reset_log();
-  n = lv::counter{2};
+  n = crui::counter{2};
   check(log_is("a2c2b2"));
 }
 
 // Setting a value that is there already tells nobody; a pointer is always passed on.
 void equal_values_are_not_passed_on() {
-  lv::state n{lv::counter{3}};
+  crui::state n{crui::counter{3}};
   int runs = 0;
-  lv::effect e{[&runs](lv::counter) { ++runs; }, n};
+  crui::effect e{[&runs](crui::counter) { ++runs; }, n};
   check(e.start() && runs == 1);
-  n = lv::counter{3};
+  n = crui::counter{3};
   check(runs == 1);
-  n = lv::counter{4};
+  n = crui::counter{4};
   check(runs == 2);
 
   static constexpr const char* text = "same";
-  lv::state<const char*> pointer{text};
+  crui::state<const char*> pointer{text};
   int pointer_runs = 0;
-  lv::effect p{[&pointer_runs](const char*) { ++pointer_runs; }, pointer};
+  crui::effect p{[&pointer_runs](const char*) { ++pointer_runs; }, pointer};
   check(p.start() && pointer_runs == 1);
   pointer = text;  // LVGL cannot compare what a pointer points at
   check(pointer_runs == 2);
@@ -83,39 +83,39 @@ void equal_values_are_not_passed_on() {
 // A watcher that changes the state tells everyone the new value at once; the walk it
 // was in does not tell them again with a value that is no longer current.
 void a_nested_change() {
-  lv::state n{lv::counter{0}};
-  lv::effect a{[&n](lv::counter c) {
+  crui::state n{crui::counter{0}};
+  crui::effect a{[&n](crui::counter c) {
                  tell('a', c.value);
-                 if (c.value == 1) n = lv::counter{2};
+                 if (c.value == 1) n = crui::counter{2};
                },
                n};
-  lv::effect b{recorder{'b'}, n};
-  lv::effect c{recorder{'c'}, n};
+  crui::effect b{recorder{'b'}, n};
+  crui::effect c{recorder{'c'}, n};
   check(a.start() && b.start() && c.start());
 
   reset_log();
-  n = lv::counter{1};
+  n = crui::counter{1};
   // a sees 1 and sets 2: the nested walk tells a, b and c about 2. The walk of 1 ends there.
   check(log_is("a1a2b2c2"));
-  check(n.get() == lv::counter{2});
+  check(n.get() == crui::counter{2});
 }
 
 // A bound label shows the value at once, and follows later changes in the same order.
-void a_bound_label_follows(lv::obj screen) {
-  lv::state n{lv::counter{5}};
-  auto first = screen.add<"label">().set({.text = lv::bind(n, "a{}")});
+void a_bound_label_follows(crui::obj screen) {
+  crui::state n{crui::counter{5}};
+  auto first = screen.add<"label">().set({.text = crui::bind(n, "a{}")});
   check(std::strcmp(first.get<"text">(), "a5") == 0);
-  n = lv::counter{6};
+  n = crui::counter{6};
   check(std::strcmp(first.get<"text">(), "a6") == 0);
   lv_obj_delete(first.raw());
-  n = lv::counter{7};
-  check(n.get() == lv::counter{7});
+  n = crui::counter{7};
+  check(n.get() == crui::counter{7});
 }
 
 // ---- the list of watchers on its own ----------------------------------------------
 
-using lv::detail::watch_list;
-using lv::detail::watch_node;
+using crui::detail::watch_list;
+using crui::detail::watch_node;
 
 // A watcher that records its letter, and may do something while it is told.
 struct probe : watch_node {
@@ -346,20 +346,20 @@ std::size_t heap_used() {
 }
 
 // A state that nothing asks for a subject has none: binding makes none, raw() makes it.
-static_assert(sizeof(lv::state<lv::counter>) <= 4 * sizeof(void*));
+static_assert(sizeof(crui::state<crui::counter>) <= 4 * sizeof(void*));
 
-void binding_makes_no_subject(lv::obj screen) {
-  lv::state n{lv::counter{1}};
+void binding_makes_no_subject(crui::obj screen) {
+  crui::state n{crui::counter{1}};
   const auto start = heap_blocks();
-  auto label = screen.add<"label">().set({.text = lv::bind(n, "{}")});
+  auto label = screen.add<"label">().set({.text = crui::bind(n, "{}")});
   const auto bound = heap_blocks();
   check(bound > start);
 
   // Changes allocate nothing and leave the heap as it was, even for a longer text.
   const auto used = heap_used();
   const auto blocks = heap_blocks();
-  for (int i = 0; i < 50; ++i) n = lv::counter{i * 1000};
-  n = lv::counter{1};
+  for (int i = 0; i < 50; ++i) n = crui::counter{i * 1000};
+  n = crui::counter{1};
   check(heap_used() == used && heap_blocks() == blocks);
 
   // The subject is made when it is asked for, and not before.
@@ -376,12 +376,12 @@ void c_sees(lv_observer_t*, lv_subject_t* s) {
   c_value = lv_subject_get_int(s);
 }
 
-void c_code_and_watchers_share_the_value(lv::obj screen) {
-  lv::state n{lv::counter{1}};
-  auto label = screen.add<"label">().set({.text = lv::bind(n, "n={}")});
+void c_code_and_watchers_share_the_value(crui::obj screen) {
+  crui::state n{crui::counter{1}};
+  auto label = screen.add<"label">().set({.text = crui::bind(n, "n={}")});
   int runs = 0;
   int last = -1;
-  lv::effect e{[&runs, &last](lv::counter c) {
+  crui::effect e{[&runs, &last](crui::counter c) {
                  ++runs;
                  last = c.value;
                },
@@ -397,7 +397,7 @@ void c_code_and_watchers_share_the_value(lv::obj screen) {
   check(c_calls == 1 && c_value == 1);
 
   // CppReflectUI writes: the watchers and the C observer are told once each.
-  n = lv::counter{2};
+  n = crui::counter{2};
   check(runs == 2 && last == 2 && c_calls == 2 && c_value == 2);
   check(std::strcmp(label.get<"text">(), "n=2") == 0);
 
@@ -405,19 +405,19 @@ void c_code_and_watchers_share_the_value(lv::obj screen) {
   lv_subject_set_int(s, 9);
   check(runs == 3 && last == 9 && c_calls == 3 && c_value == 9);
   check(std::strcmp(label.get<"text">(), "n=9") == 0);
-  check(n.get() == lv::counter{9});
+  check(n.get() == crui::counter{9});
 
   // The same value from either side tells nobody.
   lv_subject_set_int(s, 9);
-  n = lv::counter{9};
+  n = crui::counter{9};
   check(runs == 3 && c_calls == 3);
 
   // The watchers of CppReflectUI are told before C observers, whatever the order of adding.
   reset_log();
-  lv::effect first{recorder{'e'}, n};
+  crui::effect first{recorder{'e'}, n};
   check(first.start());
   reset_log();
-  n = lv::counter{4};
+  n = crui::counter{4};
   check(log_is("e4"));
 
   lv_observer_delete(o);
@@ -429,13 +429,13 @@ struct level {
   int value;
 };
 
-void the_state_goes_first(lv::obj screen) {
+void the_state_goes_first(crui::obj screen) {
   lv_obj_t* arc = nullptr;
   lv_obj_t* label = nullptr;
   {
-    lv::state<level> n{level{3}};
-    auto a = screen.add<"arc">().set({.range = {0, 100}, .value = lv::bind(n)});
-    auto l = screen.add<"label">().set({.text = lv::bind(n, "{}")});
+    crui::state<level> n{level{3}};
+    auto a = screen.add<"arc">().set({.range = {0, 100}, .value = crui::bind(n)});
+    auto l = screen.add<"label">().set({.text = crui::bind(n, "{}")});
     arc = a.raw();
     label = l.raw();
     check(lv_arc_get_value(arc) == 3);
@@ -449,52 +449,52 @@ void the_state_goes_first(lv::obj screen) {
   lv_obj_delete(label);
 }
 
-void the_widget_goes_first(lv::obj screen) {
-  lv::state<level> n{level{3}};
-  auto a = screen.add<"arc">().set({.range = {0, 100}, .value = lv::bind(n)});
+void the_widget_goes_first(crui::obj screen) {
+  crui::state<level> n{level{3}};
+  auto a = screen.add<"arc">().set({.range = {0, 100}, .value = crui::bind(n)});
   lv_obj_delete(a.raw());
   n = level{4};
   check(n.get().value == 4);
 }
 
 // A watcher that deletes a widget bound to the same state, while the state tells.
-void a_widget_deleted_during_a_walk(lv::obj screen) {
-  lv::state n{lv::counter{1}};
+void a_widget_deleted_during_a_walk(crui::obj screen) {
+  crui::state n{crui::counter{1}};
   lv_obj_t* doomed = nullptr;
-  lv::effect killer{[&doomed](lv::counter c) {
+  crui::effect killer{[&doomed](crui::counter c) {
                       if (c.value == 2 && doomed != nullptr) lv_obj_delete(std::exchange(doomed, nullptr));
                     },
                     n};
   check(killer.start());  // first in the list
-  auto label = screen.add<"label">().set({.text = lv::bind(n, "{}")});
+  auto label = screen.add<"label">().set({.text = crui::bind(n, "{}")});
   doomed = label.raw();
-  n = lv::counter{2};  // the killer deletes the label before the label is told
+  n = crui::counter{2};  // the killer deletes the label before the label is told
   check(doomed == nullptr);
-  n = lv::counter{3};
-  check(n.get() == lv::counter{3});
+  n = crui::counter{3};
+  check(n.get() == crui::counter{3});
 }
 
 // An effect that resets the state that it follows ends the walk.
 void a_watcher_resets_the_state() {
-  lv::state n{lv::counter{1}};
+  crui::state n{crui::counter{1}};
   int later = 0;
-  lv::effect first{[&n](lv::counter c) {
+  crui::effect first{[&n](crui::counter c) {
                      if (c.value == 2) n.reset();
                    },
                    n};
-  lv::effect second{[&later](lv::counter) { ++later; }, n};
+  crui::effect second{[&later](crui::counter) { ++later; }, n};
   check(first.start() && second.start() && later == 1);
-  n = lv::counter{2};
-  check(later == 1 && n.get() == lv::counter{2});  // the second was told nothing: nobody follows
-  n = lv::counter{3};
+  n = crui::counter{2};
+  check(later == 1 && n.get() == crui::counter{2});  // the second was told nothing: nobody follows
+  n = crui::counter{3};
   check(later == 1);
 }
 
 // A user's change reaches the state, and the widgets that follow it.
-void an_arc_writes_back(lv::obj screen) {
-  lv::state<level> n{level{3}};
-  auto a = screen.add<"arc">().set({.range = {0, 100}, .value = lv::bind(n)});
-  auto l = screen.add<"label">().set({.text = lv::bind(n, "{}")});
+void an_arc_writes_back(crui::obj screen) {
+  crui::state<level> n{level{3}};
+  auto a = screen.add<"arc">().set({.range = {0, 100}, .value = crui::bind(n)});
+  auto l = screen.add<"label">().set({.text = crui::bind(n, "{}")});
   lv_arc_set_value(a.raw(), 55);
   lv_obj_send_event(a.raw(), LV_EVENT_VALUE_CHANGED, nullptr);
   check(n.get().value == 55 && std::strcmp(l.get<"text">(), "55") == 0);
@@ -504,32 +504,32 @@ void an_arc_writes_back(lv::obj screen) {
 
 // A watcher that starts an effect during a walk: the effect runs once, when it starts.
 void an_effect_started_during_a_walk_runs_once() {
-  lv::state n{lv::counter{0}};
+  crui::state n{crui::counter{0}};
   int late_runs = 0;
-  lv::effect late{[&late_runs](lv::counter) { ++late_runs; }, n};
-  lv::effect starter{[&late](lv::counter c) {
+  crui::effect late{[&late_runs](crui::counter) { ++late_runs; }, n};
+  crui::effect starter{[&late](crui::counter c) {
                        if (c.value == 1) (void)late.start();
                      },
                      n};
   check(starter.start() && late_runs == 0);
-  n = lv::counter{1};
+  n = crui::counter{1};
   check(late_runs == 1);
-  n = lv::counter{2};
+  n = crui::counter{2};
   check(late_runs == 2);
 }
 
 // Widgets and C observers: CppReflectUI's watchers are told first, whatever the order of adding.
 void watchers_are_told_before_c_observers() {
-  lv::state n{lv::counter{0}};
+  crui::state n{crui::counter{0}};
   struct local {
     static void c_logs(lv_observer_t*, lv_subject_t* s) { tell('c', lv_subject_get_int(s)); }
   };
   lv_observer_t* o = lv_subject_add_observer(n.raw(), &local::c_logs, nullptr);  // C first
-  lv::effect e{recorder{'e'}, n};
+  crui::effect e{recorder{'e'}, n};
   reset_log();
   check(e.start());
   reset_log();
-  n = lv::counter{3};
+  n = crui::counter{3};
   check(log_is("e3c3"));
   reset_log();
   lv_subject_set_int(n.raw(), 5);
@@ -539,36 +539,36 @@ void watchers_are_told_before_c_observers() {
 
 // These bindings still follow through LVGL's own bind function, and so make an LVGL
 // subject and observer: LVGL animates them once the widget has been drawn, and tells that
-// by a private field (keeps_lvgl_binder in lv/props.hpp). The label above does not.
-void bar_slider_roller_and_checked_keep_lvgls_observer(lv::obj screen) {
+// by a private field (keeps_lvgl_binder in crui/props.hpp). The label above does not.
+void bar_slider_roller_and_checked_keep_lvgls_observer(crui::obj screen) {
   const auto extra_blocks_by_raw = [](auto& source) {
     const auto before = heap_blocks();
     source.raw();
     return heap_blocks() - before;
   };
 
-  lv::state<level> bar_value{level{1}};
-  auto bar = screen.add<"bar">().set({.value = lv::bind(bar_value)});
+  crui::state<level> bar_value{level{1}};
+  auto bar = screen.add<"bar">().set({.value = crui::bind(bar_value)});
   check(extra_blocks_by_raw(bar_value) == 0);  // the subject was made by the binding
 
-  lv::state<level> slider_value{level{1}};
-  auto slider = screen.add<"slider">().set({.value = lv::bind(slider_value)});
+  crui::state<level> slider_value{level{1}};
+  auto slider = screen.add<"slider">().set({.value = crui::bind(slider_value)});
   check(extra_blocks_by_raw(slider_value) == 0);
 
-  lv::state<level> roller_value{level{1}};
-  auto roller = screen.add<"roller">().set({.selected = lv::bind(roller_value)});
+  crui::state<level> roller_value{level{1}};
+  auto roller = screen.add<"roller">().set({.selected = crui::bind(roller_value)});
   check(extra_blocks_by_raw(roller_value) == 0);
 
-  lv::state<bool> flag{false};
-  auto box = screen.add<"checkbox">().set({.checked = lv::bind(flag)});
+  crui::state<bool> flag{false};
+  auto box = screen.add<"checkbox">().set({.checked = crui::bind(flag)});
   check(extra_blocks_by_raw(flag) == 0);
   lv_obj_add_state(box.raw(), LV_STATE_CHECKED);
   lv_obj_send_event(box.raw(), LV_EVENT_VALUE_CHANGED, nullptr);
   check(flag.get());  // and the user's change comes back
 
   // An arc and a label follow through a watcher: the subject comes with raw().
-  lv::state<level> arc_value{level{1}};
-  auto arc = screen.add<"arc">().set({.value = lv::bind(arc_value)});
+  crui::state<level> arc_value{level{1}};
+  auto arc = screen.add<"arc">().set({.value = crui::bind(arc_value)});
   check(extra_blocks_by_raw(arc_value) > 0);
 
   lv_obj_delete(bar.raw());
@@ -579,10 +579,10 @@ void bar_slider_roller_and_checked_keep_lvgls_observer(lv::obj screen) {
 }
 
 // A widget that the user changes writes to a state, and to nothing that is computed.
-void a_bound_arc_does_not_write_to_a_computed(lv::obj screen) {
-  lv::state<level> n{level{3}};
-  lv::computed same{[](level l) { return l; }, n};
-  auto arc = screen.add<"arc">().set({.range = {0, 100}, .value = lv::bind(same)});
+void a_bound_arc_does_not_write_to_a_computed(crui::obj screen) {
+  crui::state<level> n{level{3}};
+  crui::computed same{[](level l) { return l; }, n};
+  auto arc = screen.add<"arc">().set({.range = {0, 100}, .value = crui::bind(same)});
   check(lv_arc_get_value(arc.raw()) == 3);
   lv_arc_set_value(arc.raw(), 70);
   lv_obj_send_event(arc.raw(), LV_EVENT_VALUE_CHANGED, nullptr);
@@ -592,7 +592,7 @@ void a_bound_arc_does_not_write_to_a_computed(lv::obj screen) {
   lv_obj_delete(arc.raw());
 }
 
-void all(lv::obj screen) {
+void all(crui::obj screen) {
   told_in_order();
   equal_values_are_not_passed_on();
   a_nested_change();
@@ -621,7 +621,7 @@ void all(lv::obj screen) {
 int main() {
   lv_init();
   lv_test_display_create(320, 240);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
 
   all(screen);
 

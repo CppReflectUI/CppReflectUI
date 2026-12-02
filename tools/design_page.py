@@ -23,7 +23,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site" / "design.html"
-SIGNAL = ROOT / "include" / "lv" / "signal"
+SIGNAL = ROOT / "include" / "crui" / "signal"
 PAPER = ROOT / "examples" / "theme" / "tokens.json"
 COFFEE = ROOT / "examples" / "coffee" / "7-service" / "design" / "tokens.json"
 

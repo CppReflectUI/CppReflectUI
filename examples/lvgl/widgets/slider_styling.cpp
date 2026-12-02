@@ -6,10 +6,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The track: dark, rounded, with a thin border.
-constexpr auto track = lv::style({
+constexpr auto track = crui::style({
   .bg_color     = tok.slider.styled.track.fill,
   .bg_opa       = tok.opacity.opaque,
   .border_color = tok.slider.styled.track.border,
@@ -18,7 +18,7 @@ constexpr auto track = lv::style({
 });
 
 // The filled part: a gradient from violet to pink, with a glow under it.
-constexpr auto indicator = lv::style({
+constexpr auto indicator = crui::style({
   .bg_color      = tok.slider.styled.indicator.from,
   .bg_grad_color = tok.slider.styled.indicator.to,
   .bg_grad_dir   = "hor",
@@ -31,7 +31,7 @@ constexpr auto indicator = lv::style({
 });
 
 // A white round knob with a violet border and a small shadow.
-constexpr auto knob = lv::style({
+constexpr auto knob = crui::style({
   .bg_color        = tok.slider.styled.knob.fill,
   .bg_opa          = tok.opacity.opaque,
   .border_color    = tok.slider.styled.knob.border,
@@ -45,7 +45,7 @@ constexpr auto knob = lv::style({
 });
 
 // While the knob is held: a warmer fill and a pink ring around it.
-constexpr auto held = lv::style({
+constexpr auto held = crui::style({
   .bg_color      = tok.slider.styled.pressed.fill,
   .outline_color = tok.slider.styled.pressed.ring,
   .outline_opa   = opacity_step(120),
@@ -53,15 +53,15 @@ constexpr auto held = lv::style({
   .outline_width = tok.slider.styled.pressed.ring_width,
 });
 
-constexpr auto look =
-  track | lv::on("indicator", indicator) | lv::on("knob", knob) | lv::on("knob", "pressed", held);
+constexpr auto look = track | crui::on("indicator", indicator) | crui::on("knob", knob) |
+                      crui::on("knob", "pressed", held);
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
-    .style     = centered | lv::style({.pad_row = tok.gap.xl}),
+    .style     = centered | crui::style({.pad_row = tok.gap.xl}),
   },
-  lv::slider({
+  crui::slider({
     .max_value = 100,
     .min_value = 0,
     .size      = {90 * pct, 22 * px},
@@ -72,4 +72,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::slider_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::slider_styling(crui::obj screen) { crui::place<ui>(screen); }

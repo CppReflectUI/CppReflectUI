@@ -3,10 +3,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The look at rest: a blue fill and a soft shadow below.
-constexpr auto action = lv::style({
+constexpr auto action = crui::style({
                           .bg_color   = tok.button.action.fill,
                           .bg_opa     = tok.opacity.opaque,
                           .pad_all    = tok.button.action.pad,
@@ -17,7 +17,7 @@ constexpr auto action = lv::style({
                         tok.button.action.shadow;
 
 // While pressed: darker, closer to the surface, with a ring around it.
-constexpr auto pressed = lv::style({
+constexpr auto pressed = crui::style({
   .bg_color        = tok.button.pressed.fill,
   .outline_color   = tok.button.pressed.ring.color,
   .outline_opa     = tok.opacity.opaque,
@@ -28,26 +28,26 @@ constexpr auto pressed = lv::style({
 });
 
 // While checked: green, with a wider shadow.
-constexpr auto toggled = lv::style({
+constexpr auto toggled = crui::style({
   .bg_color     = tok.button.toggled.fill,
   .shadow_color = tok.button.toggled.shadow_color,
   .shadow_opa   = opacity_step(160),
   .shadow_width = tok.button.toggled.shadow_blur,
 });
 
-constexpr auto ui = lv::group(
-  {.flex_flow = "column", .style = centered | lv::style({.pad_row = tok.gap.xl})},
+constexpr auto ui = crui::group(
+  {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.xl})},
   // The look at rest, and another while pressed.
-  lv::button(
+  crui::button(
     {
       .size          = {180 * px, 48 * px},
       .style         = action,
       .style_pressed = pressed,
     },
-    lv::label({.align = "center", .text = "Press me"})
+    crui::label({.align = "center", .text = "Press me"})
   ),
   // A button that stays checked: it changes to the checked look.
-  lv::button(
+  crui::button(
     {
       .checkable     = true,
       .size          = {180 * px, 48 * px},
@@ -55,12 +55,12 @@ constexpr auto ui = lv::group(
       .style_checked = toggled,
       .style_pressed = pressed,
     },
-    lv::label({.align = "center", .text = "Toggle me"})
+    crui::label({.align = "center", .text = "Toggle me"})
   ),
   // A style written in place, for one widget only.
-  lv::button(
+  crui::button(
     {.size  = {180 * px, 48 * px},
-     .style = lv::style({
+     .style = crui::style({
                 .bg_color   = tok.button.warning.fill,
                 .bg_opa     = tok.opacity.opaque,
                 .pad_all    = tok.button.warning.pad,
@@ -68,10 +68,10 @@ constexpr auto ui = lv::group(
                 .text_color = tok.button.warning.text,
               }) |
               tok.button.warning.border},
-    lv::label({.align = "center", .text = "Local props"})
+    crui::label({.align = "center", .text = "Local props"})
   )
 );
 
 }  // namespace
 
-void widgets::button_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::button_styling(crui::obj screen) { crui::place<ui>(screen); }

@@ -19,7 +19,7 @@ Marks follow [README.md](README.md). Every row below is `source`: the C file was
 - Each `lv_example_<folder>_<name>.c` of LVGL v9.6.0 was matched with `examples/lvgl/widgets/<folder>_<name>.cpp`.
 - For each one without a port, every call to LVGL was listed. A create or set function has a form in CppReflectUI; any other call needs one. What a set function takes is in `docs/reference/lvgl-v9.6.0.json`.
 - Three facts of CppReflectUI's own code decide several rows:
-  - A node sets its properties in the order of the members of its props struct, which was alphabetical on 2026-11-22. Since pull requests 204, 212 and 222 the members come in four groups, and a table (`include/lv/detail/setter_order.hpp`) runs the setters that LVGL needs first or last.
+  - A node sets its properties in the order of the members of its props struct, which was alphabetical on 2026-11-22. Since pull requests 204, 212 and 222 the members come in four groups, and a table (`include/crui/detail/setter_order.hpp`) runs the setters that LVGL needs first or last.
   - A node sets a property once. A setter that LVGL calls several times with different arguments, such as a table's cells, has one value per node.
   - A property that takes a whole number cannot take a percentage, which LVGL writes `LV_PCT(80)`.
 - The examples of `list`, `menu` and `win` are not in the v10 pin. A port is compared on both LVGL versions, so these would need a test on v9.6.0 only.
@@ -58,7 +58,7 @@ Marks follow [README.md](README.md). Every row below is `source`: the C file was
 | chart | `chart_series` | No: an added child | Series by `lv_chart_add_series` |
 | chart | `chart_ticks_labels` | No: an added child | Series by `lv_chart_add_series` |
 | chart | `chart_types` | No: an added child | Series by `lv_chart_add_series` |
-| checkbox | `checkbox_styling` | Now | The indicator in the checked state is `lv::on("indicator", "checked", {...})` |
+| checkbox | `checkbox_styling` | Now | The indicator in the checked state is `crui::on("indicator", "checked", {...})` |
 | dropdown | `dropdown_styling` | No: a feature of its own | The style of the open list, a widget of its own reached by `lv_dropdown_get_list` |
 | image | `image_recolor` | No: a feature of its own | A style property bound to a state (`lv_obj_bind_style_prop`) |
 | image | `image_svg` | No: a build option | The SVG decoder, `LV_USE_SVG` |

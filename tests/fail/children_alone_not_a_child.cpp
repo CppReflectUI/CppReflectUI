@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr auto ui = lv::button(lv::label(), "Go");
+#include <crui/crui.hpp>
+constexpr auto ui = crui::button(crui::label(), "Go");

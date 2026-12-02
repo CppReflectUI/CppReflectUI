@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr auto v = lv::detail::value_at("{}", 3);
+#include <crui/crui.hpp>
+constexpr auto v = crui::detail::value_at("{}", 3);

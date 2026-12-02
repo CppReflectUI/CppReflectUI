@@ -1,5 +1,5 @@
 {
-  "comment": "The numbers that README.md, site/ and docs/ show, measured or counted. tools/page_numbers.py writes them into the pages between <!-- number: key --> and <!-- /number -->, and fails when a page differs. arm_m4 is read from the log of the nightly job `arm`: `python3 tools/page_numbers.py refresh` takes the latest night on main whose job passed. CppReflectUI is examples/mcu/slice.cpp; c_baseline is the same screen written in plain LVGL C, null until it is measured. Bytes are arm-none-eabi-size of the ELF (text, data, bss) and the growth of LVGL's heap the program prints. The count of compile-fail tests is not kept here: the tool counts the tests that tests/CMakeLists.txt registers. The other groups are measured once and name where: set_stack is the stack of one set({.value = v}) on the Cortex-M4 (the nightly probe set_stack, tools/stack_budget.py); include_only is what the split of the core header saved; set_by_name is what set<\"value\", \"range\"> saves against set({...}) on the Arm slice, and the setters that set({...}) links. include_all is what a file that includes lv/all.hpp costs more than one that includes lv/lv.hpp, before it makes a widget.",
+  "comment": "The numbers that README.md, site/ and docs/ show, measured or counted. tools/page_numbers.py writes them into the pages between <!-- number: key --> and <!-- /number -->, and fails when a page differs. arm_m4 is read from the log of the nightly job `arm`: `python3 tools/page_numbers.py refresh` takes the latest night on main whose job passed. CppReflectUI is examples/mcu/slice.cpp; c_baseline is the same screen written in plain LVGL C, null until it is measured. Bytes are arm-none-eabi-size of the ELF (text, data, bss) and the growth of LVGL's heap the program prints. The count of compile-fail tests is not kept here: the tool counts the tests that tests/CMakeLists.txt registers. The other groups are measured once and name where: set_stack is the stack of one set({.value = v}) on the Cortex-M4 (the nightly probe set_stack, tools/stack_budget.py); include_only is what the split of the core header saved; set_by_name is what set<\"value\", \"range\"> saves against set({...}) on the Arm slice, and the setters that set({...}) links. include_all is what a file that includes crui/all.hpp costs more than one that includes crui/crui.hpp, before it makes a widget.",
   "arm_m4": {
     "cppreflectui": {
       "date": "2026-11-30",
@@ -41,7 +41,7 @@
   },
   "include_all": {
     "date": "2026-12-01",
-    "source": "tools/compile_report.py on a file with only lv/all.hpp against one with only lv/lv.hpp, host-v96, minimum of 3",
+    "source": "tools/compile_report.py on a file with only crui/all.hpp against one with only crui/crui.hpp, host-v96, minimum of 3",
     "extra_g_instructions": "4.8"
   }
 }

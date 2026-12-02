@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
-#include <lv/shown.hpp>
-constinit lv::state<bool> online{false};
-constexpr auto ui = lv::group(lv::when(online, 5));
+#include <crui/crui.hpp>
+#include <crui/shown.hpp>
+constinit crui::state<bool> online{false};
+constexpr auto ui = crui::group(crui::when(online, 5));

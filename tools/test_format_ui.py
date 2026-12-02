@@ -16,18 +16,18 @@ import format_ui as tool  # noqa: E402
 PROGRAM = tool.clang_format_program()
 needs_clang_format = unittest.skipUnless(PROGRAM, "clang-format is not installed")
 
-ONE_LINE = 'constexpr auto a = lv::label({.id = "a", .text = "x", .size = {1, 2}});\n'
-WITH_COMMA = 'constexpr auto a = lv::label({.id = "a", .text = "x", .size = {1, 2},});\n'
-ONE_PER_LINE = '''constexpr auto a = lv::label({
+ONE_LINE = 'constexpr auto a = crui::label({.id = "a", .text = "x", .size = {1, 2}});\n'
+WITH_COMMA = 'constexpr auto a = crui::label({.id = "a", .text = "x", .size = {1, 2},});\n'
+ONE_PER_LINE = '''constexpr auto a = crui::label({
   .id   = "a",
   .text = "x",
   .size = {1, 2},
 });
 '''
-NESTED = '''constexpr auto c = lv::column({.size = {1, 2}, .style = {.pad_all = 1, .radius = 2,},},
-                              lv::label({.text = "x"}), lv::label({.text = "y",}));
+NESTED = '''constexpr auto c = crui::column({.size = {1, 2}, .style = {.pad_all = 1, .radius = 2,},},
+                              crui::label({.text = "x"}), crui::label({.text = "y",}));
 '''
-NESTED_FORMATTED = '''constexpr auto c = lv::column(
+NESTED_FORMATTED = '''constexpr auto c = crui::column(
   {
     .size = {1, 2},
     .style = {
@@ -35,8 +35,8 @@ NESTED_FORMATTED = '''constexpr auto c = lv::column(
       .radius  = 2,
     },
   },
-  lv::label({.text = "x"}),
-  lv::label({
+  crui::label({.text = "x"}),
+  crui::label({
     .text = "y",
   })
 );
@@ -103,7 +103,7 @@ class Lever(unittest.TestCase):
         self.assertEqual(tool.format_text(NESTED, "a.cpp", PROGRAM), NESTED_FORMATTED)
 
     def test_a_short_handler_stays_on_one_line(self):
-        text = "constexpr auto b = lv::button({.on_clicked = [] { current = 1; }});\n"
+        text = "constexpr auto b = crui::button({.on_clicked = [] { current = 1; }});\n"
         self.assertEqual(tool.format_text(text, "a.cpp", PROGRAM), text)
 
     def test_the_equals_signs_of_a_list_are_aligned(self):

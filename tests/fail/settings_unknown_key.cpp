@@ -1,7 +1,7 @@
 // A misspelled key in a section is a compile error that says what is valid.
-#include <lv/detail/json_fault.hpp>  // as the header that cppreflectui_settings() writes does
-#include <lv/detail/settings.hpp>
+#include <crui/detail/json_fault.hpp>  // as the header that cppreflectui_settings() writes does
+#include <crui/detail/settings.hpp>
 
 constexpr char doc[] = R"({"allow": {"thread": false}})";
-constexpr lv::settings_text text{doc, sizeof doc - 1, "test.json"};
-constexpr lv::config read = lv::detail::settings_from<lv::config, text>();
+constexpr crui::settings_text text{doc, sizeof doc - 1, "test.json"};
+constexpr crui::config read = crui::detail::settings_from<crui::config, text>();

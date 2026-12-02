@@ -6,10 +6,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The track: a pale green pill with room around the knob.
-constexpr auto track = lv::style({
+constexpr auto track = crui::style({
   .bg_color     = tok.toggle.styled.track,
   .bg_opa       = tok.opacity.opaque,
   .border_width = tok.toggle.styled.border_width,
@@ -18,13 +18,13 @@ constexpr auto track = lv::style({
 });
 
 // The part of the track that shows the switch is on.
-constexpr auto on = lv::style({
+constexpr auto on = crui::style({
   .bg_color = tok.toggle.styled.on,
   .bg_opa   = tok.opacity.opaque,
 });
 
 // A white knob with a thin border and a soft shadow below it.
-constexpr auto knob = lv::style({
+constexpr auto knob = crui::style({
   .bg_color        = tok.toggle.styled.knob.fill,
   .bg_opa          = tok.opacity.opaque,
   .border_color    = tok.toggle.styled.knob.border,
@@ -36,20 +36,20 @@ constexpr auto knob = lv::style({
   .shadow_width    = tok.toggle.styled.knob.shadow_width,
 });
 
-constexpr auto look = track | lv::on("indicator", "checked", on) | lv::on("knob", knob);
+constexpr auto look = track | crui::on("indicator", "checked", on) | crui::on("knob", knob);
 
 // The size of each switch in the C example.
 constexpr auto width  = 60 * px;
 constexpr auto height = 30 * px;
 
 // Two switches with the same look; the second is on.
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
-    .style     = centered | lv::style({.pad_row = tok.gap.lg}),
+    .style     = centered | crui::style({.pad_row = tok.gap.lg}),
   },
-  lv::toggle({.size = {width, height}, .style = look}),
-  lv::toggle({
+  crui::toggle({.size = {width, height}, .style = look}),
+  crui::toggle({
     .checked = true,
     .size    = {width, height},
     .style   = look,
@@ -58,4 +58,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::switch_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::switch_styling(crui::obj screen) { crui::place<ui>(screen); }

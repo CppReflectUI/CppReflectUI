@@ -1,10 +1,10 @@
 // An interlaced file.
-#include <lv/image.hpp>
-#include <lv/lv.hpp>
+#include <crui/image.hpp>
+#include <crui/crui.hpp>
 
 constexpr unsigned char file[] = {
 #embed "images/interlaced.png"
 };
-constexpr auto picture = lv::image_file<file>;
+constexpr auto picture = crui::image_file<file>;
 
 int main() {}

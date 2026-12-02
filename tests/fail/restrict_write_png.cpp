@@ -1,12 +1,12 @@
 // A part of CppReflectUI that needs files, in a project that does not allow it.
-#include <lv/config.hpp>
+#include <crui/config.hpp>
 
 template <>
-inline constexpr lv::config lv::cfg<lv::override>{.allow = {.files = false}};
+inline constexpr crui::config crui::cfg<crui::override>{.allow = {.files = false}};
 
-#include <lv/lv.hpp>
-#include <lv/png.hpp>
+#include <crui/crui.hpp>
+#include <crui/png.hpp>
 
 void use() {
-  static_cast<void>(lv::write_png(lv::screen_active(), "screen.png"));
+  static_cast<void>(crui::write_png(crui::screen_active(), "screen.png"));
 }

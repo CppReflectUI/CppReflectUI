@@ -1,8 +1,8 @@
 // The run-time storage of a tree: one object sized by the compiler from what each node
-// kind declares, held inside the lv::mounted that owns the widgets. The object is built
+// kind declares, held inside the crui::mounted that owns the widgets. The object is built
 // where the caller keeps it and never moves.
-#include <lv/look.hpp>
-#include <lv/lv.hpp>
+#include <crui/look.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -20,12 +20,12 @@ namespace {
 constexpr char tokens_json[] = {
 #embed "look_tokens.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 }  // namespace
 
 template <>
-inline constexpr lv::design_of<decltype(tok)> lv::design<lv::override>{.tokens = tok};
+inline constexpr crui::design_of<decltype(tok)> crui::design<crui::override>{.tokens = tok};
 
 namespace {
 
@@ -44,8 +44,8 @@ struct stamp {
   };
 
   template <const auto& Tree, std::size_t... Path>
-  static lv_obj_t* build(lv_obj_t* parent, lv::detail::build_state& st) {
-    auto& s = lv::detail::storage_of<Tree, Path...>(st);
+  static lv_obj_t* build(lv_obj_t* parent, crui::detail::build_state& st) {
+    auto& s = crui::detail::storage_of<Tree, Path...>(st);
     s.depth = sizeof...(Path);
     s.path = {Path...};
     built_at.push_back(&s);
@@ -56,7 +56,7 @@ struct stamp {
 // A kind of the same shape that keeps nothing.
 struct plain_kind {
   template <const auto& Tree, std::size_t... Path>
-  static lv_obj_t* build(lv_obj_t* parent, lv::detail::build_state&) {
+  static lv_obj_t* build(lv_obj_t* parent, crui::detail::build_state&) {
     return parent;
   }
 };
@@ -64,31 +64,31 @@ struct plain_kind {
 const void* scope_at = nullptr;
 
 // A kind that opens a scope: its child keeps its storage inside the kind's own storage,
-// as an arm of lv::shown will.
+// as an arm of crui::shown will.
 template <class Child>
 struct scope_kind {
-  lv::detail::kids<Child> kids{};
+  crui::detail::kids<Child> kids{};
 
   template <const auto& Tree, std::size_t... Path>
   struct storage {
     bool opened = false;
-    lv::detail::storage_t<Tree, Path..., 0> inner{};
+    crui::detail::storage_t<Tree, Path..., 0> inner{};
   };
 
   template <const auto& Tree, std::size_t... Path>
-  static lv_obj_t* build(lv_obj_t* parent, lv::detail::build_state& st) {
-    auto& s = lv::detail::storage_of<Tree, Path...>(st);
+  static lv_obj_t* build(lv_obj_t* parent, crui::detail::build_state& st) {
+    auto& s = crui::detail::storage_of<Tree, Path...>(st);
     s.opened = true;
     scope_at = &s;
     void* own = st.storage;
     st.storage = &s.inner;
-    lv::detail::build<Tree, Path..., 0>(parent, st);
+    crui::detail::build<Tree, Path..., 0>(parent, st);
     st.storage = own;
     return parent;
   }
 };
 
-// Kinds whose `storage` is not what lv::mounted can hold.
+// Kinds whose `storage` is not what crui::mounted can hold.
 struct needs_an_argument {
   template <const auto& Tree, std::size_t... Path>
   struct storage {
@@ -105,42 +105,42 @@ struct throws_at_the_end {
 }  // namespace
 
 template <class Child>
-inline constexpr bool lv::detail::is_structural<scope_kind<Child>> = true;
+inline constexpr bool crui::detail::is_structural<scope_kind<Child>> = true;
 template <>
-inline constexpr bool lv::detail::is_structural<stamp> = true;
+inline constexpr bool crui::detail::is_structural<stamp> = true;
 template <>
-inline constexpr bool lv::detail::is_structural<plain_kind> = true;
+inline constexpr bool crui::detail::is_structural<plain_kind> = true;
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
-constexpr auto ui = lv::column({.size = {320 * px, 240 * px}})[
-    lv::label({.id = "title", .text = "Storage"}),
+constexpr auto ui = crui::column({.size = {320 * px, 240 * px}})[
+    crui::label({.id = "title", .text = "Storage"}),
     stamp{},
-    lv::row[lv::label({.text = "a"}), stamp{}],
-    lv::row[lv::box[stamp{}]]];
+    crui::row[crui::label({.text = "a"}), stamp{}],
+    crui::row[crui::box[stamp{}]]];
 
-constexpr auto without = lv::column[lv::label({.id = "title", .text = "Plain"}), plain_kind{}];
+constexpr auto without = crui::column[crui::label({.id = "title", .text = "Plain"}), plain_kind{}];
 
-using lv::detail::storage_t;
+using crui::detail::storage_t;
 
 // What a kind's storage must be.
-static_assert(lv::detail::storage_kind<stamp, ui, 1>);
-static_assert(!lv::detail::storage_kind<plain_kind, ui, 1>);
-static_assert(!lv::detail::storage_kind<needs_an_argument, ui, 1>);
-static_assert(!lv::detail::storage_kind<throws_at_the_end, ui, 1>);
+static_assert(crui::detail::storage_kind<stamp, ui, 1>);
+static_assert(!crui::detail::storage_kind<plain_kind, ui, 1>);
+static_assert(!crui::detail::storage_kind<needs_an_argument, ui, 1>);
+static_assert(!crui::detail::storage_kind<throws_at_the_end, ui, 1>);
 
-constexpr auto inner_row = lv::row[lv::label({.text = "inner"}), stamp{}];
-constexpr auto scoped = lv::column[scope_kind<std::remove_cvref_t<decltype(inner_row)>>{{inner_row}}];
+constexpr auto inner_row = crui::row[crui::label({.text = "inner"}), stamp{}];
+constexpr auto scoped = crui::column[scope_kind<std::remove_cvref_t<decltype(inner_row)>>{{inner_row}}];
 
 // The scope's child keeps its storage inside the kind's.
 static_assert(std::is_same_v<decltype(storage_t<scoped>{}.s0.inner.s1), stamp::storage<scoped, 0, 0, 1>>);
 
 // The storage is made from the kinds: a member s<k> for each child k with storage below.
-static_assert(lv::detail::any_storage<std::remove_cvref_t<decltype(ui)>>);
-static_assert(!lv::detail::any_storage<std::remove_cvref_t<decltype(without)>>);
-static_assert(std::is_empty_v<lv::detail::tree_storage<without>>);
+static_assert(crui::detail::any_storage<std::remove_cvref_t<decltype(ui)>>);
+static_assert(!crui::detail::any_storage<std::remove_cvref_t<decltype(without)>>);
+static_assert(std::is_empty_v<crui::detail::tree_storage<without>>);
 static_assert(std::is_same_v<storage_t<ui, 1>, stamp::storage<ui, 1>>);
 static_assert(std::is_same_v<decltype(storage_t<ui>{}.s1), stamp::storage<ui, 1>>);
 static_assert(std::is_same_v<decltype(storage_t<ui>{}.s2.s1), stamp::storage<ui, 2, 1>>);
@@ -148,14 +148,14 @@ static_assert(std::is_same_v<decltype(storage_t<ui>{}.s3.s0.s0), stamp::storage<
 static_assert(sizeof(storage_t<ui>) == 3 * sizeof(stamp::storage<ui, 1>));
 
 // The object holds the storage, and its size is a constant: no heap, any placement.
-static_assert(sizeof(lv::mounted<ui>) >= sizeof(storage_t<ui>) + sizeof(lv::mounted<without>));
-static_assert(lv::storage_size<ui> == sizeof(lv::mounted<ui>));
-static_assert(!std::is_move_constructible_v<lv::mounted<ui>> && !std::is_copy_constructible_v<lv::mounted<ui>>);
-static_assert(std::is_same_v<decltype(lv::mount<ui>(lv::obj{})), lv::mounted<ui>>);
+static_assert(sizeof(crui::mounted<ui>) >= sizeof(storage_t<ui>) + sizeof(crui::mounted<without>));
+static_assert(crui::storage_size<ui> == sizeof(crui::mounted<ui>));
+static_assert(!std::is_move_constructible_v<crui::mounted<ui>> && !std::is_copy_constructible_v<crui::mounted<ui>>);
+static_assert(std::is_same_v<decltype(crui::mount<ui>(crui::obj{})), crui::mounted<ui>>);
 
 template <class T>
 concept can_detach = requires(T& t) { t.detach(); };
-static_assert(can_detach<lv::mounted<without>> && !can_detach<lv::mounted<ui>>);
+static_assert(can_detach<crui::mounted<without>> && !can_detach<crui::mounted<ui>>);
 
 std::size_t heap_used() {
   lv_mem_monitor_t m;
@@ -195,10 +195,10 @@ bool built_inside(const M& m) {
   return last.depth == 3 && last.path == std::array<std::size_t, 4>{3, 0, 0, 0};
 }
 
-void mounts_in_place(lv::obj screen) {
+void mounts_in_place(crui::obj screen) {
   built_at.clear();
   {
-    auto root = lv::mount<ui>(screen);
+    auto root = crui::mount<ui>(screen);
     check(static_cast<bool>(root) && alive == 3 && built_inside(root));
     check(root->get<"title">().get<"text">() != nullptr);
     check(lv_obj_get_event_count(root.root().raw()) == 1);  // the one handler of the tree
@@ -207,10 +207,10 @@ void mounts_in_place(lv::obj screen) {
 }
 
 // A kind that opens a scope hands its child its own storage.
-void opens_a_scope(lv::obj screen) {
+void opens_a_scope(crui::obj screen) {
   built_at.clear();
   {
-    auto root = lv::mount<scoped>(screen);
+    auto root = crui::mount<scoped>(screen);
     check(static_cast<bool>(root) && alive == 1 && built_at.size() == 1 && inside(built_at[0], root));
     const auto& scope = *static_cast<const storage_t<scoped, 0>*>(scope_at);
     check(inside(scope_at, root) && scope.opened && inside(built_at[0], scope));
@@ -218,25 +218,25 @@ void opens_a_scope(lv::obj screen) {
   check(alive == 0);
 }
 
-// Whether `m` is not mounted, as an lv::mounted made empty is.
+// Whether `m` is not mounted, as a crui::mounted made empty is.
 template <class M>
 bool not_mounted(const M& m) {
-  return !m && !m.has_value() && !m.root() && m.error() == lv::mount_error::not_mounted;
+  return !m && !m.has_value() && !m.root() && m.error() == crui::mount_error::not_mounted;
 }
 
 // The parent deletes the tree first, or C code deletes its root: the storage ends with
-// the root, while the widgets still exist, the lv::mounted is not mounted any more, and
+// the root, while the widgets still exist, the crui::mounted is not mounted any more, and
 // it deletes nothing twice.
-void ends_with_the_root(lv::obj screen) {
+void ends_with_the_root(crui::obj screen) {
   {
     auto box = screen.add<"obj">();
-    auto root = lv::mount<ui>(box);
+    auto root = crui::mount<ui>(box);
     check(alive == 3);
     lv_obj_delete(box.raw());
     check(alive == 0 && not_mounted(root));
   }
   {
-    auto root = lv::mount<ui>(screen);
+    auto root = crui::mount<ui>(screen);
     lv_obj_delete(root.root().raw());  // C API
     check(alive == 0 && not_mounted(root));
   }
@@ -244,9 +244,9 @@ void ends_with_the_root(lv::obj screen) {
 }
 
 // A global made empty and mounted later.
-constinit lv::mounted<ui> page;
+constinit crui::mounted<ui> page;
 
-void a_global_page(lv::obj screen) {
+void a_global_page(crui::obj screen) {
   check(not_mounted(page));
   built_at.clear();
   const auto mounted = page.mount(screen);
@@ -264,7 +264,7 @@ heap_use heap_now() { return {heap_used(), heap_blocks()}; }
 
 // Unmounts `m` and mounts it again: whether the heap was `before` in between and `first`
 // after, as after the first mount.
-bool one_cycle(lv::mounted<ui>& m, lv::obj screen, heap_use before, heap_use first) {
+bool one_cycle(crui::mounted<ui>& m, crui::obj screen, heap_use before, heap_use first) {
   m.unmount();
   const bool ended = not_mounted(m) && alive == 0 && heap_now() == before;
   built_at.clear();
@@ -274,9 +274,9 @@ bool one_cycle(lv::mounted<ui>& m, lv::obj screen, heap_use before, heap_use fir
 
 // unmount() ends the page; mount(parent) builds it again in the same memory, and the heap
 // is what it was after the first mount, every time.
-void unmount_and_mount_again(lv::obj screen) {
+void unmount_and_mount_again(crui::obj screen) {
   constexpr int cycles = 100;
-  static constinit lv::mounted<ui> cycled;
+  static constinit crui::mounted<ui> cycled;
   const heap_use before = heap_now();
   check(cycled.mount(screen).has_value());
   const heap_use first = heap_now();
@@ -289,8 +289,8 @@ void unmount_and_mount_again(lv::obj screen) {
 }
 
 // The parent deletes the page: it can be mounted again, under another parent.
-void mount_after_the_parent_went(lv::obj screen) {
-  static constinit lv::mounted<ui> orphan;
+void mount_after_the_parent_went(crui::obj screen) {
+  static constinit crui::mounted<ui> orphan;
   auto box = screen.add<"obj">();
   check(orphan.mount(box).has_value());
   lv_obj_delete(box.raw());
@@ -302,47 +302,47 @@ void mount_after_the_parent_went(lv::obj screen) {
 }
 
 // In memory of the caller's, with placement new behind a name.
-void in_caller_memory(lv::obj screen) {
-  alignas(lv::mounted<ui>) std::array<std::byte, lv::storage_size<ui>> memory;
+void in_caller_memory(crui::obj screen) {
+  alignas(crui::mounted<ui>) std::array<std::byte, crui::storage_size<ui>> memory;
   const auto children = lv_obj_get_child_count(screen.raw());
   built_at.clear();
-  auto& root = lv::mount_in<ui>(memory, screen);
+  auto& root = crui::mount_in<ui>(memory, screen);
   check(static_cast<void*>(&root) == memory.data() && static_cast<bool>(root) && alive == 3 && built_inside(root));
   std::destroy_at(&root);
   check(alive == 0 && lv_obj_get_child_count(screen.raw()) == children);
 }
 
 // Memory that is larger than the tree needs is fine: the tree is built at its start.
-void in_larger_caller_memory(lv::obj screen) {
-  alignas(lv::mounted<ui>) std::array<std::byte, lv::storage_size<ui> + 16> memory;
+void in_larger_caller_memory(crui::obj screen) {
+  alignas(crui::mounted<ui>) std::array<std::byte, crui::storage_size<ui> + 16> memory;
   built_at.clear();
-  auto& root = lv::mount_in<ui>(memory, screen);
+  auto& root = crui::mount_in<ui>(memory, screen);
   check(static_cast<void*>(&root) == memory.data() && static_cast<bool>(root) && alive == 3);
   std::destroy_at(&root);
   check(alive == 0);
 }
 
-// Code that keeps an lv::mounted keeps the prvalue: a returned call, a member, an
+// Code that keeps a crui::mounted keeps the prvalue: a returned call, a member, an
 // optional. Each is built in its final place.
-lv::mounted<ui> make(lv::obj parent) { return lv::mount<ui>(parent); }
+crui::mounted<ui> make(crui::obj parent) { return crui::mount<ui>(parent); }
 
 struct two_screens {
-  lv::mounted<ui> first;
-  lv::mounted<ui> second;
+  crui::mounted<ui> first;
+  crui::mounted<ui> second;
 };
 
-void kept_where_built(lv::obj screen) {
+void kept_where_built(crui::obj screen) {
   {
     built_at.clear();
     auto returned = make(screen);
     check(built_inside(returned));
   }
   {
-    two_screens s{lv::mount<ui>(screen), lv::mount<ui>(screen)};
+    two_screens s{crui::mount<ui>(screen), crui::mount<ui>(screen)};
     check(alive == 6 && static_cast<bool>(s.first) && static_cast<bool>(s.second));
   }
   {
-    std::optional<lv::mounted<ui>> later;
+    std::optional<crui::mounted<ui>> later;
     built_at.clear();
     later.emplace(screen);
     check(later.has_value() && built_inside(*later));
@@ -353,17 +353,17 @@ void kept_where_built(lv::obj screen) {
 }
 
 // A tree that keeps nothing costs what it cost: the widgets and one handler. detach()
-// and lv::place work for it as before.
-void a_tree_without_storage(lv::obj screen) {
-  lv::obj root;
+// and crui::place work for it as before.
+void a_tree_without_storage(crui::obj screen) {
+  crui::obj root;
   {
-    auto m = lv::mount<without>(screen);
+    auto m = crui::mount<without>(screen);
     root = m.detach();
     check(root && !m.root());
   }
   check(lv_obj_is_valid(root.raw()));
   lv_obj_delete(root.raw());
-  const auto placed = lv::place<without>(screen);
+  const auto placed = crui::place<without>(screen);
   check(placed && lv_obj_get_event_count(placed.raw()) == 0);
   lv_obj_delete(placed.raw());
 }
@@ -397,30 +397,30 @@ std::vector<void*> take_heap_but(std::size_t budget) {
 // Mounts `again` once, again after each failure; a failure must leave no storage and no
 // widget. Whether it succeeded: then it is unmounted at once.
 template <const auto& Tree>
-bool mount_once(lv::mounted<Tree>& again, lv::obj screen, std::size_t children) {
+bool mount_once(crui::mounted<Tree>& again, crui::obj screen, std::size_t children) {
   if (again.mount(screen)) {
     again.unmount();
     return true;
   }
-  check(!again && again.error() == lv::mount_error::out_of_memory && alive == 0 &&
+  check(!again && again.error() == crui::mount_error::out_of_memory && alive == 0 &&
         lv_obj_get_child_count(screen.raw()) == children);
   return false;
 }
 
 // Rounds of the heap running out, each with a little more room, before the mount must succeed.
 // The guard of a style add needs room for the longest list of styles LVGL allows
-// (lv::detail::style_list_bound), so a tree with styles needs more rounds than one without.
+// (crui::detail::style_list_bound), so a tree with styles needs more rounds than one without.
 constexpr int most_rounds = 4000;
 
 // The heap runs out at every point of the mount of Tree: nothing is left behind, neither storage
 // nor widgets nor heap. LVGL's theme is off: it crashes when its own realloc fails.
 template <const auto& Tree>
-void out_of_memory_leaves_nothing(lv::obj screen) {
+void out_of_memory_leaves_nothing(crui::obj screen) {
   const std::size_t children = lv_obj_get_child_count(screen.raw());
   const std::size_t start = heap_used();
   const std::size_t start_blocks = heap_blocks();
   lv_log_register_print_cb([](lv_log_level_t, const char*) {});  // a thousand expected failures
-  static constinit lv::mounted<Tree> page_again;  // one object, mounted again after each failure
+  static constinit crui::mounted<Tree> page_again;  // one object, mounted again after each failure
   int failed = 0;
   bool mounted = false;
   for (int round = 0; round < most_rounds && !mounted; ++round) {
@@ -438,38 +438,38 @@ void out_of_memory_leaves_nothing(lv::obj screen) {
 
 // A tree whose widgets add styles: the start of a group and of a row, a node's own style, and a
 // look with a layer. Each add can find the heap empty.
-constexpr auto styled = lv::group[lv::row({.style = {.pad_left = tok.flat.pad_all}})[
-    lv::box({.style = lv::look<"padded">}), stamp{}]];
+constexpr auto styled = crui::group[crui::row({.style = {.pad_left = tok.flat.pad_all}})[
+    crui::box({.style = crui::look<"padded">}), stamp{}]];
 
 // A call that breaks a contract ends the program with a contract violation. Each case is
 // run as a test of its own, which expects that.
 struct violation {
   const char* name;
-  int (*run)(lv::obj screen);
+  int (*run)(crui::obj screen);
 };
 
-constinit lv::mounted<ui> misused;
+constinit crui::mounted<ui> misused;
 
 constexpr violation violations[] = {
-    {"unmount_not_mounted", [](lv::obj) { return misused.unmount(), 0; }},
+    {"unmount_not_mounted", [](crui::obj) { return misused.unmount(), 0; }},
     {"mount_twice",
-     [](lv::obj screen) {
+     [](crui::obj screen) {
        static_cast<void>(misused.mount(screen));
        return misused.mount(screen).has_value() ? 1 : 0;
      }},
-    {"get_not_mounted", [](lv::obj) { return misused.get<"title">().raw() == nullptr ? 0 : 1; }},
+    {"get_not_mounted", [](crui::obj) { return misused.get<"title">().raw() == nullptr ? 0 : 1; }},
     {"mount_in_too_small",
-     [](lv::obj screen) {
-       alignas(lv::mounted<ui>) static std::array<std::byte, lv::storage_size<ui>> memory;
-       return &lv::mount_in<ui>(std::span<std::byte>(memory).first(memory.size() - 1), screen) == nullptr ? 0 : 1;
+     [](crui::obj screen) {
+       alignas(crui::mounted<ui>) static std::array<std::byte, crui::storage_size<ui>> memory;
+       return &crui::mount_in<ui>(std::span<std::byte>(memory).first(memory.size() - 1), screen) == nullptr ? 0 : 1;
      }},
     {"mount_in_misaligned",
-     [](lv::obj screen) {
-       alignas(lv::mounted<ui>) static std::array<std::byte, lv::storage_size<ui> + alignof(lv::mounted<ui>)> memory;
-       return &lv::mount_in<ui>(std::span<std::byte>(memory).subspan(1), screen) == nullptr ? 0 : 1;
+     [](crui::obj screen) {
+       alignas(crui::mounted<ui>) static std::array<std::byte, crui::storage_size<ui> + alignof(crui::mounted<ui>)> memory;
+       return &crui::mount_in<ui>(std::span<std::byte>(memory).subspan(1), screen) == nullptr ? 0 : 1;
      }},
     {"unmount_after_parent",
-     [](lv::obj screen) {
+     [](crui::obj screen) {
        auto box = screen.add<"obj">();
        static_cast<void>(misused.mount(box));
        lv_obj_delete(box.raw());
@@ -477,7 +477,7 @@ constexpr violation violations[] = {
      }},
 };
 
-int violates(const char* which, lv::obj screen) {
+int violates(const char* which, crui::obj screen) {
   for (const violation& v : violations)
     if (std::strcmp(which, v.name) == 0) return v.run(screen);
   return 0;
@@ -489,7 +489,7 @@ int main(int argc, char** argv) {
   lv_init();
   lv_display_t* display = lv_test_display_create(320, 240);
   lv_display_set_theme(display, nullptr);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
 
   if (argc == 2) {
     std::printf("no contract violation: %d\n", violates(argv[1], screen));

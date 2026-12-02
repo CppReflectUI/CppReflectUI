@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr lv::styled<lv::angle> a{lv::token<double>{2.5, lv::detail::from_design_tokens{}}};
+#include <crui/crui.hpp>
+constexpr crui::styled<crui::angle> a{crui::token<double>{2.5, crui::detail::from_design_tokens{}}};

@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-constexpr auto ui = lv::box[lv::label({.id = "title"})];
-void f(lv::obj screen) { lv::mount<ui>(screen)->get<"titel">(); }
+#include <crui/crui.hpp>
+constexpr auto ui = crui::box[crui::label({.id = "title"})];
+void f(crui::obj screen) { crui::mount<ui>(screen)->get<"titel">(); }

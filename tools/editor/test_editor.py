@@ -22,17 +22,17 @@ WHOLE = {"write": "a whole number (not bool, not floating point)"}
 
 class ValueTypes(unittest.TestCase):
     def test_units(self):
-        self.assertEqual(reference_stubs.value_type("true or false"), "lv::strict<bool>")
-        self.assertEqual(reference_stubs.value_type("an angle in whole degrees (90 * lv::deg)"), "lv::angle")
-        self.assertEqual(reference_stubs.value_type("an angle (90 * lv::deg, or 22.5 * lv::deg ...)"), "lv::decidegrees")
-        self.assertEqual(reference_stubs.value_type("a width or x (120 * lv::px)"), "lv::horizontal")
+        self.assertEqual(reference_stubs.value_type("true or false"), "crui::strict<bool>")
+        self.assertEqual(reference_stubs.value_type("an angle in whole degrees (90 * crui::deg)"), "crui::angle")
+        self.assertEqual(reference_stubs.value_type("an angle (90 * crui::deg, or 22.5 * crui::deg ...)"), "crui::decidegrees")
+        self.assertEqual(reference_stubs.value_type("a width or x (120 * crui::px)"), "crui::horizontal")
 
     def test_design_values(self):
-        token = "a design token (for example tok.space.md) or lv::raw(...), holding "
-        self.assertEqual(reference_stubs.value_type(token + "lv_color_t"), "lv::styled<lv_color_t>")
-        self.assertEqual(reference_stubs.value_type(token + "a time (300 * lv::ms)"), "lv::styled<lv::duration>")
+        token = "a design token (for example tok.space.md) or crui::raw(...), holding "
+        self.assertEqual(reference_stubs.value_type(token + "lv_color_t"), "crui::styled<lv_color_t>")
+        self.assertEqual(reference_stubs.value_type(token + "a time (300 * crui::ms)"), "crui::styled<crui::duration>")
         self.assertEqual(reference_stubs.value_type("a font from a typography token (...)"),
-                         "lv::styled<const lv_font_t*>")
+                         "crui::styled<const lv_font_t*>")
 
     def test_c_types(self):
         self.assertEqual(reference_stubs.value_type("const char*"), "const char*")
@@ -44,7 +44,7 @@ class ValueTypes(unittest.TestCase):
         self.assertEqual(reference_stubs.member_type({"takes": [ENUM, ENUM]}),
                          "stub::enum_arg<stub::lv_align_names, stub::lv_align_names>")
         self.assertEqual(reference_stubs.member_type({"takes": [ENUM, WHOLE]}),
-                         "lv::arg<stub::name_of<stub::lv_align_names>, lv::strict<std::int32_t>>")
+                         "crui::arg<stub::name_of<stub::lv_align_names>, crui::strict<std::int32_t>>")
 
 
 class Members(unittest.TestCase):
@@ -53,11 +53,11 @@ class Members(unittest.TestCase):
         "base": [{"name": "id", "kind": "id"}, {"name": "style", "kind": "style"},
                  {"name": "style_pressed", "kind": "style"}, {"name": "on_delete", "kind": "event"},
                  {"name": "width", "kind": "property", "sets": "lv_obj_set_width",
-                  "takes": [{"write": "a width or x (120 * lv::px)"}]},
+                  "takes": [{"write": "a width or x (120 * crui::px)"}]},
                  {"name": "value", "kind": "property", "sets": "lv_obj_set_value", "takes": [WHOLE]}],
         "widgets": {"arc": [{"name": "value", "kind": "property", "sets": "lv_arc_set_value", "takes": [WHOLE]},
                             {"name": "rotation", "kind": "property", "sets": "lv_arc_set_rotation",
-                             "takes": [{"write": "an angle in whole degrees (90 * lv::deg)"}]},
+                             "takes": [{"write": "an angle in whole degrees (90 * crui::deg)"}]},
                             {"name": "range", "kind": "property", "sets": "lv_arc_set_range", "takes": [WHOLE, WHOLE]}],
                     "switch": []},
         "style": [{"name": "align", "takes": [ENUM]}],
@@ -76,20 +76,20 @@ class Members(unittest.TestCase):
 
     def test_animatable_is_one_number(self):
         arc = {m["name"]: reference_stubs.animatable_type(m) for m in self.reference["widgets"]["arc"]}
-        self.assertEqual(arc, {"value": "lv::strict<std::int32_t>", "rotation": "lv::angle", "range": None})
+        self.assertEqual(arc, {"value": "crui::strict<std::int32_t>", "rotation": "crui::angle", "range": None})
         self.assertIsNone(reference_stubs.animatable_type({"name": "id", "kind": "id"}))
         self.assertIsNone(reference_stubs.animatable_type({"takes": [ENUM]}))
 
     def test_getter_of_an_angle_has_its_unit(self):
         rotation = reference_stubs.getter("arc", self.reference["widgets"]["arc"][1])
         self.assertIn('getter<"arc", "rotation">', rotation)
-        self.assertIn("unit_of<lv::angle, decltype(lv_arc_get_rotation(o, a...))>", rotation)
+        self.assertIn("unit_of<crui::angle, decltype(lv_arc_get_rotation(o, a...))>", rotation)
         self.assertIsNone(reference_stubs.getter("obj", {"name": "id", "kind": "id"}))
 
     def test_header_has_every_part(self):
         text = reference_stubs.header(self.reference, "test.json")
         for part in ["struct lv_align_names", "struct style_t", "struct props_arc", 'props_for<"switch">',
-                     "struct animatable_obj", "lv::event_ref<LV_EVENT_DELETE> gone;", "look toggle{};",
+                     "struct animatable_obj", "crui::event_ref<LV_EVENT_DELETE> gone;", "look toggle{};",
                      "look screen{};", "style_t style_pressed{};", "id_name id{};"]:
             self.assertIn(part, text)
         self.assertLess(text.index("look arc{}"), text.index("look obj{}"))
@@ -124,7 +124,7 @@ class Tokens(unittest.TestCase):
         text = token_stubs.file_struct(json.dumps(self.document).encode(), "a test")
         for part in ["token<lv_color_t> ink{};", "token<lv_color_t> accent{};", "token<length> _2xl{};",
                      "token<length> primary_500{};", "token<lv_color_t> far{};",
-                     "token<double> int_{1.0, ::lv::detail::from_design_tokens{}};",
+                     "token<double> int_{1.0, ::crui::detail::from_design_tokens{}};",
                      "/// Text. Value: \"#000\"", "token<duration> deep{};"]:
             self.assertIn(part, text)
         self.assertNotIn("nowhere", text)
@@ -133,20 +133,20 @@ class Tokens(unittest.TestCase):
     def test_the_object_forms_are_typed_and_shown_as_a_designer_writes_them(self):
         text = token_stubs.file_struct(json.dumps(self.document).encode(), "a test")
         for part in ["token<lv_color_t> paper{};", "/// Value: #f4efe6", "/// Value: #000000 at alpha 0.5",
-                     "token<length> gap{::lv::length::px(8), ::lv::detail::from_design_tokens{}};", "/// Value: 8px"]:
+                     "token<length> gap{::crui::length::px(8), ::crui::detail::from_design_tokens{}};", "/// Value: 8px"]:
             self.assertIn(part, text)
 
     def test_a_group_struct_never_has_the_name_of_a_member(self):
         text = token_stubs.file_struct(json.dumps(self.document).encode(), "a test")
         self.assertIn("struct nest_tokens_ {", text)
-        self.assertIn("token<double> nest_tokens{1.0, ::lv::detail::from_design_tokens{}};", text)
+        self.assertIn("token<double> nest_tokens{1.0, ::crui::detail::from_design_tokens{}};", text)
 
     def test_a_length_a_time_a_number_and_a_weight_hold_their_values(self):
         value = token_stubs.initial_value
-        self.assertEqual(value("length", {"value": 48, "unit": "px"}), "::lv::length::px(48)")
-        self.assertEqual(value("length", {"value": -2, "unit": "px"}), "::lv::length::px(-2)")
-        self.assertEqual(value("duration", {"value": 220, "unit": "ms"}), "::lv::duration{220}")
-        self.assertEqual(value("duration", {"value": 1.5, "unit": "s"}), "::lv::duration{1500}")
+        self.assertEqual(value("length", {"value": 48, "unit": "px"}), "::crui::length::px(48)")
+        self.assertEqual(value("length", {"value": -2, "unit": "px"}), "::crui::length::px(-2)")
+        self.assertEqual(value("duration", {"value": 220, "unit": "ms"}), "::crui::duration{220}")
+        self.assertEqual(value("duration", {"value": 1.5, "unit": "s"}), "::crui::duration{1500}")
         self.assertEqual(value("double", 0.35), "0.35")
         self.assertEqual(value("double", 1), "1.0")
         self.assertEqual(value("std::int32_t", 700), "700")
@@ -168,18 +168,18 @@ class Tokens(unittest.TestCase):
         self.assertEqual(token_stubs.resolved_value(root, root["size"]["far"]), {"value": 48, "unit": "px"})
         self.assertIsNone(token_stubs.resolved_value(root, root["size"]["lost"]))
         text = token_stubs.file_struct(json.dumps(root).encode(), "a test")
-        self.assertIn("token<length> header{::lv::length::px(48), ::lv::detail::from_design_tokens{}};", text)
-        self.assertIn("token<length> far{::lv::length::px(48), ::lv::detail::from_design_tokens{}};", text)
+        self.assertIn("token<length> header{::crui::length::px(48), ::crui::detail::from_design_tokens{}};", text)
+        self.assertIn("token<length> far{::crui::length::px(48), ::crui::detail::from_design_tokens{}};", text)
 
     def test_an_alias_into_a_file_it_refers_to_takes_its_type_and_value(self):
         signal = {"size": {"$type": "dimension", "target": {"$value": {"value": 48, "unit": "px"}}}}
         root = {"tile": {"height": {"$value": "{size.target}"}}, "size": {"target": {"$type": "dimension",
                                                                                      "$value": {"value": 8, "unit": "px"}}}}
         alone = {"tile": {"height": {"$value": "{size.target}"}}}
-        self.assertIn("token<length> height{::lv::length::px(48)",
+        self.assertIn("token<length> height{::crui::length::px(48)",
                       token_stubs.file_struct(json.dumps(alone).encode(), "a test", (signal,)))
         # The file's own token wins over the one of a file it refers to.
-        self.assertIn("token<length> height{::lv::length::px(8)",
+        self.assertIn("token<length> height{::crui::length::px(8)",
                       token_stubs.file_struct(json.dumps(root).encode(), "a test", (signal,)))
         self.assertNotIn("height", token_stubs.file_struct(json.dumps(alone).encode(), "a test"))
 
@@ -287,15 +287,15 @@ class Generator(unittest.TestCase):
             tokens = generate.find_token_files([ROOT / "examples"], [])
             reference = ROOT / "docs" / "reference" / "lvgl-v9.6.0.json"
             generate.generate(reference, out, tokens, ROOT / "include")
-            for file in ["lv/lv.hpp", "lv/generated.hpp", "lv/token_files.hpp", "lv/signal_tokens.hpp", "overlay.yaml",
+            for file in ["crui/crui.hpp", "crui/generated.hpp", "crui/token_files.hpp", "crui/signal_tokens.hpp", "overlay.yaml",
                          "fallback/contracts", "token_files.txt"]:
                 self.assertTrue((out / file).exists(), file)
             overlay = json.loads((out / "overlay.yaml").read_text())
             self.assertEqual(overlay["roots"][0]["type"], "directory-remap")
             self.assertEqual(len(list((out / "embed").iterdir())), len(tokens))
-            before = (out / "lv" / "generated.hpp").stat().st_mtime_ns
+            before = (out / "crui" / "generated.hpp").stat().st_mtime_ns
             generate.generate(reference, out, tokens, ROOT / "include")
-            self.assertEqual((out / "lv" / "generated.hpp").stat().st_mtime_ns, before)
+            self.assertEqual((out / "crui" / "generated.hpp").stat().st_mtime_ns, before)
 
 
 class Check(unittest.TestCase):
@@ -338,23 +338,23 @@ class Check(unittest.TestCase):
 
 
 class Inventory(unittest.TestCase):
-    stubs = {"a.hpp": "namespace lv {\nstruct state;\n}", "b.hpp": "namespace lv::ease {\ninline constexpr easing in{};\n}"}
+    stubs = {"a.hpp": "namespace crui {\nstruct state;\n}", "b.hpp": "namespace crui::ease {\ninline constexpr easing in{};\n}"}
 
     def test_names(self):
-        self.assertEqual(inventory.public_names("lv::state\nlv::__dguide_x\nnoise\nlv::state\n"), ["lv::state"])
+        self.assertEqual(inventory.public_names("crui::state\ncrui::__dguide_x\nnoise\ncrui::state\n"), ["crui::state"])
 
     def test_declared_means_in_its_namespace(self):
-        self.assertTrue(inventory.is_declared("lv::state", self.stubs))
-        self.assertTrue(inventory.is_declared("lv::ease::in", self.stubs))
-        self.assertFalse(inventory.is_declared("lv::ease::out", self.stubs))
-        self.assertFalse(inventory.is_declared("lv::mcp::state", self.stubs))
+        self.assertTrue(inventory.is_declared("crui::state", self.stubs))
+        self.assertTrue(inventory.is_declared("crui::ease::in", self.stubs))
+        self.assertFalse(inventory.is_declared("crui::ease::out", self.stubs))
+        self.assertFalse(inventory.is_declared("crui::mcp::state", self.stubs))
 
     def test_used(self):
-        self.assertTrue(inventory.is_used("lv::units::px", "static_assert(lv::px);"))
-        self.assertFalse(inventory.is_used("lv::state", "lv::states x;"))
-        self.assertEqual(inventory.problems(["lv::state"], self.stubs, ""),
-                         ["lv::state: not used in tests/editor/api_uses.cpp"])
-        self.assertIn("using lv::state;", inventory.using_file(["lv::state"]))
+        self.assertTrue(inventory.is_used("crui::units::px", "static_assert(crui::px);"))
+        self.assertFalse(inventory.is_used("crui::state", "crui::states x;"))
+        self.assertEqual(inventory.problems(["crui::state"], self.stubs, ""),
+                         ["crui::state: not used in tests/editor/api_uses.cpp"])
+        self.assertIn("using crui::state;", inventory.using_file(["crui::state"]))
 
 
 if __name__ == "__main__":

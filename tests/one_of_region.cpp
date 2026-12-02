@@ -1,5 +1,5 @@
 // detail::one_of_region: one of several objects in one place, built in place and ended by reset or by the destructor.
-#include <lv/detail/one_of_region.hpp>
+#include <crui/detail/one_of_region.hpp>
 
 #include "check.hpp"
 
@@ -8,7 +8,7 @@
 
 namespace {
 
-using lv::detail::one_of_region;
+using crui::detail::one_of_region;
 
 int alive = 0;
 int ended_first = 0;

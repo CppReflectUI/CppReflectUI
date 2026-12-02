@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 enum class quality { best, medium };
-constexpr auto o = lv::options_of<quality, lv::but<quality::best, quality::medium>>;
+constexpr auto o = crui::options_of<quality, crui::but<quality::best, quality::medium>>;

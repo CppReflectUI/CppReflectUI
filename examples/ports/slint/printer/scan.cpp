@@ -14,6 +14,6 @@ constexpr auto ui =
 
 }  // namespace
 
-constinit const lv::page scan_page = lv::page_of<ui>;
+constinit const crui::page scan_page = crui::page_of<ui>;
 
 }  // namespace printer

@@ -90,8 +90,8 @@
     <p>Most UI frameworks keep a look in code: a stylesheet, a theme class, a file of constants. The design tool keeps its own copy, and someone carries the values across by hand or with a generator, and the two drift apart. CppReflectUI does neither. The design system is one file in the <a href="https://www.designtokens.org/tr/2025.10/format/">Design Tokens Format 2025.10</a>, the standard of the W3C Design Tokens Community Group, which design tools read and write. The compiler reads that same file.</p>
     <ul>
       <li><strong>A token is a typed name.</strong> The file is embedded in the program, and CppReflectUI reads it while it compiles into a struct: <code>tok.space._4</code> is a length, <code>tok.color.active</code> a colour.</li>
-      <li><strong>An element names its look.</strong> <code>lv::look&lt;"tile"&gt;</code> is a group of the file, and the file says how a tile looks. A theme, such as Signal&rsquo;s day and dark themes, is built from the same tokens.</li>
-      <li><strong>Modes and shared systems are files too.</strong> Day and dark are two files of one shape, and <code>lv::mode_look</code> follows the mode the display shows. A product&rsquo;s file can name Signal&rsquo;s tokens instead of copying them (<code>lv::tokens_over</code>), or a standard resolver document can list the files (<code>lv::resolved_tokens</code>).</li>
+      <li><strong>An element names its look.</strong> <code>crui::look&lt;"tile"&gt;</code> is a group of the file, and the file says how a tile looks. A theme, such as Signal&rsquo;s day and dark themes, is built from the same tokens.</li>
+      <li><strong>Modes and shared systems are files too.</strong> Day and dark are two files of one shape, and <code>crui::mode_look</code> follows the mode the display shows. A product&rsquo;s file can name Signal&rsquo;s tokens instead of copying them (<code>crui::tokens_over</code>), or a standard resolver document can list the files (<code>crui::resolved_tokens</code>).</li>
     </ul>
     <h3>What it brings</h3>
     <div class="table" tabindex="0">
@@ -237,7 +237,7 @@
 <ul class="specimen"><li data-token="text.numeral-l"><code>text.numeral-l</code><span style="font-family:'Barlow Condensed',sans-serif;font-size:72px;font-weight:700;letter-spacing:0px;line-height:0.9167">120 km/h</span><b>Barlow Condensed 72 px, 700</b></li><li data-token="text.numeral-m"><code>text.numeral-m</code><span style="font-family:'Barlow Condensed',sans-serif;font-size:40px;font-weight:700;letter-spacing:0px;line-height:1">120 km/h</span><b>Barlow Condensed 40 px, 700</b></li><li data-token="text.title"><code>text.title</code><span style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:600;letter-spacing:2px;line-height:1.1667">120 km/h</span><b>Barlow Condensed 24 px, 600</b></li><li data-token="text.label"><code>text.label</code><span style="font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;line-height:1.25">120 km/h</span><b>Barlow Condensed 16 px, 700</b></li><li data-token="text.body"><code>text.body</code><span style="font-family:'Barlow',sans-serif;font-size:16px;font-weight:500;letter-spacing:0px;line-height:1.375">120 km/h</span><b>Barlow 16 px, 500</b></li><li data-token="text.caption"><code>text.caption</code><span style="font-family:'Barlow',sans-serif;font-size:13px;font-weight:500;letter-spacing:0px;line-height:1.3846">120 km/h</span><b>Barlow 13 px, 500</b></li></ul>
 <!-- /design:type-visual --></div></div>
         <div class="cell"><p class="label">In the token file</p><!-- design:type-json -->
-<figure class="code"><figcaption><span>include/lv/signal/type.json</span><span>JSON</span></figcaption>
+<figure class="code"><figcaption><span>include/crui/signal/type.json</span><span>JSON</span></figcaption>
 <pre tabindex="0"><code>{
   <span class="t">&quot;font&quot;</span>: {
     <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;fontFamily&quot;</span>,
@@ -259,9 +259,9 @@
 <span class="k">#embed</span> <span class="s">&quot;tokens.json&quot;</span>
   , <span class="n">0</span>
 };
-<span class="k">constexpr</span> <span class="k">auto</span> tok = <span class="t">lv::tokens</span>&lt;tokens_json&gt;;
+<span class="k">constexpr</span> <span class="k">auto</span> tok = <span class="t">crui::tokens</span>&lt;tokens_json&gt;;
 
-<span class="k">constexpr</span> <span class="k">auto</span> type = <span class="t">lv::typeface</span>({
+<span class="k">constexpr</span> <span class="k">auto</span> type = <span class="t">crui::typeface</span>({
   {<span class="s">&quot;Barlow&quot;</span>, <span class="n">500</span>, barlow_ttf},
   {<span class="s">&quot;Barlow Condensed&quot;</span>, <span class="n">600</span>, condensed_ttf, <span class="s">&quot;0123456789:&quot;</span>},  <span class="c">// only what a clock shows</span>
 });
@@ -280,7 +280,7 @@
 <div class="curves"><figure data-token="ease.out"><svg viewBox="0 0 116 116" role="img" aria-label="The curve ease.out" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0 0)"><path d="M8 108H108M8 8V108" class="axis"/><path d="M8 108C28 38 28 8 108 8" class="curve" data-token="ease.out"/></g></svg><figcaption><code>ease.out</code> [0.2, 0.7, 0.2, 1]</figcaption></figure><figure data-token="ease.in-out"><svg viewBox="0 0 116 116" role="img" aria-label="The curve ease.in-out" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0 0)"><path d="M8 108H108M8 8V108" class="axis"/><path d="M8 108C50 108 66 8 108 8" class="curve" data-token="ease.in-out"/></g></svg><figcaption><code>ease.in-out</code> [0.42, 0, 0.58, 1]</figcaption></figure><figure data-token="ease.back"><svg viewBox="0 0 116 164.0" role="img" aria-label="The curve ease.back" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0 48.00000000000001)"><path d="M8 108H108M8 8V108" class="axis"/><path d="M8 108C42 -48 72 8 108 8" class="curve" data-token="ease.back"/></g></svg><figcaption><code>ease.back</code> [0.34, 1.56, 0.64, 1]</figcaption></figure></div><ul class="scale durations"><li data-token="duration.press"><code>duration.press</code><i style="width:60px"></i><b>120 ms</b></li><li data-token="duration.enter"><code>duration.enter</code><i style="width:110px"></i><b>220 ms</b></li><li data-token="duration.settle"><code>duration.settle</code><i style="width:240px"></i><b>480 ms</b></li></ul>
 <!-- /design:motion-visual --></div></div>
         <div class="cell"><p class="label">In the token file</p><!-- design:motion-json -->
-<figure class="code"><figcaption><span>include/lv/signal/motion.json</span><span>JSON</span></figcaption>
+<figure class="code"><figcaption><span>include/crui/signal/motion.json</span><span>JSON</span></figcaption>
 <pre tabindex="0"><code>{
   <span class="t">&quot;duration&quot;</span>: {
     <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;duration&quot;</span>,
@@ -300,14 +300,14 @@
 <!-- snippet: examples/bounce/scene.hpp fall -->
 <figure class="code"><figcaption><span>examples/bounce/scene.hpp</span><span>C++26</span></figcaption>
 <pre tabindex="0"><code><span class="c">// One fall from `height`, or one rise to it.</span>
-inline <span class="t">lv::task</span>&lt;&gt; fall(<span class="t">lv::view</span>&lt;<span class="s">&quot;obj&quot;</span>&gt; box_view, <span class="k">int</span> height) {
-  <span class="k">co_await</span> <span class="t">lv::animate</span>(
+inline <span class="t">crui::task</span>&lt;&gt; fall(<span class="t">crui::view</span>&lt;<span class="s">&quot;obj&quot;</span>&gt; box_view, <span class="k">int</span> height) {
+  <span class="k">co_await</span> <span class="t">crui::animate</span>(
     box_view, {.y = {(landing - height) * px, landing * px}}, fall_time(height), *tok.motion.fall
   );
   squash = <span class="n">100</span> * height / drop_height;
 }
-inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</span>&lt;<span class="s">&quot;obj&quot;</span>&gt; box_view, <span class="k">int</span> height) {
-  <span class="k">co_await</span> <span class="t">lv::animate</span>(
+inline <span class="t">crui::task</span>&lt;&gt; rise(<span class="t">crui::view</span>&lt;<span class="s">&quot;obj&quot;</span>&gt; box_view, <span class="k">int</span> height) {
+  <span class="k">co_await</span> <span class="t">crui::animate</span>(
     box_view, {.y = {landing * px, (landing - height) * px}}, fall_time(height), *tok.motion.rise
   );
 }</code></pre></figure></div>
@@ -321,7 +321,7 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
 <div class="pair"><figure><svg viewBox="0 0 160 110" role="img" aria-label="day.json" xmlns="http://www.w3.org/2000/svg"><rect width="160" height="110" fill="#ffffff" data-token="color.ground"/><text x="12" y="26" fill="#0a0a0c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" data-token="color.reading">Speed</text><text x="12" y="42" fill="#4a4d57" font-family="Barlow, sans-serif" font-size="11" data-token="color.muted">km/h</text><rect x="12" y="54" width="136" height="22" fill="#ecedf0" data-token="color.surface"/><rect x="12" y="82" width="64" height="22" fill="#0a0a0c" data-token="color.active"/><text x="44" y="97" text-anchor="middle" fill="#d4ff3a" font-family="Barlow, sans-serif" font-weight="500" font-size="11" data-token="color.on-active">Reset</text><rect x="88" y="82" width="60" height="22" fill="#c4161c" data-token="color.alarm"/></svg><figcaption>day.json</figcaption></figure><figure><svg viewBox="0 0 160 110" role="img" aria-label="dark.json" xmlns="http://www.w3.org/2000/svg"><rect width="160" height="110" fill="#0a0a0c" data-token="color.ground"/><text x="12" y="26" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" data-token="color.reading">Speed</text><text x="12" y="42" fill="#b4b7c0" font-family="Barlow, sans-serif" font-size="11" data-token="color.muted">km/h</text><rect x="12" y="54" width="136" height="22" fill="#1b1c22" data-token="color.surface"/><rect x="12" y="82" width="64" height="22" fill="#d4ff3a" data-token="color.active"/><text x="44" y="97" text-anchor="middle" fill="#0a0a0c" font-family="Barlow, sans-serif" font-weight="500" font-size="11" data-token="color.on-active">Reset</text><rect x="88" y="82" width="60" height="22" fill="#ff4438" data-token="color.alarm"/></svg><figcaption>dark.json</figcaption></figure></div>
 <!-- /design:modes-visual --></div></div>
         <div class="cell"><p class="label">In the token file</p><!-- design:modes-json -->
-<figure class="code"><figcaption><span>include/lv/signal/dark.json</span><span>JSON</span></figcaption>
+<figure class="code"><figcaption><span>include/crui/signal/dark.json</span><span>JSON</span></figcaption>
 <pre tabindex="0"><code>{
   <span class="t">&quot;color&quot;</span>: {
     <span class="t">&quot;$type&quot;</span>: <span class="s">&quot;color&quot;</span>,
@@ -336,10 +336,10 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
         <div class="cell"><p class="label">In code</p>
 <!-- snippet: examples/theme_follow/main.cpp follow -->
 <figure class="code"><figcaption><span>examples/theme_follow/main.cpp</span><span>C++26</span></figcaption>
-<pre tabindex="0"><code>  display.follow(mode, {<span class="t">lv::signal::day</span>, <span class="t">lv::signal::dark</span>});  <span class="c">// day first, as the enum has it</span></code></pre></figure>
+<pre tabindex="0"><code>  display.follow(mode, {<span class="t">crui::signal::day</span>, <span class="t">crui::signal::dark</span>});  <span class="c">// day first, as the enum has it</span></code></pre></figure>
 <!-- snippet: examples/theme_follow/main.cpp flip -->
 <figure class="code"><figcaption><span>examples/theme_follow/main.cpp</span><span>C++26</span></figcaption>
-<pre tabindex="0"><code>  mode = <span class="t">lv::signal::mode::dark</span>;  <span class="c">// every widget of the display changes in place</span></code></pre></figure></div>
+<pre tabindex="0"><code>  mode = <span class="t">crui::signal::mode::dark</span>;  <span class="c">// every widget of the display changes in place</span></code></pre></figure></div>
       </div>
     </article>
     <article class="piece" id="piece-aliases">
@@ -373,8 +373,8 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
 <span class="k">#embed</span> <span class="s">&quot;over_dark.json&quot;</span>
     , <span class="n">0</span>};
 
-<span class="k">constexpr</span> <span class="k">auto</span> day = <span class="t">lv::tokens_over</span>&lt;project_json, day_document&gt;;
-<span class="k">constexpr</span> <span class="k">auto</span> dark = <span class="t">lv::tokens_over</span>&lt;project_json, dark_document&gt;;</code></pre></figure></div>
+<span class="k">constexpr</span> <span class="k">auto</span> day = <span class="t">crui::tokens_over</span>&lt;project_json, day_document&gt;;
+<span class="k">constexpr</span> <span class="k">auto</span> dark = <span class="t">crui::tokens_over</span>&lt;project_json, dark_document&gt;;</code></pre></figure></div>
       </div>
     </article>
     <article class="piece" id="piece-looks">
@@ -401,25 +401,25 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
 <figure class="code"><figcaption><span>examples/coffee/7-service/screens/drinks.cpp</span><span>C++26</span></figcaption>
 <pre tabindex="0"><code><span class="k">template</span> &lt;drink D&gt;
 <span class="k">constexpr</span> <span class="k">auto</span> tile() {
-  <span class="k">return</span> <span class="t">lv::button</span>(
+  <span class="k">return</span> <span class="t">crui::button</span>(
     {
-      .checked    = <span class="t">lv::bind</span>(picked&lt;D&gt;),
-      .look       = <span class="t">lv::mode_look</span>&lt;<span class="s">&quot;tile&quot;</span>&gt;,
+      .checked    = <span class="t">crui::bind</span>(picked&lt;D&gt;),
+      .look       = <span class="t">crui::mode_look</span>&lt;<span class="s">&quot;tile&quot;</span>&gt;,
       .on_clicked = [] { chosen = D, cup = sizes_of(D).usual; },
     },
-    <span class="t">lv::image</span>({.src = photos[<span class="t">std::to_underlying</span>(D)]}),
-    <span class="t">lv::group</span>(
-      {.size = {<span class="t">lv::size_content</span>, <span class="t">lv::size_content</span>}, .style = <span class="t">lv::look</span>&lt;<span class="s">&quot;tile-text&quot;</span>&gt;},
-      <span class="t">lv::label</span>({.text = names[<span class="t">std::to_underlying</span>(D)], .style = label_text}),
-      <span class="t">lv::group</span>(
-        {.size = {<span class="t">lv::size_content</span>, <span class="t">lv::size_content</span>}, .style = <span class="t">lv::look</span>&lt;<span class="s">&quot;price-row&quot;</span>&gt;},
-        <span class="t">lv::label</span>({.text = prices[<span class="t">std::to_underlying</span>(D)], .style = price_text}),
-        <span class="t">lv::label</span>({.text = <span class="s">&quot;€&quot;</span>, .style = <span class="t">lv::look</span>&lt;<span class="s">&quot;currency&quot;</span>&gt; | currency_text})
+    <span class="t">crui::image</span>({.src = photos[<span class="t">std::to_underlying</span>(D)]}),
+    <span class="t">crui::group</span>(
+      {.size = {<span class="t">crui::size_content</span>, <span class="t">crui::size_content</span>}, .style = <span class="t">crui::look</span>&lt;<span class="s">&quot;tile-text&quot;</span>&gt;},
+      <span class="t">crui::label</span>({.text = names[<span class="t">std::to_underlying</span>(D)], .style = label_text}),
+      <span class="t">crui::group</span>(
+        {.size = {<span class="t">crui::size_content</span>, <span class="t">crui::size_content</span>}, .style = <span class="t">crui::look</span>&lt;<span class="s">&quot;price-row&quot;</span>&gt;},
+        <span class="t">crui::label</span>({.text = prices[<span class="t">std::to_underlying</span>(D)], .style = price_text}),
+        <span class="t">crui::label</span>({.text = <span class="s">&quot;€&quot;</span>, .style = <span class="t">crui::look</span>&lt;<span class="s">&quot;currency&quot;</span>&gt; | currency_text})
       )
     ),
-    <span class="t">lv::group</span>(
-      {.floating = true, .hidden = <span class="t">lv::bind</span>(not_picked&lt;D&gt;), .look = <span class="t">lv::mode_look</span>&lt;<span class="s">&quot;tick&quot;</span>&gt;},
-      <span class="t">lv::icon</span>&lt;<span class="s">&quot;check&quot;</span>&gt;({.style = mark_text})
+    <span class="t">crui::group</span>(
+      {.floating = true, .hidden = <span class="t">crui::bind</span>(not_picked&lt;D&gt;), .look = <span class="t">crui::mode_look</span>&lt;<span class="s">&quot;tick&quot;</span>&gt;},
+      <span class="t">crui::icon</span>&lt;<span class="s">&quot;check&quot;</span>&gt;({.style = mark_text})
     )
   );
 }</code></pre></figure></div>
@@ -433,7 +433,7 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
     <h2>One change, everywhere</h2>
     <p>Because every screen names tokens, a change in the file reaches every place that names it. Here <code>color.active</code> changes: the checked tile, the button and the ring follow, and nothing else is edited. These two screens are drawn from the token file by <code>tools/design_page.py</code>; they are not device pictures.</p>
     <div class="trio change">
-      <div class="cell wide"><p class="label">How it looks: one token of <code>include/lv/signal/dark.json</code> changed</p><div class="viz pair"><!-- design:change-pictures -->
+      <div class="cell wide"><p class="label">How it looks: one token of <code>include/crui/signal/dark.json</code> changed</p><div class="viz pair"><!-- design:change-pictures -->
 <figure><svg viewBox="0 0 320 200" role="img" aria-label="Before: color.active is Signal dark’s" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#0a0a0c" data-token="color.ground"/><text x="16" y="32" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="22" data-token="color.reading">CHOOSE A DRINK</text><rect x="16" y="52" width="85" height="52" fill="#d4ff3a" data-token="color.active"/><text x="24" y="82" fill="#0a0a0c" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.on-active">Espresso</text><rect x="117" y="52" width="85" height="52" fill="#1b1c22" data-token="color.surface"/><text x="125" y="82" fill="#ffffff" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.reading">Lungo</text><rect x="218" y="52" width="85" height="52" fill="#1b1c22" data-token="color.surface"/><text x="226" y="82" fill="#ffffff" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.reading">Latte</text><rect x="16" y="124" width="120" height="40" fill="#d4ff3a" data-token="color.active"/><text x="76" y="149" text-anchor="middle" fill="#0a0a0c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16" data-token="color.on-active">NEXT</text><circle cx="274" cy="144" r="22" fill="none" stroke="#1b1c22" stroke-width="8" data-token="color.surface"/><circle cx="274" cy="144" r="22" fill="none" stroke="#d4ff3a" stroke-width="8" stroke-dasharray="100 200" transform="rotate(-90 274 144)" data-token="color.active"/></svg><figcaption>Before</figcaption></figure><figure><svg viewBox="0 0 320 200" role="img" aria-label="After: color.active changed" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#0a0a0c" data-token="color.ground"/><text x="16" y="32" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="22" data-token="color.reading">CHOOSE A DRINK</text><rect x="16" y="52" width="85" height="52" fill="#ff7a1a" data-token="color.active"/><text x="24" y="82" fill="#0a0a0c" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.on-active">Espresso</text><rect x="117" y="52" width="85" height="52" fill="#1b1c22" data-token="color.surface"/><text x="125" y="82" fill="#ffffff" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.reading">Lungo</text><rect x="218" y="52" width="85" height="52" fill="#1b1c22" data-token="color.surface"/><text x="226" y="82" fill="#ffffff" font-family="Barlow, sans-serif" font-weight="700" font-size="12" data-token="color.reading">Latte</text><rect x="16" y="124" width="120" height="40" fill="#ff7a1a" data-token="color.active"/><text x="76" y="149" text-anchor="middle" fill="#0a0a0c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16" data-token="color.on-active">NEXT</text><circle cx="274" cy="144" r="22" fill="none" stroke="#1b1c22" stroke-width="8" data-token="color.surface"/><circle cx="274" cy="144" r="22" fill="none" stroke="#ff7a1a" stroke-width="8" stroke-dasharray="100 200" transform="rotate(-90 274 144)" data-token="color.active"/></svg><figcaption>After: one token</figcaption></figure>
 <!-- /design:change-pictures --></div></div>
       <div class="cell"><p class="label">In the token file</p><div class="viz"><!-- design:change-json -->
@@ -455,7 +455,7 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
   <div class="wrap">
     <h2>How to use it</h2>
     <ol class="stages">
-      <li><strong>Start from Signal, or write your own file.</strong> Signal is built in: <code>lv::signal::dark</code> and <code>lv::signal::day</code> are themes. A file of your own takes <a href="docs/tokens.html">a few lines</a>.</li>
+      <li><strong>Start from Signal, or write your own file.</strong> Signal is built in: <code>crui::signal::dark</code> and <code>crui::signal::day</code> are themes. A file of your own takes <a href="docs/tokens.html">a few lines</a>.</li>
       <li><strong>Name your tokens over it.</strong> Your file names Signal&rsquo;s tokens by alias, and adds the groups only your product has.</li>
       <li><strong>Write each element&rsquo;s look.</strong> A group for a tile, a button, a header. Code names the look: <a href="docs/looks.html">Looks</a>.</li>
       <li><strong>Give the display its themes</strong>, and let it follow the mode: <a href="docs/themes.html">Themes</a>.</li>
@@ -472,7 +472,7 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
       <li><strong>Start from a file in the shape that survives.</strong> The type on each token, colours as objects, dimensions in pixels, and nothing the tool has no field for.</li>
       <li><strong>Import it</strong> into the tool and change a token.</li>
       <li><strong>Export it</strong>, bring it back into the standard with <code>tools/dtcg_fix.py</code>, and check it with <code>tools/check_tokens.py</code>.</li>
-      <li><strong>Keep the project&rsquo;s looks and aliases in a file of its own</strong>, read over the tool&rsquo;s file with <code>lv::tokens_over</code> or a resolver document, so that a round trip drops nothing.</li>
+      <li><strong>Keep the project&rsquo;s looks and aliases in a file of its own</strong>, read over the tool&rsquo;s file with <code>crui::tokens_over</code> or a resolver document, so that a round trip drops nothing.</li>
     </ol>
     <div class="table" tabindex="0">
       <table>
@@ -553,7 +553,7 @@ inline <span class="t">lv::task</span>&lt;&gt; rise(<span class="t">lv::view</sp
     <p>The design system is in the repository, under the MIT licence like everything else:</p>
     <ul>
       <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/design/signal/README.md">design/signal/README.md</a>: the rules, written so that a person or an AI agent can design a new screen with them.</li>
-      <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/design/signal/tokens.design.json">design/signal/tokens.design.json</a>: the tokens as the design tool keeps them. <code>tools/signal_tokens.py</code> writes from it the files CppReflectUI reads, in <code>include/lv/signal/</code>.</li>
+      <li><a href="https://github.com/CppReflectUI/CppReflectUI/blob/main/design/signal/tokens.design.json">design/signal/tokens.design.json</a>: the tokens as the design tool keeps them. <code>tools/signal_tokens.py</code> writes from it the files CppReflectUI reads, in <code>include/crui/signal/</code>.</li>
     </ul>
   </div>
 </section>

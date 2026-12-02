@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 // A value of the wrong type for its name: a text for a number.
-void f(lv::view<"arc"> arc) { arc.set<"value", "range">("ten", {0, 100}); }
+void f(crui::view<"arc"> arc) { arc.set<"value", "range">("ten", {0, 100}); }

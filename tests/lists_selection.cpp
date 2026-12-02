@@ -1,8 +1,8 @@
-// The selected row of an lv::each: a state of the key's type, set by a click or the focus,
+// The selected row of a crui::each: a state of the key's type, set by a click or the focus,
 // shown as the checked state of the row.
 
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -10,12 +10,12 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr char tokens_json[] = {
 #embed "tokens.json"
     , 0};
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
 //! [selection]
 struct song_id {
@@ -27,19 +27,19 @@ struct song {
   const char* title;
 };
 
-constinit lv::list<song, 8> songs;
-constinit lv::state<song_id> current{song_id{0}};  // no song has the id 0
+constinit crui::list<song, 8> songs;
+constinit crui::state<song_id> current{song_id{0}};  // no song has the id 0
 
 // A row is checked while it is the selected one. state_trickle hands the state to its
 // children, so that the label styles itself for it too.
-constexpr auto song_row = lv::button({.size = {100 * pct, lv::size_content}, .state_trickle = true,
+constexpr auto song_row = crui::button({.size = {100 * pct, crui::size_content}, .state_trickle = true,
                                       .style = {.bg_color = tok.color.card},
                                       .style_checked = {.bg_color = tok.color.primary}})[
-    lv::label({.text = lv::bind(&song::title), .style = {.text_color = tok.color.text},
+    crui::label({.text = crui::bind(&song::title), .style = {.text_color = tok.color.text},
                .style_checked = {.text_color = tok.color.surface}})];
 
-constexpr auto picker = lv::column({.size = {320 * px, 240 * px}})[
-    lv::each(songs, &song::id, {.selected = lv::bind(current)})[song_row]];
+constexpr auto picker = crui::column({.size = {320 * px, 240 * px}})[
+    crui::each(songs, &song::id, {.selected = crui::bind(current)})[song_row]];
 //! [selection]
 
 std::size_t free_bytes() {
@@ -56,24 +56,24 @@ void fill() {
   }
 }
 
-lv_obj_t* row_at(lv::obj rows, std::int32_t i) { return lv_obj_get_child(rows.raw(), i); }
+lv_obj_t* row_at(crui::obj rows, std::int32_t i) { return lv_obj_get_child(rows.raw(), i); }
 
 bool is_checked(lv_obj_t* o) { return lv_obj_has_state(o, LV_STATE_CHECKED); }
 
 // How many rows are checked.
-int checked_rows(lv::obj rows) {
+int checked_rows(crui::obj rows) {
   int n = 0;
   for (std::uint32_t i = 0; i < lv_obj_get_child_count(rows.raw()); ++i)
     n += is_checked(row_at(rows, static_cast<std::int32_t>(i))) ? 1 : 0;
   return n;
 }
 
-void a_click_selects(lv::obj screen) {
+void a_click_selects(crui::obj screen) {
   fill();
   current = song_id{0};
-  auto root = lv::mount<picker>(screen);
+  auto root = crui::mount<picker>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   check(checked_rows(rows) == 0);
   lv_obj_send_event(row_at(rows, 2), LV_EVENT_CLICKED, nullptr);
   check(current.get().value == 3);
@@ -88,22 +88,22 @@ void a_click_selects(lv::obj screen) {
 }
 
 // Only a click and the focus select: a press, or any other event of a row, does not.
-void other_events_do_not_select(lv::obj screen) {
+void other_events_do_not_select(crui::obj screen) {
   fill();
   current = song_id{1};
-  auto root = lv::mount<picker>(screen);
+  auto root = crui::mount<picker>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   lv_obj_send_event(row_at(rows, 2), LV_EVENT_PRESSED, nullptr);
   lv_obj_send_event(row_at(rows, 2), LV_EVENT_VALUE_CHANGED, nullptr);
   check(current.get().value == 1 && is_checked(row_at(rows, 0)) && checked_rows(rows) == 1);
 }
 
-void code_selects(lv::obj screen) {
+void code_selects(crui::obj screen) {
   fill();
-  auto root = lv::mount<picker>(screen);
+  auto root = crui::mount<picker>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   current = song_id{4};
   check(is_checked(row_at(rows, 3)) && checked_rows(rows) == 1);
   current = song_id{42};  // no such row: none is checked
@@ -111,11 +111,11 @@ void code_selects(lv::obj screen) {
 }
 
 // The selection follows the key, not the place: rows move, the same widgets stay checked.
-void the_selection_follows_the_row(lv::obj screen) {
+void the_selection_follows_the_row(crui::obj screen) {
   fill();
-  auto root = lv::mount<picker>(screen);
+  auto root = crui::mount<picker>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   current = song_id{2};
   lv_obj_t* two = row_at(rows, 1);
   check(songs.insert(0, {{9}, "nine"}).has_value());
@@ -128,15 +128,15 @@ void the_selection_follows_the_row(lv::obj screen) {
 }
 
 // Keys move the focus, and the focus selects: a button row joins the default group.
-void the_focus_selects(lv::obj screen) {
+void the_focus_selects(crui::obj screen) {
   fill();
   current = song_id{0};
   lv_group_t* keys = lv_group_create();
   lv_group_set_default(keys);
   {
-    auto root = lv::mount<picker>(screen);
+    auto root = crui::mount<picker>(screen);
     if (!root) return check(false);
-    const lv::obj rows = root->root();
+    const crui::obj rows = root->root();
     // The first row took the focus when it joined the group, before it could select.
     check(lv_group_get_focused(keys) == row_at(rows, 0) && current.get().value == 0);
     lv_group_focus_next(keys);
@@ -153,14 +153,14 @@ void the_focus_selects(lv::obj screen) {
 
 // A row that goes leaves the selection as it was, also when it had the focus: LVGL then
 // focuses another row, and that does not select it.
-void a_row_that_goes_keeps_the_selection(lv::obj screen) {
+void a_row_that_goes_keeps_the_selection(crui::obj screen) {
   fill();
   lv_group_t* keys = lv_group_create();
   lv_group_set_default(keys);
   {
-    auto root = lv::mount<picker>(screen);
+    auto root = crui::mount<picker>(screen);
     if (!root) return check(false);
-    const lv::obj rows = root->root();
+    const crui::obj rows = root->root();
     lv_group_focus_obj(row_at(rows, 1));
     check(current.get().value == 2);
     songs.erase(1);
@@ -178,12 +178,12 @@ void a_row_that_goes_keeps_the_selection(lv::obj screen) {
 }
 
 // A view and its rows give the heap back. The selection costs one event handler for each row.
-void the_heap_returns(lv::obj screen) {
+void the_heap_returns(crui::obj screen) {
   songs.clear();
   current.raw();  // the state's subject lives as long as the state
   const std::size_t before = free_bytes();
   {
-    auto root = lv::mount<picker>(screen);
+    auto root = crui::mount<picker>(screen);
     fill();
     current = song_id{2};
     lv_obj_send_event(row_at(root->root(), 3), LV_EVENT_CLICKED, nullptr);
@@ -194,13 +194,13 @@ void the_heap_returns(lv::obj screen) {
 }
 
 // A selected row that is deleted by deleting the whole view: the focus moves through the rows
-// as LVGL deletes them, and lv::each has already let go.
-void the_view_goes_while_a_row_has_the_focus(lv::obj screen) {
+// as LVGL deletes them, and crui::each has already let go.
+void the_view_goes_while_a_row_has_the_focus(crui::obj screen) {
   fill();
   lv_group_t* keys = lv_group_create();
   lv_group_set_default(keys);
   {
-    auto root = lv::mount<picker>(screen);
+    auto root = crui::mount<picker>(screen);
     if (!root) return check(false);
     lv_group_focus_obj(row_at(root->root(), 1));
   }
@@ -215,7 +215,7 @@ void the_view_goes_while_a_row_has_the_focus(lv::obj screen) {
 int main() {
   lv_init();
   lv_test_display_create(320, 240);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
 
   a_click_selects(screen);
   other_events_do_not_select(screen);

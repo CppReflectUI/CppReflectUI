@@ -29,13 +29,13 @@ So the text is a model-made summary of the API JSON: treat as `source` with that
 | lizard (pip, unpinned) | latest at image build | none found | NVD keyword search returned 0 results for lizard (the keyword "lizard python"; a weak query) | n/a | no known; unpinned pip install is a supply-chain exposure (typosquat/compromised release), not a CVE | source (NVD, weak query) |
 
 ## Reachability from CppReflectUI (source: our headers)
-- include/lv/encoded_image.hpp: the file is an embedded constexpr array. Lines 53-54, 69-77, 89-98 parse PNG/JPEG headers in consteval.
+- include/crui/encoded_image.hpp: the file is an embedded constexpr array. Lines 53-54, 69-77, 89-98 parse PNG/JPEG headers in consteval.
   That runs at compile time.
   So an invalid file fails the build and cannot overflow on the device.
   The function make_encoded (line 112-124) hands the program's own bytes to LVGL's decoder (LodePNG/TJpgDec) at run time. The decoders see only the bytes the developer embedded.
   The CVE classes (OOB read on malformed PNG/JPEG/TTF) are reachable only if the program ships an attacker-chosen picture or font.
-- include/lv/scaled_font.hpp: same, a `const unsigned char (&)[N]` array (lines 58-65); calls lv_tiny_ttf_create_data.
-- lv::write_png / snapshot (png.hpp) encodes our own screen; no parsing of foreign data.
+- include/crui/scaled_font.hpp: same, a `const unsigned char (&)[N]` array (lines 58-65); calls lv_tiny_ttf_create_data.
+- crui::write_png / snapshot (png.hpp) encodes our own screen; no parsing of foreign data.
 - LV_USE_FS_STDIO is on only in tests (cmake/lvgl.cmake lines 77-79), so no file path from outside reaches LVGL in a shipped build unless the program sets it via CPPREFLECTUI_LVGL_DEFINITIONS.
 - Not checked: whether a program can reach lv_image_set_src with a runtime path or buffer through other CppReflectUI headers (the other reviewer owns our code).
   That is the one way the decoder CVEs become reachable.

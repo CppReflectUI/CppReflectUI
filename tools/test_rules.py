@@ -110,32 +110,32 @@ class Checks(unittest.TestCase):
 
     def test_a_whole_message_is_shown_whole(self):
         pinned = rules.all_pins()
-        whole = "error: constexpr message: lv: roller_mode has no value 'endless'. Its values: normal, infinite."
+        whole = "error: constexpr message: crui: roller_mode has no value 'endless'. Its values: normal, infinite."
         self.assertIsNone(rules.message_problem("enumerator_unknown_name_beside_text", whole + "\n", pinned))
         self.assertIn("not the whole message",
                       rules.message_problem("enumerator_unknown_name_beside_text", whole[:-1], pinned))
 
     def test_a_placeholder_stands_for_what_the_compiler_computes(self):
-        shown = "error: constexpr message: lv: there is no widget 'lable'. Valid: obj, arc, label, slider."
+        shown = "error: constexpr message: crui: there is no widget 'lable'. Valid: obj, arc, label, slider."
         self.assertIsNone(rules.message_problem("unknown_widget", shown, rules.all_pins()))
 
     def test_a_pinned_part_is_read_from_its_line(self):
-        line = 'cppreflectui_compile_fail(each_two_rows "lv::each takes one row \\\\(template\\\\)")'
+        line = 'cppreflectui_compile_fail(each_two_rows "crui::each takes one row \\\\(template\\\\)")'
         [(name, quoted)] = rules.COMPILE_FAIL.findall(line)
-        self.assertEqual((name, rules.cmake_text(quoted)), ("each_two_rows", r"lv::each takes one row \(template\)"))
+        self.assertEqual((name, rules.cmake_text(quoted)), ("each_two_rows", r"crui::each takes one row \(template\)"))
 
     def test_a_whole_message_is_read_from_its_line(self):
-        line = 'cppreflectui_compile_fail_message(each_two_rows static_assert "lv: one row template (\\"a\\").")'
+        line = 'cppreflectui_compile_fail_message(each_two_rows static_assert "crui: one row template (\\"a\\").")'
         [(name, form, quoted)] = rules.WHOLE_MESSAGE.findall(line)
-        self.assertEqual((name, form, rules.cmake_text(quoted)), ("each_two_rows", "static_assert", 'lv: one row template ("a").'))
+        self.assertEqual((name, form, rules.cmake_text(quoted)), ("each_two_rows", "static_assert", 'crui: one row template ("a").'))
 
     def test_every_test_a_rule_names_is_read(self):
         named = {r["check"]["test"] for r in DATA["rules"] if r["check"] and r["check"].get("test")}
         self.assertLessEqual(named, rules.test_names())
 
     def test_a_message_shows_what_its_test_pins(self):
-        self.assertIsNone(rules.message_problem("plain", "lv: a key names one row, and more.", self.pinned))
-        self.assertIn("differs", rules.message_problem("plain", "lv: a key is a row.", self.pinned))
+        self.assertIsNone(rules.message_problem("plain", "crui: a key names one row, and more.", self.pinned))
+        self.assertIn("differs", rules.message_problem("plain", "crui: a key is a row.", self.pinned))
 
     def test_a_pin_in_a_variable_cannot_be_compared(self):
         self.assertIn("CMake variable", rules.message_problem("variable", "anything", self.pinned))
@@ -146,7 +146,7 @@ class Checks(unittest.TestCase):
 
     def test_a_message_pinned_in_a_file_is_in_it(self):
         check = {"by": "build", "test": "include_check_build", "pinned_in": "tests/include_check/run.cmake",
-                 "message": "main.cpp:1: lv::nothing needs #include <lv/nothing.hpp>"}
+                 "message": "main.cpp:1: crui::nothing needs #include <crui/nothing.hpp>"}
         self.assertIn("tests/include_check/run.cmake does not hold the message", first_problems(with_rule(check=check)))
 
     def test_a_check_is_by_the_compiler_the_build_or_a_tool(self):

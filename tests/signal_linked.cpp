@@ -1,15 +1,15 @@
-// lv/signal_fonts.hpp and the library cppreflectui::signal_type: the same fonts and themes as
+// crui/signal_fonts.hpp and the library cppreflectui::signal_type: the same fonts and themes as
 // tests/signal_type.cpp, drawn once in the library. The pictures are the same pixels.
 //
 //   signal_linked <dark reference.png> <day reference.png>
 
-#include <lv/lv.hpp>
-#include <lv/signal_fonts.hpp>
+#include <crui/crui.hpp>
+#include <crui/signal_fonts.hpp>
 
 #include "check.hpp"
 
-// The header says that it was read, and that lv/signal_type.hpp, which gives the same names, was not.
-static_assert(lv::detail::included<"lv/signal_fonts.hpp"> && !lv::detail::included<"lv/signal_type.hpp">);
+// The header says that it was read, and that crui/signal_type.hpp, which gives the same names, was not.
+static_assert(crui::detail::included<"crui/signal_fonts.hpp"> && !crui::detail::included<"crui/signal_type.hpp">);
 
 #include <cstdint>
 #include <cstdio>
@@ -17,41 +17,41 @@ static_assert(lv::detail::included<"lv/signal_fonts.hpp"> && !lv::detail::includ
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
-constexpr auto text = lv::signal::type_tokens.text;
+constexpr auto text = crui::signal::type_tokens.text;
 
 // The tokens are Signal's: design/signal/tokens.design.json, "type". `line` is the line
 // height in pixels, which the token holds as a multiple of the size.
-consteval bool is(const lv::token<lv::typography_token>& t, std::string_view family, int size, int weight, int line,
+consteval bool is(const crui::token<crui::typography_token>& t, std::string_view family, int size, int weight, int line,
                   int spacing = 0) {
   return t->font_family == family && t->font_size == size * px && t->font_weight == weight &&
          static_cast<int>(size * t->line_height + 0.5) == line && t->letter_spacing == spacing * px;
 }
-static_assert(*lv::signal::type_tokens.font.display == "Barlow Condensed" && *lv::signal::type_tokens.font.text == "Barlow");
+static_assert(*crui::signal::type_tokens.font.display == "Barlow Condensed" && *crui::signal::type_tokens.font.text == "Barlow");
 static_assert(is(text.numeral_2xl, "Barlow Condensed", 208, 700, 176) && is(text.numeral_xl, "Barlow Condensed", 104, 700, 94));
 static_assert(is(text.numeral_l, "Barlow Condensed", 72, 700, 66) && is(text.numeral_m, "Barlow Condensed", 40, 700, 40));
 // Capitals with wide spacing: 8 percent of the size, in whole pixels.
 static_assert(is(text.title, "Barlow Condensed", 24, 600, 28, 2) && is(text.label, "Barlow Condensed", 16, 700, 20, 1));
 static_assert(is(text.body, "Barlow", 16, 500, 22) && is(text.caption, "Barlow", 13, 500, 18));
 
-static_assert(!lv::signal::dark_with_type.empty() && !lv::signal::day_with_type.empty());
+static_assert(!crui::signal::dark_with_type.empty() && !crui::signal::day_with_type.empty());
 
 // What a program names itself: a style of the full typeface, and a numeral. The library drew them.
-constexpr auto title = lv::font_of<"text.title", lv::signal::type_design>;
-constexpr auto reading = lv::font_of<"text.numeral-m", lv::signal::type_design>;
+constexpr auto title = crui::font_of<"text.title", crui::signal::type_design>;
+constexpr auto reading = crui::font_of<"text.numeral-m", crui::signal::type_design>;
 // The fonts of the themes, named again: the same object. Compared at run time, since the
 // address of an object that another file defines is no value for a constant expression to read.
-constexpr auto body_again = lv::font_of<"text.body", lv::signal::type_design>;
-constexpr auto label_again = lv::font_of<"text.label", lv::signal::type_design>;
+constexpr auto body_again = crui::font_of<"text.body", crui::signal::type_design>;
+constexpr auto label_again = crui::font_of<"text.label", crui::signal::type_design>;
 
-constexpr auto ui = lv::column({.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}})[
-    lv::label({.id = "title", .text = "TANK 2 LEVEL", .style = {.text_font = title}}),
-    lv::label({.id = "reading", .text = "72.5 %", .style = {.text_font = reading}}),
-    lv::label({.id = "body", .text = "Refill below 20 percent."}),
-    lv::button({.id = "start"})[lv::label({.id = "word", .text = "START"})]];
+constexpr auto ui = crui::column({.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}})[
+    crui::label({.id = "title", .text = "TANK 2 LEVEL", .style = {.text_font = title}}),
+    crui::label({.id = "reading", .text = "72.5 %", .style = {.text_font = reading}}),
+    crui::label({.id = "body", .text = "Refill below 20 percent."}),
+    crui::button({.id = "start"})[crui::label({.id = "word", .text = "START"})]];
 
-constinit lv::frame<320, 240> frame;
+constinit crui::frame<320, 240> frame;
 
 const lv_font_t* font_of(lv_obj_t* o) { return lv_obj_get_style_text_font(o, LV_PART_MAIN); }
 
@@ -64,8 +64,8 @@ bool has(const lv_font_t* font, std::uint32_t character) {
 
 // Each font is the file, the size and the characters that its token and its typeface name.
 void fonts_are_the_tokens() {
-  const lv_font_t* body = *lv::signal::body_font;
-  const lv_font_t* label = *lv::signal::label_font;
+  const lv_font_t* body = *crui::signal::body_font;
+  const lv_font_t* label = *crui::signal::label_font;
   check(body == *body_again && label == *label_again && body != label);
   // Barlow and Barlow Condensed: 1000 units to the em, ascender 1000, descender -200.
   check(body->line_height == 20 && label->line_height == 20);
@@ -86,12 +86,12 @@ void fonts_are_the_tokens() {
 }
 
 // The fonts a theme gives: `body` to all text, `label` to the text of a button.
-void sets_text(lv::theme_styles theme, const char* reference) {
-  lv::application app;
-  lv::display display{app, frame, theme};
+void sets_text(crui::theme_styles theme, const char* reference) {
+  crui::application app;
+  crui::display display{app, frame, theme};
   lv_obj_t* screen = display.screen().raw();
-  const lv_font_t* body = *lv::signal::body_font;
-  const lv_font_t* label = *lv::signal::label_font;
+  const lv_font_t* body = *crui::signal::body_font;
+  const lv_font_t* label = *crui::signal::label_font;
 
   // Text is inherited: a label takes the font of the screen through any box it is in,
   // and the font of a button through a box in that button.
@@ -109,7 +109,7 @@ void sets_text(lv::theme_styles theme, const char* reference) {
   check(font_of(lv_checkbox_create(screen)) == body);
   lv_obj_clean(screen);
 
-  auto root = lv::mount<ui>(display.screen());
+  auto root = crui::mount<ui>(display.screen());
   check(root.has_value());
   if (!root) return;
   check(font_of(root->get<"body">().raw()) == body);
@@ -129,8 +129,8 @@ int main(int argc, char** argv) {
     return 2;
   }
   fonts_are_the_tokens();
-  sets_text(lv::signal::dark_with_type, argv[1]);
-  sets_text(lv::signal::day_with_type, argv[2]);
+  sets_text(crui::signal::dark_with_type, argv[1]);
+  sets_text(crui::signal::day_with_type, argv[2]);
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;
 }

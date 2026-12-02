@@ -20,7 +20,7 @@ MEM_REPORT = "Allocations by kind\nTotal               226M       1\nTotal  0\n"
 STATS_REPORT = ("Type hash: size 32749, 12835 elements, 0.767021 collisions\n"
                 "decl_specializations: size 16381, 6738 elements, 1.242113 collisions\n"
                 "type_specializations: size 8191, 3230 elements, 2.323700 collisions\n")
-SU = "x.cpp:10:6:void set_value(lv::view<fixed>)\t1536\tstatic\nx.cpp:30:6:void other()\t64\tstatic\n"
+SU = "x.cpp:10:6:void set_value(crui::view<fixed>)\t1536\tstatic\nx.cpp:30:6:void other()\t64\tstatic\n"
 LIMITS = {"warn_percent": 0.25, "block_percent": 1.0, "drift_percent": 2.0, "clear_percent": 1.0}
 CONFIG = {**LIMITS, "probes": {"one_label": {"id": "one_label"}, "wide": {"id": "wide", "drift_percent": 10, "clear_percent": 5}}}
 

@@ -36,7 +36,7 @@ Sources: GitHub's search API and `GET /users/{name}`, run 2026-11-30 `source`; [
 
 ## The namespace
 
-The namespace stays `lv`, which follows LVGL's `lv_` prefix and is in every line of user code. Counts of C++ files on GitHub that write `namespace X` / `#include <X/`, 2026-11-30, `count`:
+The namespace was `lv` at first, which follows LVGL's `lv_` prefix and is in every line of user code. On 2026-11-30 the owner decided to rename it `crui` (the `lv` prefix looked artificial next to the new name); it was renamed before 0.2.0. Counts of C++ files on GitHub that write `namespace X` / `#include <X/`, 2026-11-30, `count`:
 
 | X | namespace | include |
 |---|---|---|

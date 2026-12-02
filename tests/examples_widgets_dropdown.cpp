@@ -15,21 +15,21 @@ void lv_example_dropdown_text(void);
 namespace {
 
 // Chooses an option the way a click on the list does: it selects, and tells its listeners.
-void choose(lv::obj root, std::uint32_t index) {
+void choose(crui::obj root, std::uint32_t index) {
   lv_obj_t* list = nth(root, &lv_dropdown_class);
   lv_dropdown_set_selected(list, index);
   lv_obj_send_event(list, LV_EVENT_VALUE_CHANGED, nullptr);
 }
 
-void choose_third(lv::obj root) { choose(root, 2); }
-void choose_last(lv::obj root) { choose(root, 3); }
+void choose_third(crui::obj root) { choose(root, 2); }
+void choose_last(crui::obj root) { choose(root, 3); }
 
-void click_button(lv::obj root) {
+void click_button(crui::obj root) {
   lv_obj_send_event(nth(root, &lv_button_class), LV_EVENT_CLICKED, nullptr);
 }
 
 // Opens the first dropdown, and waits for the list to finish its animation.
-void open_first(lv::obj root) {
+void open_first(crui::obj root) {
   lv_dropdown_open(nth(root, &lv_dropdown_class));
   pass_time(500);
 }

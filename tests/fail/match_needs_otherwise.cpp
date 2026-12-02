@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 enum class mode { off, eco, sport };
-int f(int n) { return lv::match(n)(lv::is<1>.then([] { return 0; }), lv::is<2>.then([] { return 1; })); }
+int f(int n) { return crui::match(n)(crui::is<1>.then([] { return 0; }), crui::is<2>.then([] { return 1; })); }

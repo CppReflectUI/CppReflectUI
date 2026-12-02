@@ -1,9 +1,9 @@
-// lv::image_file: the compiler decodes a PNG file into pixels in read-only memory.
+// crui::image_file: the compiler decodes a PNG file into pixels in read-only memory.
 //
 //   image <reference.png>
 
-#include <lv/image.hpp>
-#include <lv/lv.hpp>
+#include <crui/image.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -16,7 +16,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 // Each file is one kind of PNG; tests/data/images says how they were made.
 constexpr unsigned char ring_png[] = {
@@ -59,49 +59,49 @@ constexpr unsigned char solid_png[] = {
 
 constexpr std::size_t most = 128 * 128;
 
-constexpr auto ring = lv::image_file<ring_png>;
-constexpr auto flag = lv::image_file<flag_png>;
-constexpr auto grey = lv::image_file<grey_png>;
-constexpr auto grey_alpha = lv::image_file<grey_alpha_png>;
-constexpr auto palette = lv::image_file<palette_png>;
-constexpr auto noise = lv::image_file<noise_png>;
-constexpr auto corner = lv::image_file<corner_png>;
-constexpr auto solid = lv::image_file<solid_png>;
-constexpr auto keyed_rgb = lv::image_file<keyed_rgb_png>;
-constexpr auto keyed_grey = lv::image_file<keyed_grey_png>;
-constexpr auto row3 = lv::image_file<row3_png>;
-constexpr auto chunked = lv::image_file<chunked_png>;
+constexpr auto ring = crui::image_file<ring_png>;
+constexpr auto flag = crui::image_file<flag_png>;
+constexpr auto grey = crui::image_file<grey_png>;
+constexpr auto grey_alpha = crui::image_file<grey_alpha_png>;
+constexpr auto palette = crui::image_file<palette_png>;
+constexpr auto noise = crui::image_file<noise_png>;
+constexpr auto corner = crui::image_file<corner_png>;
+constexpr auto solid = crui::image_file<solid_png>;
+constexpr auto keyed_rgb = crui::image_file<keyed_rgb_png>;
+constexpr auto keyed_grey = crui::image_file<keyed_grey_png>;
+constexpr auto row3 = crui::image_file<row3_png>;
+constexpr auto chunked = crui::image_file<chunked_png>;
 
 // Masks: one byte for each pixel.
-constexpr auto row3_mask = lv::mask_file<row3_png>;
-constexpr auto keyed_mask = lv::mask_file<keyed_grey_png>;
-constexpr auto corner_mask = lv::mask_file<corner_png>;
-constexpr auto palette_mask = lv::mask_file<palette_png>;
-constexpr auto ring_mask = lv::mask_file<ring_png>;
+constexpr auto row3_mask = crui::mask_file<row3_png>;
+constexpr auto keyed_mask = crui::mask_file<keyed_grey_png>;
+constexpr auto corner_mask = crui::mask_file<corner_png>;
+constexpr auto palette_mask = crui::mask_file<palette_png>;
+constexpr auto ring_mask = crui::mask_file<ring_png>;
 
 // The same 3-pixel rows for an LVGL that wants rows of a multiple of four or eight bytes.
-constexpr auto grey_by_4 = lv::detail::make_image(keyed_rgb_png, 16, most, 4);    // see-through: no padding
-constexpr auto flag_by_4 = lv::detail::make_image(row3_png, 16, most, 4);         // 6 bytes become 8
-constexpr auto flag_by_8 = lv::detail::make_image(row3_png, 32, most, 8);         // 12 bytes become 16
+constexpr auto grey_by_4 = crui::detail::make_image(keyed_rgb_png, 16, most, 4);    // see-through: no padding
+constexpr auto flag_by_4 = crui::detail::make_image(row3_png, 16, most, 4);         // 6 bytes become 8
+constexpr auto flag_by_8 = crui::detail::make_image(row3_png, 32, most, 8);         // 12 bytes become 16
 
 // The same files for a display with 32 bits for each pixel.
-constexpr auto ring32 = lv::detail::make_image(ring_png, 32, most);
-constexpr auto flag32 = lv::detail::make_image(flag_png, 32, most);
-constexpr auto palette32 = lv::detail::make_image(palette_png, 32, most);
+constexpr auto ring32 = crui::detail::make_image(ring_png, 32, most);
+constexpr auto flag32 = crui::detail::make_image(flag_png, 32, most);
+constexpr auto palette32 = crui::detail::make_image(palette_png, 32, most);
 
-static_assert(lv::detail::png_reader::width_of(flag_png) == 24 && lv::detail::png_reader::height_of(flag_png) == 16);
+static_assert(crui::detail::png_reader::width_of(flag_png) == 24 && crui::detail::png_reader::height_of(flag_png) == 16);
 
 // A mask and the picture for a display of 8 bits do not share a depth: the picture is not stored as A8.
-static_assert(std::ranges::none_of(std::initializer_list{1, 8, 16, 24, 32}, [](int d) { return d == lv::detail::mask_depth; }));
-static_assert(lv::detail::layout_for(4, 4, false, 8, 1).format != LV_COLOR_FORMAT_A8);
-static_assert(lv::detail::layout_for(4, 4, true, 8, 1).format != LV_COLOR_FORMAT_A8);
-static_assert(lv::detail::layout_for(4, 4, false, lv::detail::mask_depth, 1).format == LV_COLOR_FORMAT_A8);
-static_assert(lv::detail::make_image(flag_png, 8, most)->header.cf != LV_COLOR_FORMAT_A8);
+static_assert(std::ranges::none_of(std::initializer_list{1, 8, 16, 24, 32}, [](int d) { return d == crui::detail::mask_depth; }));
+static_assert(crui::detail::layout_for(4, 4, false, 8, 1).format != LV_COLOR_FORMAT_A8);
+static_assert(crui::detail::layout_for(4, 4, true, 8, 1).format != LV_COLOR_FORMAT_A8);
+static_assert(crui::detail::layout_for(4, 4, false, crui::detail::mask_depth, 1).format == LV_COLOR_FORMAT_A8);
+static_assert(crui::detail::make_image(flag_png, 8, most)->header.cf != LV_COLOR_FORMAT_A8);
 
-constexpr auto ui = lv::box({.size = {320 * px, 240 * px}})[
-    lv::image({.id = "ring", .pos = {20 * px, 20 * px}, .src = ring}),
-    lv::image({.id = "flag", .pos = {80 * px, 20 * px}, .src = flag}),
-    lv::image({.id = "palette", .pos = {120 * px, 20 * px}, .src = palette})];
+constexpr auto ui = crui::box({.size = {320 * px, 240 * px}})[
+    crui::image({.id = "ring", .pos = {20 * px, 20 * px}, .src = ring}),
+    crui::image({.id = "flag", .pos = {80 * px, 20 * px}, .src = flag}),
+    crui::image({.id = "palette", .pos = {120 * px, 20 * px}, .src = palette})];
 
 unsigned long sum(const lv_image_dsc_t* image) {
   unsigned long s = 0;
@@ -160,8 +160,8 @@ void honours_a_see_through_colour() {
 // 9 bytes, so whatever the linker puts after it would start at an odd address without that.
 // The compiler checks the alignment declared for the pixels, the same on every platform.
 static_assert(std::meta::alignment_of(std::meta::substitute(
-                  ^^lv::detail::stored_pixels,
-                  {std::meta::reflect_constant(lv::detail::png_source{keyed_grey_png, sizeof keyed_grey_png}),
+                  ^^crui::detail::stored_pixels,
+                  {std::meta::reflect_constant(crui::detail::png_source{keyed_grey_png, sizeof keyed_grey_png}),
                    std::meta::reflect_constant(LV_COLOR_DEPTH),
                    std::meta::reflect_constant(std::uint32_t{LV_DRAW_BUF_STRIDE_ALIGN}),
                    std::meta::reflect_constant(std::size_t{9})})) %
@@ -252,7 +252,7 @@ void draws_a_mask_tinted() {
 }
 
 void draws(const char* reference) {
-  auto root = lv::mount<ui>(lv::screen_active());
+  auto root = crui::mount<ui>(crui::screen_active());
   check(root.has_value());
   if (!root) return;
   check(lv_image_get_src(root->get<"ring">().raw()) == ring);
@@ -271,7 +271,7 @@ std::size_t used_bytes() {
 void draws_without_heap() {
   const auto before = used_bytes();
   {
-    auto root = lv::mount<ui>(lv::screen_active());
+    auto root = crui::mount<ui>(crui::screen_active());
     lv_refr_now(nullptr);
   }
   lv_refr_now(nullptr);

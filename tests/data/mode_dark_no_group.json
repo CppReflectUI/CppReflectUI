@@ -1,5 +1,5 @@
 {
- "$description": "Test tokens of lv::mode_look, the dark mode: the same groups in every mode.",
+ "$description": "Test tokens of crui::mode_look, the dark mode: the same groups in every mode.",
  "color": {
   "$type": "color",
   "bg": {

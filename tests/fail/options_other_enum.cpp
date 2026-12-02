@@ -1,6 +1,6 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 enum class quality { best, medium };
 enum class sheet { a4, letter };
-constinit lv::state<sheet> paper{sheet::a4};
-constexpr auto ui = lv::group({})[lv::dropdown({.options = lv::options_of<quality>, .selected = lv::bind(paper)})];
-void f() { auto r = lv::mount<ui>(lv::screen_active()); }
+constinit crui::state<sheet> paper{sheet::a4};
+constexpr auto ui = crui::group({})[crui::dropdown({.options = crui::options_of<quality>, .selected = crui::bind(paper)})];
+void f() { auto r = crui::mount<ui>(crui::screen_active()); }

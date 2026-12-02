@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-static_assert(lv::styled<lv::angle>{lv::token<double>{2.5, lv::detail::from_design_tokens{}}}.raw() == 2);
+#include <crui/crui.hpp>
+static_assert(crui::styled<crui::angle>{crui::token<double>{2.5, crui::detail::from_design_tokens{}}}.raw() == 2);

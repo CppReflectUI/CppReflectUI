@@ -1,12 +1,12 @@
 // A part of CppReflectUI that needs floating point, in a project that does not allow it.
-#include <lv/config.hpp>
-#include <lv/runtime.hpp>
+#include <crui/config.hpp>
+#include <crui/runtime.hpp>
 
 template <>
-inline constexpr lv::config lv::cfg<lv::override>{.allow = {.floating_point = false}};
+inline constexpr crui::config crui::cfg<crui::override>{.allow = {.floating_point = false}};
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 void use() {
-  static_cast<void>(lv::runtime<"obj", "label">::load("{}", lv::screen_active()));
+  static_cast<void>(crui::runtime<"obj", "label">::load("{}", crui::screen_active()));
 }

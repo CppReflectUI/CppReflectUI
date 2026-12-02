@@ -3,10 +3,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // A scale from 0 to 100, and one from -50 to 50 with the zero in the middle.
-constexpr auto percent = lv::widget<"scale">({
+constexpr auto percent = crui::widget<"scale">({
   .label_show       = true,
   .major_tick_every = 2,
   .max_value        = 100,
@@ -16,7 +16,7 @@ constexpr auto percent = lv::widget<"scale">({
   .total_tick_count = 11,
 });
 
-constexpr auto centred = lv::widget<"scale">({
+constexpr auto centred = crui::widget<"scale">({
   .label_show       = true,
   .major_tick_every = 2,
   .max_value        = 50,
@@ -30,15 +30,15 @@ constexpr auto centred = lv::widget<"scale">({
 
 // The screen itself is the column, as in the C example: the gap between the scales is
 // the one the theme gives a screen. A tree has one root, so each scale is its own.
-void widgets::scale_range(lv::obj screen) {
+void widgets::scale_range(crui::obj screen) {
   screen.set(
     {.flex_flow = "column",
-     .style     = lv::style({
+     .style     = crui::style({
            .flex_cross_place = "center",
            .flex_main_place  = "space_evenly",
            .flex_track_place = "center",
      })}
   );
-  lv::place<percent>(screen);
-  lv::place<centred>(screen);
+  crui::place<percent>(screen);
+  crui::place<centred>(screen);
 }

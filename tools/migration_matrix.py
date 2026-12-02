@@ -22,7 +22,7 @@ PAGE = ROOT / "site" / "status.html"
 START = "<!-- migration:start (written by tools/migration_matrix.py from docs/migration/coverage.json: do not edit) -->"
 END = "<!-- migration:end -->"
 PILL = {"works": "ok", "partial": "part", "in-review": "part", "planned": "plan", "not-planned": "none"}
-CODE = re.compile(r"(lv::[A-Za-z0-9_:]+(?:<\\?\"[a-z_]+\\?\">)?(?:\(\.\.\.\))?|co_await [A-Za-z:.()0-9_]+)")
+CODE = re.compile(r"(crui::[A-Za-z0-9_:]+(?:<\\?\"[a-z_]+\\?\">)?(?:\(\.\.\.\))?|co_await [A-Za-z:.()0-9_]+)")
 
 
 def gap_problems(gaps: list[dict], statuses: set[str]) -> list[str]:

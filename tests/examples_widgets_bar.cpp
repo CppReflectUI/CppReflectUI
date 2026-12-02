@@ -17,26 +17,26 @@ void lv_example_bar_value_range(void);
 namespace {
 
 // The "-" button is the first one, the "+" button the second.
-void click(lv::obj root, int button, int times) {
+void click(crui::obj root, int button, int times) {
   for (int i = 0; i < times; ++i)
     lv_obj_send_event(nth(root, &lv_button_class, button), LV_EVENT_CLICKED, nullptr);
 }
 
-void plus_once(lv::obj root) { click(root, 1, 1); }
+void plus_once(crui::obj root) { click(root, 1, 1); }
 // From 55 down past 0: the value starts again from 100.
-void minus_past_the_start(lv::obj root) { click(root, 0, 12); }
+void minus_past_the_start(crui::obj root) { click(root, 0, 12); }
 // From 100 up past 100: the value starts again from 0, then goes on to 5.
-void plus_past_the_end(lv::obj root) { click(root, 1, 2); }
+void plus_past_the_end(crui::obj root) { click(root, 1, 2); }
 // Holding a button down repeats the step.
-void hold_plus(lv::obj root) {
+void hold_plus(crui::obj root) {
   for (int i = 0; i < 3; ++i)
     lv_obj_send_event(nth(root, &lv_button_class, 1), LV_EVENT_LONG_PRESSED_REPEAT, nullptr);
 }
 // From 20 down: the count stops at 0.
-void minus_to_the_stop(lv::obj root) { click(root, 0, 25); }
+void minus_to_the_stop(crui::obj root) { click(root, 0, 25); }
 // From 0 up: the count goes on past the 20 segments, and stops at 100.
-void plus_to_the_stop(lv::obj root) { click(root, 1, 105); }
-void minus_once(lv::obj root) { click(root, 0, 1); }
+void plus_to_the_stop(crui::obj root) { click(root, 1, 105); }
+void minus_once(crui::obj root) { click(root, 0, 1); }
 
 }  // namespace
 

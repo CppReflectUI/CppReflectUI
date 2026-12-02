@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Finds compile-time work that a header does where it is read, in every file that includes it.
 
-    python3 tools/check_eager.py            checks include/lv; exit 1 on a finding
+    python3 tools/check_eager.py            checks include/crui; exit 1 on a finding
     python3 tools/check_eager.py FILE...    checks the files given
 
 Two mistakes of CLAUDE.md ("Anything a header does at namespace scope costs compile time in
@@ -26,7 +26,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEADERS = ROOT / "include" / "lv"
+HEADERS = ROOT / "include" / "crui"
 ALLOWED = ROOT / "tools" / "eager_allowed.json"
 
 # `inline constexpr <type> name = <initializer>;` or `constexpr <type> name<...> = ...;`, with the
@@ -120,7 +120,7 @@ def scanning_functions(texts: list[str]) -> set[str]:
 def eager_initializers(text: str, scanning: set[str]) -> list[tuple[int, str, str]]:
     """(line, constant, call) for each namespace-scope initializer that does work where the header
     is read: in a variable template, any call in an initializer that names none of its parameters;
-    in a variable, a call of a function that scans (a value such as lv::ease::in_out is cheap)."""
+    in a variable, a call of a function that scans (a value such as crui::ease::in_out is cheap)."""
     found = []
     for m in NAMESPACE_CONSTANT.finditer(text):
         names = template_parameters(text, m.start())

@@ -1,30 +1,30 @@
-// lv::signal: the project's design system as a ready theme, in its two forms.
+// crui::signal: the project's design system as a ready theme, in its two forms.
 
-#include <lv/lv.hpp>
-#include <lv/signal.hpp>
+#include <crui/crui.hpp>
+#include <crui/signal.hpp>
 
 #include "check.hpp"
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
-static_assert(!lv::signal::dark.empty() && !lv::signal::day.empty());
+static_assert(!crui::signal::dark.empty() && !crui::signal::day.empty());
 
 // The tokens are Signal's: design/signal/tokens.design.json.
-static_assert(lv::signal::dark_tokens.color.active->red == 0xd4 && lv::signal::dark_tokens.color.active->blue == 0x3a);
-static_assert(lv::signal::day_tokens.color.ground->red == 0xff);
-static_assert(lv::signal::dark_tokens.space._4 == 16 * px && lv::signal::dark_tokens.stroke.track == 8 * px);
-static_assert(lv::signal::dark_tokens.size.target == 48 * px && lv::signal::day_tokens.radius._0 == 0 * px);
+static_assert(crui::signal::dark_tokens.color.active->red == 0xd4 && crui::signal::dark_tokens.color.active->blue == 0x3a);
+static_assert(crui::signal::day_tokens.color.ground->red == 0xff);
+static_assert(crui::signal::dark_tokens.space._4 == 16 * px && crui::signal::dark_tokens.stroke.track == 8 * px);
+static_assert(crui::signal::dark_tokens.size.target == 48 * px && crui::signal::day_tokens.radius._0 == 0 * px);
 
-constinit lv::frame<64, 48> frame;
+constinit crui::frame<64, 48> frame;
 
 bool same(lv_color_t a, lv_color_t b) { return a.red == b.red && a.green == b.green && a.blue == b.blue; }
 
 // `tok` is the token set that `theme` was made from.
-void follows(lv::theme_styles theme, const auto& tok) {
-  lv::application app;
-  lv::display display{app, frame, theme};
+void follows(crui::theme_styles theme, const auto& tok) {
+  crui::application app;
+  crui::display display{app, frame, theme};
   lv_obj_t* screen = display.screen().raw();
   check(same(lv_obj_get_style_bg_color(screen, LV_PART_MAIN), *tok.color.ground));
 
@@ -61,7 +61,7 @@ void follows(lv::theme_styles theme, const auto& tok) {
 }  // namespace
 
 int main() {
-  follows(lv::signal::dark, lv::signal::dark_tokens);
-  follows(lv::signal::day, lv::signal::day_tokens);
+  follows(crui::signal::dark, crui::signal::dark_tokens);
+  follows(crui::signal::day, crui::signal::day_tokens);
   return failures;
 }

@@ -1,15 +1,15 @@
-#include <lv/font.hpp>
-#include <lv/lv.hpp>
+#include <crui/font.hpp>
+#include <crui/crui.hpp>
 
-using namespace lv::units;
+using namespace crui::units;
 
 constexpr unsigned char barlow_ttf[] = {
 #embed "fonts/Barlow-Medium.ttf"
 };
 
 // Latin-1 is 191 characters, and 65 more are 256: one too many.
-constexpr const lv_font_t* font = lv::font<barlow_ttf>(
-    10 * px, lv::latin1_plus<"\u0100\u0101\u0102\u0103\u0104\u0105\u0106\u0107\u0108\u0109\u010A\u010B\u010C\u010D\u010E\u010F"
+constexpr const lv_font_t* font = crui::font<barlow_ttf>(
+    10 * px, crui::latin1_plus<"\u0100\u0101\u0102\u0103\u0104\u0105\u0106\u0107\u0108\u0109\u010A\u010B\u010C\u010D\u010E\u010F"
                              "\u0110\u0111\u0112\u0113\u0114\u0115\u0116\u0117\u0118\u0119\u011A\u011B\u011C\u011D\u011E\u011F"
                              "\u0120\u0121\u0122\u0123\u0124\u0125\u0126\u0127\u0128\u0129\u012A\u012B\u012C\u012D\u012E\u012F"
                              "\u0130\u0131\u0132\u0133\u0134\u0135\u0136\u0137\u0138\u0139\u013A\u013B\u013C\u013D\u013E\u013F"

@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-lv::state<int> speed;
+#include <crui/crui.hpp>
+crui::state<int> speed;

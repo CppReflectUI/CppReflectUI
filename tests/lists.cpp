@@ -1,7 +1,7 @@
-// lv::list and lv::each: a change touches the widgets of its own row only.
+// crui::list and crui::each: a change touches the widgets of its own row only.
 
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 #include "full_heap.hpp"
@@ -17,7 +17,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 //! [model]
 struct track_id {
@@ -27,20 +27,20 @@ struct track_id {
 struct track {
   track_id id;
   const char* title;
-  lv::counter plays;
+  crui::counter plays;
 };
 
-constinit lv::list<track, 20> tracks;  // room for 20 rows
+constinit crui::list<track, 20> tracks;  // room for 20 rows
 //! [model]
 
 //! [row]
 constexpr auto track_row =
-    lv::row({.size = {100 * pct, lv::size_content}})[
-        lv::label({.id = "title", .text = lv::bind(&track::title)}),
-        lv::label({.id = "plays", .text = lv::bind(&track::plays, "{} plays")})];
+    crui::row({.size = {100 * pct, crui::size_content}})[
+        crui::label({.id = "title", .text = crui::bind(&track::title)}),
+        crui::label({.id = "plays", .text = crui::bind(&track::plays, "{} plays")})];
 
-constexpr auto playlist = lv::column({.size = {320 * px, 240 * px}})[
-    lv::each(tracks, &track::id)[track_row]];
+constexpr auto playlist = crui::column({.size = {320 * px, 240 * px}})[
+    crui::each(tracks, &track::id)[track_row]];
 //! [row]
 
 std::size_t free_bytes() {
@@ -52,14 +52,14 @@ std::size_t free_bytes() {
 const char* const titles[] = {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j",
                               "k", "l", "m", "n", "o", "p", "q", "r", "s", "t"};
 
-track numbered(std::size_t i) { return {{static_cast<int>(i + 1)}, titles[i], lv::counter{0}}; }
+track numbered(std::size_t i) { return {{static_cast<int>(i + 1)}, titles[i], crui::counter{0}}; }
 
 void fill(std::size_t n) {
   tracks.clear();
   for (std::size_t i = 0; i < n; ++i) check(tracks.push_back(numbered(i)).has_value());
 }
 
-lv_obj_t* row_at(lv::obj rows, std::size_t i) { return lv_obj_get_child(rows.raw(), static_cast<std::int32_t>(i)); }
+lv_obj_t* row_at(crui::obj rows, std::size_t i) { return lv_obj_get_child(rows.raw(), static_cast<std::int32_t>(i)); }
 
 const char* text_of(lv_obj_t* row, std::int32_t child) { return lv_label_get_text(lv_obj_get_child(row, child)); }
 
@@ -75,13 +75,13 @@ void taint(lv_obj_t* row) {
 // The widgets of every row now shown, each watched for its deletion, and tainted.
 struct watched_rows {
   std::vector<lv_obj_t*> roots;
-  std::vector<lv::weak<lv::obj>> alive;
+  std::vector<crui::weak<crui::obj>> alive;
 
-  explicit watched_rows(lv::obj rows) {
+  explicit watched_rows(crui::obj rows) {
     for (std::uint32_t i = 0; i < lv_obj_get_child_count(rows.raw()); ++i) {
       lv_obj_t* r = lv_obj_get_child(rows.raw(), static_cast<std::int32_t>(i));
       roots.push_back(r);
-      alive.emplace_back(lv::obj{r});
+      alive.emplace_back(crui::obj{r});
       taint(r);
     }
   }
@@ -93,12 +93,12 @@ struct watched_rows {
   }
 };
 
-void builds_a_row_for_each_track(lv::obj screen) {
+void builds_a_row_for_each_track(crui::obj screen) {
   fill(3);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   check(root.has_value());
   if (!root) return;
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   check(lv_obj_get_child_count(rows.raw()) == 3);
   check(shows(row_at(rows, 0), "a") && shows(row_at(rows, 2), "c"));
   check(std::strcmp(text_of(row_at(rows, 1), 1), "0 plays") == 0);
@@ -123,17 +123,17 @@ lv_opa_t opa_of(lv_obj_t* row) { return lv_obj_get_style_opa(row, LV_PART_MAIN);
 
 // Insert at the front of 19 rows: no other row is built again or set again, and an
 // animation on one of them goes on.
-void insert_in_front_keeps_the_others(lv::obj screen) {
+void insert_in_front_keeps_the_others(crui::obj screen) {
   fill(19);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   watched_rows before{rows};
   fade(before.roots[5]);
   lv_test_wait(200);
   const lv_opa_t faded = opa_of(before.roots[5]);
 
-  check(tracks.insert(0, {{100}, "new", lv::counter{1}}).has_value());
+  check(tracks.insert(0, {{100}, "new", crui::counter{1}}).has_value());
   check(lv_obj_get_child_count(rows.raw()) == 20);
   check(before.deleted() == 0);
   for (std::size_t i = 0; i < before.roots.size(); ++i) check(row_at(rows, i + 1) == before.roots[i]);
@@ -147,35 +147,35 @@ void insert_in_front_keeps_the_others(lv::obj screen) {
 }
 
 // Each change touches its own row: a change of one field, an erase, a move.
-void a_change_of_one_field_sets_one_row(lv::obj screen) {
+void a_change_of_one_field_sets_one_row(crui::obj screen) {
   fill(6);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   watched_rows w{rows};
-  tracks.update(2, [](track& t) { t.plays = lv::counter{7}; });
+  tracks.update(2, [](track& t) { t.plays = crui::counter{7}; });
   check(std::strcmp(text_of(row_at(rows, 2), 1), "7 plays") == 0 && shows(row_at(rows, 2), "c"));
   for (std::size_t i : {std::size_t{0}, std::size_t{1}, std::size_t{3}, std::size_t{4}, std::size_t{5}})
     check(shows(row_at(rows, i), "x"));
   check(w.deleted() == 0);
 }
 
-void an_erase_deletes_one_row(lv::obj screen) {
+void an_erase_deletes_one_row(crui::obj screen) {
   fill(6);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   watched_rows w{rows};
   tracks.erase(1);  // b
   check(w.deleted() == 1 && w.alive[1].expired() && lv_obj_get_child_count(rows.raw()) == 5);
   check(row_at(rows, 1) == w.roots[2]);
 }
 
-void a_move_moves_one_row(lv::obj screen) {
+void a_move_moves_one_row(crui::obj screen) {
   fill(5);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   watched_rows w{rows};
   tracks.move(0, 3);  // a goes after d
   check(w.deleted() == 0 && tracks[3].title == titles[0]);
@@ -186,32 +186,32 @@ void a_move_moves_one_row(lv::obj screen) {
 }
 
 // A full list is a result: the row is not added, and nothing changes.
-void a_full_list_says_so(lv::obj screen) {
+void a_full_list_says_so(crui::obj screen) {
   fill(20);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
-  const auto r = tracks.insert(3, {{99}, "late", lv::counter{0}});
-  check(!r.has_value() && r.error() == lv::list_error::full);
+  const auto r = tracks.insert(3, {{99}, "late", crui::counter{0}});
+  check(!r.has_value() && r.error() == crui::list_error::full);
   check(tracks.size() == 20 && lv_obj_get_child_count(root->root().raw()) == 20);
-  check(!tracks.push_back({{98}, "later", lv::counter{0}}).has_value());
+  check(!tracks.push_back({{98}, "later", crui::counter{0}}).has_value());
   const track more[21] = {};
   const auto all = tracks.assign(more);
-  check(!all.has_value() && all.error() == lv::list_error::full && tracks.size() == 20);
+  check(!all.has_value() && all.error() == crui::list_error::full && tracks.size() == 20);
 }
 
 // A list runs from left to right in a row, and rows differ in size.
-constinit lv::list<track, 4> shelf;
-constexpr auto shelf_ui = lv::row({.size = {320 * px, 100 * px}})[
-    lv::each(shelf, &track::id)[lv::label({.text = lv::bind(&track::title)})]];
+constinit crui::list<track, 4> shelf;
+constexpr auto shelf_ui = crui::row({.size = {320 * px, 100 * px}})[
+    crui::each(shelf, &track::id)[crui::label({.text = crui::bind(&track::title)})]];
 
-void runs_across_with_rows_of_any_size(lv::obj screen) {
+void runs_across_with_rows_of_any_size(crui::obj screen) {
   check(shelf.push_back({{1}, "one", {}}).has_value());
   check(shelf.push_back({{2}, "two\nlines", {}}).has_value());
   check(shelf.push_back({{3}, "three", {}}).has_value());
-  auto root = lv::mount<shelf_ui>(screen);
+  auto root = crui::mount<shelf_ui>(screen);
   if (!root) return check(false);
   lv_obj_update_layout(root->root().raw());
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   check(lv_obj_get_x(row_at(rows, 0)) < lv_obj_get_x(row_at(rows, 1)));
   check(lv_obj_get_x(row_at(rows, 1)) < lv_obj_get_x(row_at(rows, 2)));
   check(lv_obj_get_height(row_at(rows, 1)) > lv_obj_get_height(row_at(rows, 0)));
@@ -223,11 +223,11 @@ void runs_across_with_rows_of_any_size(lv::obj screen) {
 
 // assign() keeps the widgets of each key: in reverse order, every row moves and none is
 // built again. A list that went by place would show "e" in the widgets of "a".
-void assign_keeps_rows_by_key(lv::obj screen) {
+void assign_keeps_rows_by_key(crui::obj screen) {
   fill(5);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
-  const lv::obj rows = root->root();
+  const crui::obj rows = root->root();
   watched_rows w{rows};
   const track reversed[] = {numbered(4), numbered(3), numbered(2), numbered(1), numbered(0)};
   check(tracks.assign(reversed).has_value());
@@ -245,9 +245,9 @@ void assign_keeps_rows_by_key(lv::obj screen) {
 
 // Keys should be unique. A key given to every row is a mistake, and still safe: a reset that
 // brings unique keys shows each row once.
-void a_key_given_twice_stays_safe(lv::obj screen) {
+void a_key_given_twice_stays_safe(crui::obj screen) {
   tracks.clear();
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
   for (std::size_t i = 0; i < 20; ++i) check(tracks.push_back({{1}, titles[i], {}}).has_value());
   track unique[20];
@@ -259,16 +259,16 @@ void a_key_given_twice_stays_safe(lv::obj screen) {
 
 // A view that had no memory for a reset shows nothing, then the list again at the next
 // change. An erase is not that change: the row is still in the list while the view hears of it.
-void a_view_comes_back_after_running_out_of_memory(lv::obj screen) {
+void a_view_comes_back_after_running_out_of_memory(crui::obj screen) {
   fill(1);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
   track ten[10];
   for (std::size_t i = 0; i < 10; ++i) ten[i] = numbered(i + 5);
   {
     full_heap no_room{64};
     const auto r = tracks.assign(ten);
-    check(!r.has_value() && r.error() == lv::list_error::out_of_memory);
+    check(!r.has_value() && r.error() == crui::list_error::out_of_memory);
   }
   check(tracks.size() == 10 && lv_obj_get_child_count(root->root().raw()) == 0);
   tracks.erase(0);
@@ -278,9 +278,9 @@ void a_view_comes_back_after_running_out_of_memory(lv::obj screen) {
 }
 
 // A null text field shows nothing, and not the label's old text.
-void a_null_text_shows_nothing(lv::obj screen) {
+void a_null_text_shows_nothing(crui::obj screen) {
   fill(1);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
   check(tracks.push_back({{50}, nullptr, {}}).has_value());
   check(shows(row_at(root->root(), 1), ""));
@@ -289,9 +289,9 @@ void a_null_text_shows_nothing(lv::obj screen) {
 }
 
 // A row whose key changes is a new row.
-void a_new_key_is_a_new_row(lv::obj screen) {
+void a_new_key_is_a_new_row(crui::obj screen) {
   fill(3);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
   watched_rows w{root->root()};
   tracks.update(1, [](track& t) { t.id = track_id{77}; });
@@ -300,14 +300,14 @@ void a_new_key_is_a_new_row(lv::obj screen) {
 }
 
 // Without memory for a row's widgets, insert() changes nothing and says so.
-void out_of_memory_changes_nothing(lv::obj screen) {
+void out_of_memory_changes_nothing(crui::obj screen) {
   fill(2);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
   {
     full_heap no_room{64};
     const auto r = tracks.insert(1, {{9}, "none", {}});
-    check(!r.has_value() && r.error() == lv::list_error::out_of_memory);
+    check(!r.has_value() && r.error() == crui::list_error::out_of_memory);
   }
   check(tracks.size() == 2 && lv_obj_get_child_count(root->root().raw()) == 2);
   check(shows(row_at(root->root(), 1), "b"));
@@ -315,10 +315,10 @@ void out_of_memory_changes_nothing(lv::obj screen) {
 }
 
 // Two views of one list follow it both.
-void two_views_follow_one_list(lv::obj screen) {
+void two_views_follow_one_list(crui::obj screen) {
   fill(2);
-  std::optional<lv::mounted<playlist>> left{std::in_place, screen};
-  auto right = lv::mount<playlist>(screen);
+  std::optional<crui::mounted<playlist>> left{std::in_place, screen};
+  auto right = crui::mount<playlist>(screen);
   if (!*left || !right) return check(false);
   check(tracks.push_back(numbered(2)).has_value());
   check(lv_obj_get_child_count(left->root().raw()) == 3 && lv_obj_get_child_count(right->root().raw()) == 3);
@@ -329,10 +329,10 @@ void two_views_follow_one_list(lv::obj screen) {
 
 // A reset reaches every view, also when one of them had no memory for its rows: each view
 // shows the list, or nothing until the next complete change, and never rows the list lost.
-void a_reset_reaches_every_view(lv::obj screen) {
+void a_reset_reaches_every_view(crui::obj screen) {
   fill(1);
-  auto left = lv::mount<playlist>(screen);
-  auto right = lv::mount<playlist>(screen);
+  auto left = crui::mount<playlist>(screen);
+  auto right = crui::mount<playlist>(screen);
   if (!left || !right) return check(false);
   track ten[10];
   for (std::size_t i = 0; i < 10; ++i) ten[i] = numbered(i + 5);
@@ -347,11 +347,11 @@ void a_reset_reaches_every_view(lv::obj screen) {
 }
 
 // The heap is back where it was once the view and the rows are gone.
-void the_heap_returns(lv::obj screen) {
+void the_heap_returns(crui::obj screen) {
   tracks.clear();
   const std::size_t before = free_bytes();
   {
-    auto root = lv::mount<playlist>(screen);
+    auto root = crui::mount<playlist>(screen);
     for (std::size_t i = 0; i < 20; ++i) check(tracks.push_back(numbered(i)).has_value());
     tracks.erase(4);
     tracks.move(0, 10);
@@ -359,7 +359,7 @@ void the_heap_returns(lv::obj screen) {
   tracks.clear();
   check(free_bytes() == before);
   {
-    auto root = lv::mount<playlist>(screen);
+    auto root = crui::mount<playlist>(screen);
     fill(20);
     tracks.clear();  // the rows go first, the view later
   }
@@ -367,9 +367,9 @@ void the_heap_returns(lv::obj screen) {
 }
 
 // The list goes first: the views delete their rows and forget it.
-void the_list_can_go_first(lv::obj screen) {
+void the_list_can_go_first(crui::obj screen) {
   fill(3);
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   if (!root) return check(false);
   std::destroy_at(&tracks);
   check(lv_obj_get_child_count(root->root().raw()) == 0);
@@ -379,20 +379,20 @@ void the_list_can_go_first(lv::obj screen) {
 }
 
 // A row erases itself from its own click handler.
-constinit lv::list<track, 4> chores;
-void done(lv::event e) {
-  lv_obj_t* row = lv_obj_get_parent(e.target<lv::obj>().raw());
+constinit crui::list<track, 4> chores;
+void done(crui::event e) {
+  lv_obj_t* row = lv_obj_get_parent(e.target<crui::obj>().raw());
   chores.erase(static_cast<std::size_t>(lv_obj_get_index(row)));
 }
-constexpr auto chores_ui = lv::column[lv::each(chores, &track::id)[
-    lv::row({.size = {100 * pct, lv::size_content}})[
-        lv::label({.text = lv::bind(&track::title)}),
-        lv::button({.on_clicked = &done})[lv::label({.text = "Done"})]]]];
+constexpr auto chores_ui = crui::column[crui::each(chores, &track::id)[
+    crui::row({.size = {100 * pct, crui::size_content}})[
+        crui::label({.text = crui::bind(&track::title)}),
+        crui::button({.on_clicked = &done})[crui::label({.text = "Done"})]]]];
 
-void a_row_erases_itself(lv::obj screen) {
+void a_row_erases_itself(crui::obj screen) {
   check(chores.push_back({{1}, "wash", {}}).has_value());
   check(chores.push_back({{2}, "dry", {}}).has_value());
-  auto root = lv::mount<chores_ui>(screen);
+  auto root = crui::mount<chores_ui>(screen);
   if (!root) return check(false);
   lv_obj_t* button = lv_obj_get_child(row_at(root->root(), 0), 1);
   lv_obj_send_event(button, LV_EVENT_CLICKED, nullptr);
@@ -408,59 +408,59 @@ struct on_end {
   bool* flag;
   ~on_end() { *flag = true; }
 };
-lv::task<> blink(lv::obj row) {
+crui::task<> blink(crui::obj row) {
   on_end end{&task_ended};
   for (;;) co_await row.next().clicked;
 }
-void start(lv::obj row, const track& t) {
+void start(crui::obj row, const track& t) {
   started += t.id.value;
-  lv::spawn(blink(row), row);
+  crui::spawn(blink(row), row);
 }
-constinit lv::list<track, 4> queue;
-constexpr auto queue_ui = lv::column[lv::each(queue, &track::id, {.on_row = &start})[track_row]];
+constinit crui::list<track, 4> queue;
+constexpr auto queue_ui = crui::column[crui::each(queue, &track::id, {.on_row = &start})[track_row]];
 
 // The call forms build the node of the subscript forms: with options and a row, with a row alone, with
 // a row written in the call, and with options alone.
 template <class T>
 using node_of = std::remove_const_t<T>;
-static_assert(std::same_as<node_of<decltype(lv::each(queue, &track::id, {.on_row = &start}, track_row))>,
-                           node_of<decltype(lv::each(queue, &track::id, {.on_row = &start})[track_row])>>);
-static_assert(std::same_as<node_of<decltype(lv::each(queue, &track::id, track_row))>,
-                           node_of<decltype(lv::each(queue, &track::id)[track_row])>>);
-static_assert(std::same_as<node_of<decltype(lv::each(queue, &track::id, {}, track_row))>,
-                           node_of<decltype(lv::each(queue, &track::id)[track_row])>>);
-static_assert(std::same_as<node_of<decltype(lv::each(queue, &track::id, lv::label({.text = "x"})))>,
-                           node_of<decltype(lv::each(queue, &track::id)[lv::label({.text = "x"})])>>);
-static_assert(requires { lv::each(queue, &track::id, {.on_row = &start}); });
+static_assert(std::same_as<node_of<decltype(crui::each(queue, &track::id, {.on_row = &start}, track_row))>,
+                           node_of<decltype(crui::each(queue, &track::id, {.on_row = &start})[track_row])>>);
+static_assert(std::same_as<node_of<decltype(crui::each(queue, &track::id, track_row))>,
+                           node_of<decltype(crui::each(queue, &track::id)[track_row])>>);
+static_assert(std::same_as<node_of<decltype(crui::each(queue, &track::id, {}, track_row))>,
+                           node_of<decltype(crui::each(queue, &track::id)[track_row])>>);
+static_assert(std::same_as<node_of<decltype(crui::each(queue, &track::id, crui::label({.text = "x"})))>,
+                           node_of<decltype(crui::each(queue, &track::id)[crui::label({.text = "x"})])>>);
+static_assert(requires { crui::each(queue, &track::id, {.on_row = &start}); });
 // The key is a named value or an enum; a plain integer or a number is not one, without the setting.
 enum class shelf_key { top };
-static_assert(lv::detail::row_key<track_id> && lv::detail::row_key<shelf_key> && !lv::detail::row_key<int> &&
-              !lv::detail::row_key<double>);
+static_assert(crui::detail::row_key<track_id> && crui::detail::row_key<shelf_key> && !crui::detail::row_key<int> &&
+              !crui::detail::row_key<double>);
 
-void a_row_has_ids_and_tasks(lv::obj screen) {
+void a_row_has_ids_and_tasks(crui::obj screen) {
   started = 0;
-  check(queue.push_back({{5}, "five", lv::counter{2}}).has_value());
-  auto root = lv::mount<queue_ui>(screen);
+  check(queue.push_back({{5}, "five", crui::counter{2}}).has_value());
+  auto root = crui::mount<queue_ui>(screen);
   if (!root) return check(false);
   check(started == 5);
-  const lv::row_view<track_row> row{lv::obj{row_at(root->root(), 0)}};
-  static_assert(std::is_same_v<decltype(row.get<"plays">()), lv::view<"label">>);
+  const crui::row_view<track_row> row{crui::obj{row_at(root->root(), 0)}};
+  static_assert(std::is_same_v<decltype(row.get<"plays">()), crui::view<"label">>);
   check(std::strcmp(row.get<"plays">().get<"text">(), "2 plays") == 0);
-  check(row.root() == lv::obj{row_at(root->root(), 0)});
+  check(row.root() == crui::obj{row_at(root->root(), 0)});
   check(!task_ended);
   queue.erase(0);
   check(task_ended);
 }
 
 // "No tracks" is a label that the number of rows hides.
-constinit lv::computed has_tracks{[](lv::counter n) { return n.value > 0; }, tracks.count()};
-constexpr auto with_empty = lv::column[
-    lv::label({.hidden = lv::bind(has_tracks), .text = "No tracks"}),
-    lv::column({.size = {100 * pct, lv::size_content}})[lv::each(tracks, &track::id)[track_row]]];
+constinit crui::computed has_tracks{[](crui::counter n) { return n.value > 0; }, tracks.count()};
+constexpr auto with_empty = crui::column[
+    crui::label({.hidden = crui::bind(has_tracks), .text = "No tracks"}),
+    crui::column({.size = {100 * pct, crui::size_content}})[crui::each(tracks, &track::id)[track_row]]];
 
-void the_number_of_rows_is_a_state(lv::obj screen) {
+void the_number_of_rows_is_a_state(crui::obj screen) {
   tracks.clear();
-  auto root = lv::mount<with_empty>(screen);
+  auto root = crui::mount<with_empty>(screen);
   if (!root) return check(false);
   lv_obj_t* empty = lv_obj_get_child(root->root().raw(), 0);
   check(!lv_obj_is_hidden(empty));
@@ -471,15 +471,15 @@ void the_number_of_rows_is_a_state(lv::obj screen) {
   has_tracks.reset();
 }
 
-// Rows go after the widgets before the lv::each, and before those after it.
-constexpr auto framed = lv::column[
-    lv::label({.text = "Head"}), lv::each(tracks, &track::id)[track_row], lv::label({.text = "Foot"})];
+// Rows go after the widgets before the crui::each, and before those after it.
+constexpr auto framed = crui::column[
+    crui::label({.text = "Head"}), crui::each(tracks, &track::id)[track_row], crui::label({.text = "Foot"})];
 
-void rows_sit_between_their_siblings(lv::obj screen) {
+void rows_sit_between_their_siblings(crui::obj screen) {
   fill(2);
-  auto root = lv::mount<framed>(screen);
+  auto root = crui::mount<framed>(screen);
   if (!root) return check(false);
-  const lv::obj c = root->root();
+  const crui::obj c = root->root();
   check(tracks.insert(0, numbered(5)).has_value());
   check(tracks.push_back(numbered(6)).has_value());
   check(lv_obj_get_child_count(c.raw()) == 6);
@@ -488,29 +488,29 @@ void rows_sit_between_their_siblings(lv::obj screen) {
   check(std::strcmp(lv_label_get_text(row_at(c, 5)), "Foot") == 0);
 }
 
-// The heap of a row: the widgets of its template, and nothing of lv::each's. Mounting a tree
-// for each row and setting its texts, as a program without lv::each does, costs more: LVGL
+// The heap of a row: the widgets of its template, and nothing of crui::each's. Mounting a tree
+// for each row and setting its texts, as a program without crui::each does, costs more: LVGL
 // copies each text, and each tree needs an owner.
-constexpr auto plain_row = lv::row({.size = {100 * pct, lv::size_content}})[
-    lv::label({.id = "title", .text = ""}), lv::label({.id = "plays", .text = ""})];
-constexpr auto bare_column = lv::column();
-constexpr auto empty_view = lv::column[lv::each(tracks, &track::id)[track_row]];
+constexpr auto plain_row = crui::row({.size = {100 * pct, crui::size_content}})[
+    crui::label({.id = "title", .text = ""}), crui::label({.id = "plays", .text = ""})];
+constexpr auto bare_column = crui::column();
+constexpr auto empty_view = crui::column[crui::each(tracks, &track::id)[track_row]];
 
-std::size_t heap_of_view(lv::obj screen) {
+std::size_t heap_of_view(crui::obj screen) {
   tracks.clear();
   const std::size_t start = free_bytes();
-  auto bare = lv::mount<bare_column>(screen);
+  auto bare = crui::mount<bare_column>(screen);
   const std::size_t column_only = start - free_bytes();
-  auto view = lv::mount<empty_view>(screen);
+  auto view = crui::mount<empty_view>(screen);
   return start - free_bytes() - 2 * column_only;
 }
 
-std::size_t heap_per_row_mounted(lv::obj screen, std::size_t n) {
-  auto column = lv::mount<bare_column>(screen);
-  std::vector<lv::owned<lv::obj>> rows;
+std::size_t heap_per_row_mounted(crui::obj screen, std::size_t n) {
+  auto column = crui::mount<bare_column>(screen);
+  std::vector<crui::owned<crui::obj>> rows;
   const std::size_t before = free_bytes();
   for (std::size_t i = 0; i < n; ++i) {
-    auto r = lv::mount<plain_row>(column->root());
+    auto r = crui::mount<plain_row>(column->root());
     r->get<"title">().set({.text = titles[i]});
     r->get<"plays">().set({.text = "0 plays"});
     rows.emplace_back(r->detach());
@@ -518,9 +518,9 @@ std::size_t heap_per_row_mounted(lv::obj screen, std::size_t n) {
   return (before - free_bytes()) / n;
 }
 
-std::size_t heap_per_row_listed(lv::obj screen, std::size_t n) {
+std::size_t heap_per_row_listed(crui::obj screen, std::size_t n) {
   tracks.clear();
-  auto root = lv::mount<playlist>(screen);
+  auto root = crui::mount<playlist>(screen);
   const std::size_t before = free_bytes();
   for (std::size_t i = 0; i < n; ++i) check(tracks.push_back(numbered(i)).has_value());
   const std::size_t per_row = (before - free_bytes()) / n;
@@ -528,37 +528,37 @@ std::size_t heap_per_row_listed(lv::obj screen, std::size_t n) {
   return per_row;
 }
 
-void measures_the_heap_per_row(lv::obj screen) {
+void measures_the_heap_per_row(crui::obj screen) {
   heap_per_row_mounted(screen, 4);  // once first: the first mount makes what later ones share
   heap_per_row_listed(screen, 4);
   const std::size_t mounted = heap_per_row_mounted(screen, 20);
   const std::size_t listed = heap_per_row_listed(screen, 20);
-  std::printf("heap per row of two labels: mounted %zu, lv::each %zu bytes\n", mounted, listed);
+  std::printf("heap per row of two labels: mounted %zu, crui::each %zu bytes\n", mounted, listed);
   check(listed < mounted);
-  // What lv::each keeps for a view, apart from the rows: its block on the column.
+  // What crui::each keeps for a view, apart from the rows: its block on the column.
   std::printf("a view of a list of 20, without rows: %zu bytes\n", heap_of_view(screen));
 }
 
 // A number field through a format: the text of the format around the digits, with a sign.
-static_assert(lv::detail::format_room("%d plays") == 20);  // the format, and room for an int32
+static_assert(crui::detail::format_room("%d plays") == 20);  // the format, and room for an int32
 
 void formats_numbers() {
-  char out[lv::detail::format_room("%d plays")];
+  char out[crui::detail::format_room("%d plays")];
   volatile std::int32_t twelve = 12, lowest = -2147483647 - 1, zero = 0;
-  lv::detail::format_number(out, "%d plays", twelve);
+  crui::detail::format_number(out, "%d plays", twelve);
   check(std::strcmp(out, "12 plays") == 0);
-  lv::detail::format_number(out, "%d plays", lowest);
+  crui::detail::format_number(out, "%d plays", lowest);
   check(std::strcmp(out, "-2147483648 plays") == 0);
-  lv::detail::format_number(out, "100%% of %d", zero);
+  crui::detail::format_number(out, "100%% of %d", zero);
   check(std::strcmp(out, "100% of 0") == 0);
-  lv::detail::format_number(out, "%d dB", twelve);  // a space before a d is text
+  crui::detail::format_number(out, "%d dB", twelve);  // a space before a d is text
   check(std::strcmp(out, "12 dB") == 0);
-  lv::detail::format_number(out, "%d played", twelve);  // and so is a letter
+  crui::detail::format_number(out, "%d played", twelve);  // and so is a letter
   check(std::strcmp(out, "12 played") == 0);
   // A bool property takes any number that is not 0 as true, also one that C code wrote.
   volatile std::int32_t minus_one = -1;
-  check(lv::detail::from_number(minus_one, lv::detail::as<lv::strict<bool>>{}).raw());
-  check(!lv::detail::from_number(zero, lv::detail::as<lv::strict<bool>>{}).raw());
+  check(crui::detail::from_number(minus_one, crui::detail::as<crui::strict<bool>>{}).raw());
+  check(!crui::detail::from_number(zero, crui::detail::as<crui::strict<bool>>{}).raw());
 }
 
 // Reads one row a time, as a program walks a list.
@@ -570,36 +570,36 @@ void reads_like_a_range() {
 }
 
 // A list changed while its views follow a change, from .on_row, breaks a contract.
-constinit lv::list<track, 4> busy;
-void grow(lv::obj, const track&) { static_cast<void>(busy.push_back({{9}, "more", {}})); }
-constexpr auto busy_ui = lv::column[lv::each(busy, &track::id, {.on_row = &grow})[track_row]];
+constinit crui::list<track, 4> busy;
+void grow(crui::obj, const track&) { static_cast<void>(busy.push_back({{9}, "more", {}})); }
+constexpr auto busy_ui = crui::column[crui::each(busy, &track::id, {.on_row = &grow})[track_row]];
 
 // A value that breaks a contract at run time ends the program with a contract violation.
 // Each case is run as a test of its own, which expects that.
 struct violation {
   const char* name;
-  int (*run)(lv::obj screen);
+  int (*run)(crui::obj screen);
 };
 
 volatile std::size_t far = 25;
 
 constexpr violation violations[] = {
-    {"index", [](lv::obj) { return tracks[far].id.value; }},
-    {"erase", [](lv::obj) { return tracks.erase(far), 0; }},
-    {"move", [](lv::obj) { return tracks.move(0, far), 0; }},
-    {"move_from_end", [](lv::obj) { return tracks.move(tracks.size(), 0), 0; }},
-    {"move_from_far", [](lv::obj) { return tracks.move(far, 0), 0; }},
-    {"move_to_end", [](lv::obj) { return tracks.move(0, tracks.size()), 0; }},
-    {"insert", [](lv::obj) { return tracks.insert(far, numbered(4)).has_value() ? 1 : 0; }},
-    {"set", [](lv::obj screen) { return screen.add<"label">().set({.text = lv::bind(&track::title)}) ? 1 : 0; }},
+    {"index", [](crui::obj) { return tracks[far].id.value; }},
+    {"erase", [](crui::obj) { return tracks.erase(far), 0; }},
+    {"move", [](crui::obj) { return tracks.move(0, far), 0; }},
+    {"move_from_end", [](crui::obj) { return tracks.move(tracks.size(), 0), 0; }},
+    {"move_from_far", [](crui::obj) { return tracks.move(far, 0), 0; }},
+    {"move_to_end", [](crui::obj) { return tracks.move(0, tracks.size()), 0; }},
+    {"insert", [](crui::obj) { return tracks.insert(far, numbered(4)).has_value() ? 1 : 0; }},
+    {"set", [](crui::obj screen) { return screen.add<"label">().set({.text = crui::bind(&track::title)}) ? 1 : 0; }},
     {"telling",
-     [](lv::obj screen) {
-       auto root = lv::mount<busy_ui>(screen);
+     [](crui::obj screen) {
+       auto root = crui::mount<busy_ui>(screen);
        return busy.push_back({{1}, "first", {}}).has_value() ? 1 : 0;
      }},
 };
 
-int violates(const char* which, lv::obj screen) {
+int violates(const char* which, crui::obj screen) {
   fill(3);
   for (const violation& v : violations)
     if (std::strcmp(which, v.name) == 0) return v.run(screen);
@@ -611,7 +611,7 @@ int violates(const char* which, lv::obj screen) {
 int main(int argc, char** argv) {
   lv_init();
   lv_test_display_create(320, 240);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
   if (argc == 2) {
     std::printf("no contract violation: %d\n", violates(argv[1], screen));
     return 0;

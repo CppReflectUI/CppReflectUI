@@ -151,38 +151,38 @@ Further findings on the API.
 "Substitute" means CppReflectUI would build it from what LVGL Safe has, with run-time code of its own where noted.
 "Lacks" means neither has it.
 
-This table keeps CppReflectUI's own vocabulary: the user writes `lv::arc({.range, .value})` as today.
+This table keeps CppReflectUI's own vocabulary: the user writes `crui::arc({.range, .value})` as today.
 The back end translates each node into `ls_` structs by hand-written rules.
 The reflection section below is a different, smaller thing: properties named by LVGL Safe's own fields.
 Shape (b) would need both: our widgets for the user, LVGL Safe's fields for the output.
 
 | CppReflectUI | LVGL Safe | How |
 |---|---|---|
-| `lv::label` | Has | `ls_label_t`: text, translation, or an `int32_t` with a format. |
-| `lv::button` | Has | `ls_button_t`, then its children as later widgets of the same screen. Creation order is drawing order. |
-| `lv::box` | Substitute | `ls_rectangle_t`. No radius, shadow, gradient or padding. |
-| `lv::group` | Substitute | Creates no widget. Its children get absolute positions. |
-| `lv::column`, `lv::row` | Substitute | No flex. Positions computed at compile time, then written as `x` and `y`. |
-| `lv::arc` | Substitute | Two `ls_arc_t`, track and indicator. Value and range become `end_deg`, computed when the value changes. No knob, no dragging. |
-| `lv::bar` | Substitute | Two `ls_rectangle_t`: track and indicator, whose `width` follows the value. Square corners. |
-| `lv::slider` | Substitute, costly | A bar, a click test, and the pointer's `x`. CppReflectUI feeds `ls_indev_process`, so it knows `x`; the callback does not carry it. |
-| `lv::toggle`, `lv::checkbox` | Substitute | An `ls_image_button_t` with checked images, or a button with checked colours. Our code flips `checked`. |
-| `lv::image` | Has | `ls_image_t`, ARGB8888 or A8 in the preview. |
-| `lv::spinner` | Substitute, run time | An `ls_arc_t` whose angles our scheduler changes each frame. |
-| `lv::textarea`, `lv::dropdown`, `lv::roller` | Lacks | No text input, no list, no scrolling. |
-| Lists, `lv::each` | Substitute | A fixed number of rows, all created at start and hidden when unused. No scrolling. |
+| `crui::label` | Has | `ls_label_t`: text, translation, or an `int32_t` with a format. |
+| `crui::button` | Has | `ls_button_t`, then its children as later widgets of the same screen. Creation order is drawing order. |
+| `crui::box` | Substitute | `ls_rectangle_t`. No radius, shadow, gradient or padding. |
+| `crui::group` | Substitute | Creates no widget. Its children get absolute positions. |
+| `crui::column`, `crui::row` | Substitute | No flex. Positions computed at compile time, then written as `x` and `y`. |
+| `crui::arc` | Substitute | Two `ls_arc_t`, track and indicator. Value and range become `end_deg`, computed when the value changes. No knob, no dragging. |
+| `crui::bar` | Substitute | Two `ls_rectangle_t`: track and indicator, whose `width` follows the value. Square corners. |
+| `crui::slider` | Substitute, costly | A bar, a click test, and the pointer's `x`. CppReflectUI feeds `ls_indev_process`, so it knows `x`; the callback does not carry it. |
+| `crui::toggle`, `crui::checkbox` | Substitute | An `ls_image_button_t` with checked images, or a button with checked colours. Our code flips `checked`. |
+| `crui::image` | Has | `ls_image_t`, ARGB8888 or A8 in the preview. |
+| `crui::spinner` | Substitute, run time | An `ls_arc_t` whose angles our scheduler changes each frame. |
+| `crui::textarea`, `crui::dropdown`, `crui::roller` | Lacks | No text input, no list, no scrolling. |
+| Lists, `crui::each` | Substitute | A fixed number of rows, all created at start and hidden when unused. No scrolling. |
 | Styles and design tokens | Substitute | Resolved at compile time into fields: colour, opacity, border width, font, letter space. Radius and shadow are lost; padding becomes layout. |
 | Looks and themes | Substitute | Applied at compile time. LVGL Safe has no cascade; CppReflectUI would be the cascade. |
-| Parts and states | Partly | Only buttons and image buttons have state fields. `lv::on("pressed")` maps to `bg_color_pressed`. |
+| Parts and states | Partly | Only buttons and image buttons have state fields. `crui::on("pressed")` maps to `bg_color_pressed`. |
 | Units | Plain numbers | Pixels and whole degrees. mp-units quantities convert at compile time. `x` and `y` are unsigned. |
-| `lv::state`, `lv::bind` | Substitute, run time | A watcher writes the field; the next render shows it. A label can read an `int32_t` mirror through `bind_int`. |
-| `lv::computed` | Substitute, run time | As `lv::state`: a watcher writes a field, or a text buffer that `text` points to. |
+| `crui::state`, `crui::bind` | Substitute, run time | A watcher writes the field; the next render shows it. A label can read an `int32_t` mirror through `bind_int`. |
+| `crui::computed` | Substitute, run time | As `crui::state`: a watcher writes a field, or a text buffer that `text` points to. |
 | Events and handlers | Partly | Pressed, pressing, clicked only. No user data: a trampoline per node, generated at compile time, finds the handler. |
 | Focus and keys | Partly | A focus index per screen, moved by our code. No key events. |
-| `lv::mount`, `lv::mounted` | Has the shape | One caller-owned struct holds every widget. Widgets are never deleted, so `unmount` cannot exist. |
-| A node that switches trees (`lv::shown`) | Substitute | Every arm created at start, all but one hidden. The storage is the sum of the arms. Or one screen per arm. |
-| Tasks, `lv::spawn` | Substitute, run time | LVGL Safe has no tick and no timer. CppReflectUI would need its own scheduler, driven from the render loop. |
-| Animation, `lv::animate` | Substitute, run time | Fields written each frame by that scheduler. |
+| `crui::mount`, `crui::mounted` | Has the shape | One caller-owned struct holds every widget. Widgets are never deleted, so `unmount` cannot exist. |
+| A node that switches trees (`crui::shown`) | Substitute | Every arm created at start, all but one hidden. The storage is the sum of the arms. Or one screen per arm. |
+| Tasks, `crui::spawn` | Substitute, run time | LVGL Safe has no tick and no timer. CppReflectUI would need its own scheduler, driven from the render loop. |
+| Animation, `crui::animate` | Substitute, run time | Fields written each frame by that scheduler. |
 | Fonts made by the compiler | Has the format | Our rasteriser could write `ls_font_t`: 8-bit coverage, full-height cells, no kerning. Simpler than LVGL's format. |
 | Images decoded by the compiler | Has the format | Our PNG decoder could write `ls_image_dsc_t` in ARGB8888 or A8. |
 | Translations | Has | `ls_translation_t`, with library-wide state in the preview. |
@@ -220,7 +220,7 @@ The storage of a screen like our quick start: a title, an arc with its value as 
 struct speed_screen {
   ls_screen_t screen;
   ls_label_t title;       // "Speed", x and y computed from the column
-  ls_arc_t dial_track;    // lv::arc becomes two arcs
+  ls_arc_t dial_track;    // crui::arc becomes two arcs
   ls_arc_t dial_value;    // end_deg written when `speed` changes
   ls_label_t dial_text;   // centred on the arc's centre, width 0
   ls_button_t reset;      // on_clicked through a generated trampoline
@@ -231,7 +231,7 @@ struct speed_screen {
 
 From the measured structs, its size on Cortex-M is 24 + 76 + 52 + 52 + 76 + 88 + 76 + 4 = 448 bytes.
 On x86-64: 40 + 128 + 80 + 80 + 128 + 112 + 128 + 4 = 700 bytes, before padding.
-The frame buffer of 320 × 240 is 153,600 bytes, as `lv::frame<320, 240>` holds it today.
+The frame buffer of 320 × 240 is 153,600 bytes, as `crui::frame<320, 240>` holds it today.
 The enums follow clang's default for each target.
 `-fshort-enums` would change the Cortex-M numbers.
 
@@ -241,7 +241,7 @@ After start nothing is allocated, by CppReflectUI or by LVGL Safe.
 ## Reflection over the `ls_` headers
 
 Not tried: nothing here was compiled with GCC 16.
-Today CppReflectUI finds a property as a setter: `detail::find` and `resolve` in `include/lv/detail/api.hpp` look up `lv_<widget>_set_<prop>`.
+Today CppReflectUI finds a property as a setter: `detail::find` and `resolve` in `include/crui/detail/api.hpp` look up `lv_<widget>_set_<prop>`.
 LVGL Safe has no setters, so that scan would find nothing.
 Its properties are the data members of each struct.
 `std::meta::nonstatic_data_members_of` should list them with names and types.

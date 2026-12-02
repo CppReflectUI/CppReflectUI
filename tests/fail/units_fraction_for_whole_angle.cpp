@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr lv::angle a = 22.5 * lv::deg;
+#include <crui/crui.hpp>
+constexpr crui::angle a = 22.5 * crui::deg;

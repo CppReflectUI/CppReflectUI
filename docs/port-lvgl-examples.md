@@ -14,17 +14,17 @@ This is the click counter of the button examples.
 // The C example writes the label's text in its event handler. One difference: built
 // a second time, the C example starts at "Clicks: 0" again while its count goes on;
 // here the label always shows the count.
-constinit lv::state clicks{lv::counter{}};
+constinit crui::state clicks{crui::counter{}};
 
 void count_click() { ++clicks; }
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
-  lv::button({.on_clicked = &count_click}, lv::label({.align = "center", .text = "Click me"})),
-  lv::label({.text = lv::bind(clicks, "Clicks: {}")})
+  crui::button({.on_clicked = &count_click}, crui::label({.align = "center", .text = "Click me"})),
+  crui::label({.text = crui::bind(clicks, "Clicks: {}")})
 );
 ```
 
@@ -71,7 +71,7 @@ Every widget folder of LVGL v9.6.0 has been tried. [ported-examples.md](https://
 ## Rules for a port
 
 - Styles use design tokens, and each example group has its own `tokens.json`.
-- States are strongly typed: a measure has a unit, and a count is `lv::counter`.
+- States are strongly typed: a measure has a unit, and a count is `crui::counter`.
 - An example calls no C function of LVGL, and `tools/check_examples.py` fails when it does.
 - A port names, in the comment at its top, each call of the C example that it makes in another order. A node sets its properties in the order of their names, and LVGL needs some calls in an order of its own.
 - The sources of Qt for MCUs are under a commercial licence, so they are not read into this repository.

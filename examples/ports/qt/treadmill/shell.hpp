@@ -4,11 +4,11 @@
 
 #include "sizes.hpp"
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 namespace treadmill {
 
 // Builds the window on `screen` and starts what follows the state. False if LVGL has no memory.
-bool start(lv::obj screen);
+bool start(crui::obj screen);
 
 }  // namespace treadmill

@@ -14,10 +14,10 @@ For every mutant of the header:
   invalid    it does not compile for another reason; not counted
 
 Usage:
-  tools/mutation.py include/lv/json.hpp --tests '^json$|fuzz_corpus_json' \
+  tools/mutation.py include/crui/json.hpp --tests '^json$|fuzz_corpus_json' \
       --targets 'json fuzz_json_replay'
-  tools/mutation.py include/lv/json.hpp --tests json --since origin/main   # changed lines only
-  tools/mutation.py include/lv/json.hpp --tests json --sample 200          # a random 200
+  tools/mutation.py include/crui/json.hpp --tests json --since origin/main   # changed lines only
+  tools/mutation.py include/crui/json.hpp --tests json --sample 200          # a random 200
 
   --cmake-args passes extra arguments to the configure step of the copy, for
   example -DFETCHCONTENT_SOURCE_DIR_LVGL=... to avoid downloading LVGL again.

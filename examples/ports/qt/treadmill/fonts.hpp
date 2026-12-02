@@ -6,8 +6,8 @@
 //
 //   constexpr auto label_font = treadmill::words_face(tok.text.label);
 
-#include <lv/font.hpp>
-#include <lv/lv.hpp>
+#include <crui/font.hpp>
+#include <crui/crui.hpp>
 
 namespace treadmill {
 
@@ -26,8 +26,8 @@ constexpr char digits[] = "0123456789:.";
 // What the buttons say in SemiBold: START, PAUSE, STOP.
 constexpr char capitals[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-constexpr auto words_face    = lv::typeface({{"Exo", 500, exo_medium, words}});
-constexpr auto digits_face   = lv::typeface({{"Exo", 600, exo_semibold, digits}});
-constexpr auto capitals_face = lv::typeface({{"Exo", 600, exo_semibold, capitals}});
+constexpr auto words_face    = crui::typeface({{"Exo", 500, exo_medium, words}});
+constexpr auto digits_face   = crui::typeface({{"Exo", 600, exo_semibold, digits}});
+constexpr auto capitals_face = crui::typeface({{"Exo", 600, exo_semibold, capitals}});
 
 }  // namespace treadmill

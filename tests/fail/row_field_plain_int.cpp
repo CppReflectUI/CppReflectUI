@@ -1,6 +1,6 @@
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 struct track {
   int plays;
 };
-constexpr auto plays = lv::bind(&track::plays, "{} plays");
+constexpr auto plays = crui::bind(&track::plays, "{} plays");

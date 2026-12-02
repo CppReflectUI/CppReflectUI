@@ -1,7 +1,7 @@
-#include <lv/lv.hpp>
-#include <lv/runtime.hpp>
+#include <crui/crui.hpp>
+#include <crui/runtime.hpp>
 #include <string>
-void f(const lv::runtime<"label">::loaded& screen) {
+void f(const crui::runtime<"label">::loaded& screen) {
   std::string text;
   screen.dump(text);
 }

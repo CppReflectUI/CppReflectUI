@@ -1,6 +1,6 @@
-// lv::tokens_over, the rules of the lookup, checked by the compiler (tests/tokens_over.cpp has the program).
+// crui::tokens_over, the rules of the lookup, checked by the compiler (tests/tokens_over.cpp has the program).
 // The editor stubs hold no colour, so the editor check does not read this file.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <cstdint>
 #include <meta>
@@ -18,19 +18,19 @@ constexpr char dark_document[] = {
 #embed "over_dark.json"
     , 0};
 
-constexpr auto day = lv::tokens_over<project_json, day_document>;
-constexpr auto dark = lv::tokens_over<project_json, dark_document>;
+constexpr auto day = crui::tokens_over<project_json, day_document>;
+constexpr auto dark = crui::tokens_over<project_json, dark_document>;
 
 constexpr bool is_rgb(lv_color_t c, std::uint8_t r, std::uint8_t g, std::uint8_t b) {
   return c.red == r && c.green == g && c.blue == b;
 }
 
 // An alias with no type of its own takes the type of the token it names in the other file.
-static_assert(std::is_same_v<decltype(day.tile.bg_color), lv::token<lv_color_t>>);
-static_assert(std::is_same_v<decltype(day.tile.height), lv::token<lv::length>>);
+static_assert(std::is_same_v<decltype(day.tile.bg_color), crui::token<lv_color_t>>);
+static_assert(std::is_same_v<decltype(day.tile.height), crui::token<crui::length>>);
 // The project's own group "color" holds no "surface": the alias goes on to the other file.
 static_assert(is_rgb(*day.tile.bg_color, 0xff, 0xff, 0xff) && is_rgb(*dark.tile.bg_color, 0x20, 0x20, 0x20));
-static_assert(*day.tile.height == lv::length::px(48));
+static_assert(*day.tile.height == crui::length::px(48));
 // An alias inside the other file is resolved there: {color.border} is {color.line}.
 static_assert(is_rgb(*day.tile.border_color, 0x10, 0x10, 0x10) && is_rgb(*dark.tile.border_color, 0xe0, 0xe0, 0xe0));
 // ...and against the whole scope, the project first: the other file's {color.brand} is the project's.

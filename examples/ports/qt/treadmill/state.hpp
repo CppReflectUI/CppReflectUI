@@ -5,7 +5,7 @@
 
 #include "ui.hpp"
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <mp-units/systems/international.h>
 #include <mp-units/systems/si.h>
@@ -24,27 +24,27 @@ using seconds_t = mp_units::quantity<mp_units::si::second, int>;
 
 enum class look { light, dark, sporty };
 
-extern lv::state<look> active_look;
+extern crui::state<look> active_look;
 
 // The readings.
-extern lv::state<lv::counter> heart_rate;
-extern lv::state<lv::counter> elevation;
-extern lv::state<lv::counter> incline;  // percent
-extern lv::state<speed_t> speed;
-extern lv::state<seconds_t> elapsed;
-extern lv::state<seconds_t> pace;  // for one mile
+extern crui::state<crui::counter> heart_rate;
+extern crui::state<crui::counter> elevation;
+extern crui::state<crui::counter> incline;  // percent
+extern crui::state<speed_t> speed;
+extern crui::state<seconds_t> elapsed;
+extern crui::state<seconds_t> pace;  // for one mile
 
 // What the machine is doing.
-extern lv::state<bool> clock_running;  // the readings count
-extern lv::state<bool> auto_mode;      // the switch is on "auto"
-extern lv::state<bool> paused;
-extern lv::state<bool> runner_moving;  // the dot goes round the track
-extern lv::state<lv::counter> runner_frame;
+extern crui::state<bool> clock_running;  // the readings count
+extern crui::state<bool> auto_mode;      // the switch is on "auto"
+extern crui::state<bool> paused;
+extern crui::state<bool> runner_moving;  // the dot goes round the track
+extern crui::state<crui::counter> runner_frame;
 
 // The readings as text, which the labels show.
-extern lv::state<const char*> time_text;
-extern lv::state<const char*> pace_text;
-extern lv::state<const char*> speed_text;
+extern crui::state<const char*> time_text;
+extern crui::state<const char*> pace_text;
+extern crui::state<const char*> speed_text;
 
 // What the buttons do.
 void start();
@@ -62,7 +62,7 @@ void choose_look() {
 
 // The switch shows "manual" while auto mode is off.
 constexpr bool is_manual(bool automatic) { return !automatic; }
-using manual_mode_t = decltype(lv::computed{&is_manual, auto_mode});
+using manual_mode_t = decltype(crui::computed{&is_manual, auto_mode});
 extern manual_mode_t manual_mode;  // defined in logic.cpp, so that its address is known
 
 // Where the dot is for a frame of the track's timeline.
@@ -79,10 +79,10 @@ inline constexpr int lap_frames = 1000;
 bool start_readouts();
 
 // The clocks of the machine: the counting of the readings, and the automatic mode. Both tick once a second.
-lv::task<> run_clock();
-lv::task<> run_auto();
+crui::task<> run_clock();
+crui::task<> run_auto();
 
 // Moves a dot along the track while the machine runs; a page spawns it for its own dot.
-lv::task<> follow_runner(lv::view<"image"> runner);
+crui::task<> follow_runner(crui::view<"image"> runner);
 
 }  // namespace treadmill

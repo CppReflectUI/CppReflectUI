@@ -16,16 +16,16 @@ namespace {
 
 // What a tap does: the switch changes its state and tells its listeners. Then
 // wait until the knob has moved.
-void turn(lv::obj root, bool on) {
+void turn(crui::obj root, bool on) {
   lv_obj_t* toggle = nth(root, &lv_switch_class);
   lv_obj_set_state(toggle, LV_STATE_CHECKED, on);
   lv_obj_send_event(toggle, LV_EVENT_VALUE_CHANGED, nullptr);
   pass_time(500);
 }
 
-void turn_on(lv::obj root) { turn(root, true); }
+void turn_on(crui::obj root) { turn(root, true); }
 
-void turn_on_and_off(lv::obj root) {
+void turn_on_and_off(crui::obj root) {
   turn(root, true);
   turn(root, false);
 }

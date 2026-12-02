@@ -133,22 +133,22 @@ The Linux format of `/usr/bin/time -v` is parsed from a sample written by hand, 
 
 ## Work a header does where it is read
 
-`measured` 2026-11-19 with `tools/compile_report.py`, in instructions of `cc1plus`, a file that only includes the header named, against a file that includes only that header's own `lv/` includes.
+`measured` 2026-11-19 with `tools/compile_report.py`, in instructions of `cc1plus`, a file that only includes the header named, against a file that includes only that header's own `crui/` includes.
 
 | Header | Its own cost before | After | What it was |
 |---|---|---|---|
-| `lv/theme.hpp` | 14.2 G (29.49 against 15.33) | 0.16 G | Five scans called with no template argument (`look_targets()`, `theme_widgets()` and the functions they call) from variable templates: GCC evaluates a call that depends on nothing where the template is read |
-| `lv/scaled_font.hpp` | 0.87 G | 0.67 G | Three `find("lv_tiny_ttf_...")` in variable templates; the rest is parsing |
-| `lv/encoded_image.hpp` | 0.57 G | 0.21 G | Two `find(...)` for the decoders |
-| `lv/font.hpp` | 3.0 G | unchanged | Real work: constant-evaluation time does not grow, parsing and instantiation do (the rasteriser, `<memory>`, `<array>`) |
-| `lv/look.hpp` | 0.6 G | unchanged | Real work, mostly parsing |
-| `<lv/lv.hpp>` | 37.81 G | 23.21 G | All of the above |
+| `crui/theme.hpp` | 14.2 G (29.49 against 15.33) | 0.16 G | Five scans called with no template argument (`look_targets()`, `theme_widgets()` and the functions they call) from variable templates: GCC evaluates a call that depends on nothing where the template is read |
+| `crui/scaled_font.hpp` | 0.87 G | 0.67 G | Three `find("lv_tiny_ttf_...")` in variable templates; the rest is parsing |
+| `crui/encoded_image.hpp` | 0.57 G | 0.21 G | Two `find(...)` for the decoders |
+| `crui/font.hpp` | 3.0 G | unchanged | Real work: constant-evaluation time does not grow, parsing and instantiation do (the rasteriser, `<memory>`, `<array>`) |
+| `crui/look.hpp` | 0.6 G | unchanged | Real work, mostly parsing |
+| `<crui/crui.hpp>` | 37.81 G | 23.21 G | All of the above |
 
 `tools/check_eager.py` (ctest `eager_check`) finds the two patterns in the text of the headers; it reads text, not what GCC does.
 
 Why no compiler counter guards it, `measured` the same day:
 
-- `-fconstexpr-ops-limit` counts one outermost evaluation. The largest of a file that only includes `<lv/lv.hpp>` lies between 4.0 M and 5.5 M operations before and after the fix alike: it is the scan of the LVGL API (`detail/api.hpp`, 4.0 M to 5.5 M on its own, its includes under 1 M). A limit would not have caught 14 G of eager theme scans.
+- `-fconstexpr-ops-limit` counts one outermost evaluation. The largest of a file that only includes `<crui/crui.hpp>` lies between 4.0 M and 5.5 M operations before and after the fix alike: it is the scan of the LVGL API (`detail/api.hpp`, 4.0 M to 5.5 M on its own, its includes under 1 M). A limit would not have caught 14 G of eager theme scans.
 - `-fmem-report`: 285 M allocated before, 282 M after. Not a signal.
 - Instructions are the signal, but CI's Linux image has neither `perf` nor a `time` that counts them.
 
@@ -172,7 +172,7 @@ Measured on a Mac with `/usr/bin/time -l`, `-fsyntax-only`, the flags of coffee 
 | the whole step-4 file (three runs) | 4.85 to 5.95 GB | 712 to 770 G |
 
 - Each font drawn in place adds about 0.7 GB to the peak, and it stays until the compile ends. Collecting at every chance frees none of it. (Corrected 2026-11-28 in [gcc-constexpr-garbage.md](gcc-constexpr-garbage.md): it is garbage of the constant evaluator, which GCC collects only after a function definition; `-fsyntax-only` has no collection point between the fonts, so "reachable" below does not hold. With `-c`, one function definition between two fonts brings the peak of two down to that of one.) `-fmem-report` shows 363 MB of GC memory in use at the end with one font and 376 MB with nine, so it is gone by the end. The cause is likely a GCC cache of the font's nested evaluations (one variable template for each glyph and each kerning row, each opening the TrueType file again), not data that CppReflectUI keeps. Which structure of GCC holds it is `unmeasured`.
-- A header cannot release it. One font per file (`lv::font_of`) bounds the peak of each file.
+- A header cannot release it. One font per file (`crui::font_of`) bounds the peak of each file.
 - Step 3 measured the same as step 4 (4.9 to 6.0 GB): both draw ten fonts in place.
 
 ## The nightly measure
@@ -188,12 +188,12 @@ Measured on a Mac with `/usr/bin/time -l`, `-fsyntax-only`, the flags of coffee 
 
 | Probe | What it stands for | Ir (G) | Time under Valgrind |
 |---|---|---:|---:|
-| `include_lv` | Every file: `<lv/lv.hpp>` and nothing else | 9.47 | 76 s |
+| `include_lv` | Every file: `<crui/crui.hpp>` and nothing else | 9.47 | 76 s |
 | `one_label` | The first widget of a program | 40.26 | 415 s |
 | `ten_kinds` | Ten widget kinds on one screen | 95.49 | 634 s |
 | `large_tree` | A screen of over a hundred widgets | 80.50 | 505 s |
 | `quick_start` | The quick start of the documentation | 114.97 | 596 s |
-| `signal` | `<lv/signal.hpp>` and its themes | 68.58 | 314 s |
+| `signal` | `<crui/signal.hpp>` and its themes | 68.58 | 314 s |
 | `theme` | A theme that styles every widget of a kind | 88.19 | 588 s |
 | `port_page` | The print page of the printer port | 310.60 | 1985 s |
 

@@ -20,18 +20,18 @@ Each step is a whole program in [`examples/coffee/`](https://github.com/CppRefle
 
 The reader chooses a drink from four tiles. From this first step the screen has the layout of the mock-up in [`design/coffee`](https://github.com/CppReflectUI/CppReflectUI/tree/main/design/coffee). The title is top left and the step top right; below come the content, and a footer with the button that goes on.
 
-The drink is a state of an enum. For each drink, `lv::computed` makes a value from the state, whether it is the chosen one, and stores nothing.
+The drink is a state of an enum. For each drink, `crui::computed` makes a value from the state, whether it is the chosen one, and stores nothing.
 
 <!-- snippet: examples/coffee/1-screen/main.cpp state -->
 ```cpp
 // What the reader chooses.
 enum class drink { espresso, lungo, cappuccino, latte };
 
-constinit lv::state chosen{drink::espresso};
+constinit crui::state chosen{drink::espresso};
 
 // For each drink, whether it is the chosen one: a value made from the state.
 template <drink D>
-constinit lv::computed picked{[](drink d) { return d == D; }, chosen};
+constinit crui::computed picked{[](drink d) { return d == D; }, chosen};
 ```
 
 The photos are PNG files, cut out, that the compiler decodes into the pixels the display draws. Tables in the order of the enum hold what a tile shows of each drink.
@@ -53,11 +53,11 @@ constexpr unsigned char latte_png[] = {
 };
 
 // What a tile shows of each drink, in the order of the enum.
-constexpr decltype(lv::image_file<espresso_png>) photos[] = {
-  lv::image_file<espresso_png>,
-  lv::image_file<lungo_png>,
-  lv::image_file<cappuccino_png>,
-  lv::image_file<latte_png>,
+constexpr decltype(crui::image_file<espresso_png>) photos[] = {
+  crui::image_file<espresso_png>,
+  crui::image_file<lungo_png>,
+  crui::image_file<cappuccino_png>,
+  crui::image_file<latte_png>,
 };
 constexpr const char* names[]  = {"ESPRESSO", "LUNGO", "CAPPUCCINO", "LATTE"};
 constexpr const char* prices[] = {"2.20", "2.40", "3.10", "3.40"};
@@ -70,33 +70,33 @@ A tile is a part: a function that returns a piece of tree, one for each drink. I
 // A tile: the photo, the name and the price. It is checked while its drink is the chosen one.
 template <drink D>
 constexpr auto tile() {
-  return lv::button(
+  return crui::button(
     {
-      .checked    = lv::bind(picked<D>),
-      .style      = lv::look<"tile">,
+      .checked    = crui::bind(picked<D>),
+      .style      = crui::look<"tile">,
       .on_clicked = [] { chosen = D; },
     },
-    lv::image({.src = photos[std::to_underlying(D)]}),
-    lv::group(
-      {.size = {lv::size_content, lv::size_content}, .style = lv::look<"tile-text">},
-      lv::label({.text = names[std::to_underlying(D)], .style = label_text}),
-      lv::group(
-        {.size = {lv::size_content, lv::size_content}, .style = lv::look<"price-row">},
-        lv::label({.text = prices[std::to_underlying(D)], .style = price_text}),
-        lv::label({.text = "€", .style = lv::look<"currency"> | currency_text})
+    crui::image({.src = photos[std::to_underlying(D)]}),
+    crui::group(
+      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-text">},
+      crui::label({.text = names[std::to_underlying(D)], .style = label_text}),
+      crui::group(
+        {.size = {crui::size_content, crui::size_content}, .style = crui::look<"price-row">},
+        crui::label({.text = prices[std::to_underlying(D)], .style = price_text}),
+        crui::label({.text = "€", .style = crui::look<"currency"> | currency_text})
       )
     )
   );
 }
 
-constexpr auto tiles = lv::group(
-  {.id = "tiles", .style = lv::look<"tiles">},
-  lv::group({.style = lv::look<"tile-row">}, tile<drink::espresso>(), tile<drink::lungo>()),
-  lv::group({.style = lv::look<"tile-row">}, tile<drink::cappuccino>(), tile<drink::latte>())
+constexpr auto tiles = crui::group(
+  {.id = "tiles", .style = crui::look<"tiles">},
+  crui::group({.style = crui::look<"tile-row">}, tile<drink::espresso>(), tile<drink::lungo>()),
+  crui::group({.style = crui::look<"tile-row">}, tile<drink::cappuccino>(), tile<drink::latte>())
 );
 
-constexpr auto ui = lv::group(
-  {.style = lv::look<"page">}, header("CHOOSE A DRINK", 1, "1 / 4"), tiles,
+constexpr auto ui = crui::group(
+  {.style = crui::look<"page">}, header("CHOOSE A DRINK", 1, "1 / 4"), tiles,
   footer(no_back, primary("NEXT"))
 );
 ```
@@ -107,38 +107,40 @@ The header and the footer are parts too, and every screen of the machine uses th
 ```cpp
 // The header: the title top left, and the step top right as dots and "n / 4".
 constexpr auto dot(bool on) {
-  return lv::group({.style = on ? lv::look<"dot dot-on"> : lv::look<"dot">});
+  return crui::group({.style = on ? crui::look<"dot dot-on"> : crui::look<"dot">});
 }
 
 constexpr auto header(const char* title, int step, const char* count) {
-  return lv::group(
-    {.id = "header", .style = lv::look<"header">},
-    lv::label({.id = "title", .text = title, .style = lv::look<"title"> | title_text}),
-    lv::group(
-      {.size = {lv::size_content, lv::size_content}, .style = lv::look<"dots">},
+  return crui::group(
+    {.id = "header", .style = crui::look<"header">},
+    crui::label({.id = "title", .text = title, .style = crui::look<"title"> | title_text}),
+    crui::group(
+      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"dots">},
       dot(step >= 1),
       dot(step >= 2),
       dot(step >= 3),
       dot(step >= 4),
-      lv::label({.text = count, .style = lv::look<"step"> | caption_text})
+      crui::label({.text = count, .style = crui::look<"step"> | caption_text})
     )
   );
 }
 
 // The footer: going back bottom left, going on bottom right.
 constexpr auto primary(const char* text) {
-  return lv::button({.style = lv::look<"primary">}, lv::label({.text = text, .style = label_text}));
+  return crui::button(
+    {.style = crui::look<"primary">}, crui::label({.text = text, .style = label_text})
+  );
 }
 
 // A screen with nothing to go back to keeps the place empty.
-constexpr auto no_back = lv::group({.size = {lv::size_content, lv::size_content}});
+constexpr auto no_back = crui::group({.size = {crui::size_content, crui::size_content}});
 
-constexpr auto footer(lv::tree_node auto back, lv::tree_node auto next) {
-  return lv::group({.id = "footer", .style = lv::look<"footer">}, back, next);
+constexpr auto footer(crui::tree_node auto back, crui::tree_node auto next) {
+  return crui::group({.id = "footer", .style = crui::look<"footer">}, back, next);
 }
 ```
 
-A node names its look, and the token file says how it looks. The project names its token file once, as `lv::design<lv::override>`. The values come first: colours, spaces, sizes, and the layout as named tokens, so that the footer's height is a token whose description says `target + space-4`. Then each group is a look, its entries named for the style properties they set. A look's layer (`pressed`, `checked`) is a state of the widget.
+A node names its look, and the token file says how it looks. The project names its token file once, as `crui::design<crui::override>`. The values come first: colours, spaces, sizes, and the layout as named tokens, so that the footer's height is a token whose description says `target + space-4`. Then each group is a look, its entries named for the style properties they set. A look's layer (`pressed`, `checked`) is a state of the widget.
 
 <!-- snippet: examples/coffee/1-screen/tokens.json -->
 ```json
@@ -363,17 +365,19 @@ A node names its look, and the token file says how it looks. The project names i
 }
 ```
 
-The text is set in the machine's own typeface, from the typography tokens: words in Barlow, figures in Barlow Condensed, as in the mock-up. A font is a style to merge with a look; `main.cpp` names each one with `lv::font_of`:
+The text is set in the machine's own typeface, from the typography tokens: words in Barlow, figures in Barlow Condensed, as in the mock-up. A font is a style to merge with a look; `main.cpp` names each one with `crui::font_of`:
 
 <!-- snippet: examples/coffee/1-screen/main.cpp fonts -->
 ```cpp
 // The fonts of the typography tokens, as styles to merge. The compiler draws each font from the
 // machine's typeface in a file of its own (font_text_*.cpp), and this file names it.
-constexpr auto title_text    = lv::style({.text_font = lv::font_of<"text.title">}) | tok.text.title;
-constexpr auto label_text    = lv::style({.text_font = lv::font_of<"text.label">}) | tok.text.label;
-constexpr auto price_text    = lv::style({.text_font = lv::font_of<"text.price">});
-constexpr auto caption_text  = lv::style({.text_font = lv::font_of<"text.caption">});
-constexpr auto currency_text = lv::style({.text_font = lv::font_of<"text.currency">});
+constexpr auto title_text =
+  crui::style({.text_font = crui::font_of<"text.title">}) | tok.text.title;
+constexpr auto label_text =
+  crui::style({.text_font = crui::font_of<"text.label">}) | tok.text.label;
+constexpr auto price_text    = crui::style({.text_font = crui::font_of<"text.price">});
+constexpr auto caption_text  = crui::style({.text_font = crui::font_of<"text.caption">});
+constexpr auto currency_text = crui::style({.text_font = crui::font_of<"text.currency">});
 ```
 
 Fonts live in files of their own. The compiler draws each font from its TrueType file, once, in `font_text_<name>.cpp`: drawn in place, every font would hold its memory in the compiler until the end of `main.cpp`. The build stops before the link when a file names a font that no file draws.
@@ -382,20 +386,20 @@ Fonts live in files of their own. The compiler draws each font from its TrueType
 ```cpp
 #include "design.hpp"
 
-#include <lv/font.hpp>
-#include <lv/look.hpp>
+#include <crui/font.hpp>
+#include <crui/look.hpp>
 
 namespace {
 
 constexpr unsigned char face_ttf[] = {
 #embed "fonts/Barlow-SemiBold.ttf"
 };
-constexpr auto type = lv::typeface({{"Barlow", 600, face_ttf, lv::ascii_plus<"€">}});
+constexpr auto type = crui::typeface({{"Barlow", 600, face_ttf, crui::ascii_plus<"€">}});
 
 }  // namespace
 
 template <>
-const lv::drawn_font lv::font_object<"text.title"> = lv::draw<"text.title">(type);
+const crui::drawn_font crui::font_object<"text.title"> = crui::draw<"text.title">(type);
 ```
 
 The program checks the screen it drew against the token file. The header is `target` high, the footer `target + space-4`, and the content between them the rest of the screen. A size that does not follow the design ends the program with a code of its own.
@@ -405,7 +409,7 @@ The program checks the screen it drew against the token file. The header is `tar
 // The screen keeps the sizes of the design: each is a token, or a formula of tokens. The header
 // is target high with the title in its middle, the footer target + space-4, and the content
 // between them the rest. A size that does not follow the design is an exit code of its own.
-int geometry(lv::obj screen, lv::mounted<ui>& root) {
+int geometry(crui::obj screen, crui::mounted<ui>& root) {
   const auto width = tok.size.screen_width->raw(), height = tok.size.screen_height->raw();
   const auto header = tok.size.target->raw(), footer = header + tok.space._4->raw();
   const auto title = root->get<"title">();
@@ -453,14 +457,14 @@ constexpr auto size_step = 10 * ml;
 
 constexpr cup_sizes sizes_of(drink d) { return sizes[std::to_underlying(d)]; }
 
-constinit lv::state bold{strength{3}};
-constinit lv::state cup{sizes_of(drink::espresso).usual};
+constinit crui::state bold{strength{3}};
+constinit crui::state cup{sizes_of(drink::espresso).usual};
 
 // The beans, a quantity in grams, made from the strength.
 constexpr auto least_dose = 6 * g;  // the beans of the mildest cup
 constexpr auto dose_step  = 2 * g;  // what one step of strength adds
 
-constinit lv::computed beans{[](strength s) { return least_dose + s.value * dose_step; }, bold};
+constinit crui::computed beans{[](strength s) { return least_dose + s.value * dose_step; }, bold};
 
 // The steppers: what each button does, and when it can go no further.
 void milder() { bold = strength{std::max(mildest.value, bold.get().value - 1)}; }
@@ -468,12 +472,12 @@ void stronger() { bold = strength{std::min(strongest.value, bold.get().value + 1
 void smaller() { cup = std::max(sizes_of(chosen.get()).least, cup.get() - size_step); }
 void larger() { cup = std::min(sizes_of(chosen.get()).most, cup.get() + size_step); }
 
-constinit lv::computed at_mildest{[](strength s) { return s.value <= mildest.value; }, bold};
-constinit lv::computed at_strongest{[](strength s) { return s.value >= strongest.value; }, bold};
-constinit lv::computed at_smallest{
+constinit crui::computed at_mildest{[](strength s) { return s.value <= mildest.value; }, bold};
+constinit crui::computed at_strongest{[](strength s) { return s.value >= strongest.value; }, bold};
+constinit crui::computed at_smallest{
   [](drink d, millilitres c) { return c <= sizes_of(d).least; }, chosen, cup
 };
-constinit lv::computed at_largest{
+constinit crui::computed at_largest{
   [](drink d, millilitres c) { return c >= sizes_of(d).most; }, chosen, cup
 };
 ```
@@ -482,7 +486,7 @@ A state of a plain integer does not compile:
 
 <!-- message: state_plain_int -->
 ```text
-error: static assertion failed: lv: a state of a plain integer does not say what the number is. If it is a measure, give it a unit with mp-units: `lv::state speed{0 * km / h};`. If it counts things, use lv::counter: `lv::state clicks{lv::counter{}};`. For anything else, name it: `struct tab_index { int value; };`. To allow plain integers, set rules.raw_integer_state in the settings.
+error: static assertion failed: crui: a state of a plain integer does not say what the number is. If it is a measure, give it a unit with mp-units: `crui::state speed{0 * km / h};`. If it counts things, use crui::counter: `crui::state clicks{crui::counter{}};`. For anything else, name it: `struct tab_index { int value; };`. To allow plain integers, set rules.raw_integer_state in the settings.
 ```
 
 The summary shows the chosen drink. Its photo, name and price are values made from the state, read from tables in the order of the enum. A photo is a pointer, which a state may hold, so the summary's image follows the drink.
@@ -504,19 +508,19 @@ constexpr unsigned char latte_png[] = {
 };
 
 // What a tile shows of each drink, in the order of the enum.
-constexpr decltype(lv::image_file<espresso_png>) photos[] = {
-  lv::image_file<espresso_png>,
-  lv::image_file<lungo_png>,
-  lv::image_file<cappuccino_png>,
-  lv::image_file<latte_png>,
+constexpr decltype(crui::image_file<espresso_png>) photos[] = {
+  crui::image_file<espresso_png>,
+  crui::image_file<lungo_png>,
+  crui::image_file<cappuccino_png>,
+  crui::image_file<latte_png>,
 };
 constexpr const char* names[]  = {"ESPRESSO", "LUNGO", "CAPPUCCINO", "LATTE"};
 constexpr const char* prices[] = {"2.20", "2.40", "3.10", "3.40"};
 
 // The chosen drink's photo, name and price, for the summary.
-constinit lv::computed photo{[](drink d) { return photos[std::to_underlying(d)]; }, chosen};
-constinit lv::computed name{[](drink d) { return names[std::to_underlying(d)]; }, chosen};
-constinit lv::computed price{[](drink d) { return prices[std::to_underlying(d)]; }, chosen};
+constinit crui::computed photo{[](drink d) { return photos[std::to_underlying(d)]; }, chosen};
+constinit crui::computed name{[](drink d) { return names[std::to_underlying(d)]; }, chosen};
+constinit crui::computed price{[](drink d) { return prices[std::to_underlying(d)]; }, chosen};
 
 // What the fields say of the values.
 constexpr std::array strength_words{
@@ -526,10 +530,10 @@ constexpr const char* size_ranges[] = {
   "20 to 60 mL", "80 to 150 mL", "140 to 240 mL", "180 to 300 mL"
 };
 
-constinit lv::computed strength_word{
+constinit crui::computed strength_word{
   [](strength s) { return strength_words[static_cast<std::size_t>(s.value - mildest.value)]; }, bold
 };
-constinit lv::computed size_range{
+constinit crui::computed size_range{
   [](drink d) { return size_ranges[std::to_underlying(d)]; }, chosen
 };
 ```
@@ -540,33 +544,33 @@ A stepper is a part: -, what is set, and +. Each button is disabled while its va
 ```cpp
 // A stepper: -, what is set, +. A button that can go no further is disabled.
 constexpr auto stepper(
-  const lv::dependency auto& at_least, const lv::dependency auto& at_most,
-  lv::tree_handler auto less, lv::tree_handler auto more, lv::tree_node auto shown
+  const crui::dependency auto& at_least, const crui::dependency auto& at_most,
+  crui::tree_handler auto less, crui::tree_handler auto more, crui::tree_node auto shown
 ) {
-  return lv::group(
-    {.style = lv::look<"stepper">},
-    lv::button(
-      {.disabled = lv::bind(at_least), .style = lv::look<"square">, .on_clicked = less},
-      lv::label({.text = "-", .style = sign_text})
+  return crui::group(
+    {.style = crui::look<"stepper">},
+    crui::button(
+      {.disabled = crui::bind(at_least), .style = crui::look<"square">, .on_clicked = less},
+      crui::label({.text = "-", .style = sign_text})
     ),
     shown,
-    lv::button(
-      {.disabled = lv::bind(at_most), .style = lv::look<"square">, .on_clicked = more},
-      lv::label({.text = "+", .style = sign_text})
+    crui::button(
+      {.disabled = crui::bind(at_most), .style = crui::look<"square">, .on_clicked = more},
+      crui::label({.text = "+", .style = sign_text})
     )
   );
 }
 
 // A field: its name and what it says of its value, over its control.
 constexpr auto field(
-  const char* text, const lv::dependency auto& note, lv::tree_node auto control
+  const char* text, const crui::dependency auto& note, crui::tree_node auto control
 ) {
-  return lv::group(
-    {.size = {100 * pct, lv::size_content}, .style = lv::look<"field">},
-    lv::group(
-      {.size = {100 * pct, lv::size_content}, .style = lv::look<"field-top">},
-      lv::label({.text = text, .style = lv::look<"overline"> | overline_text}),
-      lv::label({.text = lv::bind(note), .style = note_text})
+  return crui::group(
+    {.size = {100 * pct, crui::size_content}, .style = crui::look<"field">},
+    crui::group(
+      {.size = {100 * pct, crui::size_content}, .style = crui::look<"field-top">},
+      crui::label({.text = text, .style = crui::look<"overline"> | overline_text}),
+      crui::label({.text = crui::bind(note), .style = note_text})
     ),
     control
   );
@@ -574,49 +578,52 @@ constexpr auto field(
 
 // The strength as five segments: a segment is checked up to the strength.
 template <int I>
-constinit lv::computed segment_on{[](strength s) { return s.value >= I; }, bold};
+constinit crui::computed segment_on{[](strength s) { return s.value >= I; }, bold};
 
 template <int I>
 constexpr auto segment() {
-  return lv::group({.checked = lv::bind(segment_on<I>), .style = lv::look<"segment">});
+  return crui::group({.checked = crui::bind(segment_on<I>), .style = crui::look<"segment">});
 }
 
-constexpr auto segments = lv::group(
-  {.style = lv::look<"segments">}, segment<1>(), segment<2>(), segment<3>(), segment<4>(),
+constexpr auto segments = crui::group(
+  {.style = crui::look<"segments">}, segment<1>(), segment<2>(), segment<3>(), segment<4>(),
   segment<5>()
 );
 
-constexpr auto size_value = lv::group(
-  {.style = lv::look<"value">}, lv::label({.text = lv::bind(cup, "{}"), .style = numeral_text}),
-  lv::label({.text = "mL", .style = lv::look<"unit"> | body_text})
+constexpr auto size_value = crui::group(
+  {.style = crui::look<"value">},
+  crui::label({.text = crui::bind(cup, "{}"), .style = numeral_text}),
+  crui::label({.text = "mL", .style = crui::look<"unit"> | body_text})
 );
 
-constexpr auto fields = lv::group(
-  {.style = lv::look<"fields">},
+constexpr auto fields = crui::group(
+  {.style = crui::look<"fields">},
   field("STRENGTH", strength_word, stepper(at_mildest, at_strongest, &milder, &stronger, segments)),
   field("SIZE", size_range, stepper(at_smallest, at_largest, &smaller, &larger, size_value))
 );
 
 // The summary of the cup: the chosen drink's photo, name, beans and price.
-constexpr auto summary = lv::group(
-  {.id = "summary", .style = lv::look<"summary">},
-  lv::group(
-    {.size = {100 * pct, lv::size_content}, .style = lv::look<"photo-box">},
-    lv::image({.id = "summary-photo", .src = lv::bind(photo)})
+constexpr auto summary = crui::group(
+  {.id = "summary", .style = crui::look<"summary">},
+  crui::group(
+    {.size = {100 * pct, crui::size_content}, .style = crui::look<"photo-box">},
+    crui::image({.id = "summary-photo", .src = crui::bind(photo)})
   ),
-  lv::label({.text = lv::bind(name), .style = lv::look<"summary-name"> | label_text}),
-  lv::label({.text = lv::bind(beans, "{} g of beans"), .style = lv::look<"beans"> | caption_text}),
-  lv::group({.style = lv::look<"spacer">}),
-  lv::group(
-    {.size = {lv::size_content, lv::size_content}, .style = lv::look<"price-row">},
-    lv::label({.text = lv::bind(price), .style = numeral_text}),
-    lv::label({.text = "€", .style = lv::look<"unit"> | body_text})
+  crui::label({.text = crui::bind(name), .style = crui::look<"summary-name"> | label_text}),
+  crui::label(
+    {.text = crui::bind(beans, "{} g of beans"), .style = crui::look<"beans"> | caption_text}
+  ),
+  crui::group({.style = crui::look<"spacer">}),
+  crui::group(
+    {.size = {crui::size_content, crui::size_content}, .style = crui::look<"price-row">},
+    crui::label({.text = crui::bind(price), .style = numeral_text}),
+    crui::label({.text = "€", .style = crui::look<"unit"> | body_text})
   )
 );
 
-constexpr auto your_cup = lv::group(
-  {.style = lv::look<"page">}, header("YOUR CUP", 2, "2 / 4"),
-  lv::group({.style = lv::look<"cup">}, fields, summary), footer(back("BACK"), primary("BREW"))
+constexpr auto your_cup = crui::group(
+  {.style = crui::look<"page">}, header("YOUR CUP", 2, "2 / 4"),
+  crui::group({.style = crui::look<"cup">}, fields, summary), footer(back("BACK"), primary("BREW"))
 );
 ```
 
@@ -635,7 +642,7 @@ The two screens become pages of one state, `current`. NEXT and BACK set it, and 
 // Where the machine is: one page for each screen, and a button that goes to one.
 enum class screen { drinks, your_cup };
 
-constinit lv::state<screen> current{screen::drinks};
+constinit crui::state<screen> current{screen::drinks};
 
 template <screen To>
 void go() {
@@ -643,7 +650,7 @@ void go() {
 }
 ```
 
-`lv::shown` builds the page of the current screen. Going on, the new page slides in from the right while the old one slides out to the left, in the time and the curve of the token file. Going back, to a screen earlier in the enum, `.enter_back` and `.leave_back` slide the other way. Only when the slide ends is the old page deleted.
+`crui::shown` builds the page of the current screen. Going on, the new page slides in from the right while the old one slides out to the left, in the time and the curve of the token file. Going back, to a screen earlier in the enum, `.enter_back` and `.leave_back` slide the other way. Only when the slide ends is the old page deleted.
 
 <!-- snippet: examples/coffee/3-pages/main.cpp pages -->
 ```cpp
@@ -652,18 +659,18 @@ void go() {
 // curve are the token file's.
 constexpr auto width = tok.size.screen_width->raw();
 constexpr auto slide_in =
-  lv::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto slide_out =
-  lv::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto back_in =
-  lv::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto back_out =
-  lv::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
 
-constexpr auto ui = lv::group(
-  lv::shown(
+constexpr auto ui = crui::group(
+  crui::shown(
     current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
-    lv::is<screen::drinks>(drinks), lv::is<screen::your_cup>(your_cup)
+    crui::is<screen::drinks>(drinks), crui::is<screen::your_cup>(your_cup)
   )
 );
 ```
@@ -673,8 +680,8 @@ A swipe does what the footer's buttons do: left goes on, right goes back. The pa
 <!-- snippet: examples/coffee/3-pages/main.cpp swipe -->
 ```cpp
 // A swipe right does what BACK does.
-void cup_swiped(lv::swipe way) {
-  if (way == lv::swipe::right) go<screen::drinks>();
+void cup_swiped(crui::swipe way) {
+  if (way == crui::swipe::right) go<screen::drinks>();
 }
 ```
 
@@ -686,16 +693,16 @@ See [Where a tree lives](mounting.md) and [Swipes and holds](gestures.md).
 
 ## 4. Time
 
-BREW starts the brewing. A task fills the ring one second at a time over the drink's brew time and counts the seconds down; when it is done, the machine shows the finished cup. A hold of the ring for a second cancels: `lv::hold` gives `true` when the finger stayed for the whole time.
+BREW starts the brewing. A task fills the ring one second at a time over the drink's brew time and counts the seconds down; when it is done, the machine shows the finished cup. A hold of the ring for a second cancels: `crui::hold` gives `true` when the finger stayed for the whole time.
 
 <!-- snippet: examples/coffee/4-time/main.cpp countdown -->
 ```cpp
 // Each second moves the ring on for a second and counts one down; at the end the cup is ready.
-lv::task<> count_down(lv::view<"arc"> ring) {
+crui::task<> count_down(crui::view<"arc"> ring) {
   const seconds total = brew_time(chosen.get());
   for (left = total; left.get() > 0 * s; left -= 1 * s) {
     const seconds gone = total - left.get();
-    co_await lv::animate(
+    co_await crui::animate(
       ring, {.value = {filled(gone, total), filled(gone + 1 * s, total)}}, 1 * sec
     );
   }
@@ -703,8 +710,8 @@ lv::task<> count_down(lv::view<"arc"> ring) {
 }
 
 // A finger that stays on the ring for a second cancels; one that leaves sooner does not.
-lv::task<> hold_to_cancel(lv::view<"obj"> ring) {
-  while (!co_await lv::hold(ring, 1 * sec)) {
+crui::task<> hold_to_cancel(crui::view<"obj"> ring) {
+  while (!co_await crui::hold(ring, 1 * sec)) {
   }
   go<screen::your_cup>();
 }
@@ -714,7 +721,7 @@ Both tasks belong to the page's widgets, so leaving the page ends them. The brew
 
 ![Step 4: the brewing page of a cappuccino with 20 of its 45 seconds left: the ring more than half full around "20", the stage EXTRACTING, the drink, its strength and size, and CANCEL](media/coffee-4.png)
 
-The finished cup lands: it fades in, grows and drops into place, with `lv::animate` on the photo's style. Steam rises over it in three wisps of one mask, tinted by its look, and after ten seconds the machine shows the drinks again.
+The finished cup lands: it fades in, grows and drops into place, with `crui::animate` on the photo's style. Steam rises over it in three wisps of one mask, tinted by its look, and after ten seconds the machine shows the drinks again.
 
 ![Step 4: the finished cappuccino with steam over it, READY, its name, "180 mL · Medium · 3.10 €", "Back to the drinks in 10 s", and NEW DRINK](media/coffee-4-enjoy.png)
 
@@ -722,7 +729,7 @@ See [Tasks](tasks.md), [Animation](animation.md) and [Swipes and holds](gestures
 
 ## 5. A design system
 
-The machine takes Signal's colours instead of copying them. Its token file names Signal's tokens, `"{color.surface}"`, and the program reads it over Signal's day file and over its dark file: two designs of one shape. A look with a colour is a mode look, `.look = lv::mode_look<"tile">`, which takes its colours from the design of the display's mode.
+The machine takes Signal's colours instead of copying them. Its token file names Signal's tokens, `"{color.surface}"`, and the program reads it over Signal's day file and over its dark file: two designs of one shape. A look with a colour is a mode look, `.look = crui::mode_look<"tile">`, which takes its colours from the design of the display's mode.
 
 <!-- snippet: examples/coffee/5-design/design.hpp -->
 ```cpp
@@ -730,13 +737,13 @@ The machine takes Signal's colours instead of copying them. Its token file names
 
 // The design of the program: its token file, named once, read over Signal's day file and over its
 // dark file. The colours of the looks name Signal's ("{color.surface}"), so the token file holds
-// none, and each look that has a colour follows the mode (lv::mode_look). main.cpp and each
+// none, and each look that has a colour follows the mode (crui::mode_look). main.cpp and each
 // font_*.cpp include it; it holds no font file, so a file that includes it draws nothing.
 
-#include <lv/look.hpp>
-#include <lv/lv.hpp>
-#include <lv/mode_look.hpp>
-#include <lv/signal.hpp>
+#include <crui/look.hpp>
+#include <crui/crui.hpp>
+#include <crui/mode_look.hpp>
+#include <crui/signal.hpp>
 
 namespace coffee {
 
@@ -744,8 +751,8 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok      = lv::tokens_over<tokens_json, lv::signal::day_document>;
-constexpr auto tok_dark = lv::tokens_over<tokens_json, lv::signal::dark_document>;
+constexpr auto tok      = crui::tokens_over<tokens_json, crui::signal::day_document>;
+constexpr auto tok_dark = crui::tokens_over<tokens_json, crui::signal::dark_document>;
 
 struct day_design {};
 struct dark_design {};
@@ -754,20 +761,20 @@ struct dark_design {};
 
 // The looks read the day reading; a mode look reads both, in the order of the modes.
 template <>
-inline constexpr lv::design_of<decltype(coffee::tok)> lv::design<lv::override>{
+inline constexpr crui::design_of<decltype(coffee::tok)> crui::design<crui::override>{
   .tokens = coffee::tok
 };
 template <>
-inline constexpr lv::design_of<decltype(coffee::tok)> lv::design<coffee::day_design>{
+inline constexpr crui::design_of<decltype(coffee::tok)> crui::design<coffee::day_design>{
   .tokens = coffee::tok
 };
 template <>
-inline constexpr lv::design_of<decltype(coffee::tok_dark)> lv::design<coffee::dark_design>{
+inline constexpr crui::design_of<decltype(coffee::tok_dark)> crui::design<coffee::dark_design>{
   .tokens = coffee::tok_dark
 };
 template <>
-inline constexpr lv::mode_designs_of<coffee::day_design, coffee::dark_design>
-  lv::mode_designs<lv::override>{};
+inline constexpr crui::mode_designs_of<coffee::day_design, coffee::dark_design>
+  crui::mode_designs<crui::override>{};
 ```
 
 Design tools read the same pair through `tokens.resolver.json` beside the token file.
@@ -778,19 +785,19 @@ The icons arrive: a tick on the chosen tile and before READY, a chevron on BACK,
 ```cpp
 // A stepper: -, what is set, +. A button that can go no further is disabled.
 constexpr auto stepper(
-  const lv::dependency auto& at_least, const lv::dependency auto& at_most,
-  lv::tree_handler auto less, lv::tree_handler auto more, lv::tree_node auto shown
+  const crui::dependency auto& at_least, const crui::dependency auto& at_most,
+  crui::tree_handler auto less, crui::tree_handler auto more, crui::tree_node auto shown
 ) {
-  return lv::group(
-    {.style = lv::look<"stepper">},
-    lv::button(
-      {.disabled = lv::bind(at_least), .look = lv::mode_look<"square">, .on_clicked = less},
-      lv::icon<"minus">({.style = small_icons})
+  return crui::group(
+    {.style = crui::look<"stepper">},
+    crui::button(
+      {.disabled = crui::bind(at_least), .look = crui::mode_look<"square">, .on_clicked = less},
+      crui::icon<"minus">({.style = small_icons})
     ),
     shown,
-    lv::button(
-      {.disabled = lv::bind(at_most), .look = lv::mode_look<"square">, .on_clicked = more},
-      lv::icon<"plus">({.style = small_icons})
+    crui::button(
+      {.disabled = crui::bind(at_most), .look = crui::mode_look<"square">, .on_clicked = more},
+      crui::icon<"plus">({.style = small_icons})
     )
   );
 }
@@ -818,11 +825,11 @@ The program of step 5 becomes files: what several screens share, a file for each
   platform/window.cpp      the same machine in a window
 ```
 
-A page is defined in its file and declared in its header. The shell names it in `lv::shown` without seeing its tree, so no page is compiled twice.
+A page is defined in its file and declared in its header. The shell names it in `crui::shown` without seeing its tree, so no page is compiled twice.
 
 <!-- snippet: examples/coffee/6-files/screens/drinks.cpp page -->
 ```cpp
-constinit const lv::page drinks_page = lv::page_of<drinks>;
+constinit const crui::page drinks_page = crui::page_of<drinks>;
 ```
 
 <!-- snippet: examples/coffee/6-files/shell.cpp pages -->
@@ -830,32 +837,32 @@ constinit const lv::page drinks_page = lv::page_of<drinks>;
 // Going on, the new page slides in from the right and the old one out to the left; going back, to
 // an earlier screen of the enum, the other way. The time and the curve are the token file's.
 constexpr auto slide_in =
-  lv::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto slide_out =
-  lv::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {0 * px, -width * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto back_in =
-  lv::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {-width * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto back_out =
-  lv::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
+  crui::transition({.x = {0 * px, width * px}}, *tok.duration.enter, *tok.ease.out);
 
-constexpr auto ui = lv::group(
-  lv::shown(
+constexpr auto ui = crui::group(
+  crui::shown(
     current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
-    lv::is<screen::drinks>(drinks_page), lv::is<screen::your_cup>(cup_page),
-    lv::is<screen::brewing>(brewing_page), lv::is<screen::enjoy>(enjoy_page)
+    crui::is<screen::drinks>(drinks_page), crui::is<screen::your_cup>(cup_page),
+    crui::is<screen::brewing>(brewing_page), crui::is<screen::enjoy>(enjoy_page)
   )
 );
 ```
 
-Two pages show the photos of the drinks, so each photo is decoded once, in `images/image_<drink>_72.cpp`, and both name it with `lv::image_of`:
+Two pages show the photos of the drinks, so each photo is decoded once, in `images/image_<drink>_72.cpp`, and both name it with `crui::image_of`:
 
 <!-- snippet: examples/coffee/6-files/parts/photos.hpp photos -->
 ```cpp
-constexpr decltype(lv::image_of<"espresso-72">) photos[] = {
-  lv::image_of<"espresso-72">,
-  lv::image_of<"lungo-72">,
-  lv::image_of<"cappuccino-72">,
-  lv::image_of<"latte-72">,
+constexpr decltype(crui::image_of<"espresso-72">) photos[] = {
+  crui::image_of<"espresso-72">,
+  crui::image_of<"lungo-72">,
+  crui::image_of<"cappuccino-72">,
+  crui::image_of<"latte-72">,
 };
 ```
 
@@ -870,84 +877,84 @@ The service page lies above the drinks: the gear and a swipe down open it, and i
 <!-- snippet: examples/coffee/7-service/screens/service.cpp service -->
 ```cpp
 // The brightness of the screen, in tenths, and whether the machine saves power when idle.
-constexpr lv::counter dimmest{1};
-constexpr lv::counter brightest{10};
+constexpr crui::counter dimmest{1};
+constexpr crui::counter brightest{10};
 
-constinit lv::state bright{lv::counter{7}};
-constinit lv::state eco{true};
+constinit crui::state bright{crui::counter{7}};
+constinit crui::state eco{true};
 
-void darker() { bright = lv::counter{std::max(dimmest.value, bright.get().value - 1)}; }
-void brighter() { bright = lv::counter{std::min(brightest.value, bright.get().value + 1)}; }
+void darker() { bright = crui::counter{std::max(dimmest.value, bright.get().value - 1)}; }
+void brighter() { bright = crui::counter{std::min(brightest.value, bright.get().value + 1)}; }
 
 // A row: the name of the setting, and its control at the end.
-constexpr auto row(const char* name, lv::tree_node auto control) {
-  return lv::group(
-    {.look = lv::mode_look<"row">}, lv::label({.text = name, .style = body_text}), control
+constexpr auto row(const char* name, crui::tree_node auto control) {
+  return crui::group(
+    {.look = crui::mode_look<"row">}, crui::label({.text = name, .style = body_text}), control
   );
 }
 
 // What a row says of its setting, and the chevron that opens its page.
 constexpr auto value_then_page(const char* strong, const char* rest) {
-  return lv::group(
-    {.size = {lv::size_content, lv::size_content}, .look = lv::mode_look<"row-value">},
-    lv::label({.text = strong, .look = lv::mode_look<"row-strong">, .style = fact_text}),
-    lv::label({.text = rest, .style = body_text}),
-    lv::group({.look = lv::mode_look<"go">}, lv::icon<"caret-right">({.style = small_icons}))
+  return crui::group(
+    {.size = {crui::size_content, crui::size_content}, .look = crui::mode_look<"row-value">},
+    crui::label({.text = strong, .look = crui::mode_look<"row-strong">, .style = fact_text}),
+    crui::label({.text = rest, .style = body_text}),
+    crui::group({.look = crui::mode_look<"go">}, crui::icon<"caret-right">({.style = small_icons}))
   );
 }
 
-constexpr auto brightness_control = lv::group(
-  {.size = {lv::size_content, lv::size_content}, .style = lv::look<"mini">},
-  lv::button(
-    {.look = lv::mode_look<"flat-square">, .on_clicked = &darker},
-    lv::icon<"minus">({.style = small_icons})
+constexpr auto brightness_control = crui::group(
+  {.size = {crui::size_content, crui::size_content}, .style = crui::look<"mini">},
+  crui::button(
+    {.look = crui::mode_look<"flat-square">, .on_clicked = &darker},
+    crui::icon<"minus">({.style = small_icons})
   ),
-  lv::bar(
-    {.range = {0, brightest.value}, .value = lv::bind(bright), .look = lv::mode_look<"track">}
+  crui::bar(
+    {.range = {0, brightest.value}, .value = crui::bind(bright), .look = crui::mode_look<"track">}
   ),
-  lv::button(
-    {.look = lv::mode_look<"flat-square">, .on_clicked = &brighter},
-    lv::icon<"plus">({.style = small_icons})
+  crui::button(
+    {.look = crui::mode_look<"flat-square">, .on_clicked = &brighter},
+    crui::icon<"plus">({.style = small_icons})
   )
 );
 
 // The mode as two segments, DAY and DARK: the one of the display's mode is checked, as the chosen
 // tile is.
-template <lv::signal::mode M>
-constinit lv::computed in_mode{[](lv::signal::mode m) { return m == M; }, mode};
+template <crui::signal::mode M>
+constinit crui::computed in_mode{[](crui::signal::mode m) { return m == M; }, mode};
 
-template <lv::signal::mode M>
+template <crui::signal::mode M>
 constexpr auto segment(const char* text) {
-  return lv::button(
-    {.checked    = lv::bind(in_mode<M>),
-     .look       = lv::mode_look<"choice">,
+  return crui::button(
+    {.checked    = crui::bind(in_mode<M>),
+     .look       = crui::mode_look<"choice">,
      .on_clicked = [] { mode = M; }},
-    lv::label({.text = text, .style = label_text})
+    crui::label({.text = text, .style = label_text})
   );
 }
 
-constexpr auto mode_control = lv::group(
-  {.size = {lv::size_content, lv::size_content}, .style = lv::look<"choices">},
-  segment<lv::signal::mode::day>("DAY"), segment<lv::signal::mode::dark>("DARK")
+constexpr auto mode_control = crui::group(
+  {.size = {crui::size_content, crui::size_content}, .style = crui::look<"choices">},
+  segment<crui::signal::mode::day>("DAY"), segment<crui::signal::mode::dark>("DARK")
 );
 
 // Five rows are more than the page holds: they scroll up and down, and a sideways drag is still a
 // swipe.
-constexpr auto rows = lv::group(
-  {.scroll_dir = "ver", .scrollbar_mode = "off", .style = lv::look<"rows">},
+constexpr auto rows = crui::group(
+  {.scroll_dir = "ver", .scrollbar_mode = "off", .style = crui::look<"rows">},
   row("Descale", value_then_page("12 days", "left")),
   row("Water hardness", value_then_page("3", "of 5")), row("Brightness", brightness_control),
-  row("Eco mode", lv::toggle({.checked = lv::bind(eco), .look = lv::mode_look<"switch">})),
+  row("Eco mode", crui::toggle({.checked = crui::bind(eco), .look = crui::mode_look<"switch">})),
   row("Display", mode_control)
 );
 
 // A swipe right does what BACK does.
-void service_swiped(lv::swipe way) {
-  if (way == lv::swipe::right) go<screen::drinks>();
+void service_swiped(crui::swipe way) {
+  if (way == crui::swipe::right) go<screen::drinks>();
 }
 
-constexpr auto service = lv::group(
-  {.scroll_dir = "none", .look = lv::mode_look<"page">, .on_swiped = &service_swiped},
+constexpr auto service = crui::group(
+  {.scroll_dir = "none", .look = crui::mode_look<"page">, .on_swiped = &service_swiped},
   header("SERVICE"), rows, footer(back("BACK", &go<screen::drinks>), nothing)
 );
 ```
@@ -957,13 +964,13 @@ The mode is a state. The display follows it with Signal's day and dark themes, a
 <!-- snippet: examples/coffee/7-service/state.hpp mode -->
 ```cpp
 // Day or dark: the display follows it, and so does every look with a colour.
-inline constinit lv::state mode{lv::signal::mode::day};
+inline constinit crui::state mode{crui::signal::mode::day};
 ```
 
 <!-- snippet: examples/coffee/7-service/main.cpp follow -->
 ```cpp
-  lv::display display{app, frame, lv::signal::day};
-  display.follow(coffee::mode, {lv::signal::day, lv::signal::dark});
+  crui::display display{app, frame, crui::signal::day};
+  display.follow(coffee::mode, {crui::signal::day, crui::signal::dark});
 ```
 
 The program's settings are one file, `cppreflectui.json`. It keeps the image limit of step 4, and forbids what the machine does not need: threads and floating point.

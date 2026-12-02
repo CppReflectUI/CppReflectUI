@@ -11,7 +11,7 @@ void lv_example_obj_bind_style(void);
 
 namespace {
 
-void click_once(lv::obj root) {
+void click_once(crui::obj root) {
   click_first_button(root);
   pass_time(500);
 }

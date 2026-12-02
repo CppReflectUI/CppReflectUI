@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-lv::task<> f(lv::obj box) { co_await lv::animate(box, {.width = {0, 100}}, 100 * lv::ms); }
+#include <crui/crui.hpp>
+crui::task<> f(crui::obj box) { co_await crui::animate(box, {.width = {0, 100}}, 100 * crui::ms); }

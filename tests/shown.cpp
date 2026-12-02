@@ -1,9 +1,9 @@
-// lv::shown: a node that follows a state of an enum or a bool and shows the tree of its value,
-// in the storage of the tree that holds it; and lv::when for a bool.
-#include <lv/lv.hpp>
-#include <lv/one_of.hpp>
-#include <lv/repeat.hpp>
-#include <lv/shown.hpp>
+// crui::shown: a node that follows a state of an enum or a bool and shows the tree of its value,
+// in the storage of the tree that holds it; and crui::when for a bool.
+#include <crui/crui.hpp>
+#include <crui/one_of.hpp>
+#include <crui/repeat.hpp>
+#include <crui/shown.hpp>
 
 #include "check.hpp"
 #include "full_heap.hpp"
@@ -17,38 +17,38 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 enum class page { home, settings, ink, none };
 
-constinit lv::state<page> current{page::home};
-constinit lv::state<bool> online{false};
+constinit crui::state<page> current{page::home};
+constinit crui::state<bool> online{false};
 
 // The pages: each a constexpr tree of its own, with its own ids.
-constexpr auto home_ui = lv::column({.size = {200 * px, 100 * px}})[
-    lv::label({.id = "title", .text = "Home"}), lv::button({.id = "go", .size = {60 * px, 30 * px}})];
-constexpr auto settings_ui = lv::column({.size = {200 * px, 100 * px}})[
-    lv::label({.id = "title", .text = "Settings"}), lv::slider({.id = "level"}), lv::button({.id = "back"})];
-constexpr auto online_ui = lv::label({.id = "status", .text = "online"});
+constexpr auto home_ui = crui::column({.size = {200 * px, 100 * px}})[
+    crui::label({.id = "title", .text = "Home"}), crui::button({.id = "go", .size = {60 * px, 30 * px}})];
+constexpr auto settings_ui = crui::column({.size = {200 * px, 100 * px}})[
+    crui::label({.id = "title", .text = "Settings"}), crui::slider({.id = "level"}), crui::button({.id = "back"})];
+constexpr auto online_ui = crui::label({.id = "status", .text = "online"});
 
 // How many times each .on_shown ran, and the title it read through its handle.
 int home_shown = 0;
 std::string_view last_title;
-lv::held<home_ui> kept_home;
+crui::held<home_ui> kept_home;
 
 // A task of the home page: it waits for a click on "go", switches the page, and looks at its own
 // page right after. The switch waits for the refresh, so the page is still there.
 bool task_saw_its_page = false;
 bool task_ran = false;
-lv::task<> switch_on_click(lv::held<home_ui> page) {
+crui::task<> switch_on_click(crui::held<home_ui> page) {
   co_await page->get<"go">().next().clicked;
   current = page::settings;
   task_ran = true;
   task_saw_its_page = page.has_value() && lv_obj_is_valid(page->get<"title">().raw());
 }
 
-void start_home(lv::held<home_ui> page) {
-  lv::spawn(switch_on_click(page), page->root());
+void start_home(crui::held<home_ui> page) {
+  crui::spawn(switch_on_click(page), page->root());
   ++home_shown;
   last_title = lv_label_get_text(page->get<"title">().raw());
   kept_home = page;
@@ -56,40 +56,40 @@ void start_home(lv::held<home_ui> page) {
 
 // Two large pages, for the peak of a switch.
 constexpr int many[80] = {};
-constexpr auto big_a = lv::column({.size = {200 * px, 100 * px}})[lv::for_each<many>([]<int I> { return lv::label({.text = "a"}); })];
-constexpr auto big_b = lv::column({.size = {200 * px, 100 * px}})[lv::for_each<many>([]<int I> { return lv::button(); })];
+constexpr auto big_a = crui::column({.size = {200 * px, 100 * px}})[crui::for_each<many>([]<int I> { return crui::label({.text = "a"}); })];
+constexpr auto big_b = crui::column({.size = {200 * px, 100 * px}})[crui::for_each<many>([]<int I> { return crui::button(); })];
 enum class big { a, b };
-constinit lv::state<big> current_big{big::a};
-constexpr auto big_window = lv::group({.size = {240 * px, 160 * px}})[
-    lv::shown(current_big)[lv::is<big::a>(big_a), lv::is<big::b>(big_b)]];
+constinit crui::state<big> current_big{big::a};
+constexpr auto big_window = crui::group({.size = {240 * px, 160 * px}})[
+    crui::shown(current_big)[crui::is<big::a>(big_a), crui::is<big::b>(big_b)]];
 
 // What the holder holds when an arm is shown: the old tree must be gone by then.
 std::uint32_t children_when_shown = 0;
-lv::held<settings_ui> kept_settings;
+crui::held<settings_ui> kept_settings;
 bool keep_settings = false;  // only while a test asks: a handle must not outlive its tree
-void count_children(lv::held<settings_ui> page) {
+void count_children(crui::held<settings_ui> page) {
   children_when_shown = lv_obj_get_child_count(lv_obj_get_parent(page->root().raw()));
   if (keep_settings) kept_settings = page;
 }
 
-constexpr auto window = lv::group({.id = "window", .size = {240 * px, 160 * px}})[
-    lv::shown(current)[
-        lv::is<page::home>(home_ui, {.on_shown = &start_home}),
-        lv::is<page::settings, page::ink>(settings_ui, {.on_shown = &count_children}),
-        lv::is<page::none>()]];
+constexpr auto window = crui::group({.id = "window", .size = {240 * px, 160 * px}})[
+    crui::shown(current)[
+        crui::is<page::home>(home_ui, {.on_shown = &start_home}),
+        crui::is<page::settings, page::ink>(settings_ui, {.on_shown = &count_children}),
+        crui::is<page::none>()]];
 
-constexpr auto banner = lv::group({.size = {240 * px, 40 * px}})[lv::when(online)[online_ui]];
+constexpr auto banner = crui::group({.size = {240 * px, 40 * px}})[crui::when(online)[online_ui]];
 
 // A shown node in a tree inside a shown node's arm.
 enum class tab { a, b };
-constinit lv::state<tab> current_tab{tab::a};
-constexpr auto tab_a = lv::label({.text = "a"});
-constexpr auto tab_b = lv::label({.text = "b"});
-constexpr auto tabs = lv::group({.size = {100 * px, 40 * px}})[lv::shown(current_tab)[lv::is<tab::a>(tab_a), lv::is<tab::b>(tab_b)]];
+constinit crui::state<tab> current_tab{tab::a};
+constexpr auto tab_a = crui::label({.text = "a"});
+constexpr auto tab_b = crui::label({.text = "b"});
+constexpr auto tabs = crui::group({.size = {100 * px, 40 * px}})[crui::shown(current_tab)[crui::is<tab::a>(tab_a), crui::is<tab::b>(tab_b)]];
 enum class outer_page { first, second };
-constinit lv::state<outer_page> outer{outer_page::first};
-constexpr auto nested = lv::group({.size = {240 * px, 100 * px}})[
-    lv::shown(outer)[lv::is<outer_page::first>(tabs), lv::otherwise()]];
+constinit crui::state<outer_page> outer{outer_page::first};
+constexpr auto nested = crui::group({.size = {240 * px, 100 * px}})[
+    crui::shown(outer)[crui::is<outer_page::first>(tabs), crui::otherwise()]];
 
 std::size_t heap_used() {
   lv_mem_monitor_t m;
@@ -98,18 +98,18 @@ std::size_t heap_used() {
 }
 
 // The widget that holds the shown tree, and the text of the first label of what it shows.
-lv_obj_t* holder_of(const lv::mounted<window>& w) { return w.get<"window">().raw(); }
+lv_obj_t* holder_of(const crui::mounted<window>& w) { return w.get<"window">().raw(); }
 
-const char* shown_title(const lv::mounted<window>& w) {
+const char* shown_title(const crui::mounted<window>& w) {
   lv_obj_t* h = holder_of(w);
   if (lv_obj_get_child_count(h) == 0) return "";
   return lv_label_get_text(lv_obj_get_child(lv_obj_get_child(h, 0), 0));
 }
 
-void shows_the_arm_of_the_value(lv::obj screen) {
+void shows_the_arm_of_the_value(crui::obj screen) {
   current = page::home;
   home_shown = 0;
-  auto w = lv::mount<window>(screen);
+  auto w = crui::mount<window>(screen);
   check(w.has_value());
   check(std::string_view{shown_title(w)} == "Home");
   check(home_shown == 1 && last_title == "Home" && kept_home.has_value());
@@ -117,100 +117,100 @@ void shows_the_arm_of_the_value(lv::obj screen) {
   current = page::settings;
   check(std::string_view{shown_title(w)} == "Home");  // the switch waits for the refresh
   check(kept_home.has_value());
-  lv::settle();
+  crui::settle();
   check(std::string_view{shown_title(w)} == "Settings");
   check(!kept_home.has_value());  // the handle sees that home is gone
 
   // Two values of one arm keep the tree.
   lv_obj_t* settings_root = lv_obj_get_child(holder_of(w), 0);
   current = page::ink;
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child(holder_of(w), 0) == settings_root);
 
   // An arm without a tree shows nothing.
   current = page::none;
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child_count(holder_of(w)) == 0);
 
   current = page::home;
-  lv::settle();
+  crui::settle();
   check(std::string_view{shown_title(w)} == "Home" && home_shown == 2 && kept_home.has_value());
   kept_home = {};  // a handle must not outlive its tree
 }
 
-void several_changes_build_once(lv::obj screen) {
+void several_changes_build_once(crui::obj screen) {
   current = page::home;
   home_shown = 0;
-  auto w = lv::mount<window>(screen);
+  auto w = crui::mount<window>(screen);
   current = page::settings;
   current = page::none;
   current = page::home;
-  lv::settle();
+  crui::settle();
   check(home_shown == 1);  // back where it was: nothing was rebuilt
   current = page::settings;
   current = page::none;
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child_count(holder_of(w)) == 0);
   kept_home = {};  // a handle must not outlive its tree
 }
 
-void the_refresh_switches(lv::obj screen) {
+void the_refresh_switches(crui::obj screen) {
   current = page::home;
-  auto w = lv::mount<window>(screen);
+  auto w = crui::mount<window>(screen);
   current = page::settings;
   lv_refr_now(nullptr);
   check(std::string_view{shown_title(w)} == "Settings");
   kept_home = {};  // a handle must not outlive its tree
 }
 
-void when_shows_while_true(lv::obj screen) {
+void when_shows_while_true(crui::obj screen) {
   online = false;
-  auto b = lv::mount<banner>(screen);
+  auto b = crui::mount<banner>(screen);
   check(b.has_value() && lv_obj_get_child_count(b.root().raw()) == 0);
   online = true;
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child_count(b.root().raw()) == 1);
   online = false;
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child_count(b.root().raw()) == 0);
 }
 
-void nests(lv::obj screen) {
+void nests(crui::obj screen) {
   outer = outer_page::first;
   current_tab = tab::a;
-  auto n = lv::mount<nested>(screen);
+  auto n = crui::mount<nested>(screen);
   check(n.has_value());
   lv_obj_t* tabs_root = lv_obj_get_child(n.root().raw(), 0);
   check(std::string_view{lv_label_get_text(lv_obj_get_child(tabs_root, 0))} == "a");
   current_tab = tab::b;
-  lv::settle();
+  crui::settle();
   check(std::string_view{lv_label_get_text(lv_obj_get_child(tabs_root, 0))} == "b");
   outer = outer_page::second;
   current_tab = tab::a;  // the inner node is gone with its arm: nothing follows it now
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child_count(n.root().raw()) == 0);
   outer = outer_page::first;
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child_count(n.root().raw()) == 1);
 }
 
 // The old tree goes before the new one is built: the peak of a switch is the larger tree, not
 // both. Measured as the heap after each switch, which must come back to the same number.
-void switches_without_growth(lv::obj screen) {
+void switches_without_growth(crui::obj screen) {
   current = page::home;
-  auto w = lv::mount<window>(screen);
+  auto w = crui::mount<window>(screen);
   for (int i = 0; i < 100; ++i) {
     current = page::settings;
-    lv::settle();
+    crui::settle();
     current = page::home;
-    lv::settle();
+    crui::settle();
   }
   const std::size_t after_100 = heap_used();
   for (int i = 0; i < 2000; ++i) {
     current = page::settings;
-    lv::settle();
+    crui::settle();
     current = page::home;
-    lv::settle();
+    crui::settle();
   }
   check(heap_used() == after_100);
 }
@@ -224,27 +224,27 @@ std::size_t heap_peak() {
 
 // The old tree is deleted before the new one is built, so a switch between two large pages
 // never holds both: the heap's peak stays below the two together.
-void deletes_before_it_builds(lv::obj screen) {
+void deletes_before_it_builds(crui::obj screen) {
   current = page::home;
   {
-    auto w = lv::mount<window>(screen);
+    auto w = crui::mount<window>(screen);
     current = page::settings;
-    lv::settle();
+    crui::settle();
     check(children_when_shown == 1);
   }
   current_big = big::b;
   std::size_t with_b = 0;
   {
-    auto w = lv::mount<big_window>(screen);
+    auto w = crui::mount<big_window>(screen);
     with_b = heap_used();
   }
   current_big = big::a;
   const std::size_t base = heap_used();
-  auto w = lv::mount<big_window>(screen);
+  auto w = crui::mount<big_window>(screen);
   const std::size_t with_a = heap_used();
   const std::size_t peak_before = heap_peak();
   current_big = big::b;
-  lv::settle();
+  crui::settle();
   const std::size_t one_page = std::max(with_a, with_b) - base;
   const std::size_t both_pages = (with_a - base) + (with_b - base);
   const std::size_t peak = std::max(heap_peak(), peak_before) - base;
@@ -255,10 +255,10 @@ void deletes_before_it_builds(lv::obj screen) {
 }
 
 // A real click on a button of the home page, whose task switches to settings.
-void a_click_switches(lv::obj screen) {
+void a_click_switches(crui::obj screen) {
   lv_test_indev_create_all();
   current = page::home;
-  auto w = lv::mount<window>(screen);
+  auto w = crui::mount<window>(screen);
   lv_refr_now(nullptr);
   lv_area_t at;
   lv_obj_get_coords(lv_obj_get_child(lv_obj_get_child(holder_of(w), 0), 1), &at);
@@ -269,54 +269,54 @@ void a_click_switches(lv::obj screen) {
   kept_home = {};  // a handle must not outlive its tree
 }
 
-// A tree with lv::shown in an lv::one_of slot.
-constexpr auto other = lv::label({.text = "other"});
-constinit lv::one_of<window, other> slot;
+// A tree with crui::shown in a crui::one_of slot.
+constexpr auto other = crui::label({.text = "other"});
+constinit crui::one_of<window, other> slot;
 
-void in_a_one_of(lv::obj screen) {
+void in_a_one_of(crui::obj screen) {
   current = page::home;
   check(slot.mount<window>(screen).has_value());
   current = page::settings;
-  lv::settle();
-  check(slot.visit([](lv::held<window> w) { return std::string_view{shown_title(*w)}; },
-                   [](lv::held<other>) { return std::string_view{}; }) == std::optional<std::string_view>{"Settings"});
+  crui::settle();
+  check(slot.visit([](crui::held<window> w) { return std::string_view{shown_title(*w)}; },
+                   [](crui::held<other>) { return std::string_view{}; }) == std::optional<std::string_view>{"Settings"});
   check(slot.mount<other>(screen).has_value());
   current = page::home;
-  lv::settle();
+  crui::settle();
   slot.unmount();
 }
 
-void ends_with_its_tree(lv::obj screen) {
+void ends_with_its_tree(crui::obj screen) {
   current = page::home;
   {
-    auto w = lv::mount<window>(screen);
+    auto w = crui::mount<window>(screen);
     check(kept_home.has_value());
     current = page::settings;  // queued, then the tree goes before the refresh
-    kept_home = {};            // a handle must not outlive its tree's lv::mounted
+    kept_home = {};            // a handle must not outlive its tree's crui::mounted
   }
-  lv::settle();  // the queue no longer holds the ended node
+  crui::settle();  // the queue no longer holds the ended node
   check(lv_obj_get_child_count(screen.raw()) == 0);
 }
 
-void the_root_deleted_from_outside(lv::obj screen) {
+void the_root_deleted_from_outside(crui::obj screen) {
   current = page::home;
-  auto w = lv::mount<window>(screen);
+  auto w = crui::mount<window>(screen);
   lv_obj_delete(w.root().raw());
   check(!w.has_value() && !kept_home.has_value());
   current = page::settings;
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child_count(screen.raw()) == 0);
   kept_home = {};  // a handle must not outlive its tree
 }
 
-void focus_moves_to_the_new_page(lv::obj screen) {
+void focus_moves_to_the_new_page(crui::obj screen) {
   lv_group_t* g = lv_group_create();
   lv_group_set_default(g);
   current = page::home;
-  auto w = lv::mount<window>(screen);
+  auto w = crui::mount<window>(screen);
   lv_group_focus_obj(lv_obj_get_child(lv_obj_get_child(holder_of(w), 0), 1));  // home's button
   current = page::settings;
-  lv::settle();
+  crui::settle();
   lv_obj_t* settings_root = lv_obj_get_child(holder_of(w), 0);
   lv_obj_t* focused = lv_group_get_focused(g);
   check(focused != nullptr && lv_obj_get_parent(focused) == settings_root);
@@ -326,16 +326,16 @@ void focus_moves_to_the_new_page(lv::obj screen) {
 }
 
 // A handle to a page is empty once another tree is in its slot, whichever tree that is.
-void a_handle_sees_another_tree_in_its_slot(lv::obj screen) {
+void a_handle_sees_another_tree_in_its_slot(crui::obj screen) {
   keep_settings = true;
   current = page::settings;
-  auto w = lv::mount<window>(screen);
+  auto w = crui::mount<window>(screen);
   check(w.has_value() && kept_settings.has_value());
   current = page::home;
-  lv::settle();
+  crui::settle();
   check(!kept_settings.has_value() && kept_home.has_value());
   current = page::settings;
-  lv::settle();
+  crui::settle();
   check(kept_settings.has_value() && !kept_home.has_value());
   w.unmount();
   kept_settings = {};
@@ -346,28 +346,28 @@ void a_handle_sees_another_tree_in_its_slot(lv::obj screen) {
 // A page that LVGL's heap has no room for is not shown, and its .on_shown does not run; with room again,
 // the next change shows its page.
 enum class size_of_page { small, large };
-constinit lv::state<size_of_page> current_size{size_of_page::small};
-constexpr auto small_page = lv::label({.text = "s"});
+constinit crui::state<size_of_page> current_size{size_of_page::small};
+constexpr auto small_page = crui::label({.text = "s"});
 int large_shown = 0;
-void count_large(lv::held<big_b>) { ++large_shown; }
-constexpr auto sized_window = lv::group({.size = {240 * px, 160 * px}})[
-    lv::shown(current_size)[lv::is<size_of_page::small>(small_page), lv::is<size_of_page::large>(big_b, {.on_shown = &count_large})]];
+void count_large(crui::held<big_b>) { ++large_shown; }
+constexpr auto sized_window = crui::group({.size = {240 * px, 160 * px}})[
+    crui::shown(current_size)[crui::is<size_of_page::small>(small_page), crui::is<size_of_page::large>(big_b, {.on_shown = &count_large})]];
 
-void a_page_without_room_is_not_shown(lv::obj screen) {
+void a_page_without_room_is_not_shown(crui::obj screen) {
   lv_log_register_print_cb([](lv_log_level_t, const char*) {});
   current_size = size_of_page::small;
-  auto w = lv::mount<sized_window>(screen);
+  auto w = crui::mount<sized_window>(screen);
   check(w.has_value());
   {
     full_heap full{0};
     current_size = size_of_page::large;
-    lv::settle();
+    crui::settle();
     check(lv_obj_get_child_count(w.root().raw()) == 0 && large_shown == 0);
   }
   current_size = size_of_page::small;
-  lv::settle();
+  crui::settle();
   current_size = size_of_page::large;
-  lv::settle();
+  crui::settle();
   check(lv_obj_get_child_count(w.root().raw()) == 1 && large_shown == 1);
   w.unmount();
   lv_log_register_print_cb(nullptr);
@@ -375,61 +375,61 @@ void a_page_without_room_is_not_shown(lv::obj screen) {
 
 // A page that follows a state lets go of it when the tree that holds the node ends.
 enum class one_page { only };
-constinit lv::state<one_page> current_one{one_page::only};
-constinit lv::state<const char*> caption{"a"};
-constexpr auto captioned = lv::label({.text = lv::bind(caption)});
-constexpr auto caption_window = lv::group({.size = {100 * px, 40 * px}})[lv::shown(current_one)[lv::is<one_page::only>(captioned)]];
+constinit crui::state<one_page> current_one{one_page::only};
+constinit crui::state<const char*> caption{"a"};
+constexpr auto captioned = crui::label({.text = crui::bind(caption)});
+constexpr auto caption_window = crui::group({.size = {100 * px, 40 * px}})[crui::shown(current_one)[crui::is<one_page::only>(captioned)]];
 
-void a_page_lets_go_of_its_state(lv::obj screen) {
-  auto w = lv::mount<caption_window>(screen);
-  check(w.has_value() && !lv::detail::graph_access::watchers(caption).empty());
+void a_page_lets_go_of_its_state(crui::obj screen) {
+  auto w = crui::mount<caption_window>(screen);
+  check(w.has_value() && !crui::detail::graph_access::watchers(caption).empty());
   w.unmount();
-  check(lv::detail::graph_access::watchers(caption).empty());
+  check(crui::detail::graph_access::watchers(caption).empty());
   caption = "b";  // nobody follows it
   // A shown node in a page follows its state from the storage of the page, which ends with it.
   outer = outer_page::first;
-  auto n = lv::mount<nested>(screen);
-  check(n.has_value() && !lv::detail::graph_access::watchers(current_tab).empty());
+  auto n = crui::mount<nested>(screen);
+  check(n.has_value() && !crui::detail::graph_access::watchers(current_tab).empty());
   n.unmount();
-  check(lv::detail::graph_access::watchers(current_tab).empty());
+  check(crui::detail::graph_access::watchers(current_tab).empty());
 }
 
 // Pages whose root is the one widget of the group they have, its arms written in another order than the enum's.
 enum class knob { first, second };
-constinit lv::state<knob> current_knob{knob::first};
-constexpr auto first_knob = lv::button({.size = {40 * px, 30 * px}});
-constexpr auto second_knob = lv::button({.size = {50 * px, 30 * px}});
-constexpr auto knobs = lv::group({.size = {100 * px, 40 * px}})[
-    lv::shown(current_knob)[lv::is<knob::second>(second_knob), lv::is<knob::first>(first_knob)]];  // not in the enum's order
+constinit crui::state<knob> current_knob{knob::first};
+constexpr auto first_knob = crui::button({.size = {40 * px, 30 * px}});
+constexpr auto second_knob = crui::button({.size = {50 * px, 30 * px}});
+constexpr auto knobs = crui::group({.size = {100 * px, 40 * px}})[
+    crui::shown(current_knob)[crui::is<knob::second>(second_knob), crui::is<knob::first>(first_knob)]];  // not in the enum's order
 
 // With a widget of the group outside the node, LVGL gives that widget the focus when the old page goes; the
 // node moves it on to the first widget of the new page. A focus outside the node stays where it is.
-void focus_moves_past_the_widgets_outside(lv::obj screen) {
+void focus_moves_past_the_widgets_outside(crui::obj screen) {
   lv_group_t* g = lv_group_create();
   lv_group_set_default(g);
   lv_obj_t* outside = lv_button_create(screen.raw());  // first in the group
   current = page::home;
   current_knob = knob::first;
-  auto w = lv::mount<window>(screen);
-  auto k = lv::mount<knobs>(screen);
+  auto w = crui::mount<window>(screen);
+  auto k = crui::mount<knobs>(screen);
   check(w.has_value() && k.has_value());
   if (!w.has_value() || !k.has_value()) return;
   lv_group_focus_obj(lv_obj_get_child(lv_obj_get_child(holder_of(w), 0), 1));  // home's button
   current = page::settings;
-  lv::settle();
+  crui::settle();
   lv_obj_t* settings_root = lv_obj_get_child(holder_of(w), 0);
   check(lv_group_get_focused(g) == lv_obj_get_child(settings_root, 1));  // the slider
 
   lv_obj_t* knob_holder = k.root().raw();
   lv_group_focus_obj(lv_obj_get_child(knob_holder, 0));
   current_knob = knob::second;
-  lv::settle();
+  crui::settle();
   check(lv_group_get_focused(g) == lv_obj_get_child(knob_holder, 0));  // the new page's root itself
 
   lv_group_focus_obj(outside);
   current = page::home;
   current_knob = knob::first;
-  lv::settle();
+  crui::settle();
   check(lv_group_get_focused(g) == outside);
 
   w.unmount();
@@ -445,8 +445,8 @@ int main() {
   lv_init();
   lv_display_t* display = lv_test_display_create(320, 240);
   lv_display_set_theme(display, nullptr);
-  lv_display_add_event_cb(display, &lv::detail::drain_deferred, LV_EVENT_REFR_START, nullptr);
-  auto screen = lv::screen_active();
+  lv_display_add_event_cb(display, &crui::detail::drain_deferred, LV_EVENT_REFR_START, nullptr);
+  auto screen = crui::screen_active();
 
   shows_the_arm_of_the_value(screen);
   several_changes_build_once(screen);

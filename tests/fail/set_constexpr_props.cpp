@@ -1,6 +1,6 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
-// A constexpr lv::props is no exception: set() takes its properties written in place. A factory
-// still takes one (lv::arc(full)).
-constexpr lv::props<"arc"> full{.value = 1};
-void f(lv::view<"arc"> arc) { arc.set(full); }
+// A constexpr crui::props is no exception: set() takes its properties written in place. A factory
+// still takes one (crui::arc(full)).
+constexpr crui::props<"arc"> full{.value = 1};
+void f(crui::view<"arc"> arc) { arc.set(full); }

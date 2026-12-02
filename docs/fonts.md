@@ -2,9 +2,9 @@
 
 The compiler reads a TrueType file and makes the font. The device gets glyph pictures in read-only memory: no heap, no code that draws outlines, and no converter to run.
 
-Header: `<lv/font.hpp>`; `<lv/look.hpp>` for `lv::font_of`; `<lv/scaled_font.hpp>` for a size known at run time.
+Header: `<crui/font.hpp>`; `<crui/look.hpp>` for `crui::font_of`; `<crui/scaled_font.hpp>` for a size known at run time.
 
-A font made by the compiler is in `#include <lv/font.hpp>`, and a font drawn on the device in `#include <lv/scaled_font.hpp>` (see [Which header](which-header.md)).
+A font made by the compiler is in `#include <crui/font.hpp>`, and a font drawn on the device in `#include <crui/scaled_font.hpp>` (see [Which header](which-header.md)).
 
 ![A screen with the title "Wake up" in Barlow, the time 06:45 in large Barlow Condensed digits, and a line of small text](media/fonts.png)
 
@@ -32,9 +32,9 @@ constexpr char tokens_json[] = {
 #embed "tokens.json"
   , 0
 };
-constexpr auto tok = lv::tokens<tokens_json>;
+constexpr auto tok = crui::tokens<tokens_json>;
 
-constexpr auto type = lv::typeface({
+constexpr auto type = crui::typeface({
   {"Barlow", 500, barlow_ttf},
   {"Barlow Condensed", 600, condensed_ttf, "0123456789:"},  // only what a clock shows
 });
@@ -52,36 +52,36 @@ The tokens of this example are [examples/fonts/tokens.json](../examples/fonts/to
 
 ## More than the default characters
 
-A font holds the characters from the space to the tilde, and only what you name when you name any. A price with a euro sign, or a line with a middle dot, needs more than that, and naming them alone would leave out the letters. `lv::ascii_plus<"...">` is the default characters and the ones you add:
+A font holds the characters from the space to the tilde, and only what you name when you name any. A price with a euro sign, or a line with a middle dot, needs more than that, and naming them alone would leave out the letters. `crui::ascii_plus<"...">` is the default characters and the ones you add:
 
 <!-- snippet: tests/font.cpp extra -->
 ```cpp
-constexpr auto price_type = lv::typeface({{"Montserrat", 400, barlow_ttf, lv::ascii_plus<"€·">}});
+constexpr auto price_type = crui::typeface({{"Montserrat", 400, barlow_ttf, crui::ascii_plus<"€·">}});
 constexpr auto price = price_type(tok.text.body);  // the default characters, and the euro sign and the middle dot
 ```
 
-- It goes where the characters go: the fourth value of a typeface entry, or `lv::font<ttf>(size, lv::ascii_plus<"€·">)`. The split form takes the same typeface.
+- It goes where the characters go: the fourth value of a typeface entry, or `crui::font<ttf>(size, crui::ascii_plus<"€·">)`. The split form takes the same typeface.
 - Each extra character costs what one of the 95 costs: about 0.75 G instructions of the compiler and about 120 bytes of flash at 16 px (measured with Barlow Medium). Two extra characters make a font 2.4 percent slower to build and 240 bytes larger.
 - The first character outside the range turns the character map into a list: 2 bytes for each character of the font, about 200 bytes once, and LVGL finds a glyph by a search in the list and not by its place. Characters up to U+FFFF, 255 in all.
-- `lv::latin1` is the default set and the accents of Latin-1 (U+00A0 to U+00FF), 191 characters, and `lv::latin1_plus<"€">` adds more: a text in French, German, Spanish, Italian or Portuguese. **It is the dear one**: 96 more glyphs than the default set cost about 86 G instructions of the compiler (a build of 11 seconds and 0.9 GB for one font at 16 px, against 64 G) and about 12 KB of flash for each font and size. Name the few accents that a text needs with `lv::ascii_plus<"éè">` when it needs a few.
-- Latin-1 stops at U+00FF. Polish (ą ć ę ł ń ś ź ż), Czech, Turkish and the euro sign are outside it: name them with `lv::ascii_plus` or `lv::latin1_plus<"ąćęłńśźż€">`.
+- `crui::latin1` is the default set and the accents of Latin-1 (U+00A0 to U+00FF), 191 characters, and `crui::latin1_plus<"€">` adds more: a text in French, German, Spanish, Italian or Portuguese. **It is the dear one**: 96 more glyphs than the default set cost about 86 G instructions of the compiler (a build of 11 seconds and 0.9 GB for one font at 16 px, against 64 G) and about 12 KB of flash for each font and size. Name the few accents that a text needs with `crui::ascii_plus<"éè">` when it needs a few.
+- Latin-1 stops at U+00FF. Polish (ą ć ę ł ń ś ź ż), Czech, Turkish and the euro sign are outside it: name them with `crui::ascii_plus` or `crui::latin1_plus<"ąćęłńśźż€">`.
 - A character the file lacks stops the build and names it. Text that is not UTF-8 stops it, and so do more than 255 characters.
 
 ## Use them
 
 <!-- snippet: examples/fonts/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({
+  crui::label({
     .text  = "Wake up",
     .style = {.text_font = title},
   }),
-  lv::label({
+  crui::label({
     .text  = "06:45",
     .style = {.text_font = numeral},
   }),
-  lv::label({
+  crui::label({
     .text  = "Tomorrow, in 7 hours",
     .style = {.text_font = label},
   })
@@ -94,24 +94,24 @@ constexpr auto ui = lv::column(
 
 <!-- snippet: examples/fonts_split/main.cpp tree -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
-  lv::label({
+  crui::label({
     .text  = "Wake up",
-    .style = {.text_font = lv::font_of<"text.title">},
+    .style = {.text_font = crui::font_of<"text.title">},
   }),
-  lv::label({
+  crui::label({
     .text  = "06:45",
-    .style = {.text_font = lv::font_of<"text.numeral">},
+    .style = {.text_font = crui::font_of<"text.numeral">},
   }),
-  lv::label({
+  crui::label({
     .text  = "Tomorrow, in 7 hours",
-    .style = {.text_font = lv::font_of<"text.label">},
+    .style = {.text_font = crui::font_of<"text.label">},
   })
 );
 ```
 
-`lv::font_of<"text.title">` is the font of the typography token `text.title`. The name is checked against the token file where it is written, so a typo is a compile error that lists the names there. A file that names a font holds only its address, which is a constant whatever the font holds, so it draws nothing and costs next to nothing.
+`crui::font_of<"text.title">` is the font of the typography token `text.title`. The name is checked against the token file where it is written, so a typo is a compile error that lists the names there. A file that names a font holds only its address, which is a constant whatever the font holds, so it draws nothing and costs next to nothing.
 
 The font is drawn by one file for each font, `font_text_title.cpp` for this one. It embeds the TrueType file, says which file each family and weight is, and defines the object:
 
@@ -124,15 +124,15 @@ namespace {
 constexpr unsigned char barlow_ttf[] = {
 #embed "fonts/Barlow-Medium.ttf"
 };
-constexpr auto type = lv::typeface({{"Barlow", 500, barlow_ttf}});
+constexpr auto type = crui::typeface({{"Barlow", 500, barlow_ttf}});
 
 }  // namespace
 
 template <>
-const lv::drawn_font lv::font_object<"text.label"> = lv::draw<"text.label">(type);
+const crui::drawn_font crui::font_object<"text.label"> = crui::draw<"text.label">(type);
 ```
 
-- The design header (`design.hpp` in the example) names the token file and holds no font file: `lv::design_of<decltype(tok)>{.tokens = tok}`. Every file includes it.
+- The design header (`design.hpp` in the example) names the token file and holds no font file: `crui::design_of<decltype(tok)>{.tokens = tok}`. Every file includes it.
 - Name a font before you define it in the same file, never after: a file that defines a font and names it earlier stops with "specialization after instantiation".
 - A font that is named and has no defining file stops the build, before the link, with the name of the file to add: `main.cpp:12: the font 'text.title' has no file that draws it. Add font_text_title.cpp with ...`. `CPPREFLECTUI_CHECK_FONTS=OFF` turns the check off. A library that draws fonts for its users lists their tokens in the property `CPPREFLECTUI_FONTS` of its target.
 - Both forms live together. A one-file program and the quick start keep `type(token)`. Switch to the split form when a second file asks for a font that the first draws.
@@ -152,43 +152,43 @@ A file that names a font costs about 0.08 G more for each distinct name, for the
 A font that no token names is an exception to the design, and the code says so:
 
 ```cpp
-constexpr auto odd = lv::font<barlow_ttf>(18 * px);
+constexpr auto odd = crui::font<barlow_ttf>(18 * px);
 
-lv::label({.text = "18 px, once", .style = {.text_font = lv::raw(odd)}})
+crui::label({.text = "18 px, once", .style = {.text_font = crui::raw(odd)}})
 ```
 
-Without `lv::raw` the build stops:
+Without `crui::raw` the build stops:
 
 ```text
-error: static assertion failed: lv: wrong value for this property. It takes a font from a
-typography token (`type(tok.text.title)` with an lv::typeface, see lv/font.hpp), or
-lv::raw(font) for a font that no token names. You gave const _lv_font_t*.
+error: static assertion failed: crui: wrong value for this property. It takes a font from a
+typography token (`type(tok.text.title)` with a crui::typeface, see crui/font.hpp), or
+crui::raw(font) for a font that no token names. You gave const _lv_font_t*.
 ```
 
 ## A size that changes while the program runs
 
-A font made by the compiler has one size. Where the size is only known on the device, `lv::scaled_font` lets the device draw the glyphs. A style binds to it, as a property binds to a state:
+A font made by the compiler has one size. Where the size is only known on the device, `crui::scaled_font` lets the device draw the glyphs. A style binds to it, as a property binds to a state:
 
 <!-- snippet: examples/scaled_font/main.cpp font -->
 ```cpp
-constinit lv::scaled_font reading{barlow_ttf, tok.text.label};  // the size of the token: 16 px
+constinit crui::scaled_font reading{barlow_ttf, tok.text.label};  // the size of the token: 16 px
 
-constexpr auto ui = lv::column(
-  {.size = {320 * px, 240 * px}}, lv::label({
+constexpr auto ui = crui::column(
+  {.size = {320 * px, 240 * px}}, crui::label({
                                     .id    = "reading",
                                     .text  = "21.5",
-                                    .style = {.text_font = lv::bind(reading)},
+                                    .style = {.text_font = crui::bind(reading)},
                                   })
 );
 ```
 
 <!-- snippet: examples/scaled_font/main.cpp resize -->
 ```cpp
-  reading.resize(tok.text.title);    // 28 px: the label follows
-  reading.resize(lv::raw(31 * px));  // a size that no token names
+  reading.resize(tok.text.title);      // 28 px: the label follows
+  reading.resize(crui::raw(31 * px));  // a size that no token names
 ```
 
-- Its size comes from a typography token too. A size that no token names is `lv::raw(...)`.
+- Its size comes from a typography token too. A size that no token names is `crui::raw(...)`.
 - It needs LVGL's TinyTTF, which is off by default. Turn it on before CppReflectUI is added: `set(CPPREFLECTUI_TTF ON)`.
 - The device pays for it: the whole font file in flash, TinyTTF's code, and heap for the glyphs it has drawn.
 - A theme cannot hold such a font, because a theme is a constant.
@@ -208,7 +208,7 @@ Barlow Medium with its 95 characters, measured once on one machine:
 - The characters cost more compile time than the size does. A font of sixteen characters at 16 px takes about half a second.
 - A large font costs memory in the compiler. Barlow Condensed with 95 characters at 208 px takes about 34 s and 5.4 GB.
 - Make each font in one file, so that only that file pays the compile time: see "Fonts of a project in several files".
-- Each font drawn in place keeps about 0.7 GB of the compiler's memory until the file's next function definition: GCC cleans up its constant evaluation only after a function. `lv::font_of` bounds this too, with one font in each file. A one-file program that draws many fonts in place can put a function definition after each font instead. Ten fonts in one file peaked at 4.45 GB, and at 0.98 GB with these lines (measured on 2026-11-28 with `-c`; `-fsyntax-only` frees nothing, so it shows the larger number):
+- Each font drawn in place keeps about 0.7 GB of the compiler's memory until the file's next function definition: GCC cleans up its constant evaluation only after a function. `crui::font_of` bounds this too, with one font in each file. A one-file program that draws many fonts in place can put a function definition after each font instead. Ten fonts in one file peaked at 4.45 GB, and at 0.98 GB with these lines (measured on 2026-11-28 with `-c`; `-fsyntax-only` frees nothing, so it shows the larger number):
 
 ```cpp
 constexpr auto label = type(tok.text.label);

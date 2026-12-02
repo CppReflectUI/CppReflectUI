@@ -2,9 +2,9 @@
 
 A finger that moves across a page is a swipe; a finger that stays on a widget is a hold. A swipe gives its direction as a value, to a handler or to a task that waits for it. A hold gives its progress in a state.
 
-Header: `<lv/gesture.hpp>`; `<lv/pointer.hpp>` for the limits.
+Header: `<crui/gesture.hpp>`; `<crui/pointer.hpp>` for the limits.
 
-Both are in `#include <lv/gesture.hpp>`, and the pointer is in `#include <lv/pointer.hpp>` (see [Which header](which-header.md) and [Input](input.md)). Neither is part of `<lv/lv.hpp>`.
+Both are in `#include <crui/gesture.hpp>`, and the pointer is in `#include <crui/pointer.hpp>` (see [Which header](which-header.md) and [Input](input.md)). Neither is part of `<crui/crui.hpp>`.
 
 ## The smallest example
 
@@ -12,29 +12,29 @@ A page that takes a swipe with a handler, and a task that waits for one:
 
 <!-- snippet: tests/gesture.cpp page -->
 ```cpp
-constexpr auto ui = lv::column(
+constexpr auto ui = crui::column(
     {.id = "page", .scroll_dir = "none", .size = {320 * px, 240 * px}, .on_swiped = &on_swipe},
-    lv::button({.id = "ring", .size = {100 * px, 40 * px}}),
-    lv::box({.id = "scroller", .scroll_dir = "ver", .size = {300 * px, 100 * px}},
-            lv::box({.id = "tall", .size = {300 * px, 400 * px}})),
-    lv::box({.id = "quiet", .align = "bottom_right", .gesture_bubble = false, .size = {80 * px, 20 * px}}));
+    crui::button({.id = "ring", .size = {100 * px, 40 * px}}),
+    crui::box({.id = "scroller", .scroll_dir = "ver", .size = {300 * px, 100 * px}},
+            crui::box({.id = "tall", .size = {300 * px, 400 * px}})),
+    crui::box({.id = "quiet", .align = "bottom_right", .gesture_bubble = false, .size = {80 * px, 20 * px}}));
 ```
 
 <!-- snippet: tests/gesture.cpp waits -->
 ```cpp
 int waited = 0;
-lv::swipe waited_for = lv::swipe::left;
-lv::task<> wait_for_a_swipe(lv::obj page) {
-  waited_for = co_await lv::swiped(page);
+crui::swipe waited_for = crui::swipe::left;
+crui::task<> wait_for_a_swipe(crui::obj page) {
+  waited_for = co_await crui::swiped(page);
   ++waited;
 }
-lv::task<> wait_for_left_or_right(lv::obj page) {
-  waited_for = co_await lv::swiped<lv::swipe::left, lv::swipe::right>(page);
+crui::task<> wait_for_left_or_right(crui::obj page) {
+  waited_for = co_await crui::swiped<crui::swipe::left, crui::swipe::right>(page);
   ++waited;
 }
 ```
 
-`.on_swiped = &on_swipe` is called with the direction, `lv::swipe::left`, `right`, `up` or `down`: the way the finger moved. `co_await lv::swiped(page)` gives the same value. The filter `lv::swiped<lv::swipe::left, lv::swipe::right>(page)` ignores the other directions and goes on waiting. As an arm of `lv::first` it is `lv::swiped(page).then([](lv::swipe d) { ... })`.
+`.on_swiped = &on_swipe` is called with the direction, `crui::swipe::left`, `right`, `up` or `down`: the way the finger moved. `co_await crui::swiped(page)` gives the same value. The filter `crui::swiped<crui::swipe::left, crui::swipe::right>(page)` ignores the other directions and goes on waiting. As an arm of `crui::first` it is `crui::swiped(page).then([](crui::swipe d) { ... })`.
 
 ## How it works
 
@@ -47,14 +47,14 @@ lv::task<> wait_for_left_or_right(lv::obj page) {
 
 <!-- snippet: tests/gesture.cpp hold -->
 ```cpp
-lv::state<lv::percent> progress{lv::percent{0}};
+crui::state<crui::percent> progress{crui::percent{0}};
 int hold_result = -1;  // -1: not done, 0: false, 1: true
-lv::task<> hold_the_ring(lv::obj ring, lv::duration time) {
-  hold_result = co_await lv::hold(ring, time, progress) ? 1 : 0;
+crui::task<> hold_the_ring(crui::obj ring, crui::duration time) {
+  hold_result = co_await crui::hold(ring, time, progress) ? 1 : 0;
 }
 ```
 
-`co_await lv::hold(ring, 1 * sec, progress)` gives `true` when the finger stayed on the widget for the whole time, and `false` when it was lifted before, or the drag became a scroll. While it stays, `progress` goes from 0 to 100; when it leaves, it goes back to 0. A bar or an arc follows the state through `lv::computed`. If the finger is down when the wait begins, the time runs from then. The state must outlive the wait.
+`co_await crui::hold(ring, 1 * sec, progress)` gives `true` when the finger stayed on the widget for the whole time, and `false` when it was lifted before, or the drag became a scroll. While it stays, `progress` goes from 0 to 100; when it leaves, it goes back to 0. A bar or an arc follows the state through `crui::computed`. If the finger is down when the wait begins, the time runs from then. The state must outlive the wait.
 
 ## The limits
 
@@ -67,7 +67,7 @@ The thresholds belong to the pointer. The defaults are LVGL's:
 | `scroll_limit` | 10 px | how far it goes before a drag is a scroll |
 | `long_press` | 400 ms | the time of LVGL's own long press, one for the device; a hold has its own time |
 
-A design keeps them as a token group `gesture`, and the pointer takes it: `lv::pointer mouse{display, tok.gesture}`. Without a group, `lv::gesture_limits{.swipe_distance = 30 * px}` is one with the other members at their defaults. Signal's design has the group with these values.
+A design keeps them as a token group `gesture`, and the pointer takes it: `crui::pointer mouse{display, tok.gesture}`. Without a group, `crui::gesture_limits{.swipe_distance = 30 * px}` is one with the other members at their defaults. Signal's design has the group with these values.
 
 ## What you can do
 
@@ -80,7 +80,7 @@ The progress of a hold is a state of percents:
 
 <!-- message: hold_progress_not_percent -->
 ```text
-error: use of deleted function 'void lv::hold(const V&, lv::duration, lv::state<T>&) [with V = lv::view<lv::detail::fixed<4>{"obj"}>; T = int]': lv: the progress of lv::hold is an lv::state<lv::percent>: lv::state<lv::percent> progress{lv::percent{0}}. It goes from 0 to 100 while the finger stays.
+error: use of deleted function 'void crui::hold(const V&, crui::duration, crui::state<T>&) [with V = crui::view<crui::detail::fixed<4>{"obj"}>; T = int]': crui: the progress of crui::hold is a crui::state<crui::percent>: crui::state<crui::percent> progress{crui::percent{0}}. It goes from 0 to 100 while the finger stays.
 ```
 
 ## What it costs

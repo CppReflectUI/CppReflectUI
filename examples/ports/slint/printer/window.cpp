@@ -4,22 +4,22 @@
 #include "shell.hpp"
 #include "sizes.hpp"
 
-#include <lv/host.hpp>
-#include <lv/pointer.hpp>
+#include <crui/host.hpp>
+#include <crui/pointer.hpp>
 #include <sdl_window.hpp>
 
 namespace {
 
-constinit lv::frame<printer::window_width, printer::window_height> frame;
+constinit crui::frame<printer::window_width, printer::window_height> frame;
 
 }  // namespace
 
 int main() {
-  lv::application app{lv::host};
+  crui::application app{crui::host};
   platform::sdl_window window{app, "printer", frame};
   if (!window) return 1;
-  lv::display display{app, frame, window};
-  lv::pointer mouse{display, window};
+  crui::display display{app, frame, window};
+  crui::pointer mouse{display, window};
   if (!printer::start(display.screen())) return 2;
   return app.run();  // until the window is closed
 }

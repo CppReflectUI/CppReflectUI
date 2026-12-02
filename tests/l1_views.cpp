@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 #include "full_heap.hpp"
@@ -10,8 +10,8 @@
 
 namespace {
 
-using label_view = lv::view<"label">;
-using namespace lv::units;
+using label_view = crui::view<"label">;
+using namespace crui::units;
 
 std::size_t free_bytes() {
   lv_mem_monitor_t m;
@@ -22,13 +22,13 @@ std::size_t free_bytes() {
 int stateless_calls = 0;
 int pressed_events = 0;
 int set_swipes = 0;
-void count_pressed_event(lv::event e) { pressed_events += e.code() == LV_EVENT_PRESSED ? 1 : 0; }
-void count_swipe(lv::swipe) { ++set_swipes; }
+void count_pressed_event(crui::event e) { pressed_events += e.code() == LV_EVENT_PRESSED ? 1 : 0; }
+void count_swipe(crui::swipe) { ++set_swipes; }
 
-void properties(lv::obj screen) {
+void properties(crui::obj screen) {
   auto l = screen.add<"label">().set<"text">("Speed");
   check(std::strcmp(l.get<"text">(), "Speed") == 0);
-  static_assert(std::is_same_v<decltype(l), lv::view<"label">>);
+  static_assert(std::is_same_v<decltype(l), crui::view<"label">>);
 
   auto a = screen.add<"arc">().set<"range">(0, 240).set<"value">(120);
   check(a.get<"value">() == 120);
@@ -53,27 +53,27 @@ void properties(lv::obj screen) {
   check(l.get<"width">() == 80);
 
   // A view is a pointer: copies compare equal and convert to obj.
-  lv::obj as_obj = l;
+  crui::obj as_obj = l;
   check(as_obj.raw() == l.raw());
-  check(lv::view<"label">{l.raw()} == l);
-  check(!lv::view<"label">{});
+  check(crui::view<"label">{l.raw()} == l);
+  check(!crui::view<"label">{});
 }
 
 // An event is named after its code, in lower case. "delete" is a keyword, so that one is "gone".
-static_assert(lv::detail::event_name("LV_EVENT_CLICKED") == "clicked");
-static_assert(lv::detail::event_name("LV_EVENT_SIZE_CHANGED") == "size_changed");
-static_assert(lv::detail::event_name("LV_EVENT_DELETE") == "gone");
-static_assert(lv::detail::event_name("LV_EVENT_ALL").empty() && lv::detail::event_name("LV_OPA_COVER").empty());
+static_assert(crui::detail::event_name("LV_EVENT_CLICKED") == "clicked");
+static_assert(crui::detail::event_name("LV_EVENT_SIZE_CHANGED") == "size_changed");
+static_assert(crui::detail::event_name("LV_EVENT_DELETE") == "gone");
+static_assert(crui::detail::event_name("LV_EVENT_ALL").empty() && crui::detail::event_name("LV_OPA_COVER").empty());
 
-void events(lv::obj screen) {
+void events(crui::obj screen) {
   auto b = screen.add<"button">();
   stateless_calls = 0;
   pressed_events = 0;
 
   b.on<LV_EVENT_CLICKED>([] { ++stateless_calls; });
   int captured_calls = 0;
-  b.on<LV_EVENT_CLICKED>([&captured_calls](lv::event e) {
-    if (e.code() == LV_EVENT_CLICKED && e.target<lv::view<"button">>()) ++captured_calls;
+  b.on<LV_EVENT_CLICKED>([&captured_calls](crui::event e) {
+    if (e.code() == LV_EVENT_CLICKED && e.target<crui::view<"button">>()) ++captured_calls;
   });
   int other_calls = 0;
   b.on<LV_EVENT_PRESSED>([p = &other_calls] { ++*p; });
@@ -106,13 +106,13 @@ void events(lv::obj screen) {
   check(lv_obj_get_event_count(s.raw()) == 3 && set_swipes == 0);  // C API: one handler each
 }
 
-void weak_views(lv::obj screen) {
+void weak_views(crui::obj screen) {
   auto box = screen.add<"obj">();
-  lv::weak<label_view> w{box.add<"label">()};
+  crui::weak<label_view> w{box.add<"label">()};
   check(w && !w.expired());
 
-  lv::weak<label_view> copy = w;
-  lv::weak<label_view> moved = std::move(w);
+  crui::weak<label_view> copy = w;
+  crui::weak<label_view> moved = std::move(w);
   check(w.expired());
   check(copy && moved && copy.get() == moved.get());
 
@@ -123,20 +123,20 @@ void weak_views(lv::obj screen) {
 
 // Copy and move assignment of a weak view work whichever of the two comes first in
 // memory, and onto the view itself.
-void weak_views_assign(lv::obj screen) {
+void weak_views_assign(crui::obj screen) {
   const auto label = screen.add<"label">();
   for (int from : {1, 0}) {
     const int to = 1 - from;
-    lv::weak<label_view> pair[2];
-    pair[from] = lv::weak<label_view>{label};
+    crui::weak<label_view> pair[2];
+    pair[from] = crui::weak<label_view>{label};
     pair[to] = pair[from];
     check(pair[to].get() == label && pair[from].get() == label);
-    pair[to] = lv::weak<label_view>{};
+    pair[to] = crui::weak<label_view>{};
     pair[to] = std::move(pair[from]);
     check(pair[to].get() == label && pair[from].expired());
   }
-  lv::weak<label_view> self{label};
-  lv::weak<label_view>& same = self;
+  crui::weak<label_view> self{label};
+  crui::weak<label_view>& same = self;
   self = same;
   check(self.get() == label);
   self = std::move(same);
@@ -145,14 +145,14 @@ void weak_views_assign(lv::obj screen) {
   check(self.expired());
 }
 
-void owned_views(lv::obj screen) {
+void owned_views(crui::obj screen) {
   const auto count = [&] { return lv_obj_get_child_count(screen.raw()); };
   const auto before = count();
 
   {
-    lv::owned<label_view> o{screen.add<"label">()};
+    crui::owned<label_view> o{screen.add<"label">()};
     check(count() == before + 1);
-    lv::owned<label_view> p = std::move(o);
+    crui::owned<label_view> p = std::move(o);
     check(!o && p);
     check(count() == before + 1);
   }
@@ -161,7 +161,7 @@ void owned_views(lv::obj screen) {
   // The parent deletes first: the owner must not delete again.
   {
     auto box = screen.add<"obj">();
-    lv::owned<label_view> o{box.add<"label">()};
+    crui::owned<label_view> o{box.add<"label">()};
     lv_obj_delete(box.raw());
     check(!o);
   }
@@ -170,28 +170,28 @@ void owned_views(lv::obj screen) {
   // release() hands the widget back to its parent.
   label_view kept;
   {
-    lv::owned<label_view> o{screen.add<"label">()};
+    crui::owned<label_view> o{screen.add<"label">()};
     kept = o.release();
     check(!o);
   }
   check(count() == before + 1);
   lv_obj_delete(kept.raw());
 
-  lv::owned<label_view> a{screen.add<"label">()};
-  a = lv::owned<label_view>{screen.add<"label">()};  // the first label is deleted
+  crui::owned<label_view> a{screen.add<"label">()};
+  a = crui::owned<label_view>{screen.add<"label">()};  // the first label is deleted
   check(count() == before + 1);
   a.reset();
   check(count() == before);
 
   // Move assignment takes the other owner's widget and deletes its own, whichever of
   // the two owners comes first in memory.
-  lv::owned<label_view> pair[2];
+  crui::owned<label_view> pair[2];
   for (int from : {1, 0}) {
     const int to = 1 - from;
     const auto mine = screen.add<"label">();
     const auto theirs = screen.add<"label">();
-    pair[to] = lv::owned<label_view>{mine};
-    pair[from] = lv::owned<label_view>{theirs};
+    pair[to] = crui::owned<label_view>{mine};
+    pair[from] = crui::owned<label_view>{theirs};
     pair[to] = std::move(pair[from]);
     check(count() == before + 1);
     check(pair[to].get() == theirs && !pair[from]);
@@ -200,8 +200,8 @@ void owned_views(lv::obj screen) {
   check(count() == before);
 
   // Moving an owner onto itself keeps its widget.
-  lv::owned<label_view> self{screen.add<"label">()};
-  lv::owned<label_view>& same = self;
+  crui::owned<label_view> self{screen.add<"label">()};
+  crui::owned<label_view>& same = self;
   self = std::move(same);
   check(self && count() == before + 1);
 }
@@ -209,13 +209,13 @@ void owned_views(lv::obj screen) {
 // An owner that LVGL has no memory to tie to its widget deletes the widget at once:
 // a widget it cannot track would either stay on the screen for ever, or be deleted
 // by its parent while the owner still holds it.
-void an_owner_without_memory_deletes_its_widget(lv::obj screen) {
+void an_owner_without_memory_deletes_its_widget(crui::obj screen) {
   const auto count = [&] { return lv_obj_get_child_count(screen.raw()); };
   const auto before = count();
   {
     const auto label = screen.add<"label">();
     full_heap heap{0};
-    lv::owned<label_view> o{label};
+    crui::owned<label_view> o{label};
     heap.release();
     check(!o);
     check(count() == before);
@@ -224,14 +224,14 @@ void an_owner_without_memory_deletes_its_widget(lv::obj screen) {
 }
 
 // Moving an owner while LVGL's heap is full keeps the widget owned.
-void an_owner_moves_without_memory(lv::obj screen) {
+void an_owner_moves_without_memory(crui::obj screen) {
   const auto count = [&] { return lv_obj_get_child_count(screen.raw()); };
   const auto before = count();
   {
-    lv::owned<label_view> o{screen.add<"label">()};
+    crui::owned<label_view> o{screen.add<"label">()};
     full_heap heap{0};
-    lv::owned<label_view> p = std::move(o);
-    lv::owned<label_view> q;
+    crui::owned<label_view> p = std::move(o);
+    crui::owned<label_view> q;
     q = std::move(p);
     heap.release();
     check(q && !p && !o);
@@ -240,18 +240,18 @@ void an_owner_moves_without_memory(lv::obj screen) {
   check(count() == before);
 }
 
-constexpr auto one_label = lv::label({.text = "x"});
+constexpr auto one_label = crui::label({.text = "x"});
 
 // Each run gives mount a little more of LVGL's heap. Whatever allocation fails, mount
 // either owns the whole tree or reports the failure and leaves nothing behind.
-void mount_owns_its_tree_or_leaves_nothing(lv::obj screen) {
+void mount_owns_its_tree_or_leaves_nothing(crui::obj screen) {
   const auto count = [&] { return lv_obj_get_child_count(screen.raw()); };
   const auto before = count();
   constexpr std::size_t step = sizeof(void*);
   bool mounted = false;
   for (std::size_t room = 0; !mounted; room += step) {
     full_heap heap{room};
-    auto m = lv::mount<one_label>(screen);
+    auto m = crui::mount<one_label>(screen);
     heap.release();
     mounted = m.has_value();
     check(count() == before + (mounted ? 1 : 0));
@@ -265,7 +265,7 @@ void mount_owns_its_tree_or_leaves_nothing(lv::obj screen) {
 int main() {
   lv_init();
   lv_display_create(320, 240);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
 
   // LVGL allocates some things once, on first use (for example the screen's child
   // list). So the first pass warms up, and the next passes must leave nothing behind.

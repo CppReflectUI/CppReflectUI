@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-lv::band<320, 0, 1> band;
+#include <crui/crui.hpp>
+crui::band<320, 0, 1> band;

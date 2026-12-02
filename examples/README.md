@@ -34,7 +34,7 @@ Each finding is a gap in CppReflectUI that stopped a port. The port is left out 
 A table has one `cell_value` in its props, so the C original's several `lv_table_set_cell_value` calls have no form:
 
 ```cpp
-lv::widget<"table">({.cell_value = {0, 0, "City"}})  // and the cell (0, 1), (1, 0) ... ?
+crui::widget<"table">({.cell_value = {0, 0, "City"}})  // and the cell (0, 1), (1, 0) ... ?
 ```
 
 A control map is an array of enumerators, and there is no way to write them by name:
@@ -66,23 +66,23 @@ The opacity of a widget cannot be animated, because LVGL has no setter for it (`
 The original fades its splash screen and its logos in and out:
 
 ```cpp
-co_await lv::animate(page, {.opa = {100 * lv::pct, 0 * lv::pct}}, 1000 * lv::ms);  // no member `opa`
+co_await crui::animate(page, {.opa = {100 * crui::pct, 0 * crui::pct}}, 1000 * crui::ms);  // no member `opa`
 ```
 
 A style cannot follow a state, so a look that changes while the program runs is a new tree.
 The original changes three themes of colors in place:
 
 ```cpp
-lv::group({.style = {.bg_color = lv::bind(background)},})  // a style takes a token, not a binding
+crui::group({.style = {.bg_color = crui::bind(background)},})  // a style takes a token, not a binding
 ```
 
 A position cannot follow a state of a plain number. A binding to `.x` accepts only a length, and no state holds one:
 
 ```cpp
 struct place { int value; };
-constinit lv::state<place> where{place{0}};
-lv::image({.x = lv::bind(where)})  // this property cannot be bound to a state of that type
+constinit crui::state<place> where{place{0}};
+crui::image({.x = crui::bind(where)})  // this property cannot be bound to a state of that type
 ```
 
 A text that has two numbers in it (`6:05`, `14.3`) has no formatted binding, because a format holds one `{}`.
-The port writes the text in an effect and binds the label to a `lv::state<const char*>`.
+The port writes the text in an effect and binds the label to a `crui::state<const char*>`.

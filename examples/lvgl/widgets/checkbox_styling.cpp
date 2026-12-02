@@ -6,10 +6,10 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The box of a checkbox: a light square with a gray border.
-constexpr auto box = lv::style({
+constexpr auto box = crui::style({
   .bg_color     = tok.checkbox.styled.box.fill,
   .bg_opa       = tok.opacity.opaque,
   .border_color = tok.checkbox.styled.box.border,
@@ -19,7 +19,7 @@ constexpr auto box = lv::style({
 });
 
 // The box while ticked: green, with a faint ring around it.
-constexpr auto ticked = lv::style({
+constexpr auto ticked = crui::style({
   .bg_color      = tok.checkbox.styled.ticked.fill,
   .border_color  = tok.checkbox.styled.ticked.border,
   .outline_color = tok.checkbox.styled.ticked.ring,
@@ -29,19 +29,19 @@ constexpr auto ticked = lv::style({
 });
 
 // Both checkboxes look the same; the second starts ticked.
-constexpr auto look = lv::style({
+constexpr auto look = crui::style({
                         .pad_column = tok.checkbox.styled.gap,
                         .text_color = tok.checkbox.styled.text,
                       }) |
-                      lv::on("indicator", box) | lv::on("indicator", "checked", ticked);
+                      crui::on("indicator", box) | crui::on("indicator", "checked", ticked);
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
-    .style     = centered | lv::style({.pad_row = tok.checkbox.styled.row_gap}),
+    .style     = centered | crui::style({.pad_row = tok.checkbox.styled.row_gap}),
   },
-  lv::checkbox({.text = "Default look", .style = look}),
-  lv::checkbox({
+  crui::checkbox({.text = "Default look", .style = look}),
+  crui::checkbox({
     .checked = true,
     .text    = "Pre-checked",
     .style   = look,
@@ -50,4 +50,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::checkbox_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::checkbox_styling(crui::obj screen) { crui::place<ui>(screen); }

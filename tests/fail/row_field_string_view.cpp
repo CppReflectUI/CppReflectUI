@@ -1,7 +1,7 @@
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 #include <string_view>
 struct track {
   std::string_view title;
 };
-constexpr auto title = lv::bind(&track::title);
+constexpr auto title = crui::bind(&track::title);

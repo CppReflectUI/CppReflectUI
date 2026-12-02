@@ -1,4 +1,4 @@
-// Fuzz target for the stream an MCP server reads (serve() in include/lv/mcp.hpp).
+// Fuzz target for the stream an MCP server reads (serve() in include/crui/mcp.hpp).
 //
 // The handler needs reflection, so this is a GCC program like mcp_message.cpp: it
 // reads one input file, which is how AFL++ drives it (fuzz/afl.sh mcp_stream).
@@ -12,8 +12,8 @@
 //   too long gets the one error for it;
 // - nothing crashes or trips a sanitizer.
 
-#include <lv/lv.hpp>
-#include <lv/mcp.hpp>
+#include <crui/crui.hpp>
+#include <crui/mcp.hpp>
 
 #include <cstdio>
 #include <string>
@@ -21,8 +21,8 @@
 
 namespace {
 
-using server = lv::mcp::server<"obj", "label", "button", "arc">;
-using lv::mcp::detail::line_status;
+using server = crui::mcp::server<"obj", "label", "button", "arc">;
+using crui::mcp::detail::line_status;
 
 // Small, so that a fuzzer's input has room for a line that is too long.
 constexpr std::size_t line_limit = 256;
@@ -66,8 +66,8 @@ std::size_t check_reader(std::string_view input) {
   bytes_of next{input};
   std::string line;
   std::size_t too_long = 0;
-  for (auto status = lv::mcp::detail::read_line(next, line, line_limit); status != line_status::end;
-       status = lv::mcp::detail::read_line(next, line, line_limit)) {
+  for (auto status = crui::mcp::detail::read_line(next, line, line_limit); status != line_status::end;
+       status = crui::mcp::detail::read_line(next, line, line_limit)) {
     const auto expected = take_line(input);
     require(line.size() <= line_limit);
     require((status == line_status::too_long) == (expected.size() > line_limit));
@@ -82,22 +82,22 @@ std::size_t check_reader(std::string_view input) {
 // line that is too long.
 bool check_answer(std::string_view reply) {
   require(reply.find('\n') == std::string_view::npos);
-  require(lv::json::detail::well_formed(reply));
-  const auto parsed = lv::json::value::parse(reply);
+  require(crui::json::detail::well_formed(reply));
+  const auto parsed = crui::json::value::parse(reply);
   require(parsed.has_value());
   require((*parsed)["jsonrpc"].string() == "2.0");
   require(static_cast<bool>((*parsed)["result"]) != static_cast<bool>((*parsed)["error"]));
-  return reply == lv::mcp::detail::too_long(line_limit);
+  return reply == crui::mcp::detail::too_long(line_limit);
 }
 
 void run(std::string_view input) {
   const std::size_t too_long = check_reader(input);
-  server agent{lv::screen_active()};
+  server agent{crui::screen_active()};
   auto handle = [&agent](std::string_view message) { return agent.handle(message); };
   bytes_of next{input};
   std::size_t refused = 0;
   auto write = [&refused](std::string_view reply) { if (check_answer(reply)) ++refused; };
-  lv::mcp::detail::serve_lines(handle, next, write, line_limit);
+  crui::mcp::detail::serve_lines(handle, next, write, line_limit);
   require(refused == too_long);
 }
 

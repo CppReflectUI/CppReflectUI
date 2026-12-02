@@ -3,19 +3,19 @@
 //
 //   ports_treadmill <reference prefix>     e.g. tests/ref/treadmill_ for treadmill_light.png, ...
 //
-// A picture is compared as a file: the screen is written with lv::write_png, which is the same
+// A picture is compared as a file: the screen is written with crui::write_png, which is the same
 // bytes for the same pixels, and the reference is what treadmill_shot wrote. LVGL's own screenshot
 // compare decodes the reference into the heap, and 800 x 480 pixels do not fit in the 4 MB heap
 // of the tests.
 
 #include "check.hpp"
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 #include <scenes.hpp>
 #include <shell.hpp>
 #include <state.hpp>
 
-#include <lv/png.hpp>
+#include <crui/png.hpp>
 
 #include <cstring>
 #include <fstream>
@@ -27,7 +27,7 @@ namespace {
 using namespace treadmill;
 using mp_units::si::unit_symbols::s;
 
-constinit lv::frame<screen_width, screen_height> frame;
+constinit crui::frame<screen_width, screen_height> frame;
 
 std::string contents_of(const std::string& path) {
   std::ifstream in{path, std::ios::binary};
@@ -35,18 +35,18 @@ std::string contents_of(const std::string& path) {
 }
 
 // Whether the screen shows what the reference file shows.
-bool matches(lv::obj screen, const std::string& reference) {
+bool matches(crui::obj screen, const std::string& reference) {
   const std::string taken = "ports_treadmill_screen.png";
   const std::string expected = contents_of(reference);
-  return lv::write_png(screen, taken.c_str()) && !expected.empty() && contents_of(taken) == expected;
+  return crui::write_png(screen, taken.c_str()) && !expected.empty() && contents_of(taken) == expected;
 }
 
 int tenths() { return speed.get().numerical_value_in(tenth_mph); }
 int percent() { return incline.get().value; }
 
-void run_for(lv::application& app, int ms) {
+void run_for(crui::application& app, int ms) {
   for (int at = 0; at < ms; at += step_ms) {
-    app.advance(step_ms * lv::ms);
+    app.advance(step_ms * crui::ms);
     app.step();
   }
 }
@@ -68,7 +68,7 @@ void the_arrows_stop_at_the_ends() {
 }
 
 // Start counts a second at a time. The pace is shown as minutes and seconds for a mile.
-void a_run_counts_and_stop_clears(lv::application& app) {
+void a_run_counts_and_stop_clears(crui::application& app) {
   stop();
   for (int press = 0; press < 100; ++press) faster();  // 10.0 mph: a mile in 6:00
   start();
@@ -85,7 +85,7 @@ void a_run_counts_and_stop_clears(lv::application& app) {
 }
 
 // At a standstill a mile takes for ever, and the original shows 99:60.
-void a_standstill_shows_the_longest_pace(lv::application& app) {
+void a_standstill_shows_the_longest_pace(crui::application& app) {
   stop();
   start();
   run_for(app, 1100);
@@ -94,7 +94,7 @@ void a_standstill_shows_the_longest_pace(lv::application& app) {
 }
 
 // Pause stops the counting and the dot, and a second Pause goes on from where they were.
-void pause_goes_on_where_it_stopped(lv::application& app) {
+void pause_goes_on_where_it_stopped(crui::application& app) {
   stop();
   faster();
   start();
@@ -112,7 +112,7 @@ void pause_goes_on_where_it_stopped(lv::application& app) {
 }
 
 // Auto mode raises the incline and the speed each second, and Start takes it back to manual.
-void auto_mode_walks_the_slope(lv::application& app) {
+void auto_mode_walks_the_slope(crui::application& app) {
   stop();
   toggle_mode();
   run_for(app, 3100);
@@ -136,7 +136,7 @@ void the_dot_follows_the_keyframes() {
 }
 
 // A look is a state; the screen is built again for it, and keeps the readings.
-void a_look_keeps_the_readings(lv::application& app) {
+void a_look_keeps_the_readings(crui::application& app) {
   stop();
   faster();
   choose_look<look::dark>();
@@ -154,8 +154,8 @@ int main(int argc, char** argv) {
     std::printf("usage: ports_treadmill <reference prefix>\n");
     return 2;
   }
-  lv::application app;
-  lv::display display{app, frame};
+  crui::application app;
+  crui::display display{app, frame};
   check(treadmill::start(display.screen()));
   the_dot_follows_the_keyframes();
   the_arrows_stop_at_the_ends();

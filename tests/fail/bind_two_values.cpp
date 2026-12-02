@@ -1,5 +1,5 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 struct offset { int value; };
-constinit lv::state<offset> w{offset{10}};
-constexpr auto ui = lv::box({.pos = lv::bind(w)});
-void f(lv::obj s) { lv::mount<ui>(s); }
+constinit crui::state<offset> w{offset{10}};
+constexpr auto ui = crui::box({.pos = crui::bind(w)});
+void f(crui::obj s) { crui::mount<ui>(s); }

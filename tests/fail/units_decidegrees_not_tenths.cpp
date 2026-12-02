@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr auto a = 22.55 * lv::deg;
+#include <crui/crui.hpp>
+constexpr auto a = 22.55 * crui::deg;

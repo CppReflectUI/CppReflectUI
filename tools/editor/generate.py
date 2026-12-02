@@ -6,16 +6,16 @@
 
 CppReflectUI is C++26 with reflection, which only GCC 16 compiles. clangd, the language
 server behind most editors, cannot parse it. The stubs declare the same public API
-as plain C++: clangd then completes the members of `lv::arc({.`, shows what each one
+as plain C++: clangd then completes the members of `crui::arc({.`, shows what each one
 takes, and marks a wrong name in quotes. They are for editors only. GCC still builds
 the program from the real headers.
 
 What is written into DIR:
 
-    lv/*.hpp               the hand-written stubs of tools/editor/stubs, copied
-    lv/generated.hpp       properties, styles, events and enumerator names (from --reference)
-    lv/token_files.hpp     a struct for each design token file
-    lv/signal_tokens.hpp   the tokens of the Signal theme
+    crui/*.hpp              the hand-written stubs of tools/editor/stubs, copied
+    crui/generated.hpp       properties, styles, events and enumerator names (from --reference)
+    crui/token_files.hpp     a struct for each design token file
+    crui/signal_tokens.hpp   the tokens of the Signal theme
     embed/*.txt            what the editor embeds in place of each token file
     fallback/contracts     the standard header <contracts>, for a library without it
     overlay.yaml           a Clang file overlay: the real headers and the token files
@@ -43,7 +43,7 @@ import token_stubs
 HERE = pathlib.Path(__file__).resolve().parent
 STUBS = HERE / "stubs"
 FALLBACK = HERE / "fallback"
-SIGNAL = HERE.parent.parent / "include" / "lv" / "signal"
+SIGNAL = HERE.parent.parent / "include" / "crui" / "signal"
 LARGEST_TOKEN_FILE = 4 * 1024 * 1024
 SKIPPED_DIRECTORIES = {"node_modules", "__pycache__"}
 
@@ -144,8 +144,8 @@ def overlay(out: pathlib.Path, real_include: pathlib.Path | None, token_files: d
     """A Clang file overlay: the real headers and the token files lead to the stubs."""
     roots = []
     if real_include is not None:
-        roots += [{"name": name, "type": "directory-remap", "external-contents": str(out / "lv")}
-                  for name in spellings(real_include / "lv")]
+        roots += [{"name": name, "type": "directory-remap", "external-contents": str(out / "crui")}
+                  for name in spellings(real_include / "crui")]
     for path, data in token_files.items():
         marker = out / "embed" / f"{token_stubs.key_of(data):016x}.txt"
         roots += [{"name": name, "type": "file", "external-contents": str(marker)} for name in spellings(path)]
@@ -153,13 +153,13 @@ def overlay(out: pathlib.Path, real_include: pathlib.Path | None, token_files: d
 
 
 def signal_header(files: dict[str, bytes]) -> str:
-    """lv/signal_tokens.hpp: the tokens of Signal, which lv/signal.hpp embeds in a real build."""
+    """crui/signal_tokens.hpp: the tokens of Signal, which crui/signal.hpp embeds in a real build."""
     lines = [f"/// The struct of the design tokens of Signal's {name} theme.\n"
              f"using signal_{name}_tokens = {token_stubs.struct_name(token_stubs.key_of(data))};"
              for name, data in sorted(files.items())]
-    return ("#pragma once\n\n// Written by tools/editor/generate.py from include/lv/signal/*.json. Do not edit.\n\n"
-            "#include <lv/token_files.hpp>\n\nnamespace lv::stub {\n\n" + "\n".join(lines) +
-            "\n\n}  // namespace lv::stub\n")
+    return ("#pragma once\n\n// Written by tools/editor/generate.py from include/crui/signal/*.json. Do not edit.\n\n"
+            "#include <crui/token_files.hpp>\n\nnamespace crui::stub {\n\n" + "\n".join(lines) +
+            "\n\n}  // namespace crui::stub\n")
 
 
 def write_if_changed(path: pathlib.Path, text: str) -> None:
@@ -192,11 +192,11 @@ def generate(reference: pathlib.Path, out: pathlib.Path, token_files: dict[pathl
     said = [(str(path), data) for path, data in token_files.items()]
     said += [(f"Signal's {name} theme", data) for name, data in signal.items()]
     copy_stubs(out)
-    write_if_changed(out / "lv" / "generated.hpp",
+    write_if_changed(out / "crui" / "generated.hpp",
                      reference_stubs.header(json.loads(reference.read_text()), reference.name))
-    write_if_changed(out / "lv" / "token_files.hpp",
+    write_if_changed(out / "crui" / "token_files.hpp",
                      token_stubs.header(said, referred(token_files, resolvers or {}), resolver_stubs(token_files, resolvers or {})))
-    write_if_changed(out / "lv" / "signal_tokens.hpp", signal_header(signal))
+    write_if_changed(out / "crui" / "signal_tokens.hpp", signal_header(signal))
     write_markers(out, token_files)
     write_if_changed(out / "overlay.yaml", overlay(out, real_include, token_files))
     write_if_changed(out / "token_files.txt", "".join(f"{path}\n" for path in token_files))

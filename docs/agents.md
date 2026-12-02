@@ -30,9 +30,9 @@ Nothing below needs Claude Code.
 
 - **The documentation as Markdown.** [llms.txt](https://cppreflectui.github.io/llms.txt) lists every page with one line about it; [llms-full.txt](https://cppreflectui.github.io/llms-full.txt) holds them all in one file; each page is also published as `.md` beside its `.html`. Give an agent the address of `llms.txt` first.
 - **Code that a test built.** A guide's code is a part of a file that the tests compile ([Writing good CppReflectUI code](rules.md) says which rules it follows), so an agent copies a form that works today.
-- **Compile errors that say the fix.** A wrong property, unit, id, token or header stops the build with a message that names what is valid, and each message is pinned by a compile-fail test. When the build says `main.cpp:12: lv::list needs #include <lv/list.hpp>`, the fix is that line ([Which header](which-header.md)).
+- **Compile errors that say the fix.** A wrong property, unit, id, token or header stops the build with a message that names what is valid, and each message is pinned by a compile-fail test. When the build says `main.cpp:12: crui::list needs #include <crui/list.hpp>`, the fix is that line ([Which header](which-header.md)).
 - **An editor that knows the API.** clangd reads stub headers of the public API, so an agent that works through an editor gets completion and marks on a wrong name ([Editor support](editor-support.md)).
-- **A program that shows its screen.** `lv::write_png` writes what a display shows as a PNG file, and an MCP server inside the program lets an agent load a screen, patch it, read its tree and take a screenshot ([Agent kit](agent-kit.md)).
+- **A program that shows its screen.** `crui::write_png` writes what a display shows as a PNG file, and an MCP server inside the program lets an agent load a screen, patch it, read its tree and take a screenshot ([Agent kit](agent-kit.md)).
 
 ## The loop
 
@@ -41,7 +41,7 @@ An agent that writes a screen works in a short loop, and each turn ends in somet
 1. **Write** the tree, in the form of the page it read.
 2. **Compile.** A mistake comes back as a message with the fix; the agent applies it as it stands.
 3. **Run** the program on the host, with no display: the screen is drawn into memory.
-4. **Look.** The program writes its screen with `lv::write_png`, or the agent asks the MCP server for a screenshot and the widget tree, with every widget's place in pixels.
+4. **Look.** The program writes its screen with `crui::write_png`, or the agent asks the MCP server for a screenshot and the widget tree, with every widget's place in pixels.
 5. **Compare** the picture with the mock-up, or with the original of a port, and go back to 1.
 
 When the picture is right, it becomes a reference: a test compares it on every pull request, as `quick_start_picture` does for the [quick start](quick-start.md).
@@ -58,16 +58,16 @@ The [tutorial](tutorial.md) builds the touch panel of a coffee machine, 480 x 32
 
 | Need of the mock-up | What was built | Pull request |
 |---|---|---|
-| Steam that fades and rises, a press that shrinks | `lv::animate` of style values, `lv::in<"part", "state">` | #254 |
-| A steam mask tinted by a token | `lv::mask_file`, an alpha-only picture | #256 |
-| Back, tick, gear, plus and minus | Phosphor's icons by name, `lv::icon<"gear">` | #262 |
+| Steam that fades and rises, a press that shrinks | `crui::animate` of style values, `crui::in<"part", "state">` | #254 |
+| A steam mask tinted by a token | `crui::mask_file`, an alpha-only picture | #256 |
+| Back, tick, gear, plus and minus | Phosphor's icons by name, `crui::icon<"gear">` | #262 |
 | The durations and curves of the motion | Signal's motion tokens | #251 |
 | Day and Dark on the service page | `display.follow(mode, {day, dark})` | #265 |
-| Swipes between the steps, a hold to cancel | `lv::swiped`, `lv::hold`, the pointer's limits as tokens | #266 |
-| Pages that slide the way they go | back transitions of `lv::shown` | #269 |
+| Swipes between the steps, a hold to cancel | `crui::swiped`, `crui::hold`, the pointer's limits as tokens | #266 |
+| Pages that slide the way they go | back transitions of `crui::shown` | #269 |
 | A page that follows the finger | not built: on the [roadmap](https://cppreflectui.github.io/status.html#roadmap) for 0.3 | |
 
-A ninth came up while the screens were built: looks whose colours follow the mode, `.look = lv::mode_look<"tile">` (#276).
+A ninth came up while the screens were built: looks whose colours follow the mode, `.look = crui::mode_look<"tile">` (#276).
 
 **The person decided:**
 

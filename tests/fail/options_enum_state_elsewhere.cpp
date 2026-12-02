@@ -1,5 +1,5 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 enum class sheet { a4, letter };
-constinit lv::state<sheet> paper{sheet::a4};
-constexpr auto ui = lv::bar({.value = lv::bind(paper)});
-void f() { auto r = lv::mount<ui>(lv::screen_active()); }
+constinit crui::state<sheet> paper{sheet::a4};
+constexpr auto ui = crui::bar({.value = crui::bind(paper)});
+void f() { auto r = crui::mount<ui>(crui::screen_active()); }

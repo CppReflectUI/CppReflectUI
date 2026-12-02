@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-int f(int n) { return lv::match(n)(lv::otherwise.then([] { return 0; }), lv::otherwise.then([] { return 1; })); }
+#include <crui/crui.hpp>
+int f(int n) { return crui::match(n)(crui::otherwise.then([] { return 0; }), crui::otherwise.then([] { return 1; })); }

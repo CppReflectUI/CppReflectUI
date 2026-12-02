@@ -1,9 +1,9 @@
 """The part of the editor stubs that comes from design token files.
 
-In a real build `lv::tokens<doc>` reads an embedded DTCG file and reflection makes a
+In a real build `crui::tokens<doc>` reads an embedded DTCG file and reflection makes a
 struct of it. Here the struct is written out, one for each token file of the project.
 
-The stub of `lv::tokens<doc>` chooses the struct by a key. The key is a number worked
+The stub of `crui::tokens<doc>` chooses the struct by a key. The key is a number worked
 out from the bytes of the file (`key_of`). So that an edited file still finds its
 struct, the editor does not embed the token file itself: a Clang file overlay hands it
 a marker file instead, which holds the key the file had when the stubs were written
@@ -21,7 +21,7 @@ FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
 MASK = 0xFFFFFFFFFFFFFFFF
 
-# The value type of a token of each DTCG "$type": see include/lv/tokens.hpp.
+# The value type of a token of each DTCG "$type": see include/crui/tokens.hpp.
 VALUE_TYPES = {
     "color": "lv_color_t",
     "dimension": "length",
@@ -38,7 +38,7 @@ VALUE_TYPES = {
     "transition": "transition_token",
     "gradient": "gradient_token",
 }
-# The names include/lv/values.hpp does not use for a member: is_keyword there.
+# The names include/crui/values.hpp does not use for a member: is_keyword there.
 KEYWORDS = {
     "auto", "bool", "break", "case", "char", "class", "const", "continue", "default", "delete", "do",
     "double", "else", "enum", "export", "false", "float", "for", "if", "inline", "int", "long",
@@ -56,7 +56,7 @@ LONGEST_VALUE_IN_A_COMMENT = 100
 def key_of(data: bytes) -> int:
     """The key of a token file: FNV-1a over its size and all of its bytes.
 
-    lv::stub::token_key in tools/editor/stubs/lv/tokens.hpp works out the same number.
+    crui::stub::token_key in tools/editor/stubs/crui/tokens.hpp works out the same number.
     Zeros at the end do not count: the #embed idiom adds one. Every byte counts, so two files
     that differ in one character have two keys (a sample of the bytes gave them one).
     """
@@ -97,7 +97,7 @@ def target_in(document: dict, alias: str) -> tuple[dict, str | None] | None:
 
 def alias_target(root: dict, alias: str, others: tuple = ()) -> tuple[dict, str | None] | None:
     """The token an alias names: in the file itself, then in the files it refers to, in order
-    (lv::tokens_over; the order comes from a resolver document, tools/editor/resolver_files.py)."""
+    (crui::tokens_over; the order comes from a resolver document, tools/editor/resolver_files.py)."""
     for document in (root, *others):
         found = target_in(document, alias)
         if found:
@@ -134,14 +134,14 @@ def initial_value(value_type: str, value: object) -> str | None:
     default: a stub that cannot know a value must not invent one.
 
     A program uses such values where the compiler needs them, such as the size of a frame
-    (lv::frame<tok.size.width->raw(), ...>), so a stub that held 0 failed checks the real build passes.
+    (crui::frame<tok.size.width->raw(), ...>), so a stub that held 0 failed checks the real build passes.
     """
     if value_type == "length" and isinstance(value, dict) and value.get("unit") == "px" \
             and float(value.get("value", 0.5)).is_integer():
-        return f"::lv::length::px({number_text(value['value'])})"
+        return f"::crui::length::px({number_text(value['value'])})"
     if value_type == "duration" and isinstance(value, dict) and value.get("unit") in ("ms", "s"):
         ms = value["value"] * (1000 if value["unit"] == "s" else 1)
-        return f"::lv::duration{{{number_text(ms)}}}" if float(ms).is_integer() and ms >= 0 else None
+        return f"::crui::duration{{{number_text(ms)}}}" if float(ms).is_integer() and ms >= 0 else None
     if value_type == "double" and isinstance(value, (int, float)) and not isinstance(value, bool):
         return repr(float(value))
     if value_type == "std::int32_t" and isinstance(value, int) and not isinstance(value, bool):
@@ -208,14 +208,14 @@ def group_struct(root: dict, group: dict, name: str, inherited: str | None, inde
         if value_type is not None:
             lines.append(f"{inner}/// {comment_of(child)}")
             value = initial_value(value_type, resolved_value(root, child, 0, others))
-            initializer = f"{value}, ::lv::detail::from_design_tokens{{}}" if value is not None else ""
+            initializer = f"{value}, ::crui::detail::from_design_tokens{{}}" if value is not None else ""
             lines.append(f"{inner}token<{value_type}> {member}{{{initializer}}};")
     lines.append(f"{indent}}};")
     return lines
 
 
 def group_paths(group: dict, prefix: str = "") -> list[str]:
-    """The dotted path of every group below `group`, as lv::look writes it, in file order.
+    """The dotted path of every group below `group`, as crui::look writes it, in file order.
 
     The compiler also takes a path made of C++ member names ("ink_tubes" for "ink-tubes"), so
     a group whose name changes has both.
@@ -251,21 +251,21 @@ def struct_name(key: int) -> str:
 
 
 def file_struct(data: bytes, said: str, others: tuple = ()) -> str:
-    """The struct of one token file and the line that gives it to lv::tokens and lv::tokens_over.
+    """The struct of one token file and the line that gives it to crui::tokens and crui::tokens_over.
     `others` are the documents its aliases may name besides its own, in the order they are looked in."""
     key = key_of(data)
     root = json.loads(data.rstrip(b"\0"))
     lines = [f"/// The design tokens of {said}."] + group_struct(root, root, struct_name(key), None, "", others)
     lines.append(f"template <>\nstruct token_file<{key}ULL> {{\n  using type = {struct_name(key)};\n}};")
     groups = " ".join(group_paths(root))
-    lines.append(f'/// The groups of this file that lv::look can name.\n'
+    lines.append(f'/// The groups of this file that crui::look can name.\n'
                  f'template <>\ninline constexpr const char* look_groups<{struct_name(key)}> = {cpp_string_literal(groups)};')
     return "\n".join(lines)
 
 
 def resolver_struct(data: bytes, document: dict, last_file: bytes | None) -> str:
     """The stub of one resolver document: a context for each of its modifiers, and the struct of its last
-    file, which lv::resolved_tokens reads over the files before it."""
+    file, which crui::resolved_tokens reads over the files before it."""
     names = list(document.get("modifiers", {}))
     names += [entry["name"] for entry in document.get("resolutionOrder", [])
               if isinstance(entry, dict) and "contexts" in entry and isinstance(entry.get("name"), str)]
@@ -277,7 +277,7 @@ def resolver_struct(data: bytes, document: dict, last_file: bytes | None) -> str
 
 def header(files: list[tuple[str, bytes]], others: dict[int, tuple] | None = None,
            resolvers: list[str] | None = None) -> str:
-    """The text of lv/token_files.hpp for token files given as (what to call it, bytes). `others`
+    """The text of crui/token_files.hpp for token files given as (what to call it, bytes). `others`
     gives, by the key of a file, the documents its aliases may name besides its own."""
     seen: set[int] = set()
     structs = []
@@ -288,11 +288,11 @@ def header(files: list[tuple[str, bytes]], others: dict[int, tuple] | None = Non
     parts = [
         "#pragma once",
         "// Written by tools/editor/generate.py from the design token files of the project.\n"
-        "// For editors only: it says what lv::tokens<...> holds in a real build. Do not edit.",
-        "#include <lv/stub.hpp>\n#include <lv/values.hpp>",
-        "namespace lv::stub {",
+        "// For editors only: it says what crui::tokens<...> holds in a real build. Do not edit.",
+        "#include <crui/stub.hpp>\n#include <crui/values.hpp>",
+        "namespace crui::stub {",
         *structs,
         *(resolvers or []),
-        "}  // namespace lv::stub",
+        "}  // namespace crui::stub",
     ]
     return "\n\n".join(parts) + "\n"

@@ -7,7 +7,7 @@ Marks follow [README.md](README.md). The port starts only once the property orde
 
 | Candidate | What it is | Licence | Fit |
 |---|---|---|---|
-| Qt Quick's Media Player demo, `qtdoc/examples/demos/mediaplayer` | A player for audio and video files: a cover or the video, playback controls, a seek bar, volume and rate, panels for the playlist, the metadata, the tracks and the settings | QML: `LicenseRef-Qt-Commercial OR BSD-3-Clause`. Its 48 icons carry no `REUSE.toml` entry; their licence is to be read before any is copied | Its screens map onto CppReflectUI's state, lists, `lv::shown` and tasks. Video and files are out of scope on a device |
+| Qt Quick's Media Player demo, `qtdoc/examples/demos/mediaplayer` | A player for audio and video files: a cover or the video, playback controls, a seek bar, volume and rate, panels for the playlist, the metadata, the tracks and the settings | QML: `LicenseRef-Qt-Commercial OR BSD-3-Clause`. Its 48 icons carry no `REUSE.toml` entry; their licence is to be read before any is copied | Its screens map onto CppReflectUI's state, lists, `crui::shown` and tasks. Video and files are out of scope on a device |
 | LVGL's music demo, `demos/music` of LVGL v9.6.0 | A music player for 480 x 272 and larger: album art, title, a spectrum, controls, a progress bar, a track list | MIT, with its own pictures and fonts | Native to small devices, and comparable pixel for pixel with the C demo. Its spectrum is drawn in a draw event, its intro fades opacity, and it scrolls with `lv_obj_scroll_by`: three gaps |
 
 Chosen by the owner on 2026-11-22: Qt's demo, as audio only with a playlist of constant tracks and playback simulated by a task. It shows more of CppReflectUI and hits fewer gaps. `source` for both rows, read on 2026-11-22 (Qt's files on GitHub, LVGL's in the local v9.6.0 checkout).
@@ -20,11 +20,11 @@ At 800 x 480, landscape.
 |---|---|---|---|
 | Player | The cover art, the title and artist of the current track, the elapsed and total time | An image made by the compiler, labels bound to fields of the current track | The time as `1:05`: a text binding formats one number. The port shows seconds (see the gaps below) |
 | Controls | Previous, play or pause, next, shuffle, loop; a seek bar | Buttons whose handlers change states, `.hidden` bound to a computed of the playing state, a slider bound to the position | None |
-| Volume and rate | A volume slider with mute, a choice of rate | A slider bound to a percentage, a dropdown of an enum (`lv::options_of`) | None |
-| Playlist panel | The tracks, the current one marked, a delete button per row | `lv::list` with `lv::each`, `.selected` bound to the current track, `.on_row` with a task per row | A handler that knows its row (see the gaps below) |
+| Volume and rate | A volume slider with mute, a choice of rate | A slider bound to a percentage, a dropdown of an enum (`crui::options_of`) | None |
+| Playlist panel | The tracks, the current one marked, a delete button per row | `crui::list` with `crui::each`, `.selected` bound to the current track, `.on_row` with a task per row | A handler that knows its row (see the gaps below) |
 | Metadata and tracks panels | Fields of the current track | Labels bound to fields | None |
 | Settings panel | The theme | | Light and dark at run time (`gap-runtime-theming`): the port keeps one look |
-| Panels on top | One panel at a time over the player | `lv::shown` on a state of an enum of panels, with a transition | None |
+| Panels on top | One panel at a time over the player | `crui::shown` on a state of an enum of panels, with a transition | None |
 
 Left out, with the reason in the port's README:
 
@@ -36,7 +36,7 @@ Left out, with the reason in the port's README:
 
 | State | Type | Where |
 |---|---|---|
-| The playlist | `lv::list<track, 16>`; a track has a named id, title, artist, album, a length as a quantity of seconds, and a kind (music or film) | `state.hpp` |
+| The playlist | `crui::list<track, 16>`; a track has a named id, title, artist, album, a length as a quantity of seconds, and a kind (music or film) | `state.hpp` |
 | The current track | `track_id` | `state.hpp` |
 | Playing, shuffle, loop | `bool` each | `state.hpp` |
 | The position | a quantity of seconds, written by the playback task | `state.hpp`; the task lives in `screens/player.cpp`, its root as owner |

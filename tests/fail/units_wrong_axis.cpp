@@ -1,3 +1,3 @@
-#include <lv/lv.hpp>
-constexpr lv::vertical tall{200 * lv::px};
-constexpr auto ui = lv::box({.width = tall});
+#include <crui/crui.hpp>
+constexpr crui::vertical tall{200 * crui::px};
+constexpr auto ui = crui::box({.width = tall});

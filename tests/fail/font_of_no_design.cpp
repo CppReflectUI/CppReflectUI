@@ -1,6 +1,6 @@
 // A font named before any design is registered.
-#include <lv/look.hpp>
+#include <crui/look.hpp>
 
-constexpr auto font = lv::font_of<"text.label">;
+constexpr auto font = crui::font_of<"text.label">;
 
 int main() {}

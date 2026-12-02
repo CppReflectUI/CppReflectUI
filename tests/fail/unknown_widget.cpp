@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-void f(lv::obj o) { o.add<"lable">(); }
+#include <crui/crui.hpp>
+void f(crui::obj o) { o.add<"lable">(); }

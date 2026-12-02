@@ -7,10 +7,10 @@ namespace {
 constexpr unsigned char barlow_ttf[] = {
 #embed "fonts/Barlow-Medium.ttf"
 };
-constexpr auto type = lv::typeface({{"Barlow", 500, barlow_ttf}});
+constexpr auto type = crui::typeface({{"Barlow", 500, barlow_ttf}});
 
 }  // namespace
 
 template <>
-const lv::drawn_font lv::font_object<"text.label"> = lv::draw<"text.label">(type);
+const crui::drawn_font crui::font_object<"text.label"> = crui::draw<"text.label">(type);
 //! [font]

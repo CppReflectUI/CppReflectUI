@@ -9,11 +9,11 @@
 #include "../parts/photos.hpp"
 #include "../state.hpp"
 
-#include <lv/icons.hpp>
-#include <lv/look.hpp>
-#include <lv/lv.hpp>
-#include <lv/mode_look.hpp>
-#include <lv/shown.hpp>
+#include <crui/icons.hpp>
+#include <crui/look.hpp>
+#include <crui/crui.hpp>
+#include <crui/mode_look.hpp>
+#include <crui/shown.hpp>
 
 #include <utility>
 
@@ -24,55 +24,55 @@ namespace {
 // For each drink, whether it is the chosen one, and whether it is not: its tile is checked, or
 // shows no tick.
 template <drink D>
-constinit lv::computed picked{[](drink d) { return d == D; }, chosen};
+constinit crui::computed picked{[](drink d) { return d == D; }, chosen};
 
 template <drink D>
-constinit lv::computed not_picked{[](drink d) { return d != D; }, chosen};
+constinit crui::computed not_picked{[](drink d) { return d != D; }, chosen};
 
 // A tile: the photo, the name and the price. It is checked while its drink is the chosen one, and
 // shows the tick in its corner.
 //! [tile]
 template <drink D>
 constexpr auto tile() {
-  return lv::button(
+  return crui::button(
     {
-      .checked    = lv::bind(picked<D>),
-      .look       = lv::mode_look<"tile">,
+      .checked    = crui::bind(picked<D>),
+      .look       = crui::mode_look<"tile">,
       .on_clicked = [] { chosen = D, cup = sizes_of(D).usual; },
     },
-    lv::image({.src = photos[std::to_underlying(D)]}),
-    lv::group(
-      {.size = {lv::size_content, lv::size_content}, .style = lv::look<"tile-text">},
-      lv::label({.text = names[std::to_underlying(D)], .style = label_text}),
-      lv::group(
-        {.size = {lv::size_content, lv::size_content}, .style = lv::look<"price-row">},
-        lv::label({.text = prices[std::to_underlying(D)], .style = price_text}),
-        lv::label({.text = "€", .style = lv::look<"currency"> | currency_text})
+    crui::image({.src = photos[std::to_underlying(D)]}),
+    crui::group(
+      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-text">},
+      crui::label({.text = names[std::to_underlying(D)], .style = label_text}),
+      crui::group(
+        {.size = {crui::size_content, crui::size_content}, .style = crui::look<"price-row">},
+        crui::label({.text = prices[std::to_underlying(D)], .style = price_text}),
+        crui::label({.text = "€", .style = crui::look<"currency"> | currency_text})
       )
     ),
-    lv::group(
-      {.floating = true, .hidden = lv::bind(not_picked<D>), .look = lv::mode_look<"tick">},
-      lv::icon<"check">({.style = mark_text})
+    crui::group(
+      {.floating = true, .hidden = crui::bind(not_picked<D>), .look = crui::mode_look<"tick">},
+      crui::icon<"check">({.style = mark_text})
     )
   );
 }
 //! [tile]
 
-constexpr auto tiles = lv::group(
-  {.style = lv::look<"tiles">},
-  lv::group({.style = lv::look<"tile-row">}, tile<drink::espresso>(), tile<drink::lungo>()),
-  lv::group({.style = lv::look<"tile-row">}, tile<drink::cappuccino>(), tile<drink::latte>())
+constexpr auto tiles = crui::group(
+  {.style = crui::look<"tiles">},
+  crui::group({.style = crui::look<"tile-row">}, tile<drink::espresso>(), tile<drink::lungo>()),
+  crui::group({.style = crui::look<"tile-row">}, tile<drink::cappuccino>(), tile<drink::latte>())
 );
 
 // A swipe left does what NEXT does, and a swipe down what the gear does. The page takes no drag as
 // a scroll, so a drag is a swipe.
-void drinks_swiped(lv::swipe way) {
-  if (way == lv::swipe::left) go<screen::your_cup>();
-  if (way == lv::swipe::down) go<screen::service>();
+void drinks_swiped(crui::swipe way) {
+  if (way == crui::swipe::left) go<screen::your_cup>();
+  if (way == crui::swipe::down) go<screen::service>();
 }
 
-constexpr auto drinks = lv::group(
-  {.scroll_dir = "none", .look = lv::mode_look<"page">, .on_swiped = &drinks_swiped},
+constexpr auto drinks = crui::group(
+  {.scroll_dir = "none", .look = crui::mode_look<"page">, .on_swiped = &drinks_swiped},
   header("CHOOSE A DRINK", 1, "1 / 4", &go<screen::service>), tiles,
   footer(nothing, primary("NEXT", &go<screen::your_cup>))
 );
@@ -80,6 +80,6 @@ constexpr auto drinks = lv::group(
 
 }  // namespace
 
-constinit const lv::page drinks_page = lv::page_of<drinks>;
+constinit const crui::page drinks_page = crui::page_of<drinks>;
 
 }  // namespace coffee

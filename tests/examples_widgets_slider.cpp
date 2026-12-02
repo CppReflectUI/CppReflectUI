@@ -19,36 +19,36 @@ void lv_example_slider_value_range_orientation(void);
 namespace {
 
 // What a drag does: the slider gets a new value and tells its listeners.
-void drag_to(lv::obj root, std::int32_t value) {
+void drag_to(crui::obj root, std::int32_t value) {
   lv_obj_t* slider = nth(root, &lv_slider_class);
   lv_slider_set_value(slider, value, false);
   lv_obj_send_event(slider, LV_EVENT_VALUE_CHANGED, nullptr);
 }
 
-void drag_to_7(lv::obj root) { drag_to(root, 7); }
-void drag_to_30(lv::obj root) { drag_to(root, 30); }
-void drag_to_80(lv::obj root) { drag_to(root, 80); }
+void drag_to_7(crui::obj root) { drag_to(root, 7); }
+void drag_to_30(crui::obj root) { drag_to(root, 30); }
+void drag_to_80(crui::obj root) { drag_to(root, 80); }
 
 // Above 80 the button is disabled. Its look changes with a transition, so wait.
-void drag_to_81(lv::obj root) {
+void drag_to_81(crui::obj root) {
   drag_to(root, 81);
   pass_time(500);
 }
 
-void drag_and_let_go(lv::obj root) {
+void drag_and_let_go(crui::obj root) {
   drag_to(root, 40);
   drag_to(root, 60);
   lv_obj_send_event(nth(root, &lv_slider_class), LV_EVENT_RELEASED, nullptr);
 }
 
 // The knob held down: its pressed look, with the theme's transition over.
-void hold_knob(lv::obj root) {
+void hold_knob(crui::obj root) {
   lv_obj_add_state(nth(root, &lv_slider_class), LV_STATE_PRESSED);
   pass_time(500);
 }
 
 // Let go, then dragged again: the label goes back to "Dragging".
-void drag_again(lv::obj root) {
+void drag_again(crui::obj root) {
   drag_and_let_go(root);
   drag_to(root, 20);
 }

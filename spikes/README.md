@@ -17,7 +17,7 @@ Throwaway experiments. They are not built by CMake. GCC 16.2.0, macOS arm64, 202
 1. The global-namespace scan is eager. Each widget gets a table of its LVGL functions, built with
    `define_static_array` where `lvgl.h` is visible. User-facing templates search that table by name
    and splice. They never scan the global namespace themselves.
-2. In a file that mixes both, standard `#include`s come before `import lv;`. The other order fails
+2. In a file that mixes both, standard `#include`s come before `import crui;`. The other order fails
    in GCC 16 with redefinition errors.
 3. The header build and the module build share the same eager code, so both stay equivalent.
 

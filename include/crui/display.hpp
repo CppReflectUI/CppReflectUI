@@ -1,0 +1,440 @@
+#pragma once
+
+// A display: the memory LVGL draws into, and how the pixels reach a panel.
+//
+//   constinit crui::frame<320, 240> frame;          // memory for the whole screen
+//
+//   crui::application app;
+//   crui::display display{app, frame};              // no panel: the picture stays in the frame
+//   crui::display display{app, frame, &changed};    // void changed(crui::area)
+//
+//   constinit crui::band<320, 240, 24> band;        // memory for 24 lines of a 320 x 240 screen
+//   crui::display display{app, band, &send};        // void send(crui::area, std::span<const std::byte>)
+//
+// A frame holds the current picture at all times. LVGL draws each change in place and
+// then names the area that changed; a panel with its own memory copies that area from
+// the frame. A band saves memory: LVGL draws the screen piece by piece and hands over
+// each piece, which must be sent before the call returns.
+//
+// The panel is a function, or a named object that can be called the same way. The
+// display keeps a pointer to the object, so a temporary is rejected. A transfer that
+// finishes after the call returns is not supported yet.
+//
+// display.screen() is the screen that is shown: mount a tree on it. The display is
+// deleted when the object ends, so declare it after the application.
+//
+// Visible. A platform tells the display when its window is hidden, minimised, shown or
+// restored: display.set_visible(false). A display that is not visible draws nothing, and
+// draws its whole screen once when it is visible again. display.hide() and display.show()
+// ask the panel to hide or show itself when it can (a window); a panel that cannot, such
+// as a function, only changes the display's own state. crui::display_of(widget) is the
+// display a widget is on.
+
+#include <crui/application.hpp>
+#include <crui/detail/deferred.hpp>
+#include <crui/detail/enumerators.hpp>
+#include <crui/detail/theme_styles.hpp>
+#include <crui/detail/watch.hpp>
+#include <crui/state.hpp>
+#include <crui/view.hpp>
+
+#include <lvgl/lvgl.h>
+
+#include <array>
+#include <concepts>
+#include <cstddef>
+#include <meta>
+#include <cstdint>
+#include <span>
+#include <type_traits>
+
+namespace crui {
+
+// A rectangle of the screen, in pixels.
+struct area {
+  std::int32_t x = 0;
+  std::int32_t y = 0;
+  std::int32_t width = 0;
+  std::int32_t height = 0;
+  friend constexpr bool operator==(area, area) = default;
+};
+
+// A point of the screen, in pixels from its top left corner.
+struct point {
+  std::int32_t x = 0;
+  std::int32_t y = 0;
+  friend constexpr bool operator==(point, point) = default;
+};
+
+namespace detail {
+
+// The bytes of one line of `Width` pixels in the color format LVGL is built for.
+template <std::int32_t Width>
+inline constexpr std::size_t line_bytes = LV_DRAW_BUF_STRIDE(Width, LV_COLOR_FORMAT_NATIVE);
+
+// The bytes LVGL asks for to draw `Lines` lines of `Width` pixels.
+template <std::int32_t Width, std::int32_t Lines>
+inline constexpr std::size_t draw_bytes = LV_DRAW_BUF_SIZE(Width, Lines, LV_COLOR_FORMAT_NATIVE);
+
+}  // namespace detail
+
+// Memory for a whole screen of Width x Height pixels.
+template <std::int32_t Width, std::int32_t Height>
+struct frame {
+  static_assert(Width > 0 && Height > 0, "crui::frame<Width, Height>: both must be greater than 0");
+
+  static constexpr std::int32_t width = Width;
+  static constexpr std::int32_t height = Height;
+  static constexpr std::size_t stride = detail::line_bytes<Width>;  // bytes from one line to the next
+
+  // The picture: `height` lines of `stride` bytes, in LVGL's color format.
+  std::span<const std::byte> bytes() const { return {memory, stride * static_cast<std::size_t>(Height)}; }
+
+  alignas(LV_DRAW_BUF_ALIGN) std::byte memory[detail::draw_bytes<Width, Height>]{};
+};
+
+// Memory for `Lines` lines of a screen of Width x Height pixels.
+template <std::int32_t Width, std::int32_t Height, std::int32_t Lines>
+struct band {
+  static_assert(Width > 0 && Height > 0, "crui::band<Width, Height, Lines>: the screen must be larger than 0");
+  static_assert(Lines >= 1 && Lines <= Height,
+                "crui::band<Width, Height, Lines>: Lines is the height of the band, from 1 to Height");
+
+  static constexpr std::int32_t width = Width;
+  static constexpr std::int32_t height = Height;
+  static constexpr std::int32_t lines = Lines;
+
+  alignas(LV_DRAW_BUF_ALIGN) std::byte memory[detail::draw_bytes<Width, Lines>]{};
+};
+
+// An object that is told which part of a frame changed.
+template <class P>
+concept frame_panel = std::is_class_v<P> && std::invocable<P&, area>;
+
+// An object that is given a piece of the screen.
+template <class P>
+concept band_panel = std::is_class_v<P> && std::invocable<P&, area, std::span<const std::byte>>;
+
+class display;
+
+// A panel that can be told which display shows it, such as a window that reports when it
+// is hidden: the display calls attach(*this) when it is made and detach(*this) when it ends.
+template <class P>
+concept attached_panel = requires(P& p, display& d) {
+  p.attach(d);
+  p.detach(d);
+};
+
+// A panel that can hide and show itself, such as a window.
+template <class P>
+concept hideable_panel = requires(P& p) {
+  p.hide();
+  p.show();
+};
+
+namespace detail {
+struct display_access;
+
+}  // namespace detail
+
+class display {
+ public:
+  template <std::int32_t W, std::int32_t H>
+  display(application&, frame<W, H>& memory, theme_styles look = {})
+      : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_DIRECT) {
+    use(look);
+  }
+
+  template <std::int32_t W, std::int32_t H>
+  display(application& app, frame<W, H>& memory, void (*changed)(area), theme_styles look = {})
+      : display(app, memory, look) {
+    function_ = reinterpret_cast<void (*)()>(changed);
+    call_ = &frame_function;
+  }
+
+  template <std::int32_t W, std::int32_t H, frame_panel P>
+  display(application& app, frame<W, H>& memory, P& panel, theme_styles look = {}) : display(app, memory, look) {
+    object_ = &panel;
+    call_ = &frame_object<P>;
+    adopt(panel);
+  }
+
+  template <std::int32_t W, std::int32_t H, class P>
+  display(application&, frame<W, H>&, P&&) = delete(
+      "the panel of a frame is a function void(crui::area), or a named object that is called that "
+      "way: it is told which area changed, and the pixels are in the frame. The display keeps a "
+      "pointer to the object, so it cannot be a temporary");
+
+  template <std::int32_t W, std::int32_t H, std::int32_t L>
+  display(application&, band<W, H, L>& memory, void (*send)(area, std::span<const std::byte>),
+          theme_styles look = {})
+      : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_PARTIAL) {
+    use(look);
+    function_ = reinterpret_cast<void (*)()>(send);
+    call_ = &band_function;
+  }
+
+  template <std::int32_t W, std::int32_t H, std::int32_t L, band_panel P>
+  display(application&, band<W, H, L>& memory, P& panel, theme_styles look = {})
+      : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_PARTIAL) {
+    use(look);
+    object_ = &panel;
+    call_ = &band_object<P>;
+    adopt(panel);
+  }
+
+  template <std::int32_t W, std::int32_t H, std::int32_t L, class P>
+  display(application&, band<W, H, L>&, P&&) = delete(
+      "the panel of a band is a function void(crui::area, std::span<const std::byte>), or a named "
+      "object that is called that way: it is given each piece of the screen. The display keeps a "
+      "pointer to the object, so it cannot be a temporary");
+
+  display(const display&) = delete;
+  display& operator=(const display&) = delete;
+
+  ~display() {
+    if (detach_ != nullptr) detach_(object_, *this);
+    if (follower_.linked()) detail::watch_list::remove(follower_);
+    visible_watchers_.detach_all();
+    lv_display_delete(raw_);
+    if (theme_ != nullptr) lv_theme_delete(theme_);
+  }
+
+  // The screen that is shown.
+  obj screen() const { return obj{lv_display_get_screen_active(raw_)}; }
+
+  std::int32_t width() const { return lv_display_get_horizontal_resolution(raw_); }
+  std::int32_t height() const { return lv_display_get_vertical_resolution(raw_); }
+
+  // The LVGL display, for code that still calls the C API.
+  lv_display_t* raw() const { return raw_; }
+
+  // Whether anyone can see the display. While it is not, LVGL draws nothing.
+  bool visible() const noexcept { return visible_; }
+
+  // What the platform says: its window was hidden or minimised (false), shown or restored
+  // (true). Becoming visible draws the whole screen once.
+  void set_visible(bool now) {
+    if (now == visible_) return;
+    visible_ = now;
+    draw_while(now);
+    visible_watchers_.tell();
+  }
+
+  // Asks the panel to hide or show itself. A panel that cannot only changes visible().
+  void hide() { hide_ != nullptr ? hide_(object_) : set_visible(false); }
+  void show() { show_ != nullptr ? show_(object_) : set_visible(true); }
+
+  // The display follows `state`: the theme of its value is the display's theme, and when the value
+  // changes every widget of the display is restyled in place, with no allocation. The themes are
+  // indexed by the enumerators of the state's enum in order:
+  //
+  //   constinit crui::state<crui::signal::mode> mode{crui::signal::mode::day};
+  //   display.follow(mode, {crui::signal::day_with_type, crui::signal::dark_with_type});
+  //   mode = crui::signal::mode::dark;
+  //
+  // The themes have one shape: the same widgets and parts in the same order (themes made by one
+  // description, as Signal's are), since a style takes the place of another where it stands in a
+  // widget's list. A violation of that ends the program here. The active screen and LVGL's three
+  // layers are restyled; a screen that is not loaded keeps its theme until it is built again. Call
+  // it once, before the screens are built, as a theme given to the constructor is.
+  template <class S, std::size_t N>
+    requires std::is_enum_v<typename S::value_type>
+  void follow(const S& state, const theme_styles (&themes)[N])
+    pre(N >= 2 && N <= detail::most_followed_themes)
+    pre(N == detail::enumerator_count<typename S::value_type>)
+    pre(!follower_.linked())
+  {
+    for (std::size_t i = 0; i < N; ++i) {
+      followed_[i] = detail::theme_access::entries(themes[i]);
+      contract_assert(detail::same_shape(followed_[0], followed_[i]));
+    }
+    contract_assert(current_ == nullptr || detail::same_shape(current_, followed_[0]));
+    follower_.owner = this;
+    follower_.source = &state;
+    follower_.index_of = &index_of<S>;
+    follower_.changed = &follow_changed;
+    detail::graph_access::watchers(state).append(follower_);
+    switch_to(index_of<S>(&state));
+  }
+
+ private:
+  friend struct detail::display_access;
+
+  // How a hidden display stops drawing, and starts again when shown: the one place that
+  // chooses the method, so that a setting can select another later (hiding the screen
+  // object, docs/research/visibility.md). This one switches off marking. Hidden: what was
+  // marked before is drawn now, then nothing new is marked, so LVGL draws nothing; a layout
+  // change still wakes the refresh, which finds nothing to draw. Shown: the whole screen is
+  // marked once.
+  void draw_while(bool visible) {
+    if (!visible) lv_refr_now(raw_);
+    lv_display_enable_invalidation(raw_, visible);
+    if (visible) lv_obj_invalidate(lv_display_get_screen_active(raw_));
+  }
+
+  template <class P>
+  void adopt(P& panel) {
+    if constexpr (hideable_panel<P>) {
+      hide_ = &hide_panel<P>;
+      show_ = &show_panel<P>;
+    }
+    if constexpr (attached_panel<P>) {
+      detach_ = &detach_panel<P>;
+      panel.attach(*this);
+    }
+  }
+
+  display(std::int32_t width, std::int32_t height, std::span<std::byte> memory, lv_display_render_mode_t mode)
+      : raw_(lv_display_create(width, height)) {
+    contract_assert(raw_ != nullptr);  // LVGL's heap is too small for a display
+    lv_display_set_driver_data(raw_, this);
+    lv_display_set_buffers(raw_, memory.data(), nullptr, static_cast<std::uint32_t>(memory.size()), mode);
+    lv_display_set_flush_cb(raw_, &drawn);
+    // Waiting work, such as the switch of a crui::shown node, is done before each refresh.
+    [[maybe_unused]] const auto* drains = lv_display_add_event_cb(raw_, &detail::drain_deferred, LV_EVENT_REFR_START, nullptr);
+    contract_assert(drains != nullptr);  // LVGL's heap is too small for a display
+  }
+
+  // How the display reaches each kind of panel. They are functions, not lambdas: GCC's
+  // analyzer reports a null `this` in the function a lambda converts to.
+  template <class P>
+  static void hide_panel(void* p) {
+    static_cast<P*>(p)->hide();
+  }
+  template <class P>
+  static void show_panel(void* p) {
+    static_cast<P*>(p)->show();
+  }
+  template <class P>
+  static void detach_panel(void* p, display& d) {
+    static_cast<P*>(p)->detach(d);
+  }
+  static void frame_function(const display& self, area where, std::span<const std::byte>) {
+    reinterpret_cast<void (*)(area)>(self.function_)(where);
+  }
+  template <class P>
+  static void frame_object(const display& self, area where, std::span<const std::byte>) {
+    (*static_cast<P*>(self.object_))(where);
+  }
+  static void band_function(const display& self, area where, std::span<const std::byte> pixels) {
+    reinterpret_cast<void (*)(area, std::span<const std::byte>)>(self.function_)(where, pixels);
+  }
+  template <class P>
+  static void band_object(const display& self, area where, std::span<const std::byte> pixels) {
+    (*static_cast<P*>(self.object_))(where, pixels);
+  }
+
+  // Puts `look` after the theme the display has, and styles the screen with it. The
+  // screen is still empty: a display is given its theme when it is made.
+  void use(theme_styles look) {
+    if (look.empty()) return;
+    install(detail::theme_access::first(look));
+  }
+
+  // Makes the entries `next` the theme of the display: the first time as a theme of LVGL's, then by
+  // swapping the styles of the widgets that exist and the entries that new widgets get.
+  void install(const detail::theme_entry* next) {
+    if (theme_ == nullptr) {
+      theme_ = lv_theme_create();
+      contract_assert(theme_ != nullptr);  // LVGL's heap is too small for a theme
+      lv_theme_set_parent(theme_, lv_display_get_theme(raw_));
+      lv_theme_set_apply_cb(theme_, &detail::apply_theme);
+      lv_theme_set_user_data(theme_, const_cast<detail::theme_entry*>(next));
+      lv_display_set_theme(raw_, theme_);
+      // LVGL styles the bottom layer there, not the screen that is shown.
+      lv_theme_apply(lv_display_get_screen_active(raw_));
+    } else if (current_ != nullptr) {
+      for (lv_obj_t* root : {lv_display_get_screen_active(raw_), lv_display_get_layer_bottom(raw_),
+                             lv_display_get_layer_top(raw_), lv_display_get_layer_sys(raw_)})
+        detail::restyle(root, current_, next);
+      lv_theme_set_user_data(theme_, const_cast<detail::theme_entry*>(next));
+    }
+    current_ = next;
+  }
+
+  void switch_to(std::size_t index) {
+    if (followed_[index] != current_) install(followed_[index]);
+    if (index != mode_seen_) {
+      for (lv_obj_t* root : {lv_display_get_screen_active(raw_), lv_display_get_layer_bottom(raw_),
+                             lv_display_get_layer_top(raw_), lv_display_get_layer_sys(raw_)})
+        detail::switch_mode_in(root, mode_seen_, index);
+      mode_seen_ = index;
+    }
+    detail::mode_now = index;
+  }
+
+  template <class S>
+  static std::size_t index_of(const void* state) {
+    return detail::enumerator_index(static_cast<const S*>(state)->get());
+  }
+
+  struct follower : detail::watch_node {
+    display* owner = nullptr;
+    const void* source = nullptr;
+    std::size_t (*index_of)(const void*) = nullptr;
+  };
+
+  static void follow_changed(detail::watch_node& node) {
+    auto& self = static_cast<follower&>(node);
+    self.owner->switch_to(self.index_of(self.source));
+  }
+
+  // LVGL has drawn `where`. In a frame `pixels` is the frame; in a band it is the piece.
+  static void drawn(lv_display_t* raw, const lv_area_t* where, std::uint8_t* pixels) {
+    const auto& self = *static_cast<const display*>(lv_display_get_driver_data(raw));
+    if (self.call_ != nullptr) self.call_(self, self.area_of(*where), self.piece(*where, pixels));
+    lv_display_flush_ready(raw);
+  }
+
+  area area_of(const lv_area_t& where) const {
+    return {where.x1, where.y1, lv_area_get_width(&where), lv_area_get_height(&where)};
+  }
+
+  std::span<const std::byte> piece(const lv_area_t& where, const std::uint8_t* pixels) const {
+    const std::uint32_t stride =
+        lv_draw_buf_width_to_stride(static_cast<std::uint32_t>(lv_area_get_width(&where)),
+                                    lv_display_get_color_format(raw_));
+    return {reinterpret_cast<const std::byte*>(pixels),
+            static_cast<std::size_t>(stride) * static_cast<std::size_t>(lv_area_get_height(&where))};
+  }
+
+  lv_display_t* raw_;
+  lv_theme_t* theme_ = nullptr;
+  const detail::theme_entry* current_ = nullptr;  // the entries that the widgets hold now
+  std::size_t mode_seen_ = 0;                     // the mode that the mode looks of its widgets are in
+  follower follower_;
+  std::array<const detail::theme_entry*, detail::most_followed_themes> followed_{};
+  void* object_ = nullptr;
+  void (*function_)() = nullptr;
+  void (*call_)(const display&, area, std::span<const std::byte>) = nullptr;
+  void (*hide_)(void*) = nullptr;
+  void (*show_)(void*) = nullptr;
+  void (*detach_)(void*, display&) = nullptr;
+  bool visible_ = true;
+  detail::watch_list visible_watchers_;  // told when visible() changes; nothing is allocated
+};
+
+namespace detail {
+
+// What CppReflectUI itself follows of a display, such as a task that pauses while it is hidden.
+struct display_access {
+  static watch_list& visible_watchers(display& d) noexcept { return d.visible_watchers_; }
+};
+
+// The CppReflectUI display that `raw` belongs to, or null for a display made through the C API.
+inline display* display_of_raw(lv_display_t* raw) noexcept {
+  return raw == nullptr ? nullptr : static_cast<display*>(lv_display_get_driver_data(raw));
+}
+
+}  // namespace detail
+
+// The display a widget is on. The widget must be on a display made as a crui::display.
+inline display& display_of(obj widget)
+  pre(widget.raw() != nullptr)
+  pre(detail::display_of_raw(lv_obj_get_display(widget.raw())) != nullptr)
+{
+  return *detail::display_of_raw(lv_obj_get_display(widget.raw()));
+}
+
+}  // namespace crui

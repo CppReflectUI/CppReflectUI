@@ -1,2 +1,2 @@
-#include <lv/lv.hpp>
-constexpr auto ui = lv::box({.width = 120});
+#include <crui/crui.hpp>
+constexpr auto ui = crui::box({.width = 120});

@@ -6,9 +6,9 @@ namespace {
 constexpr unsigned char condensed_ttf[] = {
 #embed "fonts/BarlowCondensed-SemiBold.ttf"
 };
-constexpr auto type = lv::typeface({{"Barlow Condensed", 600, condensed_ttf, "0123456789:"}});
+constexpr auto type = crui::typeface({{"Barlow Condensed", 600, condensed_ttf, "0123456789:"}});
 
 }  // namespace
 
 template <>
-const lv::drawn_font lv::font_object<"text.numeral"> = lv::draw<"text.numeral">(type);
+const crui::drawn_font crui::font_object<"text.numeral"> = crui::draw<"text.numeral">(type);

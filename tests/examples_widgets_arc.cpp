@@ -21,21 +21,21 @@ void lv_example_arc_value_range(void);
 namespace {
 
 // What a drag does: the widget gets a new value and tells its listeners.
-void drag_arc_to(lv::obj root, std::int32_t value) {
+void drag_arc_to(crui::obj root, std::int32_t value) {
   lv_obj_t* arc = nth(root, &lv_arc_class);
   lv_arc_set_value(arc, value);
   lv_obj_send_event(arc, LV_EVENT_VALUE_CHANGED, nullptr);
 }
 
-void slide_to_80(lv::obj root) {
+void slide_to_80(crui::obj root) {
   lv_obj_t* slider = nth(root, &lv_slider_class);
   lv_slider_set_value(slider, 80, false);
   lv_obj_send_event(slider, LV_EVENT_VALUE_CHANGED, nullptr);
 }
 
-void drag_to_30(lv::obj root) { drag_arc_to(root, 30); }
-void drag_to_7(lv::obj root) { drag_arc_to(root, 7); }
-void drag_to_90(lv::obj root) { drag_arc_to(root, 90); }
+void drag_to_30(crui::obj root) { drag_arc_to(root, 30); }
+void drag_to_7(crui::obj root) { drag_arc_to(root, 7); }
+void drag_to_90(crui::obj root) { drag_arc_to(root, 90); }
 
 }  // namespace
 

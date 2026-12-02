@@ -15,20 +15,20 @@ void lv_example_button_styling(void);
 namespace {
 
 // Holds the first button down, and waits until the theme's transition is over.
-void press_first(lv::obj root) {
+void press_first(crui::obj root) {
   lv_obj_add_state(nth(root, &lv_button_class, 0), LV_STATE_PRESSED);
   pass_time(500);
 }
 
 // Checks the second button and holds it down as well.
-void check_and_press_second(lv::obj root) {
+void check_and_press_second(crui::obj root) {
   lv_obj_t* button = nth(root, &lv_button_class, 1);
   lv_obj_add_state(button, LV_STATE_CHECKED);
   lv_obj_add_state(button, LV_STATE_PRESSED);
   pass_time(500);
 }
 
-void check_second(lv::obj root) {
+void check_second(crui::obj root) {
   lv_obj_add_state(nth(root, &lv_button_class, 1), LV_STATE_CHECKED);
   pass_time(500);
 }

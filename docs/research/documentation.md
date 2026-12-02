@@ -62,7 +62,7 @@ The title, one sentence of what it is for, `Header:`, then: The smallest example
 ### Features that are not built
 
 - A page shows only what works, and never plumbing that a planned feature would remove. Planned features are named on the status page only.
-- Build the feature, then document it. `lv::shown` is built next, before `lv::start`, `lv::job` and `lv::run`. The printer port's pager section is cut to a pointer until then.
+- Build the feature, then document it. `crui::shown` is built next, before `crui::start`, `crui::job` and `crui::run`. The printer port's pager section is cut to a pointer until then.
 
 ### Migration pages
 
@@ -92,7 +92,7 @@ The owner asked: "ensure our examples show how to split big projects into multip
 ```
 coffee/
   main.cpp            starts the app, mounts shell
-  shell.cpp .hpp      the frame, lv::shown of pages
+  shell.cpp .hpp      the frame, crui::shown of pages
   state.hpp           what several screens share
   screens/
     drinks.cpp .hpp   a screen and its own states
@@ -113,15 +113,15 @@ coffee/
 ```
 
 - Enforcement: a layout check that users can run too. It ships as a tool that a project switches on in CMake, as the include check does, with an option to turn it off. It refuses a file that defines more than one screen, a font drawn outside `design/`, a platform name outside `platform/`, and a screen that includes another screen's header. The repository's own multi-file examples run it.
-- It depends on two features built first: pages that live in other files under `lv::shown`, with no size number written by hand, and fonts drawn once, with one file per font.
+- It depends on two features built first: pages that live in other files under `crui::shown`, with no size number written by hand, and fonts drawn once, with one file per font.
 - The rule is `extendable-1`. Its data names the layout check in `check_planned`, which the page shows as not built yet, until the check exists.
 
 ### How UI code is written and formatted (2026-11-20)
 
 The owner did not like the dense form of trees, and asked for one that reads like formatted QML. The research is in `docs/research/code-format.md`.
 
-- Children are call arguments: `lv::group({props}, child, child)`. The `[...]` form keeps compiling, but the examples and the pages use the call form.
-- A property list that ends with a comma is laid out one property per line. Without the comma it stays on one line while it fits: `lv::label({.text = "One"})`.
+- Children are call arguments: `crui::group({props}, child, child)`. The `[...]` form keeps compiling, but the examples and the pages use the call form.
+- A property list that ends with a comma is laid out one property per line. Without the comma it stays on one line while it fits: `crui::label({.text = "One"})`.
 - clang-format formats the trees, with a small pass after it that changes only whitespace and keeps `.style = {` on one line. A `.clang-format` lies at the root of the repository, and a check in CI holds the examples to it. The pages follow, since their code is copied from the examples.
 - Indentation is two spaces.
 - A screen is built from named pieces: small constants such as `empty_note` and `track_list`, each at most about three levels deep, which the screen lists. This is the rule `expressive-6`.
@@ -134,7 +134,7 @@ The owner did not like the dense form of trees, and asked for one that reads lik
 - "Fast at run time" covers processor time, not only memory: a display nobody sees, a hidden widget, a binding against polling, changing only what changed, and the cost of an animation. Every rule of run time ends up resting on a nightly probe; until it does, its data says `probe_needed`, and the tool fails a rule of run time that has neither.
 - A widget is reached by an id that the compiler resolves, `root->get<"title">()`, not through a stored pointer or a search at run time (`checked-9`).
 - Where two qualities pull apart, clarity wins over build time: choose the widget that says what the element is. The rule "take a widget kind the file already uses" (`fast-build-3`) is gone; its number stays unused. What a new kind costs a file (5.6 G instructions against 0.2 G for a node, 2026-11-19) is a fact for the page "Keeping builds fast".
-- `no-boilerplate-9` (one of several trees in an `lv::one_of` slot) changes when `lv::shown` is built. `lv::shown` was built on 2026-11-20 (pull request 182), and the rule now names both: `lv::shown` for the pages of a tree, the slot for dialogs at a root.
+- `no-boilerplate-9` (one of several trees in a `crui::one_of` slot) changes when `crui::shown` is built. `crui::shown` was built on 2026-11-20 (pull request 182), and the rule now names both: `crui::shown` for the pages of a tree, the slot for dialogs at a root.
 
 ## The audit (2026-11-20)
 
@@ -143,14 +143,14 @@ Every page, `README.md`, the site pages and `examples/README.md` were read again
 | Finding | Where |
 |---|---|
 | The docs index listed 10 of 19 guides and said more were being written | `docs/README.md` (fixed by the pilot) |
-| Token files in the forms that `lv::tokens` now refuses (`"16px"`, `"#2b7fff80"`), and "object colours are not read for alpha", which is wrong | `looks.md` |
+| Token files in the forms that `crui::tokens` now refuses (`"16px"`, `"#2b7fff80"`), and "object colours are not read for alpha", which is wrong | `looks.md` |
 | The counts of tests, presets, fuzz targets, ported examples and migration concepts differ between the site pages | `site/index.html`, `site/status.html` |
-| `lv::screen_active()` as the screen, against the rule that a program gets it from `lv::display` | `site/index.html`, `site/agents.html`, header comments |
+| `crui::screen_active()` as the screen, against the rule that a program gets it from `crui::display` | `site/index.html`, `site/agents.html`, header comments |
 | "A state is an `lv_subject_t` underneath", which is no longer so | `site/index.html`, `site/status.html` |
-| "A part in a state has no form yet", though `lv::on` works | `from-qt.md`, `examples/README.md` |
+| "A part in a state has no form yet", though `crui::on` works | `from-qt.md`, `examples/README.md` |
 | Handlers written as named functions or `update` lambdas where `[] { --count; }` works | `quick-start.md`, `concepts.md`, `examples/parts`, the printer port |
 | The printer walkthrough mixes a guide, a cost study and decisions; it teaches `void (*)()` handlers, `template <class Count>`, an option text with line breaks and a hand-written pager | `port-slint-printer.md` |
-| Two ways to name an enumerator's text: a `labels` struct with `lv::like`, and `lv::option_text<E>` | `repetition.md`, `options.md` |
+| Two ways to name an enumerator's text: a `labels` struct with `crui::like`, and `crui::option_text<E>` | `repetition.md`, `options.md` |
 | Sentences over 25 words: 21 in `looks.md`, 9 in `input.md` | |
 | Free-hand C++ blocks: 16 in the pages, 19 in `README.md` | `fonts`, `images`, `input`, `looks`, `mounting`, `quick-start`, `settings`, `themes`, `which-header` |
 | No "what a mistake looks like" with real text, no link to the reference data, and no picture of a visual feature | most guides |
@@ -164,28 +164,28 @@ These need a feature first. They are not rules, and no page describes them.
 
 | Today | Shorter, once built |
 |---|---|
-| A `labels` struct for `lv::like`, and a `switch` in `lv::option_text<E>`, for the same texts | One table of an enum's texts that both read |
+| A `labels` struct for `crui::like`, and a `switch` in `crui::option_text<E>`, for the same texts | One table of an enum's texts that both read |
 | `app.advance(50 * ms), app.step();` | `app.step(50 * ms)` |
 | Three lines that embed the token file and read it, in every file that uses tokens | The token file named once, in the settings |
-| No way to reach the widgets of `lv::for_each`, so a task per widget is started by hand | A task started on each repeated widget |
-| An `lv::list` filled by `assign` from a constant array | An `lv::list` built from a braced list |
-| A pager of `lv::owned` trees in the printer port | `lv::shown`, built on 2026-11-20; the port does not use it yet |
-| A part with its own state and slots | Components and `lv::use` |
+| No way to reach the widgets of `crui::for_each`, so a task per widget is started by hand | A task started on each repeated widget |
+| A `crui::list` filled by `assign` from a constant array | A `crui::list` built from a braced list |
+| A pager of `crui::owned` trees in the printer port | `crui::shown`, built on 2026-11-20; the port does not use it yet |
+| A part with its own state and slots | Components and `crui::use` |
 
 ## What the pilot found (2026-11-20)
 
 | Finding | Mark |
 |---|---|
-| A text binding prints the number of a state through LVGL's `printf`: a quantity with its unit, a count or a named value as its number, and an enum as its number, not its name | `source`, `include/lv/props.hpp` (`show_text`) |
-| A bound widget's follower is a node on LVGL's heap (`make_node`, `lv_malloc`), freed with the widget; a computed and an effect keep their nodes inside themselves | `source`, `include/lv/props.hpp`, `include/lv/computed.hpp` |
+| A text binding prints the number of a state through LVGL's `printf`: a quantity with its unit, a count or a named value as its number, and an enum as its number, not its name | `source`, `include/crui/props.hpp` (`show_text`) |
+| A bound widget's follower is a node on LVGL's heap (`make_node`, `lv_malloc`), freed with the widget; a computed and an effect keep their nodes inside themselves | `source`, `include/crui/props.hpp`, `include/crui/computed.hpp` |
 | `memory-region.md` (2026-11-18) says the heap of a bound label was "removed by the spike in mounted-storage"; the code still allocates the node above | `source`; measure again before a page states a number |
-| `lv::changed` is public (`headers.json`) and a follower of a state, but the status page does not name it, so State and bindings does not document it | `source` |
-| `state.observe()` returns LVGL's observer type, so a page cannot show it; `slider_bind_state` uses it with a second state where an `lv::computed` fits | `source` |
+| `crui::changed` is public (`headers.json`) and a follower of a state, but the status page does not name it, so State and bindings does not document it | `source` |
+| `state.observe()` returns LVGL's observer type, so a page cannot show it; `slider_bind_state` uses it with a second state where a `crui::computed` fits | `source` |
 | Most compile-fail tests pin a fragment of their message. The message check therefore asks that the shown text contains a match of the pin; once the tests pin whole messages, the same check is exact | `source`, `tests/CMakeLists.txt` |
 | The editor check read every file a page shows; a file of `tests/fail/` is now left out, since it is wrong on purpose | `source`, `tools/editor/check.py` |
 | Examples that break a rule today: `quick_start` (`reset()` and `&reset`), `parts` (`update` lambdas), the printer (`void (*)()`, `\n` options, the pager), `mounting` (test code beside `set`) | `source` |
 | The row template of `examples/lists` styles each node and repeats `.style_checked` pairs, against `no-boilerplate-7` and `expressive-4`. It stays until "How it looks" is rewritten: a look changes its picture | `source` |
-| A text binding with a format prints a quantity's number without its unit: `lv::bind(speed, "now {}")` shows "now 40" | `source`, `tests/state.cpp` |
+| A text binding with a format prints a quantity's number without its unit: `crui::bind(speed, "now {}")` shows "now 40" | `source`, `tests/state.cpp` |
 
 ## The plan
 
@@ -196,18 +196,18 @@ State: "pilot" is done in the pilot; "rewrite" is an existing page; "new" is a p
 | Quick start | `quick-start.md` | rewrite | `examples/quick_start` (a lambda for `reset`) | | 1 |
 | Which header | `which-header.md` | rewrite | generated table | | 1 |
 | Writing good CppReflectUI code | `rules.md` | pilot | `rules.json` | the owner's pass; then the ids freeze | pilot |
-| A coffee machine (tutorial) | `tutorial.md` | new | new, one program per step; it starts as one file, and a step splits it into the layout | `lv::shown` with pages in other files; fonts drawn once; Tasks | 4 |
+| A coffee machine (tutorial) | `tutorial.md` | new | new, one program per step; it starts as one file, and a step splits it into the layout | `crui::shown` with pages in other files; fonts drawn once; Tasks | 4 |
 | The tree and its widgets | `tree.md` | new | `examples/state` tree, `tests/l2_tree.cpp` | | 1 |
 | State and bindings | `state.md` | pilot | `examples/state` | its picture | pilot |
 | Views and ids | `views.md` | new | `examples/mounting` local, without test code | | 1 |
 | Values and units | `values.md` | new | `examples/state` typed, `examples/quick_start` | | 1 |
 | Events | `events.md` | new | `examples/lvgl/widgets/button_event.cpp` | | 1 |
-| Mounting and slots | `mounting.md` | rewrite | `examples/mounting`, `examples/pages` (`lv::shown`) | | 1 |
+| Mounting and slots | `mounting.md` | rewrite | `examples/mounting`, `examples/pages` (`crui::shown`) | | 1 |
 | Lists | `lists.md` | pilot | `examples/lists` | an example of `.on_row` | pilot |
 | Repetition | `repetition.md` | rewrite | `examples/repeat` | one table of enumerator texts | 2 |
 | Options | `options.md` | rewrite | `examples/options` | the same | 2 |
 | Match | `match.md` | new | a new example | | 2 |
-| Tasks | `tasks.md` | new | `examples/bounce`, `examples/wasm/counter` | `lv::start`, `lv::job` | 2 |
+| Tasks | `tasks.md` | new | `examples/bounce`, `examples/wasm/counter` | `crui::start`, `crui::job` | 2 |
 | Animation | `animation.md` | new | `examples/bounce` | a run-time probe | 2 |
 | Styles | `styles.md` | new | `examples/theme` | the fonts and theme redesign | 3 |
 | Design tokens | `tokens.md` | new | `examples/lists/tokens.json` | the same; the token format moves here from `looks.md` and `editor-support.md` | 3 |
@@ -216,23 +216,23 @@ State: "pilot" is done in the pilot; "rewrite" is an existing page; "new" is a p
 | Fonts | `fonts.md` | rewrite | `examples/fonts` | the same | 3 |
 | Images | `images.md` | rewrite | `examples/images` | | 3 |
 | A design system of your own | `design-system.md` | new | Signal | the same | 3 |
-| Application and loop | `application.md` | new | `examples/window`, `examples/mcu/slice.cpp` | `lv::run` | 1 |
+| Application and loop | `application.md` | new | `examples/window`, `examples/mcu/slice.cpp` | `crui::run` | 1 |
 | Input | `input.md` | rewrite | `examples/window` | | 1 |
 | Settings | `settings.md` | rewrite | `examples/settings` | | 1 |
 | Code that runs fast | `run-fast.md` | new | the fast-run rules | run-time probes in the nightly job | 2 |
 | Keeping builds fast | `build-fast.md` | new | the fast-build rules | the nightly metrics page | 2 |
-| Testing a screen | `testing.md` | new | `lv::write_png`, the example tests | | 1 |
+| Testing a screen | `testing.md` | new | `crui::write_png`, the example tests | | 1 |
 | Targets | `targets.md` | new | `examples/mcu`, `examples/wasm` | | 1 |
-| An application that grows | `growing.md` | new | a small layout example of its own, in the layout above, which runs the layout check | `lv::shown` with pages in other files; fonts drawn once, one file per font; the layout check | 4 |
+| An application that grows | `growing.md` | new | a small layout example of its own, in the layout above, which runs the layout check | `crui::shown` with pages in other files; fonts drawn once, one file per font; the layout check | 4 |
 | Parts and concepts | `concepts.md` | rewrite | `examples/parts`, with `--Count` | | 4 |
-| Extending CppReflectUI | `extending.md` | new | `examples/platform/sdl_window.hpp`, `lv::widget` | | 4 |
+| Extending CppReflectUI | `extending.md` | new | `examples/platform/sdl_window.hpp`, `crui::widget` | | 4 |
 | Run-time documents | `runtime.md` | new | `examples/agent` | | 4 |
 | Agent kit | `agent-kit.md` | new | `examples/agent`, `site/agents.html` | | 4 |
 | Editor support | `editor-support.md` | rewrite | | | 4 |
 | For AI agents | `for-agents.md` | new | `llms.txt`, the skills | | 4 |
 | Coming from Qt, Slint, TouchGFX | `from-qt.md`, `from-slint.md`, `from-touchgfx.md` | rewrite | ports | components | 5 |
 | LVGL in C | `from-lvgl.md` | new | `examples/lvgl` | | 5 |
-| Two ports | `port-slint-printer.md`, `port-lvgl-examples.md` | rewrite, the printer split | the printer and the treadmill, brought to the layout above | `lv::shown` for the pager and for pages in other files; fonts drawn once | 5 |
+| Two ports | `port-slint-printer.md`, `port-lvgl-examples.md` | rewrite, the printer split | the printer and the treadmill, brought to the layout above | `crui::shown` for the pager and for pages in other files; fonts drawn once | 5 |
 
 The format of UI code is settled before the batches, and every batch waits for the reformat of all examples to the call form: `tools/docs.py sync` then rewrites the snippets of the pages, and a page written before it would show the old form. The pilot's pages show the `[...]` form until then; `no-boilerplate-1` and `expressive-6` say so in `revisit`.
 
@@ -246,7 +246,7 @@ Each rule of run time that no nightly probe measures says what its probe must me
 
 - `fast-run-1`: LVGL's heap after a mount and after a thousand changes of the states of a screen that does not change shape: the same number.
 - `fast-run-2`: instructions and pixels flushed for one row inserted into a list of twenty, against building the twenty rows again.
-- `fast-run-3`: LVGL's heap of a row that shows a text field through lv::bind, against one that copies the text.
+- `fast-run-3`: LVGL's heap of a row that shows a text field through crui::bind, against one that copies the text.
 - `fast-run-4`: LVGL's heap and instructions a second of a task whose owner was deleted, against one with no owner.
 - `fast-run-6`: LVGL's heap and instructions to draw a label in a font the compiler made, against the same font drawn by TinyTTF.
 - `fast-run-7`: LVGL's heap after the first display, with and without CPPREFLECTUI_NO_DEFAULT_THEME.
@@ -258,7 +258,7 @@ The guides of the pilot say "not measured yet" for these too: the processor time
 
 ### Checks that do not exist yet
 
-- The layout check of a project split into files, switched on in CMake like the include check (`extendable-1`). It waits for `lv::shown` with pages in other files and for fonts drawn once.
+- The layout check of a project split into files, switched on in CMake like the include check (`extendable-1`). It waits for `crui::shown` with pages in other files and for fonts drawn once.
 - Everything has a page (decision, check 3).
 - The lint for plumbing in examples (check 4).
 - A rule whose example is pending fails once a marked region exists for it: today the data only says why there is none.
@@ -266,7 +266,7 @@ The guides of the pilot say "not measured yet" for these too: the processor time
 
 ### Rules to revisit
 
-- `no-boilerplate-1`: the call form of a tree, lv::column({...}, child, child), with the reformat of all examples: the sentence shows [...] children and changes with it, and the snippet follows its file.
+- `no-boilerplate-1`: the call form of a tree, crui::column({...}, child, child), with the reformat of all examples: the sentence shows [...] children and changes with it, and the snippet follows its file.
 - `expressive-6`: the reformat of all examples to the call form: the example of this rule comes with it.
 
 ### Later work outside the pages

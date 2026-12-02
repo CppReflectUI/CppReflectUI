@@ -1,6 +1,6 @@
 // Which angles are whole degrees and which are tenths of a degree.
 //
-// CppReflectUI reads that from LVGL's doc comments (see lv/detail/angle_docs.hpp). This
+// CppReflectUI reads that from LVGL's doc comments (see crui/detail/angle_docs.hpp). This
 // test checks the reading in three ways:
 //  - static assertions on what the comments say for setters we know;
 //  - a static assertion that no function named after an angle is declared in a
@@ -11,7 +11,7 @@
 //    its unit is a degree or a tenth of one. The test fails when the pixels and the
 //    comment disagree. A setter whose effect cannot be seen is named in the output,
 //    and must be on the list below: a new one fails the test until it is looked at.
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include "check.hpp"
 
@@ -27,51 +27,51 @@
 
 namespace {
 
-using namespace lv::units;
-namespace d = lv::detail;
+using namespace crui::units;
+namespace d = crui::detail;
 using std::string_view;
 
 // ---- what the doc comments say ---------------------------------------------------
 
 // In tenths of a degree: the rotation of an image, and the three transform angles
 // of a style. Their getters too.
-static_assert(d::angle_type_of(^^lv_image_set_rotation) == ^^lv::decidegrees);
-static_assert(d::angle_type_of(^^lv_obj_set_style_transform_rotation) == ^^lv::decidegrees);
-static_assert(d::angle_type_of(^^lv_obj_set_style_transform_skew_x) == ^^lv::decidegrees);
-static_assert(d::angle_type_of(^^lv_obj_set_style_transform_skew_y) == ^^lv::decidegrees);
-static_assert(d::angle_type_of(^^lv_image_get_rotation) == ^^lv::decidegrees);
-static_assert(d::angle_type_of(^^lv_obj_get_style_transform_rotation) == ^^lv::decidegrees);
-static_assert(d::angle_type_of(^^lv_obj_get_style_transform_skew_x) == ^^lv::decidegrees);
-static_assert(d::angle_type_of(^^lv_obj_get_style_transform_skew_y) == ^^lv::decidegrees);
+static_assert(d::angle_type_of(^^lv_image_set_rotation) == ^^crui::decidegrees);
+static_assert(d::angle_type_of(^^lv_obj_set_style_transform_rotation) == ^^crui::decidegrees);
+static_assert(d::angle_type_of(^^lv_obj_set_style_transform_skew_x) == ^^crui::decidegrees);
+static_assert(d::angle_type_of(^^lv_obj_set_style_transform_skew_y) == ^^crui::decidegrees);
+static_assert(d::angle_type_of(^^lv_image_get_rotation) == ^^crui::decidegrees);
+static_assert(d::angle_type_of(^^lv_obj_get_style_transform_rotation) == ^^crui::decidegrees);
+static_assert(d::angle_type_of(^^lv_obj_get_style_transform_skew_x) == ^^crui::decidegrees);
+static_assert(d::angle_type_of(^^lv_obj_get_style_transform_skew_y) == ^^crui::decidegrees);
 
 // In whole degrees: everything else.
-static_assert(d::angle_type_of(^^lv_arc_set_rotation) == ^^lv::angle);
-static_assert(d::angle_type_of(^^lv_arc_set_start_angle) == ^^lv::angle);
-static_assert(d::angle_type_of(^^lv_arc_set_bg_angles) == ^^lv::angle);
-static_assert(d::angle_type_of(^^lv_scale_set_rotation) == ^^lv::angle);
-static_assert(d::angle_type_of(^^lv_scale_set_angle_range) == ^^lv::angle);
-static_assert(d::angle_type_of(^^lv_spinner_set_arc_sweep) == ^^lv::angle);
-static_assert(d::angle_type_of(^^lv_arc_get_rotation) == ^^lv::angle);
-static_assert(d::angle_type_of(^^lv_scale_get_rotation) == ^^lv::angle);
+static_assert(d::angle_type_of(^^lv_arc_set_rotation) == ^^crui::angle);
+static_assert(d::angle_type_of(^^lv_arc_set_start_angle) == ^^crui::angle);
+static_assert(d::angle_type_of(^^lv_arc_set_bg_angles) == ^^crui::angle);
+static_assert(d::angle_type_of(^^lv_scale_set_rotation) == ^^crui::angle);
+static_assert(d::angle_type_of(^^lv_scale_set_angle_range) == ^^crui::angle);
+static_assert(d::angle_type_of(^^lv_spinner_set_arc_sweep) == ^^crui::angle);
+static_assert(d::angle_type_of(^^lv_arc_get_rotation) == ^^crui::angle);
+static_assert(d::angle_type_of(^^lv_scale_get_rotation) == ^^crui::angle);
 
 // The eight above are all that LVGL v9.6 and the v10 pin have in tenths.
 static_assert(d::tenths_functions<>.size() == 8);
 
 // So the properties get these types.
-static_assert(std::is_same_v<decltype(lv::props<"image">{}.rotation), lv::arg<lv::decidegrees>>);
-static_assert(std::is_same_v<decltype(lv::props<"arc">{}.rotation), lv::arg<lv::angle>>);
-static_assert(std::is_same_v<decltype(lv::props<"arc">{}.bg_angles), lv::arg<lv::angle, lv::angle>>);
-static_assert(std::is_same_v<decltype(lv::props<"scale">{}.rotation), lv::arg<lv::angle>>);
+static_assert(std::is_same_v<decltype(crui::props<"image">{}.rotation), crui::arg<crui::decidegrees>>);
+static_assert(std::is_same_v<decltype(crui::props<"arc">{}.rotation), crui::arg<crui::angle>>);
+static_assert(std::is_same_v<decltype(crui::props<"arc">{}.bg_angles), crui::arg<crui::angle, crui::angle>>);
+static_assert(std::is_same_v<decltype(crui::props<"scale">{}.rotation), crui::arg<crui::angle>>);
 using style_type = d::style_t<>;
 static_assert(std::is_same_v<decltype(style_type{}.transform_rotation),
-                             lv::arg<lv::styled<lv::decidegrees>>>);
+                             crui::arg<crui::styled<crui::decidegrees>>>);
 static_assert(std::is_same_v<decltype(style_type{}.transform_skew_x),
-                             lv::arg<lv::styled<lv::decidegrees>>>);
+                             crui::arg<crui::styled<crui::decidegrees>>>);
 static_assert(std::is_same_v<decltype(style_type{}.transform_skew_y),
-                             lv::arg<lv::styled<lv::decidegrees>>>);
+                             crui::arg<crui::styled<crui::decidegrees>>>);
 // A scale is a ratio, not an angle.
 static_assert(std::is_same_v<decltype(style_type{}.transform_scale_x),
-                             lv::arg<lv::styled<lv::strict<std::int32_t>>>>);
+                             crui::arg<crui::styled<crui::strict<std::int32_t>>>>);
 
 // ---- the search of a header -------------------------------------------------------
 
@@ -179,7 +179,7 @@ consteval string_view angles_not_read() {
   if (out.empty()) return {};
   return std::define_static_string(
       "These functions take or return an angle, and their headers are not in angle_headers "
-      "of lv/detail/angle_docs.hpp:" + out);
+      "of crui/detail/angle_docs.hpp:" + out);
 }
 static_assert(angles_not_read().empty(), angles_not_read());
 
@@ -202,9 +202,9 @@ struct target {
 };
 
 consteval bool is_angle(std::meta::info type) {
-  return type == ^^lv::angle || type == ^^lv::decidegrees || type == ^^lv::styled<lv::angle> ||
-         type == ^^lv::styled<lv::decidegrees> || type == ^^lv::nonnegative<lv::angle> ||
-         type == ^^lv::nonnegative<lv::decidegrees>;
+  return type == ^^crui::angle || type == ^^crui::decidegrees || type == ^^crui::styled<crui::angle> ||
+         type == ^^crui::styled<crui::decidegrees> || type == ^^crui::nonnegative<crui::angle> ||
+         type == ^^crui::nonnegative<crui::decidegrees>;
 }
 
 // lv_<widget>_create(parent), by "lv_<widget>".
@@ -244,7 +244,7 @@ consteval void add_widget_targets(std::vector<target>& out, std::meta::info f,
 }
 
 // Every angle that a property or a style value sets: the same setters, and the same
-// rule for their types, as props<W> and lv::style use.
+// rule for their types, as props<W> and crui::style use.
 consteval std::vector<target> scan_targets() {
   const auto widgets = makers();
   std::vector<target> out;
@@ -424,7 +424,7 @@ struct findings {
 template <std::size_t I>
 void try_target(lv_obj_t* screen, findings& found) {
   constexpr target t = targets[I];
-  constexpr bool says_tenths = d::angle_type_of(t.setter) == ^^lv::decidegrees;
+  constexpr bool says_tenths = d::angle_type_of(t.setter) == ^^crui::decidegrees;
   const unit said = says_tenths ? unit::tenths : unit::degrees;
   const unit saw = seen<t>(screen);
   std::printf("%-46s comment: %-18s pixels: %s\n", name_of<t>, text_of(said), text_of(saw));
@@ -486,7 +486,7 @@ rgb pixel(const std::vector<std::uint8_t>& shot_of_screen, int x, int y) {
   return {shot_of_screen[at + 2], shot_of_screen[at + 1], shot_of_screen[at]};
 }
 
-void image_turns_a_quarter(lv::obj screen) {
+void image_turns_a_quarter(crui::obj screen) {
   constexpr int cx = 160, cy = 120;  // the middle of the screen, and of the picture
 
   // Not turned: red on the left, blue on the right.
@@ -502,7 +502,7 @@ void image_turns_a_quarter(lv::obj screen) {
   check(pixel(turned, cx - 15, cy) != red && pixel(turned, cx + 15, cy) != blue);
   check(lv_image_get_rotation(image.raw()) == 900);
   check(image.get<"rotation">() == 90 * deg && image.get<"rotation">().tenths == 900);
-  static_assert(std::same_as<decltype(image.get<"rotation">()), lv::decidegrees>);
+  static_assert(std::same_as<decltype(image.get<"rotation">()), crui::decidegrees>);
 
   // The same pixels as LVGL's own call with 900 tenths.
   lv_image_set_rotation(image.raw(), 0);
@@ -518,30 +518,30 @@ void image_turns_a_quarter(lv::obj screen) {
 }
 
 // An arc is in whole degrees, and says so.
-void arc_stays_in_degrees(lv::obj screen) {
+void arc_stays_in_degrees(crui::obj screen) {
   auto arc = screen.add<"arc">().set({.rotation = 90 * deg});
   check(lv_arc_get_rotation(arc.raw()) == 90);
   check(arc.get<"rotation">() == 90 * deg && arc.get<"rotation">().degrees == 90);
-  static_assert(std::same_as<decltype(arc.get<"rotation">()), lv::angle>);
+  static_assert(std::same_as<decltype(arc.get<"rotation">()), crui::angle>);
   // A getter that is not an angle returns what LVGL returns.
   static_assert(std::same_as<decltype(arc.get<"value">()), std::int32_t>);
   lv_obj_delete(arc.raw());
 }
 
 // A style's rotation: set at run time, and from a constant style in a tree.
-constexpr auto tilted = lv::box({.id = "tilted", .size = {80 * px, 30 * px},
-                                 .style = {.transform_rotation = lv::raw(22.5 * deg),
-                                           .transform_skew_x = lv::raw(-3 * deg)}});
+constexpr auto tilted = crui::box({.id = "tilted", .size = {80 * px, 30 * px},
+                                 .style = {.transform_rotation = crui::raw(22.5 * deg),
+                                           .transform_skew_x = crui::raw(-3 * deg)}});
 
-void style_rotation_is_in_tenths(lv::obj screen) {
-  auto box = screen.add<"obj">().set({.style = lv::style({.transform_rotation = lv::raw(90 * deg)})});
+void style_rotation_is_in_tenths(crui::obj screen) {
+  auto box = screen.add<"obj">().set({.style = crui::style({.transform_rotation = crui::raw(90 * deg)})});
   check(lv_obj_get_style_transform_rotation(box.raw(), LV_PART_MAIN) == 900);
   check(box.get<"style_transform_rotation">(LV_PART_MAIN) == 90 * deg);
   static_assert(std::same_as<decltype(box.get<"style_transform_rotation">(LV_PART_MAIN)),
-                             lv::decidegrees>);
+                             crui::decidegrees>);
   lv_obj_delete(box.raw());
 
-  auto root = lv::mount<tilted>(screen);
+  auto root = crui::mount<tilted>(screen);
   check(root.has_value());
   if (!root) return;
   const auto t = root->get<"tilted">();
@@ -558,7 +558,7 @@ int main() {
   picture = make_picture();
   check(picture != nullptr);
   if (picture != nullptr) {
-    auto screen = lv::screen_active();
+    auto screen = crui::screen_active();
     judges();
     pixels_agree_with_the_comments(screen.raw());
     image_turns_a_quarter(screen);

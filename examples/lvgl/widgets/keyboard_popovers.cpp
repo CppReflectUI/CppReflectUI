@@ -3,18 +3,18 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // A keyboard whose keys show a magnified copy above the finger while they are held.
-constexpr auto ui = lv::group(
-  lv::textarea({
+constexpr auto ui = crui::group(
+  crui::textarea({
     .align            = "top_mid",
     .one_line         = true,
     .placeholder_text = "Press and hold a key",
     .width            = 90 * pct,
     .y                = 10 * px,
   }),
-  lv::widget<"keyboard">({
+  crui::widget<"keyboard">({
     .align    = "bottom_mid",
     .mode     = "text_lower",
     .popovers = true,
@@ -24,4 +24,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void widgets::keyboard_popovers(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::keyboard_popovers(crui::obj screen) { crui::place<ui>(screen); }

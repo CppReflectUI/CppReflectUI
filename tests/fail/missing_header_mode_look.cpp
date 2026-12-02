@@ -1,6 +1,6 @@
-// lv::mode_look without its header: the message names the header.
-#include <lv/lv.hpp>
+// crui::mode_look without its header: the message names the header.
+#include <crui/crui.hpp>
 
-constexpr auto ui = lv::box({.look = lv::mode_look<"tile">});
+constexpr auto ui = crui::box({.look = crui::mode_look<"tile">});
 
 int main() {}

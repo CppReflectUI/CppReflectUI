@@ -9,11 +9,11 @@ Status: the options for the owner, before the release starter. Nothing is built.
 - The headers read LVGL's headers as text with `#embed`, so `cppreflectui` passes `--embed-dir=` for each include directory of `lvgl::lvgl`. A consumer needs LVGL's headers on disk, at compile time, of the same version that was built. `source`
 - The options: `CPPREFLECTUI_PNG`, `CPPREFLECTUI_JPEG`, `CPPREFLECTUI_TTF`, `CPPREFLECTUI_NO_DEFAULT_THEME`, `CPPREFLECTUI_UNITS`, `CPPREFLECTUI_SIGNAL_TYPE` (proposed in #232), `CPPREFLECTUI_CHECK_INCLUDES`, `CPPREFLECTUI_CHECK_FONTS`, `CPPREFLECTUI_LVGL_REF`, `CPPREFLECTUI_LVGL_HEAP_BYTES`. The tests turn several on. `source`
 - Functions that a project calls come from `cmake/*.cmake`, included by the top `CMakeLists.txt`: `cppreflectui_settings()`, `cppreflectui_editor_support()`, the include and font checks (which also read `tools/*.py` and `docs/reference/headers.json`). `source`
-- `cppreflectui::signal_type` (#232) is a STATIC library with eight files; it links `cppreflectui::cppreflectui` PUBLIC and needs the font files of `include/lv/signal/fonts` only while it compiles.
+- `cppreflectui::signal_type` (#232) is a STATIC library with eight files; it links `cppreflectui::cppreflectui` PUBLIC and needs the font files of `include/crui/signal/fonts` only while it compiles.
 
 ## What an installed package must carry
 
-1. The headers of `include/lv`, with `include/lv/signal/*` (JSON, fonts) next to them, since headers embed what lies beside them.
+1. The headers of `include/crui`, with `include/crui/signal/*` (JSON, fonts) next to them, since headers embed what lies beside them.
 2. LVGL: its headers (for `#embed` and `#include`), its library, and **the compile definitions it was built with**. The definitions must reach the consumer unchanged: a consumer that compiles against LVGL headers with other `LV_USE_*` values than the library has is wrong silently. `reasoned`
 3. The CMake modules and their Python tools (`tools/check_includes.py`, `check_fonts.py`, the generated tables), or the functions drop out of an installed package.
 4. mp-units 2.5.0 when `CPPREFLECTUI_UNITS` is on (header-only).

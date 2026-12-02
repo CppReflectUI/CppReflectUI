@@ -28,17 +28,17 @@ Ask about the program, propose a whole file, and let them change it.
 
 ## What each answer means
 
-- No heap after start: `allow.allocation` false. Tasks (`lv::spawn`) are then an error, until tasks get a fixed region of memory; say so.
-- No threads, or a browser: `allow.threads` false. `lv::ui_scheduler` is then an error.
-- No file system, or a rule against standard streams: `allow.files` false. `lv::write_png` and the MCP server's `serve` are then errors.
-- No floating point at run time, or no FPU: `allow.floating_point` false. `lv::runtime` is then an error; fonts, pictures and tokens are still made by the compiler.
+- No heap after start: `allow.allocation` false. Tasks (`crui::spawn`) are then an error, until tasks get a fixed region of memory; say so.
+- No threads, or a browser: `allow.threads` false. `crui::ui_scheduler` is then an error.
+- No file system, or a rule against standard streams: `allow.files` false. `crui::write_png` and the MCP server's `serve` are then errors.
+- No floating point at run time, or no FPU: `allow.floating_point` false. `crui::runtime` is then an error; fonts, pictures and tokens are still made by the compiler.
 - Plain values in styles while a design system is not ready: `rules.raw_style_values` true. Suggest design tokens instead.
-- Plain integers in states: `rules.raw_integer_state` true. Suggest a quantity, `lv::counter` or a named type instead.
+- Plain integers in states: `rules.raw_integer_state` true. Suggest a quantity, `crui::counter` or a named type instead.
 - Token files still in the forms from before the Design Tokens Format 2025.10 (`"#3366ff"`, `"8px"`): `rules.tokens_legacy_values` true, only while `tools/dtcg_fix.py` converts them.
 - Pictures larger than 128 x 128 decoded by the compiler: raise `limits.compile_time_image`, a value and a unit such as `{"value": 76800, "unit": "px"}`. Each picture costs compile time.
 
 ## What not to do
 
-- Never also specialize `lv::cfg` in C++ in a project that has the file: that is a compile error.
+- Never also specialize `crui::cfg` in C++ in a project that has the file: that is a compile error.
 - Never invent a key: the reference lists every key, and the compiler refuses any other.
 - Never edit the copy of the file in the build directory: CMake writes it from the project's file.

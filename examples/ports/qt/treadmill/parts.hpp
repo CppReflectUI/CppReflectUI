@@ -4,7 +4,7 @@
 // tree. A page's file instantiates the ones it uses. Fonts come in as arguments: a font costs
 // compile time, and each page makes the sizes it shows.
 
-#include <lv/image.hpp>
+#include <crui/image.hpp>
 
 #include "images.hpp"
 #include "state.hpp"
@@ -16,13 +16,13 @@ namespace treadmill {
 template <class... Child>
 constexpr auto at(const box& b, const Child&... children) {
   if constexpr (sizeof...(Child) == 0)
-    return lv::group({
+    return crui::group({
       .size = {b.w * px, b.h * px},
       .x    = b.x * px,
       .y    = b.y * px,
     });
   else
-    return lv::group(
+    return crui::group(
       {
         .size = {b.w * px, b.h * px},
         .x    = b.x * px,
@@ -34,7 +34,7 @@ constexpr auto at(const box& b, const Child&... children) {
 
 // A box with a color.
 constexpr auto filled(const box& b, const auto& color) {
-  return lv::group({
+  return crui::group({
     .size  = {b.w * px, b.h * px},
     .x     = b.x * px,
     .y     = b.y * px,
@@ -45,8 +45,8 @@ constexpr auto filled(const box& b, const auto& color) {
 // A picture at a place.
 template <const auto& Picture>
 constexpr auto picture(int x, int y) {
-  return lv::image({
-    .src = lv::image_file<Picture>,
+  return crui::image({
+    .src = crui::image_file<Picture>,
     .x   = x * px,
     .y   = y * px,
   });
@@ -56,7 +56,7 @@ constexpr auto picture(int x, int y) {
 constexpr auto text_middle(const box& b, const auto& text, const auto& font, const auto& color) {
   return at(
     b,
-    lv::label({
+    crui::label({
       .align = "center",
       .text  = text,
       .style = {.text_color = color, .text_font = font},
@@ -67,7 +67,7 @@ constexpr auto text_middle(const box& b, const auto& text, const auto& font, con
 constexpr auto text_left(const box& b, const auto& text, const auto& font, const auto& color) {
   return at(
     b,
-    lv::label({
+    crui::label({
       .align = "left_mid",
       .text  = text,
       .style = {.text_color = color, .text_font = font},
@@ -78,7 +78,7 @@ constexpr auto text_left(const box& b, const auto& text, const auto& font, const
 constexpr auto text_top(const box& b, const auto& text, const auto& font, const auto& color) {
   return at(
     b,
-    lv::label({
+    crui::label({
       .align = "top_mid",
       .text  = text,
       .style = {.text_color = color, .text_font = font},
@@ -89,19 +89,19 @@ constexpr auto text_top(const box& b, const auto& text, const auto& font, const 
 // A button with a small arrow on it. A rim of the outer color, and a face that the finger changes.
 template <bool Flipped>
 constexpr auto arrow_button(const box& b, void (*clicked)()) {
-  const auto style = lv::style({
+  const auto style = crui::style({
     .bg_color     = tok.arrow.face,
     .bg_opa       = tok.solid,
     .border_color = tok.arrow.rim,
     .border_width = tok.arrow.rim_width,
     .pad_all      = tok.space.none,
     .radius       = tok.arrow.radius,
-    .shadow_width = lv::raw(0 * px),
+    .shadow_width = crui::raw(0 * px),
   });
   const auto pressed =
-    lv::style({.bg_color = tok.arrow.face_down, .border_color = tok.arrow.rim_down});
+    crui::style({.bg_color = tok.arrow.face_down, .border_color = tok.arrow.rim_down});
   if constexpr (Flipped)
-    return lv::button(
+    return crui::button(
       {
         .size          = {b.w * px, b.h * px},
         .x             = b.x * px,
@@ -110,14 +110,14 @@ constexpr auto arrow_button(const box& b, void (*clicked)()) {
         .style_pressed = pressed,
         .on_clicked    = clicked,
       },
-      lv::image({
+      crui::image({
         .align    = "center",
         .rotation = 180 * deg,
-        .src      = lv::image_file<pictures::arrow>,
+        .src      = crui::image_file<pictures::arrow>,
       })
     );
   else
-    return lv::button(
+    return crui::button(
       {
         .size          = {b.w * px, b.h * px},
         .x             = b.x * px,
@@ -126,7 +126,7 @@ constexpr auto arrow_button(const box& b, void (*clicked)()) {
         .style_pressed = pressed,
         .on_clicked    = clicked,
       },
-      lv::image({.align = "center", .src = lv::image_file<pictures::arrow>})
+      crui::image({.align = "center", .src = crui::image_file<pictures::arrow>})
     );
 }
 
@@ -136,7 +136,7 @@ constexpr auto big_button(
   const box& b, const auto& rim, const auto& face, const char* name, const auto& font,
   void (*clicked)()
 ) {
-  return lv::button(
+  return crui::button(
     {
       .size = {b.w * px, b.h * px},
       .x    = b.x * px,
@@ -148,17 +148,17 @@ constexpr auto big_button(
         .border_width = tok.button.rim_width,
         .pad_all      = tok.space.none,
         .radius       = tok.button.radius,
-        .shadow_width = lv::raw(0 * px),
+        .shadow_width = crui::raw(0 * px),
       },
       .style_pressed = {.bg_color = rim},
       .on_clicked    = clicked,
     },
-    lv::image({
+    crui::image({
       .align = "left_mid",
-      .src   = lv::image_file<Icon>,
+      .src   = crui::image_file<Icon>,
       .x     = button_icon_x * px,
     }),
-    lv::label({
+    crui::label({
       .align = "left_mid",
       .text  = name,
       .x     = button_text_x * px,
@@ -170,7 +170,7 @@ constexpr auto big_button(
 // The switch between manual and auto: a black track and a handle that sits over the chosen word.
 constexpr auto mode_toggle(const box& b, const auto& track, const auto& handle) {
   const auto handle_at = [&](int x, const auto& hidden) {
-    return lv::group({
+    return crui::group({
       .hidden = hidden,
       .size   = {switch_handle.w * px, switch_handle.h * px},
       .x      = x * px,
@@ -182,7 +182,7 @@ constexpr auto mode_toggle(const box& b, const auto& track, const auto& handle) 
       },
     });
   };
-  return lv::button(
+  return crui::button(
     {
       .size = {b.w * px, b.h * px},
       .x    = b.x * px,
@@ -192,12 +192,12 @@ constexpr auto mode_toggle(const box& b, const auto& track, const auto& handle) 
         .bg_opa       = tok.solid,
         .pad_all      = tok.space.none,
         .radius       = tok.toggle.radius,
-        .shadow_width = lv::raw(0 * px),
+        .shadow_width = crui::raw(0 * px),
       },
       .on_clicked = &toggle_mode,
     },
-    handle_at(switch_manual_x, lv::bind(auto_mode)),
-    handle_at(switch_auto_x, lv::bind(manual_mode)),
+    handle_at(switch_manual_x, crui::bind(auto_mode)),
+    handle_at(switch_auto_x, crui::bind(manual_mode)),
     picture<pictures::manual_mode>(switch_manual_icon_x, switch_icon_y),
     picture<pictures::auto_mode>(switch_auto_icon_x, switch_icon_y)
   );
@@ -208,13 +208,13 @@ template <look L, bool On>
 constexpr auto look_button(
   int column, const char* name, const auto& font, const auto& on, const auto& off
 ) {
-  const auto style = lv::style({
+  const auto style = crui::style({
     .bg_opa       = tok.clear,
     .pad_all      = tok.space.none,
-    .shadow_width = lv::raw(0 * px),
+    .shadow_width = crui::raw(0 * px),
   });
   if constexpr (On)
-    return lv::button(
+    return crui::button(
       {
         .size       = {theme_button_width * px, theme_button_height * px},
         .x          = column * theme_button_step * px,
@@ -225,7 +225,7 @@ constexpr auto look_button(
       filled(theme_marker, on)
     );
   else
-    return lv::button(
+    return crui::button(
       {
         .size       = {theme_button_width * px, theme_button_height * px},
         .x          = column * theme_button_step * px,
@@ -270,7 +270,7 @@ constexpr auto settings_panel(
 
 // The ring behind a reading: a pale disc with a red rim.
 constexpr auto ring(const box& b) {
-  return lv::group({
+  return crui::group({
     .size  = {b.w * px, b.h * px},
     .x     = b.x * px,
     .y     = b.y * px,
@@ -294,13 +294,13 @@ constexpr auto track_view_of(
     picture<pictures::track>(track_picture.x, track_picture.y),
     at(
       pace_display,
-      text_middle(pace_value, lv::bind(pace_text), pace_font, Colors.primary),
+      text_middle(pace_value, crui::bind(pace_text), pace_font, Colors.primary),
       text_middle(pace_unit, "(MINS/Mi)", unit_font, Colors.primary),
       text_middle(pace_title, "PACE", label_font, Colors.primary)
     ),
     at(
       time_display,
-      text_top(time_value, lv::bind(time_text), clock_font, Colors.primary),
+      text_top(time_value, crui::bind(time_text), clock_font, Colors.primary),
       text_middle(time_title, "Time", label_font, Colors.primary),
       picture<pictures::clock>(time_icon.x, time_icon.y)
     )
@@ -310,9 +310,9 @@ constexpr auto track_view_of(
 // The dot that goes round the track. It is a child of the screen, not of the track's box, which would
 // cut off the half of it that passes the box's edge.
 constexpr auto runner_dot() {
-  return lv::image({
+  return crui::image({
     .id  = "runner",
-    .src = lv::image_file<pictures::runner>,
+    .src = crui::image_file<pictures::runner>,
     .x   = (track_view.x + runner_start_x) * px,
     .y   = (track_view.y + runner_start_y) * px,
   });

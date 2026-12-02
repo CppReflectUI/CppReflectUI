@@ -51,11 +51,11 @@ What differs, from the object file of the slice and the two link maps of a local
 
 On the device the contracts stop the program: `cmake/arm/toolchain.cmake` sets `-fcontract-evaluation-semantic=quick_enforce`, and links `std::terminate` to newlib's `abort` (`-Wl,--defsym=_ZSt9terminatev=abort`), because `quick_enforce` calls `std::terminate`, and libstdc++'s brings the run time of exceptions with it (10 KB). `tools/arm-run.sh` runs `tools/arm_violation.cpp`, which violates a precondition, and fails if the program goes on or links the exception run time. A build that keeps `enforce` (to print what was violated) defines `handle_contract_violation` itself, as the slice does: the standard library's handler also brings the run time of exceptions with it.
 
-The firmware names CppReflectUI's headers `cppreflectui/include/lv/...`, not by the directory they were built in: the target `cppreflectui` maps that path with `-fmacro-prefix-map` (a contract check keeps the file it is written in). Two builds of the slice from one commit in two directories gave the same `slice.elf`, byte for byte (2026-11-28), and 352 bytes less code than with the paths.
+The firmware names CppReflectUI's headers `cppreflectui/include/crui/...`, not by the directory they were built in: the target `cppreflectui` maps that path with `-fmacro-prefix-map` (a contract check keeps the file it is written in). Two builds of the slice from one commit in two directories gave the same `slice.elf`, byte for byte (2026-11-28), and 352 bytes less code than with the paths.
 
 A program may link with `-flto`. GCC 16 cannot write a structured binding pack into an LTO stream (GCC bug 123970), so CppReflectUI's run-time code uses none; `tests/lto.cpp` compiles with `-flto` on every pull request. On the slice, full LTO of every file measured 238,192 bytes of code against 279,500 without (2026-11-28, `docs/research/gcc-lto-pack-ice.md`).
 
-CppReflectUI builds with LVGL's flex left out (`LV_USE_FLEX 0`, with LVGL's list and menu, which need it): only `lv::row` and `lv::column` need flex, and they say so at compile time. `tests/no_flex.cpp` is the check.
+CppReflectUI builds with LVGL's flex left out (`LV_USE_FLEX 0`, with LVGL's list and menu, which need it): only `crui::row` and `crui::column` need flex, and they say so at compile time. `tests/no_flex.cpp` is the check.
 
 ## A browser
 

@@ -16,20 +16,20 @@ void lv_example_label_text_align(void);
 
 namespace {
 
-void click_idle(lv::obj root) {
+void click_idle(crui::obj root) {
   lv_obj_send_event(nth(root, &lv_button_class, 0), LV_EVENT_CLICKED, nullptr);
 }
 
-void click_running(lv::obj root) {
+void click_running(crui::obj root) {
   lv_obj_send_event(nth(root, &lv_button_class, 1), LV_EVENT_CLICKED, nullptr);
 }
 
 // The two scrolling labels move: compare them while they do.
-void after_one_second(lv::obj) {
+void after_one_second(crui::obj) {
   pass_time(1000);
 }
 
-void after_four_seconds(lv::obj) {
+void after_four_seconds(crui::obj) {
   pass_time(4000);
 }
 

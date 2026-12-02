@@ -4,20 +4,20 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 // One value shared by the slider and the label: drag the slider and the label follows.
-constinit lv::state level{50 * mp_units::percent};
+constinit crui::state level{50 * mp_units::percent};
 
-constexpr auto ui = lv::group(
-  lv::label({
+constexpr auto ui = crui::group(
+  crui::label({
     .align = "center",
-    .text  = lv::bind(level, "{}"),
+    .text  = crui::bind(level, "{}"),
     .y     = -20 * px,
   }),
-  lv::slider({
+  crui::slider({
     .align = "center",
-    .value = lv::bind(level),
+    .value = crui::bind(level),
     .width = 90 * pct,
     .y     = 20 * px,
   })
@@ -25,4 +25,4 @@ constexpr auto ui = lv::group(
 
 }  // namespace
 
-void get_started::slider(lv::obj screen) { lv::place<ui>(screen); }
+void get_started::slider(crui::obj screen) { crui::place<ui>(screen); }

@@ -1,8 +1,8 @@
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 enum class sheet { a4, letter };
 struct job {
   sheet paper;
 };
 // A field of a row that holds an enum is no choice of options.
-constexpr auto ui = lv::dropdown({.options = lv::options_of<sheet>, .selected = lv::bind(&job::paper)});
+constexpr auto ui = crui::dropdown({.options = crui::options_of<sheet>, .selected = crui::bind(&job::paper)});

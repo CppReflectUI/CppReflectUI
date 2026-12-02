@@ -11,10 +11,10 @@ extern const lv_font_t font_example_large;  // C API
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
 // The roller: a light gray card with roomy rows of gray text.
-constexpr auto card = lv::style({
+constexpr auto card = crui::style({
   .bg_color        = tok.roller.styled.fill,
   .bg_opa          = tok.opacity.opaque,
   .border_color    = tok.roller.styled.border,
@@ -25,31 +25,31 @@ constexpr auto card = lv::style({
 });
 
 // The selected row: white text in the large font on an indigo band.
-constexpr auto band = lv::style({
+constexpr auto band = crui::style({
   .bg_color   = tok.roller.styled.selected,
   .bg_opa     = tok.opacity.opaque,
   .text_color = tok.roller.styled.selected_text,
-  .text_font  = lv::raw(&font_example_large),
+  .text_font  = crui::raw(&font_example_large),
 });
 
 // The count of visible rows is a property, so it is set before the style: the roller's height
 // is worked out with LVGL's own line space, as in the C example.
-constexpr auto cities = lv::roller({
+constexpr auto cities = crui::roller({
   .options           = {{"Berlin", "Paris", "Tokyo", "Sydney", "New York"}, "normal"},
   .selected          = {2, false},
   .visible_row_count = 5,
   .width             = 160 * px,
-  .style             = card | lv::on("selected", band),
+  .style             = card | crui::on("selected", band),
 });
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
-    .style     = centered | lv::style({.pad_row = tok.gap.lg}),
+    .style     = centered | crui::style({.pad_row = tok.gap.lg}),
   },
   cities
 );
 
 }  // namespace
 
-void widgets::roller_styling(lv::obj screen) { lv::place<ui>(screen); }
+void widgets::roller_styling(crui::obj screen) { crui::place<ui>(screen); }

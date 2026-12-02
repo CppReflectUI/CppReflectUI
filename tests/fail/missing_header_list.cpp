@@ -1,7 +1,7 @@
-// lv/lv.hpp alone: the error names the header of the name (lv/detail/missing.hpp).
-#include <lv/lv.hpp>
+// crui/crui.hpp alone: the error names the header of the name (crui/detail/missing.hpp).
+#include <crui/crui.hpp>
 
 struct track {
   int id;
 };
-lv::list<track, 4> tracks;
+crui::list<track, 4> tracks;

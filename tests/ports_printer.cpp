@@ -5,7 +5,7 @@
 
 #include "check.hpp"
 
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 #include <scenes.hpp>
 #include <shell.hpp>
 #include <queue.hpp>
@@ -14,7 +14,7 @@
 
 namespace {
 
-constinit lv::frame<printer::window_width, printer::window_height> frame;
+constinit crui::frame<printer::window_width, printer::window_height> frame;
 
 // A Start button adds a job to the end of the queue and a Delete button removes it.
 void the_queue_follows_its_buttons() {
@@ -29,10 +29,10 @@ void the_queue_follows_its_buttons() {
 }
 
 // The first job gains a percent each second, and shows it.
-void the_print_head_moves(lv::application& app) {
+void the_print_head_moves(crui::application& app) {
   const int before = printer::queue[0].progress.value;
   for (int step = 0; step < 100; ++step) {
-    app.advance(10 * lv::ms);
+    app.advance(10 * crui::ms);
     app.step();
   }
   check(printer::queue[0].progress.value == before + 1);
@@ -46,8 +46,8 @@ int main(int argc, char** argv) {
     std::printf("usage: ports_printer <reference prefix>\n");
     return 2;
   }
-  lv::application app;
-  lv::display display{app, frame};
+  crui::application app;
+  crui::display display{app, frame};
   check(printer::start(display.screen()));
   the_print_head_moves(app);
   the_queue_follows_its_buttons();

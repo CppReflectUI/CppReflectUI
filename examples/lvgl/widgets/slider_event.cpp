@@ -5,23 +5,23 @@
 namespace {
 
 using namespace widgets;
-using namespace lv::units;
+using namespace crui::units;
 
-constexpr auto ui = lv::group(
+constexpr auto ui = crui::group(
   {
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
-  lv::slider({.id = "slider", .width = 200 * px}),
-  lv::label({.id = "status", .text = "Drag the slider"})
+  crui::slider({.id = "slider", .width = 200 * px}),
+  crui::label({.id = "status", .text = "Drag the slider"})
 );
 
 // Says in the label what the slider is doing: being dragged, or let go.
 // The C example has one event handler that asks which event it got. Here the two
 // events are the two things the task waits for. It ends when the slider is deleted.
-lv::task<> report(lv::view<"slider"> slider, lv::view<"label"> status) {
+crui::task<> report(crui::view<"slider"> slider, crui::view<"label"> status) {
   for (;;) {
-    const bool released = co_await lv::first(
+    const bool released = co_await crui::first(
       slider.next().value_changed.then([] { return false; }),
       slider.next().released.then([] { return true; })
     );
@@ -34,9 +34,9 @@ lv::task<> report(lv::view<"slider"> slider, lv::view<"label"> status) {
 
 }  // namespace
 
-void widgets::slider_event(lv::obj screen) {
-  auto built = lv::mount<ui>(screen);
+void widgets::slider_event(crui::obj screen) {
+  auto built = crui::mount<ui>(screen);
   if (!built) return;
-  lv::spawn(report(built->get<"slider">(), built->get<"status">()));
+  crui::spawn(report(built->get<"slider">(), built->get<"status">()));
   built->detach();
 }

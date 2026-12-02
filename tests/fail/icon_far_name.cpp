@@ -1,5 +1,5 @@
-#include <lv/icons.hpp>
-#include <lv/lv.hpp>
+#include <crui/icons.hpp>
+#include <crui/crui.hpp>
 
 // A name that no icon is near offers the nearest ones, and no guess.
-constexpr auto engine = lv::label({.text = lv::glyph<"steam-engine">});
+constexpr auto engine = crui::label({.text = crui::glyph<"steam-engine">});

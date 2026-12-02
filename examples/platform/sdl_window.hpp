@@ -3,15 +3,15 @@
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 //
 // A desktop window for a CppReflectUI program, written with SDL2. It joins the application's
-// loop, shows an lv::frame as the panel of a display, and feeds its mouse to an lv::pointer.
-// The application does not know SDL; it gets the same lv::display and lv::pointer as on a
+// loop, shows a crui::frame as the panel of a display, and feeds its mouse to a crui::pointer.
+// The application does not know SDL; it gets the same crui::display and crui::pointer as on a
 // device or in a browser page.
 //
-//   constinit lv::frame<320, 240> frame;
-//   lv::application app{lv::host};
+//   constinit crui::frame<320, 240> frame;
+//   crui::application app{crui::host};
 //   platform::sdl_window window{app, "Speed", frame};   // joins the application's loop
-//   lv::display display{app, frame, window};            // the window shows the frame
-//   lv::pointer mouse{display, window};                 // the window's mouse feeds it
+//   crui::display display{app, frame, window};            // the window shows the frame
+//   crui::pointer mouse{display, window};                 // the window's mouse feeds it
 //   ...
 //   return app.run();                                   // closing the window ends it
 //
@@ -20,10 +20,10 @@
 // window.show() keep the display, its trees and their state; a hidden window gets no input,
 // its display draws nothing, and run() goes on.
 
-#include <lv/application.hpp>
-#include <lv/display.hpp>
-#include <lv/pointer.hpp>
-#include <lv/units.hpp>
+#include <crui/application.hpp>
+#include <crui/display.hpp>
+#include <crui/pointer.hpp>
+#include <crui/units.hpp>
 
 #include <SDL.h>
 
@@ -53,18 +53,18 @@ inline constexpr std::uint32_t longest_wait_ms = 10;
 
 template <std::int32_t Width, std::int32_t Height>
 class sdl_window {
-  lv::application& app_;
-  const lv::frame<Width, Height>& frame_;
+  crui::application& app_;
+  const crui::frame<Width, Height>& frame_;
   SDL_Window* window_     = nullptr;
   SDL_Renderer* renderer_ = nullptr;
   SDL_Texture* texture_   = nullptr;
-  lv::display* display_   = nullptr;
-  lv::pointer_feed mouse_{};
+  crui::display* display_ = nullptr;
+  crui::pointer_feed mouse_{};
   close (*on_close_)() = nullptr;
-  lv::in_loop<sdl_window> loop_;  // last: the window is complete when it joins
+  crui::in_loop<sdl_window> loop_;  // last: the window is complete when it joins
 
   static constexpr std::size_t pixel_bytes =
-    lv::frame<Width, Height>::stride / static_cast<std::size_t>(Width);
+    crui::frame<Width, Height>::stride / static_cast<std::size_t>(Width);
 
   void close_requested() {
     switch (on_close_ != nullptr ? on_close_() : close::quit) {
@@ -92,18 +92,18 @@ class sdl_window {
   void mouse_event(const SDL_Event& e) {
     if (!mouse_) return;
     if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT)
-      static_cast<void>(mouse_({e.button.x, e.button.y}, lv::pressed));
+      static_cast<void>(mouse_({e.button.x, e.button.y}, crui::pressed));
     if (e.type == SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_LEFT)
-      static_cast<void>(mouse_({e.button.x, e.button.y}, lv::released));
+      static_cast<void>(mouse_({e.button.x, e.button.y}, crui::released));
     if (e.type == SDL_MOUSEMOTION)
       static_cast<void>(mouse_(
         {e.motion.x, e.motion.y},
-        (e.motion.state & SDL_BUTTON_LMASK) != 0 ? lv::pressed : lv::released
+        (e.motion.state & SDL_BUTTON_LMASK) != 0 ? crui::pressed : crui::released
       ));
   }
 
  public:
-  sdl_window(lv::application& app, const char* title, const lv::frame<Width, Height>& frame)
+  sdl_window(crui::application& app, const char* title, const crui::frame<Width, Height>& frame)
       : app_(app), frame_(frame), loop_(app, *this) {
     SDL_Init(SDL_INIT_VIDEO);
     window_ = SDL_CreateWindow(
@@ -117,9 +117,9 @@ class sdl_window {
       renderer_, texture_format<pixel_bytes>(), SDL_TEXTUREACCESS_STREAMING, Width, Height
     );
   }
-  sdl_window(lv::application&&, const char*, const lv::frame<Width, Height>&) = delete;
-  sdl_window(const sdl_window&)                                               = delete;
-  sdl_window& operator=(const sdl_window&)                                    = delete;
+  sdl_window(crui::application&&, const char*, const crui::frame<Width, Height>&) = delete;
+  sdl_window(const sdl_window&)                                                   = delete;
+  sdl_window& operator=(const sdl_window&)                                        = delete;
   ~sdl_window() {
     SDL_DestroyTexture(texture_);
     SDL_DestroyRenderer(renderer_);
@@ -145,7 +145,7 @@ class sdl_window {
   bool shown() const { return (SDL_GetWindowFlags(window_) & SDL_WINDOW_HIDDEN) == 0; }
 
   // The display calls this when LVGL has drawn `changed`: the window shows it.
-  void operator()(lv::area changed) {
+  void operator()(crui::area changed) {
     const SDL_Rect r{changed.x, changed.y, changed.width, changed.height};
     const std::byte* first = frame_.bytes().data() +
                              static_cast<std::size_t>(changed.y) * frame_.stride +
@@ -157,10 +157,10 @@ class sdl_window {
   }
 
   // The display and the pointer that the window serves.
-  void attach(lv::display& d) { display_ = &d; }
-  void detach(lv::display&) { display_ = nullptr; }
-  void attach(lv::pointer_feed feed) { mouse_ = feed; }
-  void detach(lv::pointer_feed feed) {
+  void attach(crui::display& d) { display_ = &d; }
+  void detach(crui::display&) { display_ = nullptr; }
+  void attach(crui::pointer_feed feed) { mouse_ = feed; }
+  void detach(crui::pointer_feed feed) {
     if (mouse_ == feed) mouse_ = {};
   }
 
@@ -175,7 +175,7 @@ class sdl_window {
   }
 
   // Waits until the application's next step is due, or an event comes.
-  void wait(lv::duration due) const {
+  void wait(crui::duration due) const {
     SDL_WaitEventTimeout(nullptr, static_cast<int>(std::min(due.ms, longest_wait_ms)));
   }
 };

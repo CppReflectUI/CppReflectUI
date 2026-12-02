@@ -1,5 +1,5 @@
-#include <lv/list.hpp>
-#include <lv/lv.hpp>
+#include <crui/list.hpp>
+#include <crui/crui.hpp>
 struct place {
   int x;
   int y;
@@ -7,4 +7,4 @@ struct place {
 struct track {
   place where;
 };
-constexpr auto where = lv::bind(&track::where);
+constexpr auto where = crui::bind(&track::where);

@@ -41,7 +41,7 @@ Keep what the tool holds and what it cannot hold in two files:
 - **The design-tool file** holds colours and sizes, in the shape above. The tool opens it, and a designer changes it.
 - **The project's file** holds the looks, the aliases that name the other file's tokens (`"{color.surface}"`), and the entries that only CppReflectUI reads, in `$extensions`.
 
-`lv::tokens_over` reads the project's file over the tool's ([Design tokens](tokens.md#name-the-tokens-of-another-file)), and a resolver document names both files once ([Design tokens](tokens.md#read-a-resolver-document)). A change in the tool then reaches every look that names a token, and a round trip cannot drop what the tool does not know.
+`crui::tokens_over` reads the project's file over the tool's ([Design tokens](tokens.md#name-the-tokens-of-another-file)), and a resolver document names both files once ([Design tokens](tokens.md#read-a-resolver-document)). A change in the tool then reaches every look that names a token, and a round trip cannot drop what the tool does not know.
 
 This is how the coffee machine of the [tutorial](tutorial.md) uses Signal's files.
 

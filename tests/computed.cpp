@@ -1,4 +1,4 @@
-#include <lv/lv.hpp>
+#include <crui/crui.hpp>
 
 #include <mp-units/systems/si.h>
 
@@ -10,7 +10,7 @@
 
 namespace {
 
-using namespace lv::units;
+using namespace crui::units;
 
 using namespace mp_units::si::unit_symbols;
 
@@ -22,23 +22,23 @@ std::size_t free_bytes() {
   return m.free_size;
 }
 
-bool is_hidden(lv::obj o) { return lv_obj_is_hidden(o.raw()); }
+bool is_hidden(crui::obj o) { return lv_obj_is_hidden(o.raw()); }
 
-constinit lv::state speed{40 * km / h};
-constinit lv::state limit{50 * km / h};
+constinit crui::state speed{40 * km / h};
+constinit crui::state limit{50 * km / h};
 
 // Constant-initialized globals: the dependencies are part of the object.
-constinit lv::computed over_limit{[](speed_t s, speed_t l) { return s > l; }, speed, limit};
+constinit crui::computed over_limit{[](speed_t s, speed_t l) { return s > l; }, speed, limit};
 static_assert(std::is_same_v<decltype(over_limit)::value_type, bool>);
 
 // A quantity made from two quantities, by mp-units' rules.
-constinit lv::computed gap{[](const speed_t& s, const speed_t& l) { return s - l; }, speed, limit};
+constinit crui::computed gap{[](const speed_t& s, const speed_t& l) { return s - l; }, speed, limit};
 static_assert(std::is_same_v<decltype(gap)::value_type, speed_t>);
 
 // A computed of a computed. An enum and a text are results too.
-constinit lv::computed flow{
+constinit crui::computed flow{
     [](bool over) { return over ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN; }, over_limit};
-constinit lv::computed advice{
+constinit crui::computed advice{
     [](bool over) -> const char* { return over ? "Slow down" : "Fine"; }, over_limit};
 
 // A named value, from an ordinary function.
@@ -46,23 +46,23 @@ struct bars {
   int value;
 };
 bars bars_of(speed_t s) { return bars{s.numerical_value_in(km / h) / 10}; }
-constinit lv::computed level{&bars_of, speed};
+constinit crui::computed level{&bars_of, speed};
 static_assert(std::is_same_v<decltype(level)::value_type, bars>);
 
 // A const computed can be bound and released too.
-constinit const lv::computed tint{
+constinit const crui::computed tint{
     [](bool over) { return over ? lv_color_hex(0xff0000) : lv_color_hex(0x00ff00); }, over_limit};
 
-static_assert(lv::dependency<lv::state<bool>> && lv::dependency<decltype(gap)>);
-static_assert(!lv::dependency<bool> && !lv::dependency<lv::state<bool>*>);
+static_assert(crui::dependency<crui::state<bool>> && crui::dependency<decltype(gap)>);
+static_assert(!crui::dependency<bool> && !crui::dependency<crui::state<bool>*>);
 
-constexpr auto ui = lv::column({.flex_flow = lv::bind(flow), .size = {320 * px, 240 * px}})[
-    lv::label({.id = "advice", .text = lv::bind(advice)}),
-    lv::label({.id = "warning", .hidden = lv::bind(over_limit), .text = "!"}),
-    lv::label({.id = "gap", .text = lv::bind(gap)}),  // shown with its unit
-    lv::label({.id = "gap_text", .text = lv::bind(gap, "{} over")}),
-    lv::bar({.id = "bar", .range = {-240, 240}, .value = lv::bind(gap)}),
-    lv::bar({.id = "level", .range = {0, 24}, .value = lv::bind(level)})];
+constexpr auto ui = crui::column({.flex_flow = crui::bind(flow), .size = {320 * px, 240 * px}})[
+    crui::label({.id = "advice", .text = crui::bind(advice)}),
+    crui::label({.id = "warning", .hidden = crui::bind(over_limit), .text = "!"}),
+    crui::label({.id = "gap", .text = crui::bind(gap)}),  // shown with its unit
+    crui::label({.id = "gap_text", .text = crui::bind(gap, "{} over")}),
+    crui::bar({.id = "bar", .range = {-240, 240}, .value = crui::bind(gap)}),
+    crui::bar({.id = "level", .range = {0, 24}, .value = crui::bind(level)})];
 
 void start_values() {
   speed = 40 * km / h;
@@ -104,9 +104,9 @@ void works_without_a_subject() {
   check(over_limit.get());
 }
 
-void widgets_follow(lv::obj screen) {
+void widgets_follow(crui::obj screen) {
   start_values();
-  auto root = lv::mount<ui>(screen);
+  auto root = crui::mount<ui>(screen);
   check(root.has_value());
   if (!root) return;
 
@@ -191,27 +191,27 @@ void record(lv_observer_t*, lv_subject_t* s) {
 
 // Two computeds of one state, and a computed of both: a diamond.
 void a_diamond_has_no_half_updated_value() {
-  lv::state n{lv::counter{1}};
-  lv::computed twice{[](lv::counter c) { return lv::counter{c.value * 2}; }, n};
-  lv::computed next{[](lv::counter c) { return lv::counter{c.value + 1}; }, n};
-  lv::computed total{[](lv::counter a, lv::counter b) { return lv::counter{a.value + b.value}; },
+  crui::state n{crui::counter{1}};
+  crui::computed twice{[](crui::counter c) { return crui::counter{c.value * 2}; }, n};
+  crui::computed next{[](crui::counter c) { return crui::counter{c.value + 1}; }, n};
+  crui::computed total{[](crui::counter a, crui::counter b) { return crui::counter{a.value + b.value}; },
                      twice, next};
-  check(total.get() == lv::counter{4});
+  check(total.get() == crui::counter{4});
 
   told_count = 0;
   lv_subject_add_observer(total.raw(), &record, nullptr);
   int runs = 0;
   bool consistent = true;
-  lv::effect watch{[&](lv::counter a, lv::counter b) {
+  crui::effect watch{[&](crui::counter a, crui::counter b) {
                      ++runs;
                      consistent = consistent && a.value == 2 * (b.value - 1);
                    },
                    twice, next};
   check(watch.start() && runs == 1);
 
-  n = lv::counter{5};
+  n = crui::counter{5};
   // 3n+1 = 16. Never 12 (new `twice`, old `next`) and never told twice.
-  check(total.get() == lv::counter{16});
+  check(total.get() == crui::counter{16});
   check(told_count == 2 && told[0] == 4 && told[1] == 16);
   // The effect ran once for each of its two dependencies, both times with final values.
   check(runs == 3 && consistent);
@@ -222,7 +222,7 @@ void a_diamond_has_no_half_updated_value() {
 }
 
 int logged = -1;
-constinit lv::effect log_speed{[](speed_t s) { logged = s.numerical_value_in(km / h); }, speed};
+constinit crui::effect log_speed{[](speed_t s) { logged = s.numerical_value_in(km / h); }, speed};
 
 void effects() {
   start_values();
@@ -243,7 +243,7 @@ void effects() {
   int last_speed = 0;
   bool last_over = false;
   {
-    lv::effect e{[&runs, &last_speed, &last_over](speed_t s, bool over) {
+    crui::effect e{[&runs, &last_speed, &last_over](speed_t s, bool over) {
                    ++runs;
                    last_speed = s.numerical_value_in(km / h);
                    last_over = over;
@@ -284,19 +284,19 @@ void effects() {
 
 // reset() of a dependency takes the observers on its subject with it.
 void a_dependency_is_reset_first() {
-  lv::state n{lv::counter{1}};
-  const lv::computed twice{[](lv::counter c) { return lv::counter{c.value * 2}; }, n};
+  crui::state n{crui::counter{1}};
+  const crui::computed twice{[](crui::counter c) { return crui::counter{c.value * 2}; }, n};
   int runs = 0;
-  lv::effect e{[&runs](lv::counter, lv::counter) { ++runs; }, n, twice};
+  crui::effect e{[&runs](crui::counter, crui::counter) { ++runs; }, n, twice};
 
   lv_subject_t* s = twice.raw();
   check(e.start() && runs == 1);
-  n = lv::counter{2};
+  n = crui::counter{2};
   check(lv_subject_get_int(s) == 4 && runs == 3);
 
   n.reset();
-  n = lv::counter{3};
-  check(twice.get() == lv::counter{6});  // get() is still right
+  n = crui::counter{3};
+  check(twice.get() == crui::counter{6});  // get() is still right
   check(lv_subject_get_int(s) == 4);     // the subject no longer follows
   check(runs == 3);
   lv_subject_t* again = n.raw();         // a new subject, perhaps at the old address
@@ -310,22 +310,22 @@ void a_dependency_is_reset_first() {
   // Bound and started again, they follow the new subject.
   check(lv_subject_get_int(twice.raw()) == 6);
   check(e.start() && runs == 4);
-  n = lv::counter{4};
+  n = crui::counter{4};
   check(lv_subject_get_int(twice.raw()) == 8 && runs == 6);
 
   // Here the dependents go first, as destructors of locals do.
   e.reset();
   twice.reset();
-  n = lv::counter{5};
-  check(runs == 6 && twice.get() == lv::counter{10});
+  n = crui::counter{5};
+  check(runs == 6 && twice.get() == crui::counter{10});
 }
 
 // A computed that is a local object, with a function that captures.
-void a_local_computed(lv::obj screen) {
-  lv::state local{lv::counter{2}};
+void a_local_computed(crui::obj screen) {
+  crui::state local{crui::counter{2}};
   int step = 10;
-  lv::computed scaled{[&step](lv::counter c) { return lv::counter{c.value * step}; }, local};
-  auto l = screen.add<"label">().set({.text = lv::bind(scaled, "n={}")});
+  crui::computed scaled{[&step](crui::counter c) { return crui::counter{c.value * step}; }, local};
+  auto l = screen.add<"label">().set({.text = crui::bind(scaled, "n={}")});
   check(std::strcmp(l.get<"text">(), "n=20") == 0);
   ++local;
   check(std::strcmp(l.get<"text">(), "n=30") == 0);
@@ -333,10 +333,10 @@ void a_local_computed(lv::obj screen) {
   // Deleting the widget removes its observer: a change must be safe.
   lv_obj_delete(l.raw());
   ++local;
-  check(scaled.get() == lv::counter{40});
+  check(scaled.get() == crui::counter{40});
 }
 
-void all(lv::obj screen) {
+void all(crui::obj screen) {
   works_without_a_subject();
   widgets_follow(screen);
   c_code_shares_the_subject();
@@ -352,7 +352,7 @@ void all(lv::obj screen) {
 int main() {
   lv_init();
   lv_test_display_create(320, 240);
-  auto screen = lv::screen_active();
+  auto screen = crui::screen_active();
 
   all(screen);
 

@@ -32,7 +32,7 @@ The smallest limit at which a file compiles, found by bisection with `-fsyntax-o
 
 | File | Needs (operations) | Mark |
 |---|---|---|
-| `#include <lv/lv.hpp>` and nothing else | 4.5 to 4.75 million | `measured` |
+| `#include <crui/crui.hpp>` and nothing else | 4.5 to 4.75 million | `measured` |
 | One label | 5.75 to 6.0 million | `measured` |
 | A screen of 288 widgets, as one expression | 5.75 to 6.0 million | `measured` |
 | The same, as eight `constexpr` variables | 5.75 to 6.0 million | `measured` |

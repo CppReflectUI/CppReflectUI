@@ -3,7 +3,7 @@
 // (page.html) and the host program (host_main.cpp) call the same functions, in the same order.
 #include "app.hpp"  // the application: counter/app.hpp or bounce/app.hpp, by the include path
 
-#include <lv/pointer.hpp>
+#include <crui/pointer.hpp>
 
 #include <contracts>
 #include <cstdio>
@@ -20,11 +20,11 @@ namespace {
 constinit std::uint32_t now_ms = 0;
 
 // The union of what changed since the page last drew.
-constinit lv::area dirty{};
+constinit crui::area dirty{};
 constinit bool any_dirty = false;
-constinit lv::area taken{};
+constinit crui::area taken{};
 
-void changed(lv::area a) {
+void changed(crui::area a) {
   if (!any_dirty) {
     dirty     = a;
     any_dirty = true;
@@ -39,16 +39,16 @@ void changed(lv::area a) {
   dirty = {x0, y0, x1 - x0, y1 - y0};
 }
 
-lv::duration clock() { return lv::duration{now_ms}; }
+crui::duration clock() { return crui::duration{now_ms}; }
 
-constinit lv::frame<app::width, app::height> picture;
+constinit crui::frame<app::width, app::height> picture;
 
 struct world {
-  lv::application app{{.clock = &clock}};
-  lv::display display{app, picture, &changed};
-  lv::pointer<> mouse{display};
-  decltype(lv::mount<app::ui>(lv::obj{})) root{lv::mount<app::ui>(display.screen())};
-  lv::pointer_sample last{};  // what the page said in its last step
+  crui::application app{{.clock = &clock}};
+  crui::display display{app, picture, &changed};
+  crui::pointer<> mouse{display};
+  decltype(crui::mount<app::ui>(crui::obj{})) root{crui::mount<app::ui>(display.screen())};
+  crui::pointer_sample last{};  // what the page said in its last step
 
   world() {
     // There is no one to report to but the console of the page or the terminal: say it and stop, as before.
@@ -61,7 +61,7 @@ struct world {
 
   // A press, a release or a move becomes a sample in the pointer's queue, so a press shorter
   // than LVGL's read period, or than one frame of the page, still reaches it.
-  void pointer_at(lv::pointer_sample now) {
+  void pointer_at(crui::pointer_sample now) {
     if (now == last) return;
     static_cast<void>(mouse.feed(now.at, now.state));
     last = now;
@@ -81,14 +81,14 @@ void web_init() { the_world = new (world_storage) world; }
 // The pointer, as the page's event says it now is. The page calls it from its event handler,
 // between two steps; the sample waits in the queue for the next step.
 void web_pointer(std::int32_t x, std::int32_t y, std::int32_t down) {
-  the_world->pointer_at({{x, y}, down != 0 ? lv::pressed : lv::released});
+  the_world->pointer_at({{x, y}, down != 0 ? crui::pressed : crui::released});
 }
 
 // The time in milliseconds and the pointer, then one step of LVGL. Returns the milliseconds
 // until something is due.
 std::uint32_t web_step(std::uint32_t now, std::int32_t x, std::int32_t y, std::int32_t down) {
   now_ms = now;
-  the_world->pointer_at({{x, y}, down != 0 ? lv::pressed : lv::released});
+  the_world->pointer_at({{x, y}, down != 0 ? crui::pressed : crui::released});
   return the_world->app.step().ms;
 }
 
