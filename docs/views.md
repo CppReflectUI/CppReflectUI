@@ -93,7 +93,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 | RAM | A view is one pointer. A `crui::weak` adds a handler on its widget, which LVGL keeps on its heap. | [owned.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/crui/owned.hpp), from the code |
 | ROM | not measured yet | not measured yet |
 | Stack | One `set` stays within a budget of 4 KB of stack on a Cortex-M4, checked every night. | [stack_budget.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/stack_budget.py), the budget |
-| Compile time | An id costs nothing measurable: ten labels took 55.8 G instructions, with and without an id each. | [compile-diagnosis.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/compile-diagnosis.md), measured 2026-11-19 |
+| Compile time | An id costs nothing measurable: ten labels took <!-- number: measured.derived.ten_labels_g|1 -->41.5<!-- /number --> G instructions, and <!-- number: measured.derived.ten_ids_g|1 -->41.1<!-- /number --> G with an id each. | [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py), measured <!-- number: measured.date -->2026-12-02<!-- /number --> |
 
 ## Rules
 

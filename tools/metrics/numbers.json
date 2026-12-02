@@ -1,5 +1,5 @@
 {
-  "comment": "The numbers that README.md, site/ and docs/ show, measured or counted. tools/page_numbers.py writes them into the pages between <!-- number: key --> and <!-- /number -->, and fails when a page differs. arm_m4 is read from the log of the nightly job `arm`: `python3 tools/page_numbers.py refresh` takes the latest night on main whose job passed. CppReflectUI is examples/mcu/slice.cpp; c_baseline is the same screen written in plain LVGL C, null until it is measured. Bytes are arm-none-eabi-size of the ELF (text, data, bss) and the growth of LVGL's heap the program prints. The count of compile-fail tests is not kept here: the tool counts the tests that tests/CMakeLists.txt registers. The other groups are measured once and name where: set_stack is the stack of one set({.value = v}) on the Cortex-M4 (the nightly probe set_stack, tools/stack_budget.py); include_only is what the split of the core header saved; set_by_name is what set<\"value\", \"range\"> saves against set({...}) on the Arm slice, and the setters that set({...}) links. include_all is what a file that includes crui/all.hpp costs more than one that includes crui/crui.hpp, before it makes a widget.",
+  "comment": "The numbers that README.md, site/ and docs/ show, measured or counted. tools/page_numbers.py writes them into the pages between <!-- number: key --> and <!-- /number -->, and fails when a page differs. arm_m4 is read from the log of the nightly job `arm`: `python3 tools/page_numbers.py refresh` takes the latest night on main whose job passed. CppReflectUI is examples/mcu/slice.cpp; c_baseline is the same screen written in plain LVGL C, null until it is measured. Bytes are arm-none-eabi-size of the ELF (text, data, bss) and the growth of LVGL's heap the program prints. The count of compile-fail tests is not kept here: the tool counts the tests that tests/CMakeLists.txt registers. The other groups are measured once and name where: set_stack is the stack of one set({.value = v}) on the Cortex-M4 (the nightly probe set_stack, tools/stack_budget.py); include_only is what the split of the core header saved; set_by_name is what set<\"value\", \"range\"> saves against set({...}) on the Arm slice, and the setters that set({...}) links. measured and measured_run are written by tools/docs_measure.py (compile cost in billions of instructions of cc1plus on the Mac, the heap that tests/lists and tests/printer_cost print); nightly_probes are read from the nightly history on the branch metrics.",
   "arm_m4": {
     "cppreflectui": {
       "date": "2026-11-30",
@@ -39,9 +39,534 @@
     "less_code_kb": "30.6",
     "setters_bytes": 15222
   },
-  "include_all": {
+  "measured": {
+    "date": "2026-12-02",
+    "commit": "b633b65d",
+    "how": "tools/docs_measure.py, host-v96, GCC 16 on macOS arm64, instructions of cc1plus, minimum of 3 runs",
+    "runs": 3,
+    "empty": {
+      "g": 0.279,
+      "cpu_s": 0.1,
+      "wall_s": 0.1,
+      "peak_gb": 0.02,
+      "spread_g": 0.0,
+      "flash_bytes": 128
+    },
+    "core": {
+      "g": 9.563,
+      "cpu_s": 2.3,
+      "wall_s": 6.7,
+      "peak_gb": 0.24,
+      "spread_g": 0.18
+    },
+    "all": {
+      "g": 14.565,
+      "cpu_s": 4.1,
+      "wall_s": 13.0,
+      "peak_gb": 0.3,
+      "spread_g": 0.16
+    },
+    "icons_table": {
+      "g": 9.79,
+      "cpu_s": 2.5,
+      "wall_s": 9.4,
+      "peak_gb": 0.23,
+      "spread_g": 0.13
+    },
+    "icons_eight": {
+      "g": 9.887,
+      "cpu_s": 2.0,
+      "wall_s": 3.1,
+      "peak_gb": 0.26,
+      "spread_g": 0.17
+    },
+    "lamps": {
+      "g": 10.037,
+      "cpu_s": 2.6,
+      "wall_s": 3.9,
+      "peak_gb": 0.26,
+      "spread_g": 0.08
+    },
+    "signal": {
+      "g": 59.837,
+      "cpu_s": 9.9,
+      "wall_s": 13.8,
+      "peak_gb": 1.06,
+      "spread_g": 0.11
+    },
+    "labels_1": {
+      "g": 39.487,
+      "cpu_s": 6.5,
+      "wall_s": 8.9,
+      "peak_gb": 0.54,
+      "spread_g": 0.32
+    },
+    "labels_10": {
+      "g": 41.505,
+      "cpu_s": 8.4,
+      "wall_s": 9.8,
+      "peak_gb": 0.59,
+      "spread_g": 0.13
+    },
+    "labels_100": {
+      "g": 60.902,
+      "cpu_s": 5.4,
+      "wall_s": 6.5,
+      "peak_gb": 1.1,
+      "spread_g": 0.24
+    },
+    "labels_10_ids": {
+      "g": 41.06,
+      "cpu_s": 3.3,
+      "wall_s": 3.6,
+      "peak_gb": 0.58,
+      "spread_g": 0.2
+    },
+    "kinds_10": {
+      "g": 84.902,
+      "cpu_s": 6.6,
+      "wall_s": 6.7,
+      "peak_gb": 0.95,
+      "spread_g": 0.15
+    },
+    "font_16": {
+      "g": 63.461,
+      "cpu_s": 4.8,
+      "wall_s": 4.9,
+      "peak_gb": 0.93,
+      "spread_g": 0.12,
+      "flash_bytes": 16278
+    },
+    "font_16_latin1": {
+      "g": 149.133,
+      "cpu_s": 10.4,
+      "wall_s": 10.7,
+      "peak_gb": 2.02,
+      "spread_g": 0.14,
+      "flash_bytes": 39787
+    },
+    "font_16_sixteen": {
+      "g": 18.603,
+      "cpu_s": 1.8,
+      "wall_s": 1.8,
+      "peak_gb": 0.37,
+      "spread_g": 0.07,
+      "flash_bytes": 4300
+    },
+    "font_14": {
+      "g": 62.446,
+      "cpu_s": 4.8,
+      "wall_s": 4.9,
+      "peak_gb": 0.92,
+      "spread_g": 0.23,
+      "flash_bytes": 14393
+    },
+    "font_24": {
+      "g": 67.428,
+      "cpu_s": 5.1,
+      "wall_s": 5.2,
+      "peak_gb": 0.98,
+      "spread_g": 0.03,
+      "flash_bytes": 24664
+    },
+    "font_48": {
+      "g": 85.821,
+      "cpu_s": 6.2,
+      "wall_s": 6.3,
+      "peak_gb": 1.19,
+      "spread_g": 0.42,
+      "flash_bytes": 68186
+    },
+    "font_208": {
+      "g": 400.637,
+      "cpu_s": 26.1,
+      "wall_s": 26.8,
+      "peak_gb": 2.3,
+      "spread_g": 1.36,
+      "flash_bytes": 905030
+    },
+    "image_32_alpha": {
+      "g": 10.559,
+      "cpu_s": 1.0,
+      "wall_s": 1.0,
+      "peak_gb": 0.27,
+      "spread_g": 0.09,
+      "flash_bytes": 8576
+    },
+    "image_128_alpha": {
+      "g": 23.855,
+      "cpu_s": 2.0,
+      "wall_s": 2.0,
+      "peak_gb": 0.3,
+      "spread_g": 0.11,
+      "flash_bytes": 100736
+    },
+    "image_128_opaque": {
+      "g": 21.068,
+      "cpu_s": 2.3,
+      "wall_s": 3.0,
+      "peak_gb": 0.3,
+      "spread_g": 0.02,
+      "flash_bytes": 67968
+    },
+    "hdr_list": {
+      "g": 9.56,
+      "cpu_s": 1.2,
+      "wall_s": 1.8,
+      "peak_gb": 0.26,
+      "spread_g": 0.04
+    },
+    "hdr_look": {
+      "g": 12.825,
+      "cpu_s": 1.7,
+      "wall_s": 1.9,
+      "peak_gb": 0.32,
+      "spread_g": 0.13
+    },
+    "hdr_font": {
+      "g": 12.052,
+      "cpu_s": 1.5,
+      "wall_s": 1.7,
+      "peak_gb": 0.31,
+      "spread_g": 0.02
+    },
+    "hdr_image": {
+      "g": 9.68,
+      "cpu_s": 1.1,
+      "wall_s": 1.4,
+      "peak_gb": 0.26,
+      "spread_g": 0.04
+    },
+    "hdr_runtime": {
+      "g": 9.678,
+      "cpu_s": 0.9,
+      "wall_s": 1.0,
+      "peak_gb": 0.26,
+      "spread_g": 0.02
+    },
+    "hdr_theme": {
+      "g": 9.588,
+      "cpu_s": 0.9,
+      "wall_s": 1.0,
+      "peak_gb": 0.26,
+      "spread_g": 0.03
+    },
+    "hdr_repeat": {
+      "g": 9.514,
+      "cpu_s": 0.9,
+      "wall_s": 1.0,
+      "peak_gb": 0.26,
+      "spread_g": 0.1
+    },
+    "hdr_encoded_image": {
+      "g": 9.529,
+      "cpu_s": 1.1,
+      "wall_s": 1.0,
+      "peak_gb": 0.26,
+      "spread_g": 0.08
+    },
+    "hdr_scaled_font": {
+      "g": 9.403,
+      "cpu_s": 1.3,
+      "wall_s": 1.5,
+      "peak_gb": 0.26,
+      "spread_g": 0.08
+    },
+    "hdr_pointer": {
+      "g": 9.342,
+      "cpu_s": 1.3,
+      "wall_s": 1.5,
+      "peak_gb": 0.25,
+      "spread_g": 0.09
+    },
+    "hdr_one_of": {
+      "g": 9.396,
+      "cpu_s": 1.3,
+      "wall_s": 1.5,
+      "peak_gb": 0.25,
+      "spread_g": 0.07
+    },
+    "hdr_shown": {
+      "g": 9.536,
+      "cpu_s": 1.4,
+      "wall_s": 1.5,
+      "peak_gb": 0.26,
+      "spread_g": 0.08
+    },
+    "hdr_gesture": {
+      "g": 9.361,
+      "cpu_s": 1.3,
+      "wall_s": 1.5,
+      "peak_gb": 0.25,
+      "spread_g": 0.08
+    },
+    "hdr_icons": {
+      "g": 9.527,
+      "cpu_s": 0.9,
+      "wall_s": 1.0,
+      "peak_gb": 0.26,
+      "spread_g": 0.08
+    },
+    "hdr_mode_look": {
+      "g": 12.9,
+      "cpu_s": 1.3,
+      "wall_s": 1.4,
+      "peak_gb": 0.32,
+      "spread_g": 0.12
+    },
+    "hdr_resolver": {
+      "g": 9.422,
+      "cpu_s": 0.9,
+      "wall_s": 1.0,
+      "peak_gb": 0.26,
+      "spread_g": 0.08
+    },
+    "signal_type_test": {
+      "g": 265.446,
+      "cpu_s": 18.7,
+      "wall_s": 18.8,
+      "peak_gb": 2.53,
+      "spread_g": 0.26
+    },
+    "signal_linked_test": {
+      "g": 90.583,
+      "cpu_s": 7.4,
+      "wall_s": 7.6,
+      "peak_gb": 1.22,
+      "spread_g": 0.1
+    },
+    "large_tree": {
+      "g": 66.182,
+      "cpu_s": 5.7,
+      "wall_s": 5.7,
+      "peak_gb": 0.56,
+      "spread_g": 0.09
+    },
+    "labels_10_bound": {
+      "g": 41.327,
+      "cpu_s": 3.4,
+      "wall_s": 3.4,
+      "peak_gb": 0.6,
+      "spread_g": 0.08
+    },
+    "font_16_plus_one": {
+      "g": 64.706,
+      "cpu_s": 5.2,
+      "wall_s": 5.1,
+      "peak_gb": 0.95,
+      "spread_g": 0.23,
+      "flash_bytes": 16799
+    },
+    "font_16_plus_two": {
+      "g": 65.659,
+      "cpu_s": 6.3,
+      "wall_s": 7.1,
+      "peak_gb": 0.96,
+      "spread_g": 0.34,
+      "flash_bytes": 16938
+    },
+    "quick_start": {
+      "g": 110.634,
+      "cpu_s": 13.7,
+      "wall_s": 13.6,
+      "peak_gb": 1.14,
+      "spread_g": 0.46
+    },
+    "printer_copy": {
+      "g": 235.667,
+      "cpu_s": 29.6,
+      "wall_s": 32.3,
+      "peak_gb": 1.6,
+      "spread_g": 0.97
+    },
+    "printer_scan": {
+      "g": 235.423,
+      "cpu_s": 29.3,
+      "wall_s": 33.8,
+      "peak_gb": 1.43,
+      "spread_g": 0.74
+    },
+    "printer_print_page": {
+      "g": 325.791,
+      "cpu_s": 34.8,
+      "wall_s": 46.4,
+      "peak_gb": 1.38,
+      "spread_g": 1.68
+    },
+    "printer_usb_page": {
+      "g": 237.555,
+      "cpu_s": 18.1,
+      "wall_s": 17.5,
+      "peak_gb": 2.47,
+      "spread_g": 0.76
+    },
+    "printer_home_page": {
+      "g": 377.69,
+      "cpu_s": 27.2,
+      "wall_s": 42.4,
+      "peak_gb": 2.27,
+      "spread_g": 1.55
+    },
+    "printer_settings_page": {
+      "g": 232.681,
+      "cpu_s": 19.5,
+      "wall_s": 17.3,
+      "peak_gb": 2.23,
+      "spread_g": 0.54
+    },
+    "printer_ink_page": {
+      "g": 183.024,
+      "cpu_s": 19.5,
+      "wall_s": 20.8,
+      "peak_gb": 1.64,
+      "spread_g": 0.21
+    },
+    "printer_shell": {
+      "g": 77.009,
+      "cpu_s": 8.6,
+      "wall_s": 7.5,
+      "peak_gb": 0.52,
+      "spread_g": 0.14
+    },
+    "printer_queue": {
+      "g": 15.319,
+      "cpu_s": 2.1,
+      "wall_s": 2.9,
+      "peak_gb": 0.33,
+      "spread_g": 0.05
+    },
+    "lib_text_body": {
+      "g": 119.865,
+      "cpu_s": 8.1,
+      "wall_s": 8.5,
+      "peak_gb": 1.87,
+      "spread_g": 0.02
+    },
+    "lib_text_caption": {
+      "g": 118.544,
+      "cpu_s": 8.1,
+      "wall_s": 8.3,
+      "peak_gb": 1.85,
+      "spread_g": 0.12
+    },
+    "lib_text_label": {
+      "g": 118.422,
+      "cpu_s": 8.1,
+      "wall_s": 8.1,
+      "peak_gb": 1.85,
+      "spread_g": 0.06
+    },
+    "lib_text_numeral_2xl": {
+      "g": 129.521,
+      "cpu_s": 8.6,
+      "wall_s": 8.7,
+      "peak_gb": 1.92,
+      "spread_g": 0.63
+    },
+    "lib_text_numeral_l": {
+      "g": 78.957,
+      "cpu_s": 5.6,
+      "wall_s": 5.7,
+      "peak_gb": 1.36,
+      "spread_g": 0.07
+    },
+    "lib_text_numeral_m": {
+      "g": 73.94,
+      "cpu_s": 5.2,
+      "wall_s": 5.3,
+      "peak_gb": 1.3,
+      "spread_g": 0.01
+    },
+    "lib_text_numeral_xl": {
+      "g": 86.569,
+      "cpu_s": 6.1,
+      "wall_s": 6.2,
+      "peak_gb": 1.44,
+      "spread_g": 0.07
+    },
+    "lib_text_title": {
+      "g": 121.483,
+      "cpu_s": 8.2,
+      "wall_s": 8.3,
+      "peak_gb": 1.89,
+      "spread_g": 0.03
+    },
+    "derived": {
+      "core_g": 9.563,
+      "all_extra_g": 5.002,
+      "icons_table_g": 0.227,
+      "icons_each_g": 0.014,
+      "icons_eight_g": 0.324,
+      "lamps_g": 0.474,
+      "signal_g": 50.274,
+      "kind_first_g": 4.822,
+      "node_g": 0.216,
+      "ten_labels_g": 41.505,
+      "ten_ids_g": 41.06,
+      "ten_bound_g": 41.327,
+      "font_extra_char_g": 1.245,
+      "font_two_extra_percent": 3.5,
+      "font_latin1_extra_g": 85.672,
+      "font_16_g": 63.461,
+      "font_draw_g": 51.409,
+      "font_per_char_g": 0.953,
+      "font_14_marginal_g": 52.883,
+      "font_24_marginal_g": 57.865,
+      "font_48_marginal_g": 76.258,
+      "font_208_marginal_g": 391.074,
+      "image_32_alpha_marginal_g": 0.996,
+      "image_128_alpha_marginal_g": 14.292,
+      "image_128_opaque_marginal_g": 11.505,
+      "lib_font_min_g": 73.9,
+      "lib_font_max_g": 129.5,
+      "printer_sum_g": 1920.2,
+      "printer_sum_cpu_s": 189,
+      "printer_largest_gb": 2.47,
+      "hdr_list_g": -0.003,
+      "hdr_look_g": 3.262,
+      "hdr_font_g": 2.489,
+      "hdr_image_g": 0.117,
+      "hdr_runtime_g": 0.115,
+      "hdr_theme_g": 0.025,
+      "hdr_repeat_g": -0.049,
+      "hdr_encoded_image_g": -0.034,
+      "hdr_scaled_font_g": -0.16,
+      "hdr_pointer_g": -0.221,
+      "hdr_one_of_g": -0.167,
+      "hdr_shown_g": -0.027,
+      "hdr_gesture_g": -0.202,
+      "hdr_icons_g": -0.036,
+      "hdr_mode_look_g": 3.337,
+      "hdr_resolver_g": -0.141
+    }
+  },
+  "measured_run": {
+    "date": "2026-12-02",
+    "commit": "b633b65d",
+    "how": "the programs of tests/ (lists, printer_cost) run on host-v96 and read",
+    "lists": {
+      "row_mounted_bytes": 1093,
+      "row_each_bytes": 960,
+      "view_of_20_bytes": 208
+    },
+    "printer_cost": {
+      "heap_empty": 9496,
+      "heap_home": 42648,
+      "heap_print": 83784,
+      "widgets_home": 111,
+      "widgets_print": 252,
+      "job_added_made": 52,
+      "job_cancelled_deleted": 52,
+      "shown_peak_above_empty": 15312,
+      "both_pages_above_empty": 44784
+    }
+  },
+  "nightly_probes": {
     "date": "2026-12-01",
-    "source": "tools/compile_report.py on a file with only crui/all.hpp against one with only crui/crui.hpp, host-v96, minimum of 3",
-    "extra_g_instructions": "4.8"
+    "commit": "05aaccc",
+    "how": "Valgrind instruction counts of the run-time probes of the nightly run on main (branch metrics, history.jsonl), in millions of instructions a second of the simulated screen",
+    "visibility_visible_m": 445.1,
+    "visibility_hidden_m": 0.55,
+    "visibility_invalidation_off_m": 14.0
   }
 }

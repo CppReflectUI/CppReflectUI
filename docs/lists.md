@@ -269,10 +269,10 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 | Cost | What we know | Where it comes from |
 |---|---|---|
 | Processor time | A change builds, moves or deletes the widgets of one row. When a job was added to the printer's queue of six, the port's own loop built all six cards again and `crui::each` built none. | [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md), measured 2026-11-17 |
-| RAM | The list is a global of N rows and takes no heap. A row takes the heap of its widgets: 960 bytes for two labels on a 64-bit host. A view of a list of 20 keeps 200 bytes. | [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md), measured 2026-11-17 |
+| RAM | The list is a global of N rows and takes no heap. A row takes the heap of its widgets: <!-- number: measured_run.lists.row_each_bytes -->960<!-- /number --> bytes for two labels on a 64-bit host. A view of a list of 20 keeps <!-- number: measured_run.lists.view_of_20_bytes -->208<!-- /number --> bytes. | [tests/lists.cpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/tests/lists.cpp), measured <!-- number: measured_run.date -->2026-12-02<!-- /number --> |
 | ROM | One list with `crui::each` and five kinds of change: 4260 bytes of code at `-Os` on a 64-bit host. A second list in the same file: 1384 bytes more. | [lists.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/lists.md), measured 2026-11-17 |
 | Stack | not measured yet | not measured yet |
-| Compile time | `<crui/list.hpp>` adds 0.17 G instructions to a file, against 9.01 G for the core alone. A row template costs what the same widgets cost written out. | [header-structure.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/header-structure.md), measured 2026-11-20 |
+| Compile time | `<crui/list.hpp>` adds less than 0.2 G instructions to a file (the spread of the runs), against <!-- number: measured.derived.core_g|1 -->9.6<!-- /number --> G for the core alone. A row template costs what the same widgets cost written out. | [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py), measured <!-- number: measured.date -->2026-12-02<!-- /number --> |
 
 ## Rules
 
