@@ -6,8 +6,9 @@ on:
   push:
     branches: [main]
     paths-ignore: ['site/**', '**.md']
+  # A pull request always starts this run, so that the job ci-ok below can be a required
+  # check: a change to site/ or to Markdown alone skips the jobs and ci-ok passes.
   pull_request:
-    paths-ignore: ['site/**', '**.md']
 
 # A new push to a pull request replaces the run of the push before it.
 concurrency:
@@ -15,8 +16,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Does the pull request change anything but site/ and Markdown? A push to main that
+  # reaches this run does: paths-ignore above filtered the others out.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.find.outputs.code }}
+    steps:
+      - name: Look for a changed file outside site/ and Markdown
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: |
+          code=true
+          if [ -n "$PULL_REQUEST" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/files" --paginate \
+              --jq '.[].filename' > files.txt
+            grep -v -E '^site/|\.md$' files.txt > /dev/null || code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   # The container the jobs below run in. It is built only when its Dockerfile changed.
   image:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     uses: ./.github/workflows/image.yml
     permissions:
       contents: read
@@ -165,6 +191,8 @@ jobs:
   # The stack of one run-time set on a Cortex-M4, on the change and on the base it merges into
   # (tools/stack_pr.sh): a rise is seen before the merge, not the next night.
   image-arm:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     uses: ./.github/workflows/image.yml
     with:
       name: ci-arm
@@ -193,6 +221,8 @@ jobs:
           tools/stack_pr.sh "origin/${GITHUB_BASE_REF:-main}"
 
   image-editor:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     uses: ./.github/workflows/image.yml
     with:
       name: ci-editor
@@ -282,6 +312,8 @@ jobs:
   # The JSON reader is plain C++, so Clang's libFuzzer can fuzz it with coverage
   # feedback. One minute here, half an hour every night; ctest replays the corpus above.
   fuzz-json:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -295,3 +327,25 @@ jobs:
         run: |
           mkdir -p new_corpus
           ./json_reader new_corpus fuzz/corpus/json -max_total_time=60 -max_len=4096
+
+  # The one check that the ruleset of main requires. It runs on every pull request and
+  # passes when each job above passed or was skipped, so a pull request of site/ or
+  # Markdown alone is not left waiting for jobs that never start.
+  ci-ok:
+    if: always()
+    needs: [changes, image, host, compile-errors, tsan-threads, no-default-theme,
+            image-arm, set-stack, image-editor, editor, crap, fuzz-json]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail when a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
