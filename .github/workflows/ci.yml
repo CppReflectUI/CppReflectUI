@@ -25,17 +25,27 @@ jobs:
     outputs:
       code: ${{ steps.find.outputs.code }}
     steps:
+      # It answers "nothing but site/ and Markdown" only when it is sure. A file that was
+      # renamed counts under both of its names, and a list that is not the whole pull
+      # request (GitHub returns 3000 files at most) counts as code.
       - name: Look for a changed file outside site/ and Markdown
         id: find
         env:
           GH_TOKEN: ${{ github.token }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
         run: |
           code=true
           if [ -n "$PULL_REQUEST" ]; then
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/files" --paginate \
               --jq '.[].filename' > files.txt
-            grep -v -E '^site/|\.md$' files.txt > /dev/null || code=false
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/files" --paginate \
+              --jq '.[] | .previous_filename // empty' > before.txt
+            listed=$(wc -l < files.txt)
+            if [ "$listed" -eq "$CHANGED_FILES" ] &&
+               ! cat files.txt before.txt | grep -q -v -E '^site/|\.md$'; then
+              code=false
+            fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
