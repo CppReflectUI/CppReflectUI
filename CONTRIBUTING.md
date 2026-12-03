@@ -21,7 +21,7 @@ python3 tools/check_readme.py
 python3 tools/docs.py build && python3 tools/check_site.py
 ```
 
-The pull request runs the rest: the sanitizers, the analyzer, the editor stubs, the stack of one `set` on a Cortex-M4, and CRAP. [The status page](https://cppreflectui.github.io/status.html#checks) lists them.
+The pull request runs the rest: the sanitizers, the analyzer, the editor stubs, the stack of one `set` on a Cortex-M4, and CRAP. [The status page](https://cppreflectui.github.io/status.html#checks) lists them. A merge into `main` needs a pull request and two checks: `dco`, and `ci-ok`, which passes when every job of the run passed. In a pull request that changes only `site/` or Markdown files those jobs are skipped, and `ci-ok` passes.
 
 ## What a change brings with it
 
