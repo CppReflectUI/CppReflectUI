@@ -262,7 +262,8 @@ void set_style_value(lv_obj_t* o, const A& a, Setter setter, lv_style_selector_t
       return setter(o, static_cast<const font_resolver*>(a.bound)->resolve(a.bound), selector);
     }
   }
-  call_with_values(o, a.v, setter, selector, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
+  if constexpr (one_value<decltype(a.v)>) setter(o, lower(a.v.v0), selector);
+  else call_with_values(o, a.v, setter, selector, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
 }
 
 // True when at least one property of the style is set, not counting its layers.

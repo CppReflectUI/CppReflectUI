@@ -538,6 +538,11 @@ struct values_of {
 template <class... Ts>
 using values = typename values_of<lowered<Ts>...>::type;
 
+// True for a values struct of one member, which most properties have: its value is then named,
+// `v.v0`, and the code that expands a values struct is not instantiated for it.
+template <class V>
+concept one_value = requires(const V& v) { v.v0; } && !requires(const V& v) { v.v1; };
+
 // The members of a values struct, in order.
 template <class V>
 inline constexpr auto value_members =
