@@ -860,13 +860,15 @@ void apply_member(lv_obj_t* o, const A& a) {
   } else if constexpr (style_value<A>) {
     apply_style_local(o, a, selector_of<target>());
   } else if constexpr (std::meta::is_enumerator(target)) {
-    with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { add_handler(o, [:targets<W>[I]:], x...); });
+    if constexpr (one_value<decltype(a.v)>) add_handler(o, [:targets<W>[I]:], a.v.v0);
+    else with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { add_handler(o, [:targets<W>[I]:], x...); });
   } else {
     if (a.bound != nullptr) {
       bind_member<W, I>(o, a);
       return;
     }
-    with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { set_property<W, targets<W>[I], Constant>(o, lower(x)...); });
+    if constexpr (one_value<decltype(a.v)>) set_property<W, targets<W>[I], Constant>(o, lower(a.v.v0));
+    else with_values(a.v, [&] [[gnu::always_inline]] (const auto&... x) { set_property<W, targets<W>[I], Constant>(o, lower(x)...); });
   }
 }
 
@@ -898,7 +900,10 @@ template <fixed W, std::size_t I, class V, std::size_t... K>
 // that a number is an immediate operand and not the address of a copy of its crui::arg.
 template <fixed W, std::size_t I, class A>
 [[gnu::always_inline]] inline void apply_constant(lv_obj_t* o, const A& a) {
-  set_constant<W, I>(o, a.v, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
+  if constexpr (!one_value<decltype(a.v)>)
+    set_constant<W, I>(o, a.v, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
+  else if constexpr (static_text<targets<W>[I]> == std::meta::info{}) set_property<W, targets<W>[I], true>(o, lower(a.v.v0));
+  else set_constant_text<W, targets<W>[I]>(o, lower(a.v.v0));
 }
 
 // Applies member I of a constant tree, whose value `a` is a constant that follows no state when `Fixed`: inline
