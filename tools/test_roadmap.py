@@ -52,6 +52,14 @@ class Problems(unittest.TestCase):
 
 
 class Links(unittest.TestCase):
+    def test_the_repository_says_what_1_0_needs_and_what_holds_after_it(self):
+        import json
+        repository = json.loads(roadmap.DATA.read_text())
+        self.assertIn("1.0", [m["id"] for m in repository["milestones"]])
+        needed = {item["id"]: item for item in roadmap.items_of(repository, "1.0")}
+        self.assertEqual(needed["stability"]["source"], "docs/stability.md")
+        self.assertIn("[[deprecated]]", (roadmap.ROOT / "docs" / "stability.md").read_text())
+
     def test_the_fund_link_fills_in_the_template_and_the_item(self):
         query = urllib.parse.parse_qs(urllib.parse.urlparse(roadmap.fund_link(ITEM)).query)
         self.assertEqual(query["template"], ["partnership.yml"])
