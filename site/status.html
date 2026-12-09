@@ -464,7 +464,7 @@
       <div class="no">Migration</div>
       <div>
         <h2>Coming from another toolkit.</h2>
-        <p>What CppReflectUI covers of Qt Quick, Slint and TouchGFX, and what a port still has to work around. Written from <code>docs/migration/coverage.json</code>, updated 2026-11-30.</p>
+        <p>What CppReflectUI covers of Qt Quick, Slint and TouchGFX, and what a port still has to work around. Written from <code>docs/migration/coverage.json</code>, updated 2026-12-10.</p>
       </div>
     </div>
 
@@ -489,7 +489,7 @@
       <li id="gap-live-preview"><strong>Live preview that reloads on save</strong> <span>A dev server that rebuilds on save and shows the screen in a browser, with a tree inspector and click to source. An SDL window second.</span> <small>Unblocks: Qt Design Studio; TouchGFX Designer; Slint live preview</small></li>
       <li id="gap-design-tools"><strong>Design tools through agents</strong> <span>Tokens and layouts from Figma, Penpot and Claude Design, written by an agent and checked by the compiler.</span> <small>Unblocks: a design file as the source of a port</small></li>
       <li id="gap-migration-skills"><strong>Migration skills and helpers</strong> <span>Claude skills for each source toolkit, with scripts that list screens, assets, fonts and colors and write the token file.</span> <small>Unblocks: a port of a whole app by an agent; Qt for MCUs; emWin, AppWizard, Embedded Wizard, Crank</small></li>
-      <li id="gap-real-board"><strong>A real board and a size budget</strong> <span>The slice running on hardware, with flash and RAM numbers that a test keeps from growing.</span> <small>Unblocks: every TouchGFX and Qt for MCUs user who asks for numbers</small></li>
+      <li id="gap-real-board"><strong>A real board</strong> <span>The slice running on hardware, with a display driver, a hardware tick and a touch controller.</span> <small>Unblocks: every TouchGFX and Qt for MCUs user who asks for numbers</small></li>
       <li id="gap-memory-region"><strong>A fixed memory region for a screen</strong> <span>A screen that takes its memory from a region the program names, and says how large it must be.</span> <small>Unblocks: TouchGFX's planned memory; Qt for MCUs users</small></li>
       <li id="gap-visual-editor" data-state="Not planned"><strong>A drag and drop editor</strong> <span>A visual editor that writes CppReflectUI trees. The live preview and the design tools take its place.</span> <small>Replaced by the live preview and the design tools</small></li>
     </ul>
@@ -597,7 +597,7 @@
           <tr><th scope="row">Graphs and charts</th><td><span class="pill plan">Planned</span></td><td>Not built</td><td><a href="#gap-charts">Charts and results that are not widgets</a></td></tr>
           <tr><th scope="row">Framebuffer strategy, partial buffers</th><td><span class="pill ok">Works</span></td><td><code>crui::frame</code> and <code>crui::band</code></td><td></td></tr>
           <tr><th scope="row">The HAL and the display driver</th><td><span class="pill ok">Works</span></td><td>A panel function: <code>crui::display</code> display{app, frame, &amp;changed}</td><td></td></tr>
-          <tr><th scope="row">A real board</th><td><span class="pill plan">Planned</span></td><td>The slice runs on a Cortex-M4 in an emulator</td><td><a href="#gap-real-board">A real board and a size budget</a></td></tr>
+          <tr><th scope="row">A real board</th><td><span class="pill plan">Planned</span></td><td>The slice runs on a Cortex-M4 in an emulator</td><td><a href="#gap-real-board">A real board</a></td></tr>
           <tr><th scope="row">Planned memory</th><td><span class="pill part">Partial</span></td><td>The heap of a screen is measured. What CppReflectUI keeps for a screen goes where the program says (<code>crui::mount_in</code>), and its size is a constant. LVGL's widgets stay on LVGL's heap</td><td><a href="#gap-memory-region">A fixed memory region for a screen</a></td></tr>
           <tr><th scope="row">TouchGFX Designer</th><td><span class="pill plan">Planned</span></td><td>A live preview and design tools through agents</td><td><a href="#gap-live-preview">Live preview that reloads on save</a></td></tr>
         </tbody>
