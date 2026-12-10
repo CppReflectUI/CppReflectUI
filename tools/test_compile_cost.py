@@ -130,6 +130,11 @@ class Judging(unittest.TestCase):
         self.assertIsNone(hist.previous_status([{"rows": []}], "one_label"))
         self.assertIsNone(hist.previous_status([], "one_label"))
 
+    def test_a_night_without_the_probe_keeps_its_regression(self):
+        nights = [{"verdicts": {"slice_flash": "regression"}}, {"verdicts": {"one_label": "same"}}]
+        self.assertEqual(hist.previous_status(nights, "slice_flash"), "regression")
+        self.assertEqual(hist.previous_status(nights, "one_label"), "same")
+
     def test_a_probe_names_its_own_limits(self):
         found = hist.verdicts([row("one_label", 105_000), row("wide", 105_000)], {"one_label": {"value": 100_000},
                               "wide": {"value": 100_000}}, [], CONFIG)

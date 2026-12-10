@@ -93,8 +93,12 @@ def judge(value, baseline, previous, limits):
 
 
 def previous_status(history, probe):
-    """The verdict of `probe` in the last night of the history, or None."""
-    return history[-1].get("verdicts", {}).get(probe) if history else None
+    """The verdict of `probe` in the last night that judged it, or None.
+
+    A night without the probe (its job failed) says nothing about it: a regression before that night is
+    still one.
+    """
+    return next((n["verdicts"][probe] for n in reversed(history) if probe in n.get("verdicts", {})), None)
 
 
 def verdicts(rows, baseline, history, config, accepted=()):
