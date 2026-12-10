@@ -163,6 +163,7 @@
     {"name": "on_sync_wait_finish", "kind": "event"},
     {"name": "on_sync_wait_start", "kind": "event"},
     {"name": "on_triple_clicked", "kind": "event"},
+    {"name": "on_turned", "kind": "event"},
     {"name": "on_unchecked", "kind": "event"},
     {"name": "on_update_layout_completed", "kind": "event"},
     {"name": "on_value_changed", "kind": "event"},

@@ -74,7 +74,7 @@ class nonnegative {
 enum class swipe { left, right, up, down };
 
 /// An event handler in a props struct: a function, or a lambda without captures.
-/// It takes nothing, or a crui::event; `on_swiped` takes a crui::swipe.
+/// It takes nothing, or a crui::event; `on_swiped` takes a crui::swipe and `on_turned` a crui::counter.
 struct handler {
   constexpr handler() = default;
 
@@ -89,6 +89,11 @@ struct handler {
   template <class F>
     requires(!std::convertible_to<F, void (*)()>) && (!std::convertible_to<F, void (*)(event)>) &&
             std::convertible_to<F, void (*)(swipe)>
+  constexpr handler(F) {}
+
+  template <class F>
+    requires(!std::convertible_to<F, void (*)()>) && (!std::convertible_to<F, void (*)(event)>) &&
+            (!std::convertible_to<F, void (*)(swipe)>) && std::convertible_to<F, void (*)(counter)>
   constexpr handler(F) {}
 };
 

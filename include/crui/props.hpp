@@ -198,6 +198,8 @@ consteval std::vector<member_item> scan_base(std::string_view prefix) {
       items.push_back({std::define_static_string(name), ^^arg<handler>, e, member_group::handler});
   // A gesture also has a handler that gets its direction: on_swiped, for a swipe of crui/gesture.hpp.
   items.push_back({"on_swiped"sv, ^^arg<handler>, ^^LV_EVENT_GESTURE, member_group::handler});
+  // A turn of an encoder has a handler that gets its steps: on_turned, for crui/encoder.hpp.
+  items.push_back({"on_turned"sv, ^^arg<handler>, ^^LV_EVENT_ROTARY, member_group::handler});
   sort_by_group_and_name(items);
   return items;
 }
@@ -337,6 +339,12 @@ constexpr swipe swipe_of(lv_dir_t direction) {
 // lv_indev_wait_release in the handler that acts on a gesture).
 inline void take_swipe() { lv_indev_wait_release(lv_indev_active()); }
 
+// What LVGL calls for `.on_turned`. It has a name, so that an encoder finds the widgets that take its turns
+// by this function (crui/encoder.hpp).
+inline void turn_handler_cb(lv_event_t* e) {
+  reinterpret_cast<void (*)(counter)>(lv_event_get_user_data(e))(counter{lv_event_get_rotary_diff(e)});
+}
+
 inline void add_handler(lv_obj_t* o, lv_event_code_t code, const handler& h) {
   // A function pointer travels in user_data, so nothing is allocated.
   if (h.plain)
@@ -359,7 +367,8 @@ inline void add_handler(lv_obj_t* o, lv_event_code_t code, const handler& h) {
           reinterpret_cast<void (*)(swipe)>(lv_event_get_user_data(e))(swipe_of(lv_indev_get_gesture_dir(lv_indev_active())));
         },
         code, reinterpret_cast<void*>(h.with_swipe));
-  }
+  } else if (h.with_turn)
+    lv_obj_add_event_cb(o, &turn_handler_cb, code, reinterpret_cast<void*>(h.with_turn));
 }
 
 // from_number(n, type): a whole number, as the type a setter takes. A state carries one
@@ -1060,7 +1069,7 @@ struct handler_in_set {
 };
 
 constexpr bool is_set(const handler_in_set& s) {
-  return s.h.plain != nullptr || s.h.with_event != nullptr || s.h.with_swipe != nullptr;
+  return s.h.plain != nullptr || s.h.with_event != nullptr || s.h.with_swipe != nullptr || s.h.with_turn != nullptr;
 }
 
 // The members of set_props<W>: those of props<W>, with each style slot a style_in_set.
