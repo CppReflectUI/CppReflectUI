@@ -123,6 +123,7 @@
       "pages": [
         "application.md",
         "input.md",
+        "encoder.md",
         "gestures.md",
         "settings.md",
         "targets.md"

@@ -31,19 +31,6 @@
   ],
   "items": [
     {
-      "id": "encoder",
-      "title": "A rotary encoder and a focus order",
-      "milestone": "0.3",
-      "size": "M",
-      "state": "planned",
-      "what": "crui::encoder: a knob or a bezel as an object of the program, fed turn by turn, with the focus order of its display.",
-      "unblocks": [
-        "devices without a touch screen",
-        "the bezel of a watch"
-      ],
-      "source": "docs/research/input-devices.md"
-    },
-    {
       "id": "watch-first-cut",
       "title": "A watch: the first three screens",
       "milestone": "0.3",

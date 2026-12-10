@@ -12,6 +12,8 @@
 //   platform::sdl_window window{app, "Speed", frame};   // joins the application's loop
 //   crui::display display{app, frame, window};            // the window shows the frame
 //   crui::pointer mouse{display, window};                 // the window's mouse feeds it
+//   crui::encoder wheel{display, window};                 // and its wheel an encoder, if the program has one:
+//                                                         // a notch is a step, the middle button its button
 //   ...
 //   return app.run();                                   // closing the window ends it
 //
@@ -22,6 +24,7 @@
 
 #include <crui/application.hpp>
 #include <crui/display.hpp>
+#include <crui/encoder.hpp>
 #include <crui/pointer.hpp>
 #include <crui/units.hpp>
 
@@ -60,6 +63,9 @@ class sdl_window {
   SDL_Texture* texture_   = nullptr;
   crui::display* display_ = nullptr;
   crui::pointer_feed mouse_{};
+  crui::encoder_feed wheel_{};
+  float turned_ =
+    0;  // what the wheel turned and no whole step took yet: a trackpad sends parts of a notch
   close (*on_close_)() = nullptr;
   crui::in_loop<sdl_window> loop_;  // last: the window is complete when it joins
 
@@ -100,6 +106,20 @@ class sdl_window {
         {e.motion.x, e.motion.y},
         (e.motion.state & SDL_BUTTON_LMASK) != 0 ? crui::pressed : crui::released
       ));
+  }
+
+  // A notch of the wheel towards the user is one step clockwise.
+  void wheel_event(const SDL_Event& e) {
+    if (!wheel_) return;
+    if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_MIDDLE)
+      static_cast<void>(wheel_.press());
+    if (e.type == SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_MIDDLE)
+      static_cast<void>(wheel_.release());
+    if (e.type != SDL_MOUSEWHEEL) return;
+    turned_ -= e.wheel.preciseY;
+    const auto steps = static_cast<std::int32_t>(turned_);
+    turned_ -= static_cast<float>(steps);
+    if (steps != 0) static_cast<void>(wheel_.turn(crui::counter{steps}));
   }
 
  public:
@@ -163,6 +183,10 @@ class sdl_window {
   void detach(crui::pointer_feed feed) {
     if (mouse_ == feed) mouse_ = {};
   }
+  void attach(crui::encoder_feed feed) { wheel_ = feed; }
+  void detach(crui::encoder_feed feed) {
+    if (wheel_ == feed) wheel_ = {};
+  }
 
   // The application's loop: SDL's events before each step.
   void poll() {
@@ -171,6 +195,7 @@ class sdl_window {
       if (e.type == SDL_QUIT) close_requested();
       if (e.type == SDL_WINDOWEVENT) window_event(e.window);
       mouse_event(e);
+      wheel_event(e);
     }
   }
 

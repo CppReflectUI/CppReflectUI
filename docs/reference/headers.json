@@ -8,6 +8,7 @@
   "crui/display.hpp": ["display", "area", "point", "frame", "band", "frame_panel", "band_panel", "attached_panel", "hideable_panel", "display_of"],
   "crui/easing.hpp": ["easing"],
   "crui/encoded_image.hpp": ["encoded_image"],
+  "crui/encoder.hpp": ["turned", "most_encoder_samples", "encoder", "encoder_feed", "encoder_feeder"],
   "crui/event.hpp": ["event"],
   "crui/events.hpp": ["event_ref"],
   "crui/font.hpp": ["font", "ascii_plus", "latin1_plus", "latin1", "face_file", "typeface"],

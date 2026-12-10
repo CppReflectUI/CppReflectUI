@@ -168,6 +168,28 @@ class pointer {
   explicit pointer(display&) {}
 };
 
+// crui/encoder.hpp
+/// The largest queue of an encoder.
+inline constexpr std::size_t most_encoder_samples = 64;
+
+namespace detail {
+template <std::size_t Capacity>
+concept encoder_capacity = Capacity > 0 && Capacity <= most_encoder_samples;
+}  // namespace detail
+
+template <std::size_t Capacity = 8>
+  requires detail::encoder_capacity<Capacity>
+class encoder {
+  static_assert(detail::header_missing<decltype(Capacity)>, "crui::encoder is in <crui/encoder.hpp>: add #include <crui/encoder.hpp>");
+
+ public:
+  explicit encoder(display&) {}
+};
+
+template <class... A>
+  requires detail::not_read<"crui/encoder.hpp", A...>
+stub::anything turned(A&&...) = delete("crui::turned is in <crui/encoder.hpp>: add #include <crui/encoder.hpp>");
+
 // crui/gesture.hpp
 template <swipe... Wanted, class... A>
   requires detail::not_read<"crui/gesture.hpp", A...>

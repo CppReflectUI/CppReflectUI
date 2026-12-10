@@ -4,6 +4,7 @@
 
 #include <crui/encoded_image.hpp>
 #include <crui/font.hpp>
+#include <crui/encoder.hpp>
 #include <crui/gesture.hpp>
 #include <crui/icons.hpp>
 #include <crui/image.hpp>

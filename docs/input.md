@@ -63,6 +63,10 @@ The applications of `examples/wasm` (`counter/app.hpp`, `bounce/app.hpp`) know n
 
 LVGL's own SDL driver is not used, and no platform calls LVGL's input functions.
 
+## Other devices
+
+A knob, a jog wheel or a bezel is a `crui::encoder`: see [A rotary encoder](encoder.md). A keypad is not built yet.
+
 ## The rules
 
 - Declare the pointer after its display, and the display after its window: each ends before what it uses. A source of the loop is declared after the application; a temporary application is a compile error, and a source that outlives its application leaves the loop when the application ends.

@@ -105,8 +105,9 @@ def property_comment(member: dict, enums: dict) -> str:
     return "\n".join(lines)
 
 
-# A handler member that is no event of its own: `on_swiped` is LV_EVENT_GESTURE, with the direction.
-HANDLERS_OF_AN_EVENT = {"on_swiped": "LV_EVENT_GESTURE"}
+# A handler member that is no event of its own: `on_swiped` is LV_EVENT_GESTURE, with the direction,
+# and `on_turned` is LV_EVENT_ROTARY, with the steps.
+HANDLERS_OF_AN_EVENT = {"on_swiped": "LV_EVENT_GESTURE", "on_turned": "LV_EVENT_ROTARY"}
 
 
 def event_enumerator(member_name: str) -> str:
