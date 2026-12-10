@@ -40,7 +40,7 @@ The nightly run judges five sizes of this build in bytes, and fails when one gro
 | LVGL's heap for the screen | any rise |
 | LVGL's heap for the task | any rise |
 
-The limits are bytes, not percent, because the build is deterministic: one percent of the slice is 2.4 KB. The distance to the C program keeps a change of LVGL or of the toolchain out of the account, since both programs take it. A size that fell by more than 256 bytes becomes the new baseline, so a gain cannot be spent again without notice. The baseline never rises by itself: a rise that the owner accepts is recorded with its reason.
+The limits are bytes, not percent, because the build is deterministic: one percent of the slice is 2.4 KB. The distance to the C program keeps a change of LVGL or of the toolchain out of the account, since both programs take it. A flash or RAM size that fell by more than 256 bytes becomes the new baseline, and a heap size that fell at all, so a gain cannot be spent again without notice. The baseline never rises by itself: a rise that the owner accepts is recorded with its reason.
 
 ### The same screen in plain C
 
