@@ -74,6 +74,8 @@ inline constexpr fallback fallbacks[] = {
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"shown"sv, "crui/shown.hpp"sv},         {"when"sv, "crui/shown.hpp"sv},
     {"swiped"sv, "crui/gesture.hpp"sv},      {"hold"sv, "crui/gesture.hpp"sv},
+    {"encoder"sv, "crui/encoder.hpp"sv},     {"turned"sv, "crui/encoder.hpp"sv},
+    {"most_encoder_samples"sv, "crui/encoder.hpp"sv},
     {"resolved_tokens"sv, "crui/resolver.hpp"sv},
 };
 
@@ -138,6 +140,11 @@ void swiped(A&&...) = delete("crui::swiped is in <crui/gesture.hpp>: add #includ
 template <class... A>
   requires detail::not_read<"crui/gesture.hpp", A...>
 void hold(A&&...) = delete("crui::hold is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
+
+// crui/encoder.hpp
+template <class... A>
+  requires detail::not_read<"crui/encoder.hpp", A...>
+void turned(A&&...) = delete("crui::turned is in <crui/encoder.hpp>: add #include <crui/encoder.hpp>");
 
 // crui/look.hpp
 template <detail::fixed Paths, class D = override>
@@ -240,6 +247,26 @@ class pointer {
  public:
   explicit pointer(display&);
   pointer(display&&) = delete("the pointer keeps a pointer to its display: declare the display first, then the pointer");
+};
+
+// crui/encoder.hpp
+// The largest queue of an encoder: LVGL takes a queue in one read, sample after sample.
+inline constexpr std::size_t most_encoder_samples = 64;
+
+namespace detail {
+template <std::size_t Capacity>
+concept encoder_capacity = Capacity > 0 && Capacity <= most_encoder_samples;
+}  // namespace detail
+
+template <std::size_t Capacity = 8>
+  requires detail::encoder_capacity<Capacity>
+class encoder {
+  static_assert(detail::header_missing<std::integral_constant<std::size_t, Capacity>>,
+                "crui::encoder is in <crui/encoder.hpp>: add #include <crui/encoder.hpp>");
+
+ public:
+  explicit encoder(display&);
+  encoder(display&&) = delete("the encoder keeps a pointer to its display: declare the display first, then the encoder");
 };
 
 }  // namespace crui

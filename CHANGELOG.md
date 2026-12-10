@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `crui::encoder` (`<crui/encoder.hpp>`): a rotary encoder as an object of the program. A turn moves the focus and a press clicks or edits the focused widget; a widget with the new handler `.on_turned`, or one a task waits on with `crui::turned`, gets the turns as a `crui::counter`. See [A rotary encoder](docs/encoder.md).
+
 ## 0.2.0 - 2026-12-02 - CppReflectUI
 
 The rename is a breaking change, so this is 0.2.0 and not 0.1.1. The items planned for 0.2 (child node kinds such as tabs and menu pages, a page that follows the finger, the thermostat and media player ports) move to 0.3; the roadmap on the status page lists them with their sizes.

@@ -118,6 +118,8 @@ cppreflectui_test(for_each)
 cppreflectui_test(mounted_storage)
 cppreflectui_test(pointer)
 cppreflectui_test(pointer_parts)
+cppreflectui_test(encoder)
+cppreflectui_test(encoder_internals)
 # Calling a feed that leads to no pointer ends the program.
 add_test(NAME pointer_parts_violation_feed_of_nothing
          COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:pointer_parts> -DCASE=feed_of_nothing
@@ -1622,6 +1624,9 @@ cppreflectui_compile_fail(missing_header_encoded_image "crui::encoded_image is i
 cppreflectui_compile_fail(missing_header_runtime "crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>")
 cppreflectui_compile_fail(missing_header_one_of "crui::one_of is in <crui/one_of.hpp>: add #include <crui/one_of.hpp>")
 cppreflectui_compile_fail(missing_header_pointer "crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>")
+cppreflectui_compile_fail(missing_header_encoder "crui::encoder is in <crui/encoder.hpp>: add #include <crui/encoder.hpp>")
+cppreflectui_compile_fail(missing_header_turned "crui::turned is in <crui/encoder.hpp>: add #include <crui/encoder.hpp>")
+cppreflectui_compile_fail(encoder_temporary_display "the encoder keeps a pointer to its display: declare the display first, then the encoder")
 
 # crui::shown and crui::when (crui/shown.hpp).
 cppreflectui_compile_fail(shown_not_enum "crui::shown follows a crui::state or a crui::computed of an enum or a bool")
