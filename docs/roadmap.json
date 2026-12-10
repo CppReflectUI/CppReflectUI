@@ -16,7 +16,7 @@
     {
       "id": "0.3",
       "title": "0.3",
-      "what": "The next release: a rotary encoder, a size gate for the microcontroller build, and the first screens of a watch on a round display."
+      "what": "The next release: the first screens of a watch on a round display, turned by an encoder."
     },
     {
       "id": "1.0",
@@ -42,18 +42,6 @@
         "the bezel of a watch"
       ],
       "source": "docs/research/input-devices.md"
-    },
-    {
-      "id": "size-gate",
-      "title": "A size budget for the microcontroller build",
-      "milestone": "0.3",
-      "size": "S",
-      "state": "planned",
-      "what": "The flash, the RAM and the heap of the Cortex-M4 slice, and its distance to the same screen in C, judged every night: a rise fails the run.",
-      "unblocks": [
-        "a size that no change can raise unnoticed"
-      ],
-      "source": "docs/research/size-vs-c.md"
     },
     {
       "id": "watch-first-cut",

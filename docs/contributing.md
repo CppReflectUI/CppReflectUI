@@ -48,10 +48,9 @@ A good start is an issue labelled [good first issue](https://github.com/CppRefle
 
 <!-- roadmap:start (written by tools/roadmap.py from docs/roadmap.json: do not edit) -->
 
-**0.3.** The next release: a rotary encoder, a size gate for the microcontroller build, and the first screens of a watch on a round display.
+**0.3.** The next release: the first screens of a watch on a round display, turned by an encoder.
 
 - [A rotary encoder and a focus order](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/input-devices.md) (M): crui::encoder: a knob or a bezel as an object of the program, fed turn by turn, with the focus order of its display. [Fund or build this](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=partnership.yml&item=encoder&title=Fund+or+build%3A+A+rotary+encoder+and+a+focus+order).
-- [A size budget for the microcontroller build](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/size-vs-c.md) (S): The flash, the RAM and the heap of the Cortex-M4 slice, and its distance to the same screen in C, judged every night: a rise fails the run. [Fund or build this](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=partnership.yml&item=size-gate&title=Fund+or+build%3A+A+size+budget+for+the+microcontroller+build).
 - A watch: the first three screens (M): A watch face with complications, quick settings and a volume ring turned by the bezel, on a round screen, from a mock-up in Signal. [Fund or build this](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=partnership.yml&item=watch-first-cut&title=Fund+or+build%3A+A+watch%3A+the+first+three+screens).
 - [Clean a Penpot export](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/design-tools.md) (S): tools/dtcg_fix.py also removes the null group $type members and the root $themes and $metadata that Penpot writes, so an export is a valid Design Tokens Format file again. [Fund or build this](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=partnership.yml&item=dtcg-fix-penpot&title=Fund+or+build%3A+Clean+a+Penpot+export).
 
