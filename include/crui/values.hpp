@@ -132,22 +132,29 @@ struct handler {
   void (*plain)();
   void (*with_event)(event);
   void (*with_swipe)(swipe);
+  void (*with_turn)(counter);
 
   constexpr handler() = default;
 
   template <class F>
     requires std::convertible_to<F, void (*)()>
-  constexpr handler(F f) : plain(f), with_event(nullptr), with_swipe(nullptr) {}
+  constexpr handler(F f) : plain(f), with_event(nullptr), with_swipe(nullptr), with_turn(nullptr) {}
 
   template <class F>
     requires(!std::convertible_to<F, void (*)()>) && std::convertible_to<F, void (*)(event)>
-  constexpr handler(F f) : plain(nullptr), with_event(f), with_swipe(nullptr) {}
+  constexpr handler(F f) : plain(nullptr), with_event(f), with_swipe(nullptr), with_turn(nullptr) {}
 
   // For on_swiped: it gets the direction of the swipe.
   template <class F>
     requires(!std::convertible_to<F, void (*)()>) && (!std::convertible_to<F, void (*)(event)>) &&
             std::convertible_to<F, void (*)(swipe)>
-  constexpr handler(F f) : plain(nullptr), with_event(nullptr), with_swipe(f) {}
+  constexpr handler(F f) : plain(nullptr), with_event(nullptr), with_swipe(f), with_turn(nullptr) {}
+
+  // For on_turned: it gets the steps of the turn, signed by its direction.
+  template <class F>
+    requires(!std::convertible_to<F, void (*)()>) && (!std::convertible_to<F, void (*)(event)>) &&
+            (!std::convertible_to<F, void (*)(swipe)>) && std::convertible_to<F, void (*)(counter)>
+  constexpr handler(F f) : plain(nullptr), with_event(nullptr), with_swipe(nullptr), with_turn(f) {}
 };
 
 namespace detail {

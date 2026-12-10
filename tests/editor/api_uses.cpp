@@ -7,6 +7,7 @@
 // tools/editor/inventory.py fails until both are done.
 
 #include <crui/encoded_image.hpp>
+#include <crui/encoder.hpp>
 #include <crui/font.hpp>
 #include <crui/gesture.hpp>
 #include <crui/icons.hpp>
@@ -396,6 +397,8 @@ struct editor_window {
   void detach(crui::display&) {}
   void attach(crui::pointer_feed) {}
   void detach(crui::pointer_feed) {}
+  void attach(crui::encoder_feed) {}
+  void detach(crui::encoder_feed) {}
   void hide() {}
   void show() {}
 };
@@ -489,9 +492,18 @@ int use_application() {
   static_cast<void>(all == crui::area{});
 
   crui::pointer mouse{plain};
+  crui::encoder bezel{plain};
+  crui::encoder<4> small_knob{plain};
+  crui::encoder_feed wheel = bezel.handle();
+  if (!wheel || !wheel.turn(crui::counter{1}) || !wheel.press() || !wheel.release()) return 22;
+  if (!bezel.turn(crui::counter{-1}) || !bezel.press() || !bezel.release() || bezel.raw() == nullptr) return 23;
+  static_cast<void>(small_knob.raw());
+  static_assert(crui::encoder_feeder<editor_window>);
   editor_window window{app};
   crui::display windowed{app, frame, window};
   crui::pointer fed{windowed, window};
+  crui::encoder fed_knob{windowed, window};
+  static_cast<void>(fed_knob.raw());
   crui::pointer tuned{plain, crui::gesture_limits{.swipe_distance = 30 * px}};
   static_cast<void>(tuned.raw());
   crui::pointer signal_limits{plain, crui::signal::gesture};
@@ -667,11 +679,16 @@ static_assert(crui::gesture_settings<crui::gesture_limits>);
 crui::state<crui::percent> hold_progress{crui::percent{0}};
 void on_swipe(crui::swipe) {}
 constexpr auto swipe_page = crui::box({.id = "swipes", .on_swiped = &on_swipe});
+void on_turn(crui::counter) {}
+constexpr auto turn_ring = crui::box({.id = "turns", .on_turned = &on_turn});
+static_assert(crui::detail::encoder_capacity<crui::most_encoder_samples>);
 
 crui::task<> count_clicks(crui::view<"button"> button, crui::view<"arc"> arc) {
   const crui::swipe direction = co_await crui::swiped(button);
   static_cast<void>(direction);
   co_await crui::swiped<crui::swipe::left, crui::swipe::right>(button);
+  const crui::counter steps = co_await crui::turned(arc);
+  static_cast<void>(steps);
   const bool held = co_await crui::hold(button, 1 * sec, hold_progress);
   static_cast<void>(held);
   co_await button.next().clicked;

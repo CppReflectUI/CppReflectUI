@@ -108,9 +108,13 @@
       "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^signal_gesture$|^pointer_parts",
       "targets": "pointer window_app app_loop concepts gesture signal_gesture pointer_parts"
     },
+    "include/crui/encoder.hpp": {
+      "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$",
+      "targets": "encoder encoder_internals"
+    },
     "include/crui/detail/input_queue.hpp": {
-      "tests": "^input_queue$|input_queue_violation|^pointer$|^window_app$",
-      "targets": "input_queue pointer window_app"
+      "tests": "^input_queue$|input_queue_violation|^pointer$|^encoder$|^window_app$",
+      "targets": "input_queue pointer encoder window_app"
     },
     "include/crui/image.hpp": {
       "tests": "^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
