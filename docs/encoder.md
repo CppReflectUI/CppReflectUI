@@ -67,7 +67,7 @@ A platform object, such as a window with a mouse wheel, is given to the encoder:
 
 - The queue holds 8 samples; `crui::encoder<4>` names another size, up to `crui::most_encoder_samples`, 64.
 - A full queue adds a turn to its newest sample. It refuses a press or a release it cannot keep: `press()` and `release()` then return false.
-- LVGL keeps the device and its read timer on its heap, 488 bytes on a 64-bit host (test `encoder`, 2026-12-11). CppReflectUI allocates nothing.
+- LVGL keeps the device and its read timer on its heap, 488 bytes on a 64-bit host (test `encoder`, 2026-12-10). CppReflectUI allocates nothing.
 - Finding the widget that takes a turn walks the widgets of the display once for each turn.
 - A keypad and hardware buttons are not built yet: see the [roadmap](https://cppreflectui.github.io/status.html#roadmap).
 

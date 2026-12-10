@@ -65,7 +65,7 @@ The [tutorial](tutorial.md) builds the touch panel of a coffee machine, 480 x 32
 | Day and Dark on the service page | `display.follow(mode, {day, dark})` | #265 |
 | Swipes between the steps, a hold to cancel | `crui::swiped`, `crui::hold`, the pointer's limits as tokens | #266 |
 | Pages that slide the way they go | back transitions of `crui::shown` | #269 |
-| A page that follows the finger | not built: on the [roadmap](https://cppreflectui.github.io/status.html#roadmap) for 0.3 | |
+| A page that follows the finger | not built: on the [roadmap](https://cppreflectui.github.io/status.html#roadmap) for 1.0 | |
 
 A ninth came up while the screens were built: looks whose colours follow the mode, `.look = crui::mode_look<"tile">` (#276).
 
