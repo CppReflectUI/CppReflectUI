@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30",
+  "updated": "2026-12-10",
   "about": "What is planned for CppReflectUI, by milestone. tools/roadmap.py writes the roadmap of site/status.html and the list of docs/contributing.md from this file. A size is the work of one person: S up to a week, M two to four weeks, L five weeks or more; it is an estimate, not a price. An item links the gap of the status page it closes (gap) or the file that holds its design (source).",
   "sizes": {
     "S": "up to a week",
@@ -16,7 +16,12 @@
     {
       "id": "0.3",
       "title": "0.3",
-      "what": "The next release: the children that a widget makes itself, a page that follows the finger, and two more ports."
+      "what": "The next release: a rotary encoder, a size gate for the microcontroller build, and the first screens of a watch on a round display."
+    },
+    {
+      "id": "1.0",
+      "title": "1.0",
+      "what": "What a product team needs before it ships on a microcontroller. Every item here is done before 1.0, and the stability promise starts with it."
     },
     {
       "id": "later",
@@ -26,57 +31,40 @@
   ],
   "items": [
     {
-      "id": "child-nodes",
-      "title": "Children that a widget makes itself",
+      "id": "encoder",
+      "title": "A rotary encoder and a focus order",
       "milestone": "0.3",
       "size": "M",
       "state": "planned",
-      "what": "Tabs, menu pages, chart series and list items as nodes of a tree: crui::tab, crui::menu_page, crui::series, crui::list_item.",
+      "what": "crui::encoder: a knob or a bezel as an object of the program, fed turn by turn, with the focus order of its display.",
       "unblocks": [
-        "about 20 of LVGL's examples",
-        "the thermostat's schedule and statistics",
-        "Qt's TabBar, Slint's TabWidget"
+        "devices without a touch screen",
+        "the bezel of a watch"
       ],
-      "gap": "add-calls"
+      "source": "docs/research/input-devices.md"
     },
     {
-      "id": "finger-page",
-      "title": "A page that follows the finger",
+      "id": "size-gate",
+      "title": "A size budget for the microcontroller build",
       "milestone": "0.3",
-      "size": "M",
+      "size": "S",
       "state": "planned",
-      "what": "A sideways drag moves the page and its neighbour with the finger; on release the page settles with the transitions it already has.",
+      "what": "The flash, the RAM and the heap of the Cortex-M4 slice, and its distance to the same screen in C, judged every night: a rise fails the run.",
       "unblocks": [
-        "panels navigated by swiping, as on a phone",
-        "the steps of the coffee machine"
+        "a size that no change can raise unnoticed"
       ],
-      "gap": "input-vectors"
+      "source": "docs/research/size-vs-c.md"
     },
     {
-      "id": "port-media-player",
-      "title": "Media player port",
+      "id": "watch-first-cut",
+      "title": "A watch: the first three screens",
       "milestone": "0.3",
       "size": "M",
       "state": "planned",
-      "what": "Qt Quick's Media Player demo, audio only: player, playlist, metadata, tracks and settings.",
+      "what": "A watch face with complications, quick settings and a volume ring turned by the bezel, on a round screen, from a mock-up in Signal.",
       "unblocks": [
-        "a second port from Qt",
-        "a test of lists with a handler per row"
-      ],
-      "source": "docs/research/port-media-player.md"
-    },
-    {
-      "id": "port-thermostat",
-      "title": "Thermostat port",
-      "milestone": "0.3",
-      "size": "M",
-      "state": "planned",
-      "what": "Qt Quick's Thermostat demo at 800 x 480: rooms, a dial, a schedule, statistics and settings.",
-      "unblocks": [
-        "a third port from Qt",
-        "a test of the children that a widget makes itself"
-      ],
-      "source": "docs/research/port-thermostat.md"
+        "an application of product grade to judge the framework by"
+      ]
     },
     {
       "id": "dtcg-fix-penpot",
@@ -92,9 +80,58 @@
       "source": "docs/design-tools.md"
     },
     {
+      "id": "real-board",
+      "title": "A real board",
+      "milestone": "1.0",
+      "size": "M",
+      "state": "planned",
+      "what": "The watch on a microcontroller board with a round display: a display driver whose transfer ends later, a hardware tick and a touch controller.",
+      "unblocks": [
+        "a product team's first prototype",
+        "numbers from hardware, not from an emulator"
+      ],
+      "gap": "real-board"
+    },
+    {
+      "id": "watch",
+      "title": "A watch: every screen",
+      "milestone": "1.0",
+      "size": "L",
+      "state": "planned",
+      "what": "The launcher that zooms, the gallery of faces, the agenda, navigation, cards, the media player and a game. Each gap a screen meets is closed in the library first.",
+      "unblocks": [
+        "a whole application that a team can read before it starts its own"
+      ]
+    },
+    {
+      "id": "keypad",
+      "title": "A keypad and hardware buttons",
+      "milestone": "1.0",
+      "size": "S",
+      "state": "planned",
+      "what": "crui::keypad over the queue and the focus order of the encoder, and input fed from an interrupt.",
+      "unblocks": [
+        "devices driven by keys",
+        "a touch controller read in its interrupt"
+      ],
+      "source": "docs/research/input-devices.md"
+    },
+    {
+      "id": "memory-region",
+      "title": "A fixed memory region for a screen",
+      "milestone": "1.0",
+      "size": "M",
+      "state": "planned",
+      "what": "A screen that takes its memory from a region the program names, with its size known when it compiles.",
+      "unblocks": [
+        "a program that allocates nothing and still runs tasks"
+      ],
+      "gap": "memory-region"
+    },
+    {
       "id": "components",
       "title": "Components",
-      "milestone": "later",
+      "milestone": "1.0",
       "size": "L",
       "state": "planned",
       "what": "Reusable parts with their own state, parameters and slots, used several times in a tree.",
@@ -106,9 +143,23 @@
       "gap": "components"
     },
     {
+      "id": "child-nodes",
+      "title": "Children that a widget makes itself",
+      "milestone": "1.0",
+      "size": "M",
+      "state": "planned",
+      "what": "Tabs, menu pages, chart series and list items as nodes of a tree: crui::tab, crui::menu_page, crui::series, crui::list_item.",
+      "unblocks": [
+        "about 20 of LVGL's examples",
+        "the thermostat's schedule and statistics",
+        "Qt's TabBar, Slint's TabWidget"
+      ],
+      "gap": "add-calls"
+    },
+    {
       "id": "long-lists",
       "title": "Long lists",
-      "milestone": "later",
+      "milestone": "1.0",
       "size": "M",
       "state": "partial",
       "what": "A list that keeps only the rows that fit and refills them as they scroll in, and views that sort or filter a list without copying a row.",
@@ -121,7 +172,7 @@
     {
       "id": "translations",
       "title": "Translations",
-      "milestone": "later",
+      "milestone": "1.0",
       "size": "M",
       "state": "planned",
       "what": "Text per language, plural forms and a switch of language at run time.",
@@ -131,6 +182,83 @@
         "TouchGFX's text resources"
       ],
       "gap": "translations"
+    },
+    {
+      "id": "bind-layout",
+      "title": "Position and size that follow a state",
+      "milestone": "1.0",
+      "size": "S",
+      "state": "planned",
+      "what": "x, y, width and height bound to a state, and a text that formats several values.",
+      "unblocks": [
+        "a dot that moves along a track",
+        "a time such as 6:05 in one binding"
+      ],
+      "gap": "bind-layout"
+    },
+    {
+      "id": "finger-page",
+      "title": "A page that follows the finger",
+      "milestone": "1.0",
+      "size": "M",
+      "state": "planned",
+      "what": "A sideways drag moves the page and its neighbour with the finger; on release the page settles with the transitions it already has.",
+      "unblocks": [
+        "panels navigated by swiping, as on a phone",
+        "the steps of the coffee machine"
+      ],
+      "gap": "input-vectors"
+    },
+    {
+      "id": "install",
+      "title": "An installed package",
+      "milestone": "1.0",
+      "size": "S",
+      "state": "planned",
+      "what": "find_package(cppreflectui) beside FetchContent, and a released tag to fetch instead of main.",
+      "unblocks": [
+        "a build that pins a version",
+        "a project that takes no source of ours into its tree"
+      ],
+      "source": "docs/research/install-and-export.md"
+    },
+    {
+      "id": "stability",
+      "title": "The stability promise",
+      "milestone": "1.0",
+      "size": "S",
+      "state": "planned",
+      "what": "From 1.0 a public name is removed only after a release that marks it deprecated. Until then names can change, and the changelog lists each one.",
+      "unblocks": [
+        "a product that plans an upgrade"
+      ],
+      "source": "docs/stability.md"
+    },
+    {
+      "id": "port-media-player",
+      "title": "Media player port",
+      "milestone": "later",
+      "size": "M",
+      "state": "planned",
+      "what": "Qt Quick's Media Player demo, audio only: player, playlist, metadata, tracks and settings.",
+      "unblocks": [
+        "a second port from Qt",
+        "a test of lists with a handler per row"
+      ],
+      "source": "docs/research/port-media-player.md"
+    },
+    {
+      "id": "port-thermostat",
+      "title": "Thermostat port",
+      "milestone": "later",
+      "size": "M",
+      "state": "planned",
+      "what": "Qt Quick's Thermostat demo at 800 x 480: rooms, a dial, a schedule, statistics and settings.",
+      "unblocks": [
+        "a third port from Qt",
+        "a test of the children that a widget makes itself"
+      ],
+      "source": "docs/research/port-thermostat.md"
     },
     {
       "id": "style-follows-state",
@@ -159,19 +287,6 @@
       "gap": "gradients"
     },
     {
-      "id": "bind-layout",
-      "title": "Position and size that follow a state",
-      "milestone": "later",
-      "size": "S",
-      "state": "planned",
-      "what": "x, y, width and height bound to a state, and a text that formats several values.",
-      "unblocks": [
-        "a dot that moves along a track",
-        "a time such as 6:05 in one binding"
-      ],
-      "gap": "bind-layout"
-    },
-    {
       "id": "font-symbols",
       "title": "LVGL's symbols with a drawn font",
       "milestone": "later",
@@ -182,31 +297,6 @@
         "one body font for all text, with a drop-down list in it"
       ],
       "gap": "font-symbols"
-    },
-    {
-      "id": "real-board",
-      "title": "A real board and a size budget",
-      "milestone": "later",
-      "size": "M",
-      "state": "planned",
-      "what": "The slice on a microcontroller board with a display, and flash and RAM numbers that a test keeps from growing.",
-      "unblocks": [
-        "a product team's first prototype",
-        "a size that no change can raise unnoticed"
-      ],
-      "gap": "real-board"
-    },
-    {
-      "id": "memory-region",
-      "title": "A fixed memory region for a screen",
-      "milestone": "later",
-      "size": "M",
-      "state": "planned",
-      "what": "A screen that takes its memory from a region the program names, with its size known when it compiles.",
-      "unblocks": [
-        "a program that allocates nothing and still runs tasks"
-      ],
-      "gap": "memory-region"
     },
     {
       "id": "windows",

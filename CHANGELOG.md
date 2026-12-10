@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The roadmap has a milestone 1.0: what a product team needs before it ships on a microcontroller. The page [Stability and versions](docs/stability.md) says what may change until then and what the project promises from 1.0.
+- 0.3 is now a rotary encoder, a size budget for the microcontroller build and the first screens of a watch on a round display. Child node kinds and the page that follows the finger are items of 1.0; the thermostat and media player ports are not scheduled.
+
 ## 0.2.0 - 2026-12-02 - CppReflectUI
 
 The rename is a breaking change, so this is 0.2.0 and not 0.1.1. The items planned for 0.2 (child node kinds such as tabs and menu pages, a page that follows the finger, the thermostat and media player ports) move to 0.3; the roadmap on the status page lists them with their sizes.

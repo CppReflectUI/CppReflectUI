@@ -161,7 +161,8 @@
     {
       "title": "Contributing and funding",
       "pages": [
-        "contributing.md"
+        "contributing.md",
+        "stability.md"
       ]
     }
   ]
