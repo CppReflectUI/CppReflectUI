@@ -148,7 +148,11 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stack-report
-          path: build/arm-m4/examples/mcu/CMakeFiles/set_stack_probe.dir/set_probe.cpp.su
+          # The stack of one set, and what the run printed: the sizes of the slice are read from it
+          # (the probes of kind size in tools/metrics/probes.json).
+          path: |
+            build/arm-m4/examples/mcu/CMakeFiles/set_stack_probe.dir/set_probe.cpp.su
+            arm-run.txt
       - name: Report what it printed and its sizes
         if: always()
         run: |
@@ -386,7 +390,7 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           probes = json.load(open("tools/metrics/probes.json"))["probes"]
-          print("matrix=" + json.dumps({"include": [{"probe": p["id"], "kind": p["kind"]} for p in probes if p["kind"] != "stack"]}))
+          print("matrix=" + json.dumps({"include": [{"probe": p["id"], "kind": p["kind"]} for p in probes if p["kind"] not in ("stack", "size")]}))
           PY
 
   cost:
@@ -466,10 +470,13 @@ jobs:
           sys.path.insert(0, "tools")
           import compile_cost
           rows = [json.load(open(f)) for f in sorted(glob.glob("rows/row-*.json"))]
-          report = glob.glob("stack/*.su")
+          report = glob.glob("stack/**/*.su", recursive=True)
           if report:
               probe = [p for p in compile_cost.load_probes().values() if p["kind"] == "stack"][0]
               rows.append(compile_cost.stack_row(pathlib.Path(report[0]).read_text(), probe))
+          run = glob.glob("stack/**/arm-run.txt", recursive=True)
+          if run:
+              rows += compile_cost.size_rows(pathlib.Path(run[0]).read_text(), compile_cost.load_probes())
           json.dump(rows, open("rows.json", "w"))
           print(len(rows), "rows")
           PY

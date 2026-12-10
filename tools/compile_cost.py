@@ -22,6 +22,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import compile_report as cr  # noqa: E402
+import page_numbers  # noqa: E402
 import stack_budget  # noqa: E402
 
 PROBES_FILE = pathlib.Path(__file__).resolve().parent / "metrics" / "probes.json"
@@ -121,12 +122,38 @@ def stack_row(report_text, probe):
     raise CostError(f"the report names no {probe['function']}")
 
 
+def slice_sizes(log):
+    """The bytes of each size probe, from what tools/arm-run.sh printed: the slice and the same screen in C."""
+    try:
+        ours, c = page_numbers.parse_arm(log), page_numbers.parse_arm(log, "slice_c.elf")
+    except ValueError as error:
+        raise CostError(str(error)) from error
+    flash = ours["text"] + ours["data"]
+    return {"slice_flash": flash, "slice_ram": ours["data"] + ours["bss"],
+            "slice_over_c": flash - (c["text"] + c["data"]),
+            "slice_heap_screen": ours["heap_screen"], "slice_heap_task": ours["heap_task"]}
+
+
+def size_row(log, probe):
+    """One size of the Arm slice (kind size), in bytes."""
+    sizes = slice_sizes(log)
+    if probe["id"] not in sizes:
+        raise CostError(f"the Arm run has no size {probe['id']}: it has {', '.join(sizes)}")
+    return {"probe": probe["id"], "kind": "size", "value": sizes[probe["id"]]}
+
+
+def size_rows(log, probes):
+    """A row for each probe of kind size."""
+    return [size_row(log, probe) for probe in probes.values() if probe["kind"] == "size"]
+
+
 ROW_OF = {"compile": compile_row, "run": run_row,
-          "stack": lambda where, probe: stack_row(pathlib.Path(where).read_text(), probe)}
+          "stack": lambda where, probe: stack_row(pathlib.Path(where).read_text(), probe),
+          "size": lambda where, probe: size_row(pathlib.Path(where).read_text(), probe)}
 
 
 def main(argv):
-    if len(argv) != 3 or argv[0] not in ("compile", "run", "stack"):
+    if len(argv) != 3 or argv[0] not in ROW_OF:
         print(__doc__.strip().splitlines()[0], file=sys.stderr)
         return 2
     mode, where, name = argv

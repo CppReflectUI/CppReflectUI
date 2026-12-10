@@ -142,7 +142,8 @@ class Judging(unittest.TestCase):
         self.assertEqual({k: config[k] for k in hist.LIMITS}, LIMITS)
         for probe in config["probes"]:
             got = hist.limits_of(config, probe)
-            self.assertTrue(got["warn_percent"] <= got["block_percent"] and got["clear_percent"] <= got["drift_percent"])
+            self.assertTrue(hist.limit(got, "warn") <= hist.limit(got, "block") and
+                            hist.limit(got, "clear") <= hist.limit(got, "drift"))
 
     def test_baseline_moves_for_new_and_improvement_only(self):
         found = [{"probe": "a", "status": "new", "value": 5}, {"probe": "b", "status": "same", "value": 6},
@@ -220,6 +221,100 @@ class Command(unittest.TestCase):
             self.assertEqual(self.run_judge(d, 101_500).returncode, 1)
             self.assertEqual(self.run_judge(d, 100_900).returncode, 0)
             self.assertEqual(json.loads(pathlib.Path(d, "b.json").read_text())["one_label"]["value"], 100_000)
+
+
+# What tools/arm-run.sh prints: the slice, then the same screen in plain LVGL C.
+ARM_RUN = ("CppReflectUI on Cortex-M4\nscreen: 988 bytes of LVGL's heap\ntask:   128 bytes of LVGL's heap\n"
+           "   text\t   data\t    bss\t    dec\t    hex\tfilename\n"
+           " 246808\t    192\t  73016\t 320016\t  4e210\tbuild/arm-m4/examples/mcu/slice.elf\nok\n\n"
+           "plain LVGL C on Cortex-M4\nscreen: 964 bytes of LVGL's heap\ntask:   36 bytes of LVGL's heap\n"
+           "   text\t   data\t    bss\t    dec\t    hex\tfilename\n"
+           " 244288\t    184\t  73020\t 317492\t  4d834\tbuild/arm-m4/examples/mcu/slice_c.elf\nok\n")
+FLASH = {"warn_bytes": 256, "block_bytes": 1024, "drift_bytes": 1024, "clear_bytes": 256}
+EXACT = {"warn_bytes": 0, "block_bytes": 0, "drift_bytes": 0, "clear_bytes": 0}
+
+
+def size(probe, value):
+    return {"probe": probe, "kind": "size", "value": value}
+
+
+class Sizes(unittest.TestCase):
+    """The size gate of the Arm slice: bytes, read from the run, judged in bytes."""
+    CONFIG = {**LIMITS, "probes": {"slice_flash": {"id": "slice_flash", **FLASH},
+                                   "slice_heap_screen": {"id": "slice_heap_screen", **EXACT}}}
+
+    def test_the_sizes_are_read_from_the_run(self):
+        self.assertEqual(cost.slice_sizes(ARM_RUN), {
+            "slice_flash": 246808 + 192, "slice_ram": 192 + 73016, "slice_over_c": 246808 + 192 - 244288 - 184,
+            "slice_heap_screen": 988, "slice_heap_task": 128})
+
+    def test_a_row_is_the_bytes_of_its_probe(self):
+        self.assertEqual(cost.size_row(ARM_RUN, {"id": "slice_over_c", "kind": "size"}),
+                         {"probe": "slice_over_c", "kind": "size", "value": 2528})
+
+    def test_every_size_probe_of_the_file_has_a_row(self):
+        probes = cost.load_probes()
+        rows = cost.size_rows(ARM_RUN, probes)
+        self.assertEqual({r["probe"] for r in rows}, {p for p, v in probes.items() if v["kind"] == "size"})
+        self.assertEqual(len(rows), 5)
+
+    def test_a_size_the_run_does_not_have_is_an_error(self):
+        with self.assertRaisesRegex(cost.CostError, "slice_stack"):
+            cost.size_row(ARM_RUN, {"id": "slice_stack", "kind": "size"})
+
+    def test_a_run_without_the_c_program_is_an_error(self):
+        with self.assertRaisesRegex(cost.CostError, "slice_c.elf"):
+            cost.slice_sizes(ARM_RUN.replace("slice_c.elf", "other.elf"))
+
+    def test_a_probe_with_bytes_is_judged_in_bytes(self):
+        self.assertEqual(hist.limits_of(self.CONFIG, "slice_flash"), FLASH)
+        self.assertEqual(hist.unit_of(FLASH), "bytes")
+        self.assertEqual(hist.unit_of(LIMITS), "percent")
+        self.assertEqual(hist.moved(247_000, 246_000, FLASH), 1000)
+        self.assertAlmostEqual(hist.moved(101_000, 100_000, LIMITS), 1.0)
+
+    def test_a_slice_2000_bytes_larger_is_a_regression_and_1000_is_not(self):
+        # 2,000 bytes of 247,000 are 0.8 percent: under every percent limit, over the byte limit.
+        self.assertEqual(hist.judge(249_000, 247_000, None, FLASH)[0], "regression")
+        self.assertEqual(hist.judge(248_000, 247_000, None, FLASH)[0], "same")
+        self.assertEqual(hist.judge(248_024, 247_000, None, FLASH)[0], "same")
+        self.assertEqual(hist.judge(248_025, 247_000, None, FLASH)[0], "regression")
+
+    def test_a_regression_of_a_size_clears_under_its_clear_bytes(self):
+        self.assertEqual(hist.judge(247_300, 247_000, "regression", FLASH)[0], "regression")
+        self.assertEqual(hist.judge(247_256, 247_000, "regression", FLASH)[0], "same")
+
+    def test_a_smaller_slice_moves_the_baseline(self):
+        self.assertEqual(hist.judge(246_700, 247_000, None, FLASH)[0], "improvement")
+        self.assertEqual(hist.judge(246_744, 247_000, None, FLASH)[0], "same")
+
+    def test_one_byte_of_heap_more_is_a_regression(self):
+        self.assertEqual(hist.judge(989, 988, None, EXACT)[0], "regression")
+        self.assertEqual(hist.judge(988, 988, None, EXACT)[0], "same")
+        self.assertEqual(hist.judge(987, 988, None, EXACT)[0], "improvement")
+
+    def test_the_verdict_and_the_summary_name_the_limit_in_bytes(self):
+        found = hist.verdicts([size("slice_flash", 249_000)], {"slice_flash": {"value": 247_000, "commit": "abc"}},
+                              [], self.CONFIG)
+        self.assertEqual(found[0]["status"], "regression")
+        self.assertEqual((found[0]["drift_bytes"], found[0]["clear_bytes"]), (1024, 256))
+        self.assertNotIn("drift_percent", found[0])
+        self.assertIn("| 1,024 bytes | regression |", hist.summary(found, "", "def"))
+
+    def test_a_pull_request_is_judged_in_bytes_too(self):
+        def verdict(head):
+            return hist.judge_pr({"slice_flash": size("slice_flash", 247_000)},
+                                 {"slice_flash": size("slice_flash", head)}, self.CONFIG)[0]["status"]
+        self.assertEqual([verdict(247_256), verdict(247_257), verdict(248_024), verdict(248_025)],
+                         ["ok", "table", "table", "block"])
+
+    def test_the_command_prints_a_row(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = pathlib.Path(d, "arm-run.txt")
+            log.write_text(ARM_RUN)
+            done = subprocess.run([sys.executable, str(pathlib.Path(cost.__file__)), "size", str(log), "slice_ram"],
+                                  capture_output=True, text=True)
+        self.assertEqual(json.loads(done.stdout), {"probe": "slice_ram", "kind": "size", "value": 73208})
 
 
 class PullRequest(unittest.TestCase):

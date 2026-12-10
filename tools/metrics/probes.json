@@ -1,5 +1,5 @@
 {
-  "comment": "The probes of the nightly compile-cost run. One line adds a probe. kind compile: Valgrind's instruction total of one cc1plus on `file` (docs/research/compile-time.md, 'The nightly measure'). kind stack: bytes of stack of a function, read from the report of the Arm job. The four limits, in percent, are the defaults of every probe, and a probe may name its own: warn_percent and block_percent judge a change (a pull request: up to warn it merges, up to block it needs the cost table and a reason, above block it waits), drift_percent and clear_percent judge the drift of the baseline (the nightly fails above drift and clears under clear). See docs/research/compile-time.md, 'Judging a night'.",
+  "comment": "The probes of the nightly compile-cost run. One line adds a probe. kind compile: Valgrind's instruction total of one cc1plus on `file` (docs/research/compile-time.md, 'The nightly measure'). kind stack: bytes of stack of a function, read from the report of the Arm job. kind size: bytes of the Arm slice (flash, RAM, heap), read from the size.json that tools/arm-run.sh writes; it names its four limits in bytes (warn_bytes, block_bytes, drift_bytes, clear_bytes), because a build is deterministic and a percent of 250 KB lets hundreds of bytes through. The four limits, in percent, are the defaults of every probe, and a probe may name its own: warn_percent and block_percent judge a change (a pull request: up to warn it merges, up to block it needs the cost table and a reason, above block it waits), drift_percent and clear_percent judge the drift of the baseline (the nightly fails above drift and clears under clear). See docs/research/compile-time.md, 'Judging a night'.",
   "warn_percent": 0.25,
   "block_percent": 1.0,
   "drift_percent": 2.0,
@@ -130,6 +130,56 @@
       "block_percent": 2,
       "drift_percent": 2,
       "clear_percent": 1.0
+    },
+    {
+      "id": "slice_flash",
+      "kind": "size",
+      "unit": "bytes",
+      "stands_for": "the flash of the slice on a Cortex-M4: text and data of slice.elf",
+      "warn_bytes": 256,
+      "block_bytes": 1024,
+      "drift_bytes": 1024,
+      "clear_bytes": 256
+    },
+    {
+      "id": "slice_ram",
+      "kind": "size",
+      "unit": "bytes",
+      "stands_for": "the static RAM of the slice: data and bss of slice.elf",
+      "warn_bytes": 256,
+      "block_bytes": 1024,
+      "drift_bytes": 1024,
+      "clear_bytes": 256
+    },
+    {
+      "id": "slice_over_c",
+      "kind": "size",
+      "unit": "bytes",
+      "stands_for": "the flash of the slice minus that of the same screen in plain LVGL C, from one build: what CppReflectUI costs, with LVGL and the toolchain left out",
+      "warn_bytes": 256,
+      "block_bytes": 512,
+      "drift_bytes": 512,
+      "clear_bytes": 256
+    },
+    {
+      "id": "slice_heap_screen",
+      "kind": "size",
+      "unit": "bytes",
+      "stands_for": "LVGL's heap for the slice's screen: it moves only with a change of ours or of LVGL, so any rise fails",
+      "warn_bytes": 0,
+      "block_bytes": 0,
+      "drift_bytes": 0,
+      "clear_bytes": 0
+    },
+    {
+      "id": "slice_heap_task",
+      "kind": "size",
+      "unit": "bytes",
+      "stands_for": "LVGL's heap for the slice's task: any rise fails",
+      "warn_bytes": 0,
+      "block_bytes": 0,
+      "drift_bytes": 0,
+      "clear_bytes": 0
     },
     {
       "id": "look_percent",
