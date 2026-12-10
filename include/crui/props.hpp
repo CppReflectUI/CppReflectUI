@@ -1054,23 +1054,43 @@ constexpr bool is_set(const style_ref<S>& s) {
 // carries what a property that follows a state needs, which a handler never does, and a widget has
 // about 80 handlers: the stack of one set pays for each.
 struct handler_in_set {
-  handler h;  // no default member initializer: an unset slot is all null pointers, as crui::arg is zeros
+  // No default member initializer: an unset slot is zeros, as crui::arg is. The slot keeps one pointer and
+  // what it takes, not a pointer for each form of crui::handler: a form more would cost every slot.
+  void (*fn)();
+  enum class takes : unsigned char { nothing, an_event, a_swipe, a_turn } what;
 
   handler_in_set() = default;
   template <class F>
     requires std::constructible_from<handler, F>
-  constexpr handler_in_set(F f) : h(f) {}
+  handler_in_set(F f) : handler_in_set(handler(f)) {}
   template <class F>
     requires(!std::constructible_from<handler, F>)
   handler_in_set(F&&) = delete(
       "crui: a handler in view.set is a function or a lambda that captures nothing: `&function`, `[] { ... }` or "
       "`[](crui::event e) { ... }`, or for on_swiped `[](crui::swipe d) { ... }`. For a handler with state, add it "
       "to the view with on<LV_EVENT_...>().");
+
+  // The handler as a tree holds it.
+  handler get() const {
+    handler h{};
+    switch (what) {
+      case takes::nothing: h.plain = fn; break;
+      case takes::an_event: h.with_event = reinterpret_cast<void (*)(event)>(fn); break;
+      case takes::a_swipe: h.with_swipe = reinterpret_cast<void (*)(swipe)>(fn); break;
+      case takes::a_turn: h.with_turn = reinterpret_cast<void (*)(counter)>(fn); break;
+    }
+    return h;
+  }
+
+ private:
+  handler_in_set(const handler& h) : fn(h.plain), what(takes::nothing) {
+    if (h.with_event != nullptr) fn = reinterpret_cast<void (*)()>(h.with_event), what = takes::an_event;
+    if (h.with_swipe != nullptr) fn = reinterpret_cast<void (*)()>(h.with_swipe), what = takes::a_swipe;
+    if (h.with_turn != nullptr) fn = reinterpret_cast<void (*)()>(h.with_turn), what = takes::a_turn;
+  }
 };
 
-constexpr bool is_set(const handler_in_set& s) {
-  return s.h.plain != nullptr || s.h.with_event != nullptr || s.h.with_swipe != nullptr || s.h.with_turn != nullptr;
-}
+constexpr bool is_set(const handler_in_set& s) { return s.fn != nullptr; }
 
 // The members of set_props<W>: those of props<W>, with each style slot a style_in_set.
 template <fixed W, class D>
@@ -1107,7 +1127,7 @@ void apply_set_member(lv_obj_t* o, const style_ref<S>& s) {
 }
 template <fixed W, std::size_t I>
 void apply_set_member(lv_obj_t* o, const handler_in_set& s) {
-  add_handler(o, [:targets<W>[I]:], s.h);
+  add_handler(o, [:targets<W>[I]:], s.get());
 }
 template <fixed W, std::size_t I, class A>
 void apply_set_member(lv_obj_t* o, const A& a) {

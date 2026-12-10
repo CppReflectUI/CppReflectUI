@@ -152,6 +152,17 @@ void a_task_waits_for_a_turn(crui::application& app, crui::encoder<>& knob, Root
   hide(root.template get<"ring">());
 }
 
+// A handler given at run time takes the turns as one of a tree does.
+int set_turns = 0;
+template <class Root>
+void a_handler_set_at_run_time(crui::application& app, crui::encoder<>& knob, Root& root) {
+  auto second = root.template get<"second">();
+  second.set({.on_turned = [](crui::counter steps) { set_turns += steps.value; }});
+  check(knob.turn(crui::counter{-3}));
+  app.step();
+  check(set_turns == -3);
+}
+
 // A turn as an arm of crui::first, with a handler that takes the steps.
 int first_result = 0;
 crui::task<> turn_or_sleep(crui::obj dial) {
@@ -264,6 +275,7 @@ int main() {
   a_feed_is_the_encoder(app, knob, *root);
   a_window_feeds_an_encoder(app, display, *root);
   costs_what_lvgl_takes(app, display);
+  a_handler_set_at_run_time(app, knob, *root);  // last: the button keeps the handler and the turns
 
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;
