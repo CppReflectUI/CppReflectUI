@@ -64,6 +64,7 @@ constinit crui::state beans{60 * g};  // a measure: a quantity with its unit
 | An index, an id, a setting | a struct with one integer, bool or enum member |
 | A choice | an enum |
 | A switch | `bool` |
+| A position or a size | a length: `10 * px`, `50 * pct` |
 | A text | `const char*` |
 
 A text binding without a format shows a quantity with its unit, such as "60 g". A count or a named value shows its number.
@@ -94,6 +95,52 @@ constexpr auto ui = crui::column(
 ```
 
 The dropdown lists the enumerators of `drink` and follows `chosen` both ways. The slider follows `bold` and writes the user's choice into it.
+
+### Make a position, a size or a style value follow it
+
+`.x`, `.y`, `.width` and `.height` follow a state of a length. A value of the widget's own style follows a state of what it holds: a length for an offset, `crui::percent` for an opacity, a count for a scale, a colour for a colour.
+
+<!-- snippet: examples/follow/main.cpp follow -->
+```cpp
+// How far along the track the dot is, in percent: the slider writes it.
+constinit crui::state along{crui::percent{25}};
+
+constexpr int track = 240;  // px, the way the dot can go
+constexpr int dot   = 24;   // px across
+
+// Where the dot stands, and how well it is seen: the further, the fainter.
+constinit crui::computed dot_x{
+  [](crui::percent p) { return p.value * (track - dot) / 100 * px; }, along
+};
+constinit crui::computed dot_seen{
+  [](crui::percent p) { return crui::percent{100 - p.value / 2}; }, along
+};
+
+constexpr auto ui = crui::column(
+  {.flex_align = {"center", "center", "center"}, .size = {320 * px, 160 * px}},
+  crui::group(
+    {.size = {track * px, dot * px}},
+    crui::group({
+      .id    = "dot",
+      .size  = {dot * px, dot * px},
+      .x     = crui::bind(dot_x),  // a position follows a state of a length
+      .style = crui::style({
+        .bg_color = sig.color.active,
+        .bg_opa   = crui::raw(crui::opa::cover),
+        .opa      = crui::bind(dot_seen),  // a value of the widget's own style follows a state too
+        .radius   = sig.space._3,
+      }),
+    })
+  ),
+  crui::slider({
+    .range = {0, 100},
+    .value = crui::bind(along),
+    .width = track * px,
+  })
+);
+```
+
+The slider writes `along`; the dot's place and its opacity are computed from it, and both follow. A value that follows a state is set as the widget's local style, so it wins over a theme, a look and the constants beside it in `.style`.
 
 ### Change it
 
@@ -234,6 +281,7 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 
 - a state of a type it cannot hold, such as `double` (`state_bad_type`);
 - a property bound to a state of a type it cannot take (`bind_wrong_type`, `bind_computed_wrong_type`), or one that takes several values (`bind_two_values`);
+- a style value bound to a state of a type it cannot hold (`bind_style_wrong_type`), or bound in a theme or a `crui::on`, which are constants (`on_bound_value`);
 - a format on a property that is not a text (`bind_format_not_text`), or a format without exactly one `{}` (`bind_printf_format`);
 - a computed that returns a plain integer (`computed_plain_int`), or a type no state holds (`computed_bad_result`);
 - a dependency that is no state, or a temporary (`computed_not_a_state`, `computed_temporary`, `effect_not_a_state`);
@@ -266,7 +314,8 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 ## Limits
 
 - A quantity in a state has an integer number: `0 * km / h`, not `0.0 * km / h`.
-- A style property, a position and a size do not follow a state; a `set` at run time changes them. A display's theme follows a state with `display.follow`, and a look follows the mode with `crui::mode_look` ([Themes](themes.md#a-display-that-follows-a-state)).
+- A style value follows a state in the `.style` of a tree only: not in a theme, a look or a `crui::on`, and not in a `set` at run time. A display's theme follows a state with `display.follow`, and a look follows the mode with `crui::mode_look` ([Themes](themes.md#a-display-that-follows-a-state)).
+- A scale that follows a state is LVGL's number, where 256 is the widget's own size.
 - A text binding shows one value. A text made of two values is not a binding.
 - A format shows the number of a quantity without its unit, so the format writes the unit: `"{} g in all"`.
 - Two changes are two changes: between `a = x;` and `b = y;`, a computed of both sees the new `a` and the old `b`.

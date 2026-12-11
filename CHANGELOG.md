@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A position, a size and a style value follow a state: `.x`, `.y`, `.width` and `.height` take `crui::bind` of a state of a length (`crui::state left{10 * px};`), and a value of a widget's own style takes `crui::bind` of a state of what it holds (`.style = crui::style({.transform_scale = crui::bind(zoom)})`). See [State and bindings](docs/state.md)
 - `examples/watch`: the first three screens of a watch on a round display of 466 px (the face, quick settings, a volume ring), built from the mock-up in `design/watch` and turned by a `crui::encoder`. See [its readme](examples/watch/README.md)
 - Fixed: a page of `crui::shown` that leaves no longer takes the turns of a `crui::encoder` while the next page slides in
 - `crui::encoder` (`<crui/encoder.hpp>`): a rotary encoder as an object of the program. A turn moves the focus and a press clicks or edits the focused widget; a widget with the new handler `.on_turned`, or one a task waits on with `crui::turned`, gets the turns as a `crui::counter`. See [A rotary encoder](docs/encoder.md).

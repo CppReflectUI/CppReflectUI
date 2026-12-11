@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "about": "What CppReflectUI covers of the toolkits people migrate from. The status page is written from this file by tools/migration_matrix.py. A skill or a person reads it to see what a port can use and what is missing.",
   "statuses": {
     "works": "Works",
@@ -15,7 +15,7 @@
     {"id": "runtime-theming", "title": "A style that follows a state", "what": "A style property bound to a state, so a theme or a look can change in place instead of mounting the tree again. A display follows a state of an enum with its themes (display.follow), and a look follows the mode (crui::mode_look), in place and with no allocation; a style property bound to any state is missing.", "status": "partial", "design": "display.follow and crui::mode_look built; a style bound to a state not designed", "unblocks": ["Slint's four printer themes", "the three looks of the Qt treadmill"]},
     {"id": "gradients", "title": "More gradients", "what": "Diagonal gradients and gradients with several stops. Today a gradient is vertical or horizontal with two colors.", "status": "planned", "design": "not designed", "unblocks": ["the printer panel's tiles and color button", "designer-made backgrounds"]},
     {"id": "font-symbols", "title": "LVGL's symbols with a drawn font", "what": "A font drawn from a TrueType file holds no LVGL symbol, and no token names LVGL's own font. A drop-down list draws its arrow in the font of its indicator part, which inherits it (lv_dropdown.c), and LVGL's theme sets a font on the screen only (lv_theme_default.c). So a body font that reaches the list turns the arrow into a box.", "status": "planned", "design": "not designed", "unblocks": ["a body font for all text of the coffee machine tutorial", "Signal's typefaces with a drop-down list"]},
-    {"id": "bind-layout", "title": "Bind position and size to a state", "what": "Follow a state with x, y, width and height, and with a text that formats several values.", "status": "planned", "design": "researched for the text: docs/research/shown-theme-format.md; position and size are not designed", "unblocks": ["moving a dot along a track", "a time such as 6:05 in one binding"]},
+    {"id": "format-values", "title": "A text of several values", "what": "Follow several states with one text, through a format.", "status": "planned", "design": "researched: docs/research/shown-theme-format.md", "unblocks": ["a time such as 6:05 in one binding"]},
     {"id": "add-calls", "title": "Children that a widget creates itself", "what": "The add calls of LVGL as nodes: list items, tabs, message boxes, menu pages.", "status": "planned", "design": "decided: a child-creating add function becomes a node, such as crui::list_button", "unblocks": ["about 20 of LVGL's examples", "Qt TabBar and Dialog", "Slint TabWidget and PopupWindow"]},
     {"id": "charts", "title": "Charts and results that are not widgets", "what": "Chart series, scale sections and other things that an add call returns that are not widgets.", "status": "planned", "design": "not designed", "unblocks": ["the Slint energy monitor", "Qt Charts", "TouchGFX graphs"]},
     {"id": "table-cells", "title": "Several values in one property", "what": "A property that takes an index and a value can take a list of them: the cells of a table.", "status": "planned", "design": "decided: a list of tuples for any multi-argument setter", "unblocks": ["8 table examples", "Qt TableView", "Slint StandardTableView"]},
@@ -39,7 +39,7 @@
       "rows": [
         {"concept": "A .qml file with an Item tree", "status": "works", "answer": "A constexpr tree: crui::column({...})[children]"},
         {"concept": "Column, Row", "status": "works", "answer": "crui::column, crui::row, crui::group"},
-        {"concept": "anchors, x, y", "status": "partial", "answer": "align, x and y with units. Binding x or y to a state is missing", "gap": "bind-layout"},
+        {"concept": "anchors, x, y", "status": "works", "answer": "align, x and y with units; .x = crui::bind(state) follows a state of a length"},
         {"concept": "GridLayout", "status": "partial", "answer": "LVGL's grid properties are generated, but no test or example uses them yet"},
         {"concept": "Text, Button, Slider, Switch, CheckBox, ComboBox, SpinBox", "status": "works", "answer": "crui::label, crui::button, crui::slider, crui::toggle, crui::checkbox, crui::dropdown, crui::widget<\"spinbox\">"},
         {"concept": "Property binding and expressions", "status": "works", "answer": "crui::bind and crui::computed"},
