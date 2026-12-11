@@ -463,6 +463,15 @@ enum follow : unsigned char { follows_nothing, follows_state, follows_row_field,
 // What a binding to a state of type T makes of a property whose first value is First: a state
 // of an enum that a whole number follows is the choice of options. A tag in the type, so that
 // the tree tells it with one comparison and not with a template for each property.
+// Whether a state of type T can be what a style value follows: `.transform_scale =
+// crui::bind(zoom)` in a widget's own style. The state's type, or the number inside it, is
+// what the style value holds; a token is what a constant style value is written as.
+template <class T, class First>
+inline constexpr bool follows_style_value = false;
+template <class T, class X>
+inline constexpr bool follows_style_value<T, styled<X>> =
+    std::convertible_to<T, X> || std::convertible_to<typename state_payload<T>::type, X>;
+
 template <class T, class First>
 inline constexpr follow follows_of_binding = std::is_enum_v<T> && is_strict<First> ? follows_choice : follows_state;
 
@@ -679,7 +688,7 @@ struct arg {
     // dropdown or a roller whose options come from crui::options_of (checked where it is used).
     static_assert(text_of_quantity<T> || std::convertible_to<T, first> ||
                       std::convertible_to<typename detail::state_payload<T>::type, first> ||
-                      (std::is_enum_v<T> && detail::is_strict<first>),
+                      (std::is_enum_v<T> && detail::is_strict<first>) || detail::follows_style_value<T, first>,
                   detail::wrong_value<Ts...>::template bound_message<T>());
     // A subject carries a plain number, and the property would read whole degrees
     // as tenths.

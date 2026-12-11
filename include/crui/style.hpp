@@ -19,6 +19,7 @@
 // Design values must be design tokens (see crui/tokens.hpp) or crui::raw(...).
 // Set rules.raw_style_values in the settings (see crui/config.hpp) to accept plain values such as 8 * crui::px.
 
+#include <crui/detail/follow.hpp>
 #include <crui/detail/style_add.hpp>
 #include <crui/token_types.hpp>
 #include <crui/values.hpp>
@@ -254,6 +255,12 @@ template <class V, class Setter, std::size_t... K>
   setter(o, lower(value_at<K>(v))..., selector);
 }
 
+// A style of run time (view.set, a row of crui::each) holds values: its watcher would have to
+// end with the next style set there, and nothing says which one that is.
+inline void check_holds_a_value(const void* bound) {
+  contract_assert(bound == nullptr && "a style value follows a state in the style of a constexpr tree only");
+}
+
 // Calls a style setter with the value of one member: what it holds, or the font it follows.
 template <class A, class Setter>
 void set_style_value(lv_obj_t* o, const A& a, Setter setter, lv_style_selector_t selector) {
@@ -262,8 +269,34 @@ void set_style_value(lv_obj_t* o, const A& a, Setter setter, lv_style_selector_t
       return setter(o, static_cast<const font_resolver*>(a.bound)->resolve(a.bound), selector);
     }
   }
+  if constexpr (!std::same_as<A, arg<styled<const lv_font_t*>>>) check_holds_a_value(a.bound);
   if constexpr (one_value<decltype(a.v)>) setter(o, lower(a.v.v0), selector);
   else call_with_values(o, a.v, setter, selector, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
+}
+
+// What a style value holds: styled<length> holds a length.
+template <class A>
+struct style_held;
+template <class X>
+struct style_held<arg<styled<X>>> {
+  using type = X;
+};
+
+// Whether a style member follows a state: it is bound, and to no font. A font that is bound
+// follows a crui::scaled_font, which is no state.
+template <class A>
+constexpr bool follows_a_state(const A& a) {
+  if constexpr (std::same_as<A, arg<styled<const lv_font_t*>>>)
+    return false;
+  else
+    return a.bound != nullptr;
+}
+
+// Sets member I of crui::style as a local style of the widget, from the state it follows.
+template <class D, std::size_t I, lv_style_selector_t Selector, class X>
+void show_style_value(watch_node& n) {
+  auto& b = static_cast<bound_node&>(n);
+  [:style_setters<D>[I]:](b.widget, lower(from_source(b, as<X>{})), Selector);
 }
 
 // True when at least one property of the style is set, not counting its layers.
@@ -403,8 +436,8 @@ consteval const lv_style_t* shared_const_style() {
 }
 
 // Adds a constant style to a widget. What LVGL can keep in a const style goes to
-// read-only memory; a shorthand that follows a state and a font that follows an
-// crui::scaled_font are set as local styles. The layers that crui::on made follow, each
+// read-only memory; a font that follows a crui::scaled_font is set as a local style, and so
+// is a value that follows a state, by a watcher of the state that sets it again at each change. The layers that crui::on made follow, each
 // with its own selector.
 // False when LVGL's heap had no room for one of the styles.
 template <class Where, lv_style_selector_t Selector, class D = void>
@@ -414,7 +447,12 @@ bool add_style_of(lv_obj_t* o) {
   template for (constexpr auto i : set_in<Where, D>) {
     if constexpr (!is_const_member<Where, i, D>) {
       constexpr auto a = Where::get().[:style_members<D>[i]:];
-      set_style_value(o, a, [:style_setters<D>[i]:], Selector);
+      if constexpr (follows_a_state(a)) {
+        using held = typename style_held<std::remove_cvref_t<decltype(a)>>::type;
+        all = watch(o, a.bound, a.bound_ops, &show_style_value<D, i, Selector, held>) != nullptr && all;
+      } else {
+        set_style_value(o, a, [:style_setters<D>[i]:], Selector);
+      }
     }
   }
   if constexpr (Where::get().layers.count != 0) {
@@ -569,8 +607,8 @@ consteval std::vector<lv_style_const_prop_t> plain_props(const S& s) {
     if constexpr (style_ids<D>[i] != std::meta::info{}) {
       if (s.[:style_members<D>[i]:].set) {
         if (s.[:style_members<D>[i]:].bound != nullptr)
-          fail("crui: a theme and a crui::on hold constants, and a font bound with crui::bind is drawn on the device. "
-               "Give them a font made by the compiler (crui::typeface), or bind the font in the widget's own style.");
+          fail("crui: a theme, a look and a crui::on hold constants: a value bound with crui::bind follows a state, and "
+               "a bound font is drawn on the device. Bind it in the widget's own style: .style = crui::style({...}).");
         lv_style_const_prop_t p{};
         p.prop = static_cast<lv_style_prop_t>([:style_ids<D>[i]:]);
         p.value = lvgl_style_value(s.[:style_members<D>[i]:].v.v0);

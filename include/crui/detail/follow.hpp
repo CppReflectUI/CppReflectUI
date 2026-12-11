@@ -39,7 +39,7 @@ along<Axis> from_number(std::int32_t n, as<along<Axis>>) {
 }
 
 // An opacity follows a state of crui::percent, whose number is the percentage.
-inline opa from_number(std::int32_t n, as<opa>) { return opa::from_raw(static_cast<lv_opa_t>(n)); }
+inline opa from_number(std::int32_t n, as<opa>) { return opa{percent{n}}; }
 
 inline angle from_number(std::int32_t n, as<angle>) { return angle{n}; }
 
