@@ -12,11 +12,11 @@ main{max-width:1600px;margin:0 auto} h1{font-family:"Barlow Condensed","Arial Na
 p{max-width:68ch;margin:0 0 24px;color:#b4b7c0} .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,466px),1fr));gap:40px 24px}
 figure{margin:0;min-width:0;overflow-x:auto} figcaption{margin-top:12px;max-width:466px;color:#b4b7c0} figcaption b{color:#ffffff}
 
-.face{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--target:48px;--chip:32px;
+.face{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--target:116px;--chip:32px;
 --stroke-bar:4px;--stroke-track:8px;--stroke-ring:16px;--radius-0:0px;--radius-face:50%;
 --ground:#0A0A0C;--surface:#1B1C22;--surface-raised:#26272F;--line:#34353D;--line-strong:#7B7E8A;--reading:#FFFFFF;--muted:#B4B7C0;--active:#D4FF3A;--on-active:#0A0A0C;--advice:#9DB4FF;
 --display:"Barlow Condensed","Arial Narrow",sans-serif;--text:"Barlow",system-ui,sans-serif;
---face:466px;--safe:70%;--edge:calc((100% - var(--safe)) / 2);--tile:calc(var(--target) * 2);--key:calc(var(--target) * 1.5);
+--face:466px;--safe:70%;--edge:calc((100% - var(--safe)) / 2);--pitch:calc(var(--target) + var(--space-3));
 position:relative;width:var(--face);height:var(--face);border-radius:var(--radius-face);overflow:hidden;background:var(--ground);color:var(--reading);font-family:var(--text);font-weight:500;font-size:16px;line-height:22px}
 .face *{box-sizing:border-box;margin:0}
 :where(.face) button{font:inherit;color:inherit;background:none;border:0;padding:0;border-radius:var(--radius-0)}
@@ -28,24 +28,24 @@ position:relative;width:var(--face);height:var(--face);border-radius:var(--radiu
 .label{font-family:var(--display);font-weight:700;font-size:16px;line-height:20px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
 .cap{font-size:13px;line-height:18px} .muted{color:var(--muted)} .unit{font-family:var(--display);font-weight:600;font-size:24px;line-height:28px;color:var(--muted);margin-left:var(--space-1)}
 .row{display:flex;align-items:center;justify-content:center;gap:var(--space-6)} .col{display:flex;flex-direction:column;align-items:center;gap:var(--space-1);flex:1}
-.grid{display:grid;gap:var(--space-3)} .g3{grid-template-columns:repeat(3,var(--tile))} .g3s{grid-template-columns:repeat(3,var(--key))}
-.tile{width:var(--tile);height:var(--tile);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1)}
-.key{width:var(--key);height:var(--key);background:var(--surface);display:grid;place-items:center}
+.grid{display:grid;gap:var(--space-3)} .g2{grid-template-columns:repeat(2,var(--target))} .wide{grid-column:span 2;width:100%!important}
+.tile{width:var(--target);height:var(--target);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1)}
+.key{width:100%;height:100%;background:var(--surface);display:grid;place-items:center}
 .sq{width:var(--target);height:var(--target);box-shadow:inset 0 0 0 var(--stroke-bar) var(--line-strong);display:grid;place-items:center}
-.sq svg,.btn svg{width:var(--space-6);height:var(--space-6);fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:square}
-.btn{height:var(--target);padding:0 var(--space-4);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2)} .btn.out{box-shadow:inset 0 0 0 var(--stroke-bar) var(--line-strong)}
+.sq svg,.btn svg{width:var(--space-12);height:var(--space-12);fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:square}
+.btn{height:var(--target);min-width:var(--target);padding:0 var(--space-4);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2)} .btn.out{box-shadow:inset 0 0 0 var(--stroke-bar) var(--line-strong)}
 .bar{width:100%;height:var(--stroke-track);background:var(--line)} .bar i{display:block;height:100%;background:var(--active)}
 .list{display:flex;flex-direction:column;gap:var(--space-2);width:100%} .item{height:var(--target);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:0 var(--space-4);text-align:left}
 .chip{height:var(--chip);padding:0 var(--space-3);display:inline-flex;align-items:center;box-shadow:inset 0 0 0 var(--stroke-bar) var(--advice);color:var(--advice)}
-.mini{width:calc(var(--target) * 3);height:calc(var(--target) * 3);border-radius:var(--radius-face);box-shadow:inset 0 0 0 var(--stroke-bar) var(--line-strong);display:grid;place-items:center}
+.mini{width:calc(var(--target) * 1.5);height:calc(var(--target) * 1.5);border-radius:var(--radius-face);box-shadow:inset 0 0 0 var(--stroke-bar) var(--line-strong);display:grid;place-items:center}
 .abs{position:absolute}
 .ring .on,.ring .tick{stroke-linecap:butt}
-.lkey{position:absolute;left:calc(50% - var(--key) / 2);top:calc(50% - var(--key) / 2)}
-.strip{position:relative;width:100%;height:calc(var(--target) * 3)} .strip .mini{position:absolute;left:calc(50% - var(--target) * 1.5);top:0;background:var(--ground)}
+.lkey{position:absolute;left:calc(50% - var(--target) / 2);top:calc(50% - var(--target) / 2);width:var(--target);height:var(--target)}
+.strip{position:relative;width:100%;height:calc(var(--target) * 1.5)} .strip .mini{position:absolute;left:calc(50% - var(--target) * 0.75);top:0;background:var(--ground)}
 .mini.alt{background:var(--surface)}
-.window{width:100%;height:calc(var(--target) * 4 + var(--space-2) * 3);overflow:hidden}
+.window{width:100%;height:calc(var(--target) * 2 + var(--space-2));overflow:hidden}
 .card{display:flex;flex-direction:column;align-items:center;gap:var(--space-3)}
-.arrow{width:calc(var(--target) * 1.5);height:calc(var(--target) * 1.5);fill:none;stroke:var(--active);stroke-width:8;stroke-linecap:square}
+.arrow{width:calc(var(--space-12) * 1.5);height:calc(var(--space-12) * 1.5);fill:none;stroke:var(--active);stroke-width:8;stroke-linecap:square}
 .on-fill{background:var(--active);color:var(--on-active)} .on-fill .muted{color:var(--on-active)} .focus{box-shadow:inset 0 0 0 var(--stroke-bar) var(--reading)}
 </style>
 </head>
@@ -56,15 +56,15 @@ position:relative;width:var(--face);height:var(--face);border-radius:var(--radiu
 <p>Each face plays a script of turns and presses, again and again, to show how it behaves. With reduced motion set in the system, each face stands still at its first state.</p>
 <div class="gallery">
 <figure><div class="face" data-screen="0"></div><figcaption><b>1. Watch face</b> (final). The time is the one number. The ring is the day's activity. Steps and pulse change as they are measured: only the number that changed is drawn again.</figcaption></figure>
-<figure><div class="face" data-screen="1"></div><figcaption><b>2. Quick settings</b> (final). Six switches. Each step of the bezel moves the focus (the white border); a press switches the focused one. A switch that is on is filled.</figcaption></figure>
+<figure><div class="face" data-screen="1"></div><figcaption><b>2. Quick settings</b> (final). Four switches, each a full touch target of 9 mm. Each step of the bezel moves the focus (the white border); a press switches the focused one. A switch that is on is filled.</figcaption></figure>
 <figure><div class="face" data-screen="2"></div><figcaption><b>3. Volume ring</b> (final). The ring is the volume and takes the turns of the bezel: one step is 5 %. The number changes at once; the ring moves to its place in the time of duration-enter.</figcaption></figure>
-<figure><div class="face" data-screen="3"></div><figcaption><b>4. Launcher</b> (wireframe). Thirty-five applications laid like bricks, every second row half a tile aside, on a grid larger than the face. A turn or a drag moves the grid; tiles grow toward the centre and shrink toward the edge, and the one at the centre is the choice. Needs: a position and a size bound to a state.</figcaption></figure>
+<figure><div class="face" data-screen="3"></div><figcaption><b>4. Launcher</b> (wireframe). Thirty-five applications laid like bricks, every second row half a tile aside, on a grid larger than the face. A turn or a drag moves the grid; each tile keeps a touch area of a full target, its drawing grows toward the centre and shrinks toward the edge, and the one at the centre is the choice. Needs: a position and a size bound to a state.</figcaption></figure>
 <figure><div class="face" data-screen="4"></div><figcaption><b>5. Face gallery</b> (wireframe). One face at a time. A turn slides the next one in from the side; choosing it starts its install, and the bar fills. Needs: a page that follows the finger.</figcaption></figure>
 <figure><div class="face" data-screen="5"></div><figcaption><b>6. Agenda</b> (wireframe). Today's entries. The bezel moves the focus and the list scrolls under it; the next entry stays filled. Needs: a list that keeps only the rows that fit.</figcaption></figure>
 <figure><div class="face" data-screen="6"></div><figcaption><b>7. Navigation</b> (wireframe). The distance to the next turn is the one number and counts down; the ring is the way done. Needs: a drawing surface for the arrow and the map.</figcaption></figure>
 <figure><div class="face" data-screen="7"></div><figcaption><b>8. Map options</b> (wireframe). Three choices over the route. The bezel moves the focus, a press switches the focused choice.</figcaption></figure>
 <figure><div class="face" data-screen="8"></div><figcaption><b>9. Notification</b> (wireframe). A message slides in from below, waits, and leaves upward when it is dismissed. Needs: text of several values, and layout bound to a state for a stack of cards.</figcaption></figure>
-<figure><div class="face" data-screen="9"></div><figcaption><b>10. Media player</b> (wireframe). The track, its progress, and three controls. A press of the middle button pauses, and the bar stops. Needs: layout bound to a state.</figcaption></figure>
+<figure><div class="face" data-screen="9"></div><figcaption><b>10. Media player</b> (wireframe). The track, its progress, and one control: a press pauses, and the bar stops. A turn of the bezel is the next or the previous track, so no button is spent on it. Needs: layout bound to a state.</figcaption></figure>
 <figure><div class="face" data-screen="10"></div><figcaption><b>11. Game</b> (wireframe). A block falls; the bezel moves the catcher along the ring to meet it. Each catch counts and makes the catcher 1 % shorter, from 12 % of the ring down to 3 %, so the next one is harder. A miss ends the run and the catcher is long again. Needs: a drawing surface that takes events.</figcaption></figure>
 <figure><div class="face" data-screen="11"></div><figcaption><b>12. Animated face</b> (wireframe). A second face: sixty marks on the ring, and the seconds fill it. Needs: a drawing surface, or a ring with marks.</figcaption></figure>
 </div>
@@ -88,9 +88,9 @@ var SCREENS = [
   var b = beat(t, 1.5), k = b.n % 40;
   return { steps: (6420 + k * 2).toLocaleString('en-US'), bpm: [64, 66, 65, 63, 64, 67][b.n % 6], ring: (64 + k * 0.02).toFixed(2) };
 } },
-{ template: "<div class=\"safe\"><span class=\"label muted\">QUICK SETTINGS</span><div class=\"grid g3\"><sc-for list=\"{{tiles}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div><span class=\"cap muted\">Turn to move. Press to switch.</span></div>", frame: function (t) {
-  var names = ['WI-FI', 'PHONE', 'SILENT', 'TORCH', 'FLIGHT', 'LOCK'], words = [['OFF', 'ON'], ['OFF', 'LINKED']];
-  var s = pressed('mmmpmpmmmmpmmmpp'.split(''), beat(t, 0.8).n, 6, [true, true, false, false, false, false]);
+{ template: "<div class=\"safe\"><span class=\"label muted\">QUICK SETTINGS</span><div class=\"grid g2\"><sc-for list=\"{{tiles}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div><span class=\"cap muted\">Turn to move. Press to switch.</span></div>", frame: function (t) {
+  var names = ['WI-FI', 'SILENT', 'TORCH', 'FLIGHT'], words = [['OFF', 'ON']];
+  var s = pressed('mmpmpmmmpmmp'.split(''), beat(t, 0.8).n, 4, [true, false, false, false]);
   return { tiles: names.map(function (w, i) {
     return { word: w, state: (words[i] || words[0])[s.on[i] ? 1 : 0], cls: 'tile' + (s.on[i] ? ' on-fill' : '') + (s.focus === i ? ' focus' : '') };
   }) };
@@ -100,19 +100,19 @@ var SCREENS = [
   var now = seq[b.n % seq.length], was = b.n === 0 ? now : seq[(b.n + seq.length - 1) % seq.length];
   return { vol: now, ring: mix(was, now, ease(b.into / ENTER)).toFixed(2) };
 } },
-{ template: "<sc-for list=\"{{apps}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\" style=\"transform: translate({{item.x}}px, {{item.y}}px) scale({{item.s}})\"><span class=\"label\">{{item.word}}</span></button></sc-for>", frame: function (t) {
+{ template: "<sc-for list=\"{{apps}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"lkey\" style=\"transform: translate({{item.x}}px, {{item.y}}px)\"><span class=\"{{item.cls}}\" style=\"transform: scale({{item.s}})\"><span class=\"label\">{{item.word}}</span></span></button></sc-for>", frame: function (t) {
   var words = ['CALL', 'MAIL', 'MAP', 'PAY', 'RUN', 'MUSIC', 'TIME', 'HOME', 'AGENDA', 'SET', 'PHOTO', 'SLEEP', 'PULSE', 'TIMER', 'ALARM',
                'NOTES', 'SKY', 'FIND', 'TORCH', 'VOICE', 'SUMS', 'KEYS', 'NEWS', 'TRIPS', 'BOOKS',
                'RADIO', 'BIKE', 'SWIM', 'HIKE', 'LAMP', 'DOOR', 'CAR', 'WATER', 'BREATH', 'COACH'];
   var path = [[3, 2], [4, 2], [5, 2], [5, 3], [4, 3], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1], [2, 1], [3, 1], [4, 1]], columns = 7;
   var b = beat(t, 1.2), to = path[b.n % path.length], from = path[(b.n + path.length - 1) % path.length], x = ease(b.into / SETTLE);
   function across(column, row) { return column + (row % 2 ? 0.5 : 0); }  // every second row stands half a tile aside, as bricks do
-  var cx = mix(across(from[0], from[1]), across(to[0], to[1]), x), cy = mix(from[1], to[1], x), pitch = 84, best = 0, bestD = 1e9;
+  var cx = mix(across(from[0], from[1]), across(to[0], to[1]), x), cy = mix(from[1], to[1], x), pitch = 128, best = 0, bestD = 1e9;
   var apps = words.map(function (w, i) {
     var row = Math.floor(i / columns), dx = (across(i % columns, row) - cx) * pitch, dy = (row - cy) * pitch, d = Math.sqrt(dx * dx + dy * dy);
-    var s = Math.max(0.45, 1.3 - d / 260), spread = 0.75 + 0.5 * s / 1.3;
+    var s = Math.max(0.6, 1 - d / 480), spread = 1;
     if (d < bestD) { bestD = d; best = i; }
-    return { word: w, x: (dx * spread).toFixed(1), y: (dy * spread).toFixed(1), s: s.toFixed(3), cls: 'key lkey' };
+    return { word: w, x: (dx * spread).toFixed(1), y: (dy * spread).toFixed(1), s: s.toFixed(3), cls: 'key' };
   });
   apps[best].cls += ' on-fill';
   return { apps: apps };
@@ -131,17 +131,17 @@ var SCREENS = [
               ['16:30 CALL MIA', '20 min'], ['18:00 RUN', '5 km'], ['20:00 DINNER', 'at home']];
   function at(n) { var m = ((n % 14) + 14) % 14; return m <= 7 ? m : 14 - m; }
   var b = beat(t, 0.8), focus = at(b.n), p = mix(at(b.n - 1), focus, ease(b.into / ENTER));
-  return { scroll: (-56 * Math.min(4, Math.max(0, p - 1))).toFixed(1),
+  return { scroll: (-124 * Math.min(6, Math.max(0, p - 1))).toFixed(1),
     rows: rows.map(function (r, i) { return { word: r[0], state: r[1], cls: 'item' + (i === 2 ? ' on-fill' : '') + (i === focus ? ' focus' : '') }; }) };
 } },
 { template: "<svg class=\"ring\" viewBox=\"0 0 466 466\" aria-hidden=\"true\"><circle cx=\"233\" cy=\"233\" r=\"225\"/><circle class=\"on\" cx=\"233\" cy=\"233\" r=\"225\" pathLength=\"100\" style=\"stroke-dasharray: {{ring}} 100\"/></svg><div class=\"safe\"><svg class=\"arrow\" viewBox=\"0 0 48 48\" role=\"img\" aria-label=\"Turn right\"><path d=\"M12 44V20h24M26 8l12 12-12 12\"/></svg><div><span class=\"nl\">{{dist}}</span><span class=\"unit\">M</span></div><span class=\"title\">KING STREET</span><span class=\"cap muted\">Arrive 10:24, {{left}} km</span></div>", frame: function (t) {
   var b = beat(t, 0.5), k = b.n % 26;
   return { dist: 250 - k * 10, ring: (35 + k * 0.3).toFixed(2), left: (3.2 - k * 0.01).toFixed(1) };
 } },
-{ template: "<div class=\"safe\"><span class=\"label muted\">ROUTE</span><div class=\"list\"><sc-for list=\"{{rows}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div></div>", frame: function (t) {
+{ template: "<div class=\"safe\"><span class=\"label muted\">ROUTE</span><div class=\"grid g2\"><sc-for list=\"{{rows}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div></div>", frame: function (t) {
   var s = pressed('mpmmpmpmmp'.split(''), beat(t, 0.9).n, 3, [true, false, false]);
-  return { rows: ['VOICE', 'AVOID TOLLS', 'END ROUTE'].map(function (w, i) {
-    return { word: w, state: i === 2 ? '' : (s.on[i] ? 'on' : 'off'), cls: 'item' + (s.focus === i ? ' focus' : '') };
+  return { rows: ['VOICE', 'NO TOLLS', 'END ROUTE'].map(function (w, i) {
+    return { word: w, state: i === 2 ? '' : (s.on[i] ? 'on' : 'off'), cls: 'tile' + (i === 2 ? ' wide' : '') + (s.on[i] && i < 2 ? ' on-fill' : '') + (s.focus === i ? ' focus' : '') };
   }) };
 } },
 { template: "<div class=\"safe\"><div class=\"card\" style=\"transform: translateY({{y}}px)\"><span class=\"chip label\">{{kind}}</span><span class=\"title\">{{from}}</span><span>{{text}}</span><div class=\"row\"><button class=\"btn out label\">DISMISS</button><button class=\"btn on-fill label\">REPLY</button></div></div></div>", frame: function (t) {
@@ -149,7 +149,7 @@ var SCREENS = [
   var b = beat(t + 1, 4.5), m = all[b.n % all.length], y = b.into < 3.8 ? 420 * (1 - ease(b.into / ENTER)) : -420 * ease((b.into - 3.8) / ENTER);
   return { kind: m[0], from: m[1], text: m[2], y: y.toFixed(1) };
 } },
-{ template: "<div class=\"safe\"><span class=\"title\">NIGHT DRIVE</span><span class=\"cap muted\">The Low Tides</span><div class=\"bar\"><i style=\"width: {{pct}}%\"></i></div><div class=\"row\" style=\"width:100%;justify-content:space-between\"><span class=\"cap muted\">{{at}}</span><span class=\"cap muted\">3:41</span></div><div class=\"row\"><button class=\"sq\" aria-label=\"Previous\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18 5l-9 7 9 7M6 5v14\"/></svg></button><sc-if value=\"{{playing}}\" hint-placeholder-val=\"{{true}}\"><button class=\"sq on-fill\" aria-label=\"Pause\" style=\"box-shadow:none\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14M16 5v14\"/></svg></button></sc-if><sc-if value=\"{{paused}}\" hint-placeholder-val=\"{{true}}\"><button class=\"sq\" aria-label=\"Play\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5l11 7-11 7z\"/></svg></button></sc-if><button class=\"sq\" aria-label=\"Next\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 5l9 7-9 7M18 5v14\"/></svg></button></div></div>", frame: function (t) {
+{ template: "<div class=\"safe\"><span class=\"title\">NIGHT DRIVE</span><span class=\"cap muted\">The Low Tides</span><div class=\"bar\"><i style=\"width: {{pct}}%\"></i></div><div class=\"row\" style=\"width:100%;justify-content:space-between\"><span class=\"cap muted\">{{at}}</span><span class=\"cap muted\">3:41</span></div><div class=\"row\"><sc-if value=\"{{playing}}\" hint-placeholder-val=\"{{true}}\"><button class=\"sq on-fill\" aria-label=\"Pause\" style=\"box-shadow:none\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14M16 5v14\"/></svg></button></sc-if><sc-if value=\"{{paused}}\" hint-placeholder-val=\"{{true}}\"><button class=\"sq\" aria-label=\"Play\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5l11 7-11 7z\"/></svg></button></sc-if></div></div>", frame: function (t) {
   var b = beat(t, 12), paused = b.into >= 6 && b.into < 8, played = b.into < 6 ? b.into : (paused ? 6 : b.into - 2);
   var s = Math.floor(84 + played * 4), sec = s % 60;
   return { pct: (100 * s / 221).toFixed(1), at: Math.floor(s / 60) + ':' + (sec < 10 ? '0' : '') + sec, playing: !paused, paused: paused };

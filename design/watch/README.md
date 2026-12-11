@@ -11,15 +11,15 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | # | Screen | State | What it shows | What it waits for |
 |---|---|---|---|---|
 | 1 | Watch face | Final | The time, the date, three complications, the day's activity as the ring | Nothing |
-| 2 | Quick settings | Final | Six switches; the bezel moves the focus, a press switches | Nothing |
+| 2 | Quick settings | Final | Four switches; the bezel moves the focus, a press switches | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
 | 4 | Launcher | Wireframe | Thirty-five applications laid like bricks on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice | A position and a size bound to a state |
 | 5 | Face gallery | Wireframe | One face at a time, with the progress of its install | A page that follows the finger |
 | 6 | Agenda | Wireframe | Today's entries, the next one filled | A list that keeps only the rows that fit |
 | 7 | Navigation | Wireframe | The distance to the next turn, the street, the way done as the ring | A drawing surface |
-| 8 | Map options | Wireframe | Three choices over the route | Nothing |
+| 8 | Map options | Wireframe | Three choices over the route, as tiles | Nothing |
 | 9 | Notification | Wireframe | One message and what can be done about it | Text of several values; layout bound to a state |
-| 10 | Media player | Wireframe | The track, its progress, three controls | Layout bound to a state |
+| 10 | Media player | Wireframe | The track, its progress, one control; the bezel is the next and the previous track | Layout bound to a state |
 | 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring; each catch makes the catcher shorter, a miss ends the run | A drawing surface that takes events |
 | 12 | Animated face | Wireframe | Sixty marks on the ring, filled by the seconds | A drawing surface, or a ring with marks |
 
@@ -33,9 +33,9 @@ The first three are the first cut of the example. The others are built after it,
 |---|---|---|
 | Where text may be | the middle 70 % of the face (Signal's rule for a round display) | 326 px |
 | Ring at the edge | `stroke-ring` | 16 px |
-| Tile of a switch | `2 x target` | 96 px |
-| Tile of the launcher | `1.5 x target` | 72 px |
-| Row of a list, button | `target` | 48 px |
+| A touch target | `target`: 9 mm on the panel (Signal's rule), at the panel's 12.83 px a millimetre | 116 px |
+| Tile of a switch, tile of the launcher, row of a list, button | `target` | 116 px |
+| Step of the launcher's grid | `target + space-3` | 128 px |
 | Gap between tiles | `space-3` | 12 px |
 | The focus | a border of `stroke-bar` in `reading` | 4 px |
 
@@ -44,7 +44,7 @@ The first three are the first cut of the example. The others are built after it,
 - **A finger along the edge is the bezel on the board.** The board has no encoder: a finger drawn along the edge of the face gives the turns there. In the desktop window and in the browser the mouse wheel does.
 - **The bezel is the encoder.** On a screen with switches or a list it moves the focus, and a press acts. A screen with one value (the volume, the game) takes the turns itself.
 - **Square and solid.** Only the face and its rings are round.
-- Every touch target is `target` (48 px) or more in both directions.
+- **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.43 inches (36.3 mm), which is 12.83 px a millimetre, so `target` is 116 px here, in both directions. That is why there are four switches and not six, why the agenda shows two rows, and why the media player has one button and leaves the next and the previous track to the bezel.
 
 ## Motion
 
@@ -57,7 +57,7 @@ The first three are the first cut of the example. The others are built after it,
 | A message | Slides in from below, leaves upward | `duration-enter`, `ease-out` |
 | The grid of the launcher, a face of the gallery | Moves to the next tile or face and comes to rest | `duration-settle`, `ease-out` |
 
-- **The launcher.** The grid is larger than the face, and every second row stands half a tile aside, as bricks do, so that a tile has six neighbours at nearly one distance. A tile has its full size, `1.3 x` the launcher tile, at the centre and shrinks with its distance from it, down to `0.45 x` at the edge; tiles near the centre are spread apart so that they do not touch. The tile nearest the centre is the choice and is filled. New tiles come in from the edge as the grid moves.
+- **The launcher.** The grid is larger than the face, and every second row stands half a tile aside, as bricks do, so that a tile has six neighbours at nearly one distance. Every tile keeps a touch area of `target`, wherever it stands. Only its drawing changes: full size at the centre, shrinking with its distance from it, down to `0.6 x` at the edge. The tile nearest the centre is the choice and is filled. New tiles come in from the edge as the grid moves.
 - **The game.** The catcher starts at 12 % of the ring. Each catch counts one and takes 1 % off it, down to 3 %; a miss ends the run, and the next run starts with the long catcher and a count of zero.
 - Nothing loops on the device. The loop is the mock-up's script, so that the behaviour can be seen without a hand on it.
 - The page's script approximates `ease-out` with a cubic curve.
