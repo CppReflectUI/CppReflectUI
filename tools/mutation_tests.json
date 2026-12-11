@@ -65,6 +65,10 @@
       "parts": 3,
       "jobs": 1
     },
+    "include/crui/detail/follow.hpp": {
+      "tests": "^state$|^values$|^watchers$|fail_bind",
+      "targets": "state values watchers"
+    },
     "include/crui/detail/missing.hpp": {
       "tests": "fail_missing_header|^lists$|^look$|^one_of$|^theme$|^headers_data$|^pointer$|fail_pointer|^gesture$|^shown$|^for_each$|^resolved_tokens|fail_resolver",
       "targets": "lists look one_of theme lv_headers_reference pointer gesture shown for_each resolved_tokens resolved_tokens_values",
