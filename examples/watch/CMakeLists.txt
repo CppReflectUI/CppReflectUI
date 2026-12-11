@@ -1,0 +1,36 @@
+# The watch of design/watch: a face, quick settings and a volume ring on a round display, turned by
+# a bezel. `watch` checks the screens and writes their pictures; the pages are one library, so the
+# window does not compile them again.
+set(pages shell.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.cpp
+    design/font_text_numeral_xl.cpp design/font_text_numeral.cpp design/font_text_unit.cpp
+    design/font_text_label.cpp design/font_text_caption.cpp design/font_icon_small.cpp)
+add_library(watch_pages OBJECT ${pages})
+target_link_libraries(watch_pages PUBLIC cppreflectui::cppreflectui cppreflectui_warnings)
+add_executable(watch main.cpp)
+target_link_libraries(watch PRIVATE watch_pages)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/watch_out)
+add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/watch_out)
+# The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
+  set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
+  foreach(picture face quick_settings volume)
+    string(REPLACE "_" "-" reference ${picture})
+    add_test(NAME example_watch_${picture}_picture
+             COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/watch_out/watch_${picture}.png
+                     ${PROJECT_SOURCE_DIR}/docs/media/watch-${reference}.png)
+    set_tests_properties(example_watch_${picture}_picture PROPERTIES FIXTURES_REQUIRED watch_pictures)
+  endforeach()
+endif()
+if(CPPREFLECTUI_BUILD_WINDOW_EXAMPLES)  # the window needs SDL2
+  add_executable(watch_window platform/window.cpp)
+  target_link_libraries(watch_window PRIVATE watch_pages cppreflectui_sdl_window)
+endif()
+
+# The watch's typeface is a copy of the site's Barlow, beside the design that embeds it: every
+# file of the folder must equal the site's file of the same name.
+file(GLOB copied RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/design/fonts ${CMAKE_CURRENT_SOURCE_DIR}/design/fonts/*)
+foreach(file IN LISTS copied)
+  add_test(NAME example_watch_font_${file}
+           COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_SOURCE_DIR}/design/fonts/${file}
+                   ${PROJECT_SOURCE_DIR}/site/media/fonts/${file})
+endforeach()

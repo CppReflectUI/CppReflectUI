@@ -1,0 +1,34 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "version": "2025.10",
+  "description": "The files the watch reads together: its tokens over Signal's dark file. A watch has one mode.",
+  "modifiers": {
+    "mode": {
+      "contexts": {
+        "dark": [
+          {
+            "$ref": "../../../include/crui/signal/dark.json"
+          }
+        ]
+      },
+      "default": "dark"
+    }
+  },
+  "sets": {
+    "project": {
+      "sources": [
+        {
+          "$ref": "tokens.json"
+        }
+      ]
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/modifiers/mode"
+    },
+    {
+      "$ref": "#/sets/project"
+    }
+  ]
+}
