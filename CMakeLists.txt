@@ -84,6 +84,12 @@ if(CPPREFLECTUI_BUILD_TESTS AND TARGET mp-units::mp-units)
   cppreflectui_skip_analyzer(examples/coffee)
 endif()
 
+# The watch on a round display: three screens, turned by a bezel.
+if(CPPREFLECTUI_BUILD_TESTS OR CPPREFLECTUI_BUILD_WINDOW_EXAMPLES)
+  add_subdirectory(examples/watch)
+  cppreflectui_skip_analyzer(examples/watch)
+endif()
+
 # The Qt Design Studio port counts speeds with mp-units.
 if(TARGET mp-units::mp-units)
   add_subdirectory(examples/ports/qt/treadmill)
