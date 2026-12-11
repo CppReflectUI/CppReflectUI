@@ -2,6 +2,8 @@
 
 `mockup.html` is the specification of the watch in `examples/watch`: twelve screens on a round face in Signal's dark theme. Open the page in a browser. It loads Barlow and Barlow Condensed from Google Fonts.
 
+Each face plays a script of turns and presses, again and again, to show how the screen behaves. `mockup.html#t=2.5` shows every face as it stands 2.5 seconds into its script, and with reduced motion set in the system each face stands still at its first state.
+
 The face is 480 px across. That is an assumption until the round display is known; the layout is formulas of tokens, so another size changes one value.
 
 ## The screens
@@ -11,7 +13,7 @@ The face is 480 px across. That is an assumption until the round display is know
 | 1 | Watch face | Final | The time, the date, three complications, the day's activity as the ring | Nothing |
 | 2 | Quick settings | Final | Six switches; the bezel moves the focus, a press switches | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
-| 4 | Launcher | Wireframe | Nine applications, the chosen one filled | A position bound to a state, for the zoom of the chosen tile |
+| 4 | Launcher | Wireframe | Thirty-five applications on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice | A position and a size bound to a state |
 | 5 | Face gallery | Wireframe | One face at a time, with the progress of its install | A page that follows the finger |
 | 6 | Agenda | Wireframe | Today's entries, the next one filled | A list that keeps only the rows that fit |
 | 7 | Navigation | Wireframe | The distance to the next turn, the street, the way done as the ring | A drawing surface |
@@ -42,6 +44,21 @@ The first three are the first cut of the example. The others are built after it,
 - **The bezel is the encoder.** On a screen with switches or a list it moves the focus, and a press acts. A screen with one value (the volume, the game) takes the turns itself.
 - **Square and solid.** Only the face and its rings are round.
 - Every touch target is `target` (48 px) or more in both directions.
+
+## Motion
+
+| What moves | How | Token |
+|---|---|---|
+| A number (volume, steps, distance) | Changes at once | - |
+| A ring or a bar that follows a number | Moves to its place, fast at first | `duration-enter`, `ease-out` |
+| The focus | Jumps to the next control at each step of the bezel | - |
+| A list under the focus | Scrolls by whole rows | `duration-enter`, `ease-out` |
+| A message | Slides in from below, leaves upward | `duration-enter`, `ease-out` |
+| The grid of the launcher, a face of the gallery | Moves to the next tile or face and comes to rest | `duration-settle`, `ease-out` |
+
+- **The launcher.** The grid is larger than the face. A tile has its full size, `1.3 x` the launcher tile, at the centre and shrinks with its distance from it, down to `0.45 x` at the edge; tiles near the centre are spread apart so that they do not touch. The tile nearest the centre is the choice and is filled. New tiles come in from the edge as the grid moves.
+- Nothing loops on the device. The loop is the mock-up's script, so that the behaviour can be seen without a hand on it.
+- The page's script approximates `ease-out` with a cubic curve.
 
 ## Whose design this is
 
