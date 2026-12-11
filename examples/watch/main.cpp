@@ -34,6 +34,9 @@ void steps(crui::application& app, int count) {
 // Past a slide of a page, and past the theme's transition of a button.
 constexpr int settled = 40;
 
+// Into a slide of a page: the page that comes in is built, and the one that leaves still stands.
+constexpr int sliding = 5;
+
 //! [checks]
 // A swipe from the middle of the face: a quarter of a target in each of six reads of LVGL (one
 // and a half targets, past LVGL's 50 px), left when `way` is negative.
@@ -49,15 +52,18 @@ void swipe(crui::application& app, crui::pointer<>& finger, int way) {
   steps(app, settled);
 }
 
-// One step of the bezel on the face shows the quick settings. There three steps move the focus
-// from the first switch to the fourth, the torch, and a press switches it on.
+// One step of the bezel on the face shows the quick settings. A second step while they slide in
+// already moves the focus there, since the face that leaves takes no turn. With two more the
+// focus is on the fourth switch, the torch, and a press switches it on.
 int turn_to_the_torch(crui::application& app, crui::encoder<>& knob, crui::obj screen) {
   if (!crui::write_png(screen, "watch_face.png")) return 3;
+  knob.turn(crui::counter{1});
+  steps(app, sliding);
   knob.turn(crui::counter{1});
   steps(app, settled);
   if (current.get() != screen::quick_settings) return 4;
   if (torch_is_on()) return 5;
-  knob.turn(crui::counter{3});
+  knob.turn(crui::counter{2});
   steps(app, 2);
   knob.press();
   steps(app, 2);
