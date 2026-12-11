@@ -304,7 +304,16 @@ class Sizes(unittest.TestCase):
         self.assertEqual(found[0]["status"], "regression")
         self.assertEqual((found[0]["drift_bytes"], found[0]["clear_bytes"]), (1024, 256))
         self.assertNotIn("drift_percent", found[0])
-        self.assertIn("| 1,024 bytes | regression |", hist.summary(found, "", "def"))
+        self.assertIn("| +2,000 bytes | 1,024 bytes | regression |", hist.summary(found, "", "def"))
+
+    def test_a_new_size_has_no_change_in_bytes_yet(self):
+        found = hist.verdicts([size("slice_flash", 249_000)], {}, [], self.CONFIG)
+        self.assertIn("| - | +0.00% | 1,024 bytes | new |", hist.summary(found, "", "def"))
+
+    def test_a_probe_in_bytes_that_lacks_a_limit_says_which(self):
+        config = {**LIMITS, "probes": {"half": {"id": "half", "warn_bytes": 256, "drift_bytes": 1024}}}
+        with self.assertRaisesRegex(ValueError, "half is judged in bytes and names no block_bytes, clear_bytes"):
+            hist.limits_of(config, "half")
 
     def test_a_pull_request_is_judged_in_bytes_too(self):
         def verdict(head):

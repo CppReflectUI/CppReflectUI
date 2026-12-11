@@ -58,6 +58,9 @@ def limits_of(config, probe):
     """The four limits of a probe: its own in bytes if it names them, else its own in percent, else the file's."""
     own = config["probes"][probe]
     if "warn_bytes" in own:
+        missing = [key for key in BYTE_LIMITS if key not in own]
+        if missing:
+            raise ValueError(f"the probe {probe} is judged in bytes and names no {', '.join(missing)}")
         return {key: own[key] for key in BYTE_LIMITS}
     return {key: own.get(key, config[key]) for key in LIMITS}
 
@@ -129,14 +132,20 @@ def moved_baseline(baseline, found, commit, date, reason=""):
     return out
 
 
+def change_of(verdict):
+    """The change of a verdict as the summary shows it: bytes for a size, percent otherwise."""
+    if "drift_bytes" in verdict and verdict["baseline"] is not None:
+        return f"{verdict['value'] - verdict['baseline']:+,} bytes"
+    return f"{verdict['change_percent']:+.2f}%"
+
+
 def summary(found, run, commit):
     """The Markdown of the run's page, and the body of an issue."""
     lines = ["| probe | now | baseline | change | drift limit | verdict |", "|---|---:|---:|---:|---:|---|"]
     for v in found:
         base = "-" if v["baseline"] is None else f"{v['baseline']:,}"
         drift = f"{v['drift_bytes']:,} bytes" if "drift_bytes" in v else f"{v['drift_percent']}%"
-        lines.append(f"| {v['probe']} | {v['value']:,} | {base} | {v['change_percent']:+.2f}% "
-                     f"| {drift} | {v['status']} |")
+        lines.append(f"| {v['probe']} | {v['value']:,} | {base} | {change_of(v)} | {drift} | {v['status']} |")
     bad = [v for v in found if v["status"] == "regression"]
     if bad:
         lines += [""] + [f"- {v['probe']}: the commits since its baseline: `git log --oneline {v['baseline_commit']}..{commit}`"
