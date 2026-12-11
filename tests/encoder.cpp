@@ -3,6 +3,7 @@
 // instead (`.on_turned`, crui::turned).
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
+#include <crui/shown.hpp>
 
 #include "check.hpp"
 
@@ -43,6 +44,21 @@ constexpr auto ui = crui::column(
     crui::slider({.id = "level", .range = {0, 100}, .size = {200 * px, 20 * px}}),
     crui::box({.id = "ring", .size = {40 * px, 40 * px}, .on_turned = &ring_turned}),
     crui::box({.id = "dial", .size = {40 * px, 40 * px}}));
+
+// Two pages: the dial page takes the turns, the list page leaves them to the focus.
+enum class page { dial, list };
+constinit crui::state<page> at{page::dial};
+int dial_turns = 0;
+void dial_turned(crui::counter steps) { dial_turns += steps.value; }
+constexpr auto dial_page = crui::group({.on_turned = &dial_turned});
+constexpr auto list_page = crui::column(
+    crui::button({.id = "one", .size = {100 * px, 40 * px}}), crui::button({.id = "two", .size = {100 * px, 40 * px}}));
+constexpr crui::duration slide = 200 * ms;
+constexpr auto pages = crui::group(
+    {.size = {320 * px, 240 * px}},
+    crui::shown(
+        at, {.enter = crui::transition({.x = {320 * px, 0 * px}}, slide), .leave = crui::transition({.x = {0 * px, -320 * px}}, slide)},
+        crui::is<page::dial>(dial_page), crui::is<page::list>(list_page)));
 
 constinit crui::frame<320, 240> frame;
 
@@ -121,6 +137,34 @@ void a_widget_takes_the_turns(crui::application& app, crui::encoder<>& knob, Roo
   app.step();
   check(volume.get().value == 35);
   check(focused() == root.template get<"second">().raw());
+}
+
+// A page that leaves takes no turn: while the list slides in over the dial page, a turn moves the focus
+// on the list, and the dial's handler is not run. Before the change of page, and after the way back, the
+// dial takes the turns.
+void a_leaving_page_takes_no_turn(crui::application& app, crui::encoder<>& knob, crui::display& display) {
+  at = page::dial;
+  auto root = crui::mount<pages>(display.screen());
+  check(static_cast<bool>(root));
+  app.advance(40 * ms), app.step();
+  dial_turns = 0;
+  check(knob.turn(crui::counter{1}));
+  app.step();
+  check(dial_turns == 1);
+
+  at = page::list;
+  app.advance(40 * ms), app.step();  // the list is built and slides in; the dial page still stands
+  lv_obj_t* before = focused();
+  check(knob.turn(crui::counter{1}));
+  app.step();
+  check(dial_turns == 1);
+  check(focused() != before);
+
+  at = page::dial;
+  for (int i = 0; i < 30; ++i) app.advance(20 * ms), app.step();  // past both slides
+  check(knob.turn(crui::counter{2}));
+  app.step();
+  check(dial_turns == 3);
 }
 
 // A task that waits on a widget takes one turn; the next one moves the focus again. Of two widgets that
@@ -276,6 +320,8 @@ int main() {
   a_window_feeds_an_encoder(app, display, *root);
   costs_what_lvgl_takes(app, display);
   a_handler_set_at_run_time(app, knob, *root);  // last: the button keeps the handler and the turns
+  root.unmount();
+  a_leaving_page_takes_no_turn(app, knob, display);
 
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;

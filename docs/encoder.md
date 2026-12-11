@@ -53,7 +53,7 @@ As an arm of `crui::first` it is `crui::turned(dial).then([](crui::counter steps
 
 ## Which widget gets a turn
 
-Of several widgets that take turns, the one drawn last gets it: a widget of the top layers before one of the screen, and a later child before an earlier one. A hidden widget takes none, and neither does a widget inside a hidden one. So a page that listens gets the turns while it is shown, and the focus gets them on a page that does not listen.
+Of several widgets that take turns, the one drawn last gets it: a widget of the top layers before one of the screen, and a later child before an earlier one. A hidden widget takes none, and neither does a widget inside a hidden one. A page of `crui::shown` that leaves takes none either, from the moment the next page starts to come in. So a page that listens gets the turns while it is shown, and the focus gets them on a page that does not listen.
 
 ## The focus order
 
