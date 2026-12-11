@@ -44,9 +44,21 @@ The first three are the first cut of the example. The others are built after it,
 - **A finger along the edge is the bezel on the board.** The board has no encoder: a finger drawn along the edge of the face gives the turns there. In the desktop window and in the browser the mouse wheel does.
 - **The bezel is the encoder.** On a screen with switches or a list it moves the focus, and a press acts. A screen with one value (the volume, the game) takes the turns itself.
 - **The agenda's day is written along the left edge**, turned a quarter. It is the one text outside the middle 70 %: a label of a few letters that says which day the list is, never a reading. It leaves the whole height to the entries.
-- **The time is on every screen.** It is a watch: every screen that is not a watch face shows the time of day at the top centre, in `label` and `muted`, half way between the edge and the text area. It lies over what scrolls under it, on a patch of `ground`.
+- **The time is on every screen.** It is a watch: every screen that is not a watch face shows the time of day at the top centre, in `label` and `muted`, `space-2` below the ring's width, clear of a ring at the edge. It lies over what scrolls under it, on a patch of `ground`.
 - **The agenda shows where today stands.** An entry that is over is an outline in `line` with no fill. The entry that runs has a bar of `stroke-bar` along its foot, filled in `active` as far as it has passed. Between two entries the same bar lies in the gap. Another day has neither.
 - **An application has an icon** of Phosphor (MIT), the icon set the framework ships, drawn in the tile's text colour at `space-12`. A launcher tile at the centre shows icon and name; a tile away from it shows the icon alone, since a name at that size cannot be read. No picture is used: an icon takes the colour of its tile, and a font of 35 icons is drawn by the compiler from the file the framework already has.
+- **Text is sized for the eye, on this panel.** Signal's small sizes are made for coarser screens: at this panel's 12.83 px a millimetre and 300 mm from the eye, its `label` of 16 px has capitals of 0.87 mm, 10 minutes of arc, and its `caption` of 13 px 8. The watch raises them until nothing is under 12 minutes of arc and what is read at a glance has 16 or more (the thresholds and the method are in `docs/research/device-ui.md`, "Text size by viewing distance"; the distance is an assumption):
+
+  | Text | Signal | The watch | Capitals | Angle at 300 mm |
+  |---|---|---|---|---|
+  | `caption` | 13 px | 22 px | 1.20 mm | 13.8 min |
+  | `label`, `body` | 16 px | 26 px | 1.42 mm | 16.3 min |
+  | `title`, a unit | 24 px | 32 px | 1.75 mm | 20.0 min |
+  | `numeral-m` | 40 px | 40 px | 2.18 mm | 25.0 min |
+  | `numeral-xl` | 104 px | 104 px | 5.67 mm | 65.0 min |
+
+- **Every text has contrast to spare.** The lowest pair is `muted` on `surface`, 8.5 to 1; `reading` on `ground` is 19.8 to 1 and `on-active` on `active` 17.1 to 1. WCAG asks 4.5 to 1.
+- **A swipe down from the top goes back.** A screen opened from the launcher may use a swipe to the side for itself, as the agenda does for the day, so the way out of every such screen is a swipe down from the top edge. The face, the quick settings and the volume lie side by side and are changed by a swipe to the side.
 - **Square and solid.** Only the face and its rings are round.
 - **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.43 inches (36.3 mm), which is 12.83 px a millimetre, so `target` is 116 px here, in both directions. That is why there are four switches and not six, why the agenda shows three entries and the edges of two more, and why the media player has one button and leaves the next and the previous track to the bezel.
 
