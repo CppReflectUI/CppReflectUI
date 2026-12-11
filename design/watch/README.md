@@ -4,7 +4,7 @@
 
 Each face plays a script of turns and presses, again and again, to show how the screen behaves. `mockup.html#t=2.5` shows every face as it stands 2.5 seconds into its script, and with reduced motion set in the system each face stands still at its first state.
 
-The face is 480 px across. That is an assumption until the round display is known; the layout is formulas of tokens, so another size changes one value.
+The face is 466 px across: the round AMOLED panel of the board the watch is built for, Waveshare's ESP32-S3-Touch-AMOLED-1.43 (`docs/research/targets-and-safety.md`, "The watch's board"). The layout is formulas of tokens, so another size changes one value.
 
 ## The screens
 
@@ -20,7 +20,7 @@ The face is 480 px across. That is an assumption until the round display is know
 | 8 | Map options | Wireframe | Three choices over the route | Nothing |
 | 9 | Notification | Wireframe | One message and what can be done about it | Text of several values; layout bound to a state |
 | 10 | Media player | Wireframe | The track, its progress, three controls | Layout bound to a state |
-| 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring | A drawing surface that takes events |
+| 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring; each catch makes the catcher shorter, a miss ends the run | A drawing surface that takes events |
 | 12 | Animated face | Wireframe | Sixty marks on the ring, filled by the seconds | A drawing surface, or a ring with marks |
 
 The first three are the first cut of the example. The others are built after it, each once the framework has the feature it waits for.
@@ -29,9 +29,9 @@ The first three are the first cut of the example. The others are built after it,
 
 **Tokens for everything.** Every size, space, colour, font and stroke of a face is a token of Signal or a formula of tokens. The block `.face` of the page holds them.
 
-| What | Formula | At 480 px |
+| What | Formula | At 466 px |
 |---|---|---|
-| Where text may be | the middle 70 % of the face (Signal's rule for a round display) | 336 px |
+| Where text may be | the middle 70 % of the face (Signal's rule for a round display) | 326 px |
 | Ring at the edge | `stroke-ring` | 16 px |
 | Tile of a switch | `2 x target` | 96 px |
 | Tile of the launcher | `1.5 x target` | 72 px |
@@ -57,6 +57,7 @@ The first three are the first cut of the example. The others are built after it,
 | The grid of the launcher, a face of the gallery | Moves to the next tile or face and comes to rest | `duration-settle`, `ease-out` |
 
 - **The launcher.** The grid is larger than the face. A tile has its full size, `1.3 x` the launcher tile, at the centre and shrinks with its distance from it, down to `0.45 x` at the edge; tiles near the centre are spread apart so that they do not touch. The tile nearest the centre is the choice and is filled. New tiles come in from the edge as the grid moves.
+- **The game.** The catcher starts at 12 % of the ring. Each catch counts one and takes 1 % off it, down to 3 %; a miss ends the run, and the next run starts with the long catcher and a count of zero.
 - Nothing loops on the device. The loop is the mock-up's script, so that the behaviour can be seen without a hand on it.
 - The page's script approximates `ease-out` with a cubic curve.
 
