@@ -345,6 +345,10 @@ inline void turn_handler_cb(lv_event_t* e) {
   reinterpret_cast<void (*)(counter)>(lv_event_get_user_data(e))(counter{lv_event_get_rotary_diff(e)});
 }
 
+// A widget with this handler ends an encoder's search among the widgets drawn before it in its parent:
+// they take no turn (the glass over a leaving page, crui/shown.hpp). It has a name for the same reason.
+inline void turn_stop_cb(lv_event_t*) {}
+
 inline void add_handler(lv_obj_t* o, lv_event_code_t code, const handler& h) {
   // A function pointer travels in user_data, so nothing is allocated.
   if (h.plain)

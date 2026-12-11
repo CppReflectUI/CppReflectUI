@@ -76,8 +76,8 @@
       "logic": true
     },
     "include/crui/shown.hpp": {
-      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$",
-      "targets": "shown shown_transitions shown_direction shown_kept example_pages printer_cost",
+      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$",
+      "targets": "shown shown_transitions shown_direction shown_kept example_pages printer_cost encoder",
       "parts": 3
     },
     "include/crui/mode_look.hpp": {
