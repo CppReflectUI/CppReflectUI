@@ -12,6 +12,8 @@ A swipe to the left or to the right changes the screen too.
 
 The quick settings and the volume show the time of day at the top, as every screen of the watch that is no watch face does.
 
+The small text is larger than Signal's: 22 px and 26 px where Signal has 13 px and 16 px, so that it can be read on this dense panel (the mock-up's readme has the arithmetic).
+
 Everything a finger uses is 116 px in both directions: 9 mm on the board's panel, the smallest touch target Signal allows. The token `size.target` of `design/tokens.json` holds it and says where the number comes from.
 
 ## The files

@@ -27,10 +27,10 @@ constexpr int ring_full = 100;
 constinit crui::state activity{crui::counter{64}};
 
 // A complication: a value, and what it is.
-constexpr auto complication(const crui::dependency auto& value, const char* what) {
+constexpr auto complication(crui::tree_node auto value, const char* what) {
   return crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"complication">},
-    crui::label({.text = crui::bind(value, "{}"), .style = numeral_text}),
+    value,
     crui::label({.text = what, .style = crui::look<"muted"> | label_text})
   );
 }
@@ -61,7 +61,11 @@ constexpr auto face = crui::group(
     crui::label({.id = "time", .text = crui::bind(clock), .style = reading_text}),
     crui::group(
       {.size = {100 * pct, crui::size_content}, .style = crui::look<"complications">},
-      complication(steps, "STEPS"), complication(pulse, "BPM"), complication(battery, "BATTERY %")
+      complication(crui::label({.text = crui::bind(steps, "{}"), .style = numeral_text}), "STEPS"),
+      complication(crui::label({.text = crui::bind(pulse, "{}"), .style = numeral_text}), "BPM"),
+      complication(
+        crui::label({.text = crui::bind(battery, "{}%"), .style = numeral_text}), "BATTERY"
+      )
     )
   )
 );

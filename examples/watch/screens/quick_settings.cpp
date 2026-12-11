@@ -9,6 +9,7 @@
 #include "../state.hpp"
 
 #include <crui/crui.hpp>
+#include <crui/icons.hpp>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
 
@@ -26,22 +27,18 @@ constinit crui::state silent{false};
 constinit crui::state torch{false};
 constinit crui::state flight{false};
 
-// What a tile says of its switch.
-template <auto& On>
-constinit crui::computed word{[](bool on) { return on ? "ON" : "OFF"; }, On};
-
-// A tile: the name of a switch and its state. It is checked, and so filled, while the switch is on.
+// A tile: the icon and the name of a switch. It is checked, and so filled, while the switch is on.
 template <auto& On>
   requires crui::dependency<std::remove_cvref_t<decltype(On)>>
-constexpr auto tile(const char* name) {
+constexpr auto tile(crui::tree_node auto icon, const char* name) {
   return crui::button(
     {
       .checked    = crui::bind(On),
       .style      = crui::look<"tile">,
       .on_clicked = [] { On = !On.get(); },
     },
-    crui::label({.text = name, .style = label_text}),
-    crui::label({.text = crui::bind(word<On>), .style = caption_text})
+    icon,
+    crui::label({.text = name, .style = label_text})
   );
 }
 //! [switches]
@@ -50,11 +47,13 @@ constexpr auto tiles = crui::group(
   {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tiles">},
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
-    tile<wifi>("WI-FI"), tile<silent>("SILENT")
+    tile<wifi>(crui::icon<"wifi-high">({.style = control_icons}), "WI-FI"),
+    tile<silent>(crui::icon<"bell-slash">({.style = control_icons}), "SILENT")
   ),
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
-    tile<torch>("TORCH"), tile<flight>("FLIGHT")
+    tile<torch>(crui::icon<"flashlight">({.style = control_icons}), "TORCH"),
+    tile<flight>(crui::icon<"airplane">({.style = control_icons}), "FLIGHT")
   )
 );
 
@@ -63,9 +62,7 @@ constexpr auto quick_settings = crui::group(
   crui::group(
     {.style = crui::look<"safe">},
     crui::label({.text = "QUICK SETTINGS", .style = crui::look<"muted"> | label_text}), tiles,
-    crui::label(
-      {.text = "Turn to move. Press to switch.", .style = crui::look<"muted"> | caption_text}
-    )
+    crui::label({.text = "Turn, then press.", .style = crui::look<"muted"> | caption_text})
   )
 );
 
