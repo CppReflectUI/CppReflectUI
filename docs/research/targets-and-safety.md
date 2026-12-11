@@ -148,9 +148,10 @@ The owner's board for the watch example (BET-1), named on 2026-12-11.
 | The chip is an ESP32-S3R8: two Xtensa LX7 cores at up to 240 MHz, 512 KB SRAM, 8 MB PSRAM, 16 MB flash. | same page | `summary` 2026-12-11 |
 | Also on the board: an IMU QMI8658, a real-time clock PCF85063, a TF card slot, a header for a 3.7 V cell, a USB Type-C port. | same page | `summary` 2026-12-11 |
 | The vendor's examples are for Arduino with LVGL 8.4.0 and for ESP-IDF 5.3.1 or later. | [Arduino](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43/Arduino) and ESP-IDF pages of the same site | `summary` 2026-12-11 |
+| Espressif's toolchain release `esp-16.2.0_20261109` (published 2026-11-10, no prerelease) upgrades GCC to 16.2.0, binutils to 2.47.0 and picolibc to 1.8.12, and has `xtensa-esp-elf` archives for macOS on Arm and Intel, Linux and Windows. Named by the owner. | [espressif/crosstool-NG, esp-16.2.0_20261109](https://github.com/espressif/crosstool-NG/releases/tag/esp-16.2.0_20261109) | `source` 2026-12-11 |
 
 What follows for CppReflectUI, not yet checked:
 
-- The core is Xtensa, not Arm. Our microcontroller build is the Cortex-M4 preset, and `cpp26.md` marks Xtensa as uncertain because the vendor's GCC lags upstream. Whether a GCC 16.2 for `xtensa-esp32s3-elf` can be built, and links against ESP-IDF, is the first question of the board port.
-- The board has no encoder. On it, the turns of the watch's bezel must come from somewhere else: a finger drawn along the edge of the face, or the screens work by touch alone there.
+- The core is Xtensa, not Arm, and our microcontroller build is the Cortex-M4 preset. Espressif ships GCC 16.2.0 for it (the row below), so the first question of the board port is whether that compiler builds our headers (reflection, contracts) and which ESP-IDF links with it.
+- The board has no encoder. The owner decided on 2026-12-11: a finger drawn along the edge of the face is the bezel there.
 

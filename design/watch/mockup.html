@@ -49,13 +49,13 @@ position:relative;width:var(--face);height:var(--face);border-radius:var(--radiu
 </style>
 <main>
 <h1>A watch on a round display</h1>
-<p>Twelve screens in Signal, dark, on a round face of 466 px. The first three are final and are built first; the other nine are wireframes, each with the framework feature it waits for. The bezel is a rotary encoder: it moves the focus, or the screen takes its turns.</p>
+<p>Twelve screens in Signal, dark, on a round face of 466 px. The first three are final and are built first; the other nine are wireframes, each with the framework feature it waits for. The bezel is a rotary encoder: it moves the focus, or the screen takes its turns. On the board, which has no encoder, a finger drawn along the edge of the face is the bezel.</p>
 <p>Each face plays a script of turns and presses, again and again, to show how it behaves. With reduced motion set in the system, each face stands still at its first state.</p>
 <div class="gallery">
 <figure><div class="face" data-screen="0"></div><figcaption><b>1. Watch face</b> (final). The time is the one number. The ring is the day's activity. Steps and pulse change as they are measured: only the number that changed is drawn again.</figcaption></figure>
 <figure><div class="face" data-screen="1"></div><figcaption><b>2. Quick settings</b> (final). Six switches. Each step of the bezel moves the focus (the white border); a press switches the focused one. A switch that is on is filled.</figcaption></figure>
 <figure><div class="face" data-screen="2"></div><figcaption><b>3. Volume ring</b> (final). The ring is the volume and takes the turns of the bezel: one step is 5 %. The number changes at once; the ring moves to its place in the time of duration-enter.</figcaption></figure>
-<figure><div class="face" data-screen="3"></div><figcaption><b>4. Launcher</b> (wireframe). Thirty-five applications on a grid larger than the face. A turn or a drag moves the grid; tiles grow toward the centre and shrink toward the edge, and the one at the centre is the choice. Needs: a position and a size bound to a state.</figcaption></figure>
+<figure><div class="face" data-screen="3"></div><figcaption><b>4. Launcher</b> (wireframe). Thirty-five applications laid like bricks, every second row half a tile aside, on a grid larger than the face. A turn or a drag moves the grid; tiles grow toward the centre and shrink toward the edge, and the one at the centre is the choice. Needs: a position and a size bound to a state.</figcaption></figure>
 <figure><div class="face" data-screen="4"></div><figcaption><b>5. Face gallery</b> (wireframe). One face at a time. A turn slides the next one in from the side; choosing it starts its install, and the bar fills. Needs: a page that follows the finger.</figcaption></figure>
 <figure><div class="face" data-screen="5"></div><figcaption><b>6. Agenda</b> (wireframe). Today's entries. The bezel moves the focus and the list scrolls under it; the next entry stays filled. Needs: a list that keeps only the rows that fit.</figcaption></figure>
 <figure><div class="face" data-screen="6"></div><figcaption><b>7. Navigation</b> (wireframe). The distance to the next turn is the one number and counts down; the ring is the way done. Needs: a drawing surface for the arrow and the map.</figcaption></figure>
@@ -103,9 +103,10 @@ var SCREENS = [
                'RADIO', 'BIKE', 'SWIM', 'HIKE', 'LAMP', 'DOOR', 'CAR', 'WATER', 'BREATH', 'COACH'];
   var path = [[3, 2], [4, 2], [5, 2], [5, 3], [4, 3], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1], [2, 1], [3, 1], [4, 1]], columns = 7;
   var b = beat(t, 1.2), to = path[b.n % path.length], from = path[(b.n + path.length - 1) % path.length], x = ease(b.into / SETTLE);
-  var cx = mix(from[0], to[0], x), cy = mix(from[1], to[1], x), pitch = 84, best = 0, bestD = 1e9;
+  function across(column, row) { return column + (row % 2 ? 0.5 : 0); }  // every second row stands half a tile aside, as bricks do
+  var cx = mix(across(from[0], from[1]), across(to[0], to[1]), x), cy = mix(from[1], to[1], x), pitch = 84, best = 0, bestD = 1e9;
   var apps = words.map(function (w, i) {
-    var dx = (i % columns - cx) * pitch, dy = (Math.floor(i / columns) - cy) * pitch, d = Math.sqrt(dx * dx + dy * dy);
+    var row = Math.floor(i / columns), dx = (across(i % columns, row) - cx) * pitch, dy = (row - cy) * pitch, d = Math.sqrt(dx * dx + dy * dy);
     var s = Math.max(0.45, 1.3 - d / 260), spread = 0.75 + 0.5 * s / 1.3;
     if (d < bestD) { bestD = d; best = i; }
     return { word: w, x: (dx * spread).toFixed(1), y: (dy * spread).toFixed(1), s: s.toFixed(3), cls: 'key lkey' };

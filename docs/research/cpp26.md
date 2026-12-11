@@ -90,7 +90,7 @@ Where it should run. `recalled` unless marked.
 |---|---|---|
 | ARM Cortex-M | Works | Runs in QEMU on `mps2-an386`. `measured` 2026-11-15 |
 | RISC-V, including ESP32-C3 and C6 | Good | An upstream GCC target; needs a GCC 16 toolchain |
-| ESP32 with Xtensa cores | Uncertain | The vendor's GCC fork lags upstream |
+| ESP32 with Xtensa cores | Likely | Espressif released GCC 16.2.0 for Xtensa on 2026-11-10 (`targets-and-safety.md`, "The watch's board"); not built with our headers yet |
 | 8-bit AVR, MSP430 | Not a target | LVGL itself is impractical there |
 | IAR, Arm Compiler, Keil | No | They lack C++26 reflection. This is the real limit |
 

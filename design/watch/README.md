@@ -13,7 +13,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 1 | Watch face | Final | The time, the date, three complications, the day's activity as the ring | Nothing |
 | 2 | Quick settings | Final | Six switches; the bezel moves the focus, a press switches | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
-| 4 | Launcher | Wireframe | Thirty-five applications on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice | A position and a size bound to a state |
+| 4 | Launcher | Wireframe | Thirty-five applications laid like bricks on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice | A position and a size bound to a state |
 | 5 | Face gallery | Wireframe | One face at a time, with the progress of its install | A page that follows the finger |
 | 6 | Agenda | Wireframe | Today's entries, the next one filled | A list that keeps only the rows that fit |
 | 7 | Navigation | Wireframe | The distance to the next turn, the street, the way done as the ring | A drawing surface |
@@ -41,6 +41,7 @@ The first three are the first cut of the example. The others are built after it,
 
 - **One number first.** The time, the volume, the distance: one reading in `numeral-xl` or `numeral-l`, and nothing competes with it.
 - **One loud colour.** `active` marks what is on, what is chosen, and progress.
+- **A finger along the edge is the bezel on the board.** The board has no encoder: a finger drawn along the edge of the face gives the turns there. In the desktop window and in the browser the mouse wheel does.
 - **The bezel is the encoder.** On a screen with switches or a list it moves the focus, and a press acts. A screen with one value (the volume, the game) takes the turns itself.
 - **Square and solid.** Only the face and its rings are round.
 - Every touch target is `target` (48 px) or more in both directions.
@@ -56,7 +57,7 @@ The first three are the first cut of the example. The others are built after it,
 | A message | Slides in from below, leaves upward | `duration-enter`, `ease-out` |
 | The grid of the launcher, a face of the gallery | Moves to the next tile or face and comes to rest | `duration-settle`, `ease-out` |
 
-- **The launcher.** The grid is larger than the face. A tile has its full size, `1.3 x` the launcher tile, at the centre and shrinks with its distance from it, down to `0.45 x` at the edge; tiles near the centre are spread apart so that they do not touch. The tile nearest the centre is the choice and is filled. New tiles come in from the edge as the grid moves.
+- **The launcher.** The grid is larger than the face, and every second row stands half a tile aside, as bricks do, so that a tile has six neighbours at nearly one distance. A tile has its full size, `1.3 x` the launcher tile, at the centre and shrinks with its distance from it, down to `0.45 x` at the edge; tiles near the centre are spread apart so that they do not touch. The tile nearest the centre is the choice and is filled. New tiles come in from the edge as the grid moves.
 - **The game.** The catcher starts at 12 % of the ring. Each catch counts one and takes 1 % off it, down to 3 %; a miss ends the run, and the next run starts with the long catcher and a count of zero.
 - Nothing loops on the device. The loop is the mock-up's script, so that the behaviour can be seen without a hand on it.
 - The page's script approximates `ease-out` with a cubic curve.
