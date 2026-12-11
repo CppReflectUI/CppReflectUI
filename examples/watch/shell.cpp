@@ -28,7 +28,8 @@ constexpr auto back_out =
   crui::transition({.x = {0 * px, across * px}}, *tok.duration.enter, *tok.ease.out);
 
 // A screen opened from the applications comes up from below and pushes them away upward; a swipe
-// down sends it back the way it came.
+// down sends it back the way it came. The applications themselves still leave to the right when
+// the volume comes back: an arm's way back is its own way forward unless it names one.
 constexpr auto from_below =
   crui::transition({.y = {across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto to_below =
@@ -44,7 +45,7 @@ constexpr auto ui = crui::group(
     crui::is<screen::face>(face_page), crui::is<screen::quick_settings>(quick_settings_page),
     crui::is<screen::volume>(volume_page),
     crui::is<screen::applications>(
-      applications_page, {.leave = to_above, .enter_back = from_above}
+      applications_page, {.leave = to_above, .enter_back = from_above, .leave_back = back_out}
     ),
     crui::is<screen::navigation>(navigation_page, {.enter = from_below, .leave_back = to_below}),
     crui::is<screen::map_options>(map_options_page, {.enter = from_below, .leave_back = to_below}),

@@ -55,7 +55,9 @@ constexpr crui::point torch_tile{across / 2 - to_a_tile, across / 2 + to_a_tile}
 
 // A swipe from the middle of the face: a quarter of Signal's target in each of six reads of LVGL
 // (72 px in all, past LVGL's 50 px), to the side by `across_by` and down by `down_by` of them.
-void drag(crui::application& app, crui::pointer<>& finger, int across_by, int down_by) {
+void drag(
+  crui::application& app, crui::pointer<>& finger, int across_by, int down_by, int after = settled
+) {
   const crui::point from{across / 2, across / 2};
   const int read = sig.size.target->raw() / 4;
   finger.press(from);
@@ -65,7 +67,7 @@ void drag(crui::application& app, crui::pointer<>& finger, int across_by, int do
     steps(app, 1);
   }
   finger.release();
-  steps(app, settled);
+  steps(app, after);
 }
 
 // A swipe to the side, left when `way` is negative.
@@ -221,9 +223,13 @@ int play_the_music(
 }
 
 // Three swipes to the right show the face again, and one more changes nothing: it is the first.
-int swipe_back(crui::application& app, crui::pointer<>& finger) {
-  swipe(app, finger, 1);
+// The applications leave to the right as the volume comes back, not upward as they do when an
+// application opens: the picture is taken while both are on the face.
+int swipe_back(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  drag(app, finger, 1, 0, sliding);
   if (current.get() != screen::volume) return 36;
+  if (!crui::write_png(screen, "watch_back.png")) return 3;
+  steps(app, settled);
   swipe(app, finger, 1);
   if (current.get() != screen::quick_settings) return 12;
   swipe(app, finger, 1);
@@ -251,5 +257,5 @@ int main() {
   if (const int wrong = watch::choose_the_route(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::answer_the_message(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::play_the_music(app, knob, finger, display.screen())) return wrong;
-  return watch::swipe_back(app, finger);
+  return watch::swipe_back(app, finger, display.screen());
 }

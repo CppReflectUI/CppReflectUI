@@ -17,7 +17,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
-  foreach(picture face quick_settings volume applications navigation map_options notification media)
+  foreach(picture face quick_settings volume applications navigation map_options notification media back)
     string(REPLACE "_" "-" reference ${picture})
     add_test(NAME example_watch_${picture}_picture
              COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/watch_out/watch_${picture}.png
