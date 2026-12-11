@@ -1,0 +1,84 @@
+# The watch: the design the example will build
+
+`mockup.html` is the specification of the watch in `examples/watch`: twelve screens on a round face in Signal's dark theme. Open the page in a browser. It loads Barlow and Barlow Condensed from Google Fonts.
+
+Each face plays a script of turns and presses, again and again, to show how the screen behaves. `mockup.html#t=2.5` shows every face as it stands 2.5 seconds into its script, and with reduced motion set in the system each face stands still at its first state.
+
+The face is 466 px across: the round AMOLED panel of the board the watch is built for, Waveshare's ESP32-S3-Touch-AMOLED-1.43 (`docs/research/targets-and-safety.md`, "The watch's board"). The layout is formulas of tokens, so another size changes one value.
+
+## The screens
+
+| # | Screen | State | What it shows | What it waits for |
+|---|---|---|---|---|
+| 1 | Watch face | Final | The time, the date, three complications, the day's activity as the ring | Nothing |
+| 2 | Quick settings | Final | Four switches; the bezel moves the focus, a press switches | Nothing |
+| 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
+| 4 | Launcher | Wireframe | Thirty-five applications laid like bricks on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A position and a size bound to a state |
+| 5 | Face gallery | Wireframe | Four faces of our own (Meridian with hands, Grid with the day's ring, Pulse with the heart's line, Orbit with three marks), one at a time, with the progress of its install | A page that follows the finger; a drawing surface |
+| 6 | Agenda | Wireframe | A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a swipe to the side changes the day; today shows what is over and how far the running entry is | A list that keeps only the rows that fit; a position bound to a state |
+| 7 | Navigation | Wireframe | The distance to the next turn, the street, the way done as the ring | A drawing surface |
+| 8 | Map options | Wireframe | Three choices over the route, as tiles | Nothing |
+| 9 | Notification | Wireframe | One message and what can be done about it | Text of several values; layout bound to a state |
+| 10 | Media player | Wireframe | The track, its progress, one control; the bezel is the next and the previous track | Layout bound to a state |
+| 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring; each catch makes the catcher shorter, a miss ends the run | A drawing surface that takes events |
+| 12 | Animated face | Wireframe | Sixty marks on the ring, filled by the seconds | A drawing surface, or a ring with marks |
+
+The first three are the first cut of the example. The others are built after it, each once the framework has the feature it waits for.
+
+## The rules
+
+**Tokens for everything.** Every size, space, colour, font and stroke of a face is a token of Signal or a formula of tokens. The block `.face` of the page holds them.
+
+| What | Formula | At 466 px |
+|---|---|---|
+| Where text may be | the middle 70 % of the face (Signal's rule for a round display) | 326 px |
+| Ring at the edge | `stroke-ring` | 16 px |
+| A touch target | `target`: 9 mm on the panel (Signal's rule), at the panel's 12.83 px a millimetre | 116 px |
+| Tile of a switch, tile of the launcher, row of a list, button | `target` | 116 px |
+| Step of the launcher's grid | `target + space-3` | 128 px |
+| Gap between tiles | `space-3` | 12 px |
+| The focus | a border of `stroke-bar` in `reading` | 4 px |
+
+- **One number first.** The time, the volume, the distance: one reading in `numeral-xl` or `numeral-l`, and nothing competes with it.
+- **One loud colour.** `active` marks what is on, what is chosen, and progress.
+- **A finger along the edge is the bezel on the board.** The board has no encoder: a finger drawn along the edge of the face gives the turns there. In the desktop window and in the browser the mouse wheel does.
+- **The bezel is the encoder.** On a screen with switches or a list it moves the focus, and a press acts. A screen with one value (the volume, the game) takes the turns itself.
+- **The agenda's day is written along the left edge**, turned a quarter. It is the one text outside the middle 70 %: a label of a few letters that says which day the list is, never a reading. It leaves the whole height to the entries.
+- **The time is on every screen.** It is a watch: every screen that is not a watch face shows the time of day at the top centre, in `label` and `muted`, `space-2` below the ring's width, clear of a ring at the edge. It lies over what scrolls under it, on a patch of `ground`.
+- **The agenda shows where today stands.** An entry that is over is an outline in `line` with no fill. The entry that runs has a bar of `stroke-bar` along its foot, filled in `active` as far as it has passed. Between two entries the same bar lies in the gap. Another day has neither.
+- **What can be pressed has an icon** of Phosphor (MIT), the icon set the framework ships, drawn in its text colour at `space-12`, as the outline of the font's glyph, so that the page loads no font file for it: a switch, a choice of the route, a button, an application. A switch shows its icon and its name, and says that it is on by being filled. A message names its kind with a small icon in its chip. A launcher tile at the centre shows icon and name; a tile away from it shows the icon alone, since a name at that size cannot be read. No picture is used: an icon takes the colour of its tile, and a font of 35 icons is drawn by the compiler from the file the framework already has.
+- **Text is sized for the eye, on this panel.** Signal's small sizes are made for coarser screens: at this panel's 12.83 px a millimetre and 300 mm from the eye, its `label` of 16 px has capitals of 0.87 mm, 10 minutes of arc, and its `caption` of 13 px 8. The watch raises them until nothing is under 12 minutes of arc and what is read at a glance has 16 or more (the thresholds and the method are in `docs/research/device-ui.md`, "Text size by viewing distance"; the distance is an assumption):
+
+  | Text | Signal | The watch | Capitals | Angle at 300 mm |
+  |---|---|---|---|---|
+  | `caption` | 13 px | 22 px | 1.20 mm | 13.8 min |
+  | `label`, `body` | 16 px | 26 px | 1.42 mm | 16.3 min |
+  | `title`, a unit | 24 px | 32 px | 1.75 mm | 20.0 min |
+  | `numeral-m` | 40 px | 40 px | 2.18 mm | 25.0 min |
+  | `numeral-xl` | 104 px | 104 px | 5.67 mm | 65.0 min |
+
+- **Every text has contrast to spare.** The lowest pair is `muted` on `surface`, 8.5 to 1; `reading` on `ground` is 19.8 to 1 and `on-active` on `active` 17.1 to 1. WCAG asks 4.5 to 1.
+- **A swipe down from the top goes back.** A screen opened from the launcher may use a swipe to the side for itself, as the agenda does for the day, so the way out of every such screen is a swipe down from the top edge. The face, the quick settings and the volume lie side by side and are changed by a swipe to the side.
+- **Square and solid.** Only the face and its rings are round.
+- **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.43 inches (36.3 mm), which is 12.83 px a millimetre, so `target` is 116 px here, in both directions. That is why there are four switches and not six, why the agenda shows three entries and the edges of two more, and why the media player has one button and leaves the next and the previous track to the bezel.
+
+## Motion
+
+| What moves | How | Token |
+|---|---|---|
+| A number (volume, steps, distance) | Changes at once | - |
+| A ring or a bar that follows a number | Moves to its place, fast at first | `duration-enter`, `ease-out` |
+| The focus | Jumps to the next control at each step of the bezel | - |
+| The agenda under its centre | Moves by one entry | `duration-enter`, `ease-out` |
+| A day of the agenda | Slides in from the side it lies on, as the day before it slides out | `duration-enter`, `ease-out` |
+| A message | Slides in from below, leaves upward | `duration-enter`, `ease-out` |
+| The grid of the launcher, a face of the gallery | Moves to the next tile or face and comes to rest | `duration-settle`, `ease-out` |
+
+- **The launcher.** The grid is larger than the face, and every second row stands half a tile aside, as bricks do, so that a tile has six neighbours at nearly one distance. Every tile keeps a touch area of `target`, wherever it stands. Only its drawing changes: full size at the centre, shrinking with its distance from it, down to `0.6 x` at the edge. The tile nearest the centre is the choice and is filled. New tiles come in from the edge as the grid moves.
+- **The game.** The catcher starts at 12 % of the ring. Each catch counts one and takes 1 % off it, down to 3 %; a miss ends the run, and the next run starts with the long catcher and a count of zero.
+- Nothing loops on the device. The loop is the mock-up's script, so that the behaviour can be seen without a hand on it.
+- The page's script approximates `ease-out` with a cubic curve.
+
+## Whose design this is
+
+The screens are our own, drawn in Signal. A product video suggested which kinds of screen a watch has; nothing of that product is copied: no screen, face, icon, artwork or name.

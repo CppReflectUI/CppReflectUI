@@ -136,3 +136,22 @@ What it means:
 2. **Is Android a spike now?** A GCC 16 cross compiler for Android, a native activity and LVGL's buffer in its window.
 3. **Which functional safety route is studied first?** Beside a certified renderer, a back end over LVGL Safe, or generated C.
 4. **Does the site name the planned targets?** As rows of the status page, or not until one works.
+
+## The watch's board
+
+The owner's board for the watch example (BET-1), named on 2026-12-11.
+
+| Finding | Source | Mark |
+|---|---|---|
+| Waveshare ESP32-S3-Touch-AMOLED-1.43: a 1.43 inch AMOLED of 466 x 466 pixels and 16.7 M colours, driver SH8601, on QSPI (CS GPIO9, CLK GPIO10, D0 to D3 GPIO11 to 14, reset GPIO21, enable GPIO42). | [Waveshare, ESP32-S3-Touch-AMOLED-1.43](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43) | `summary` 2026-12-11 |
+| Touch is an FT3168 on I2C (SDA GPIO47, SCL GPIO48). The other inputs are the BOOT button on GPIO0 and a reset button. The page names no rotary encoder and no crown. | same page | `summary` 2026-12-11 |
+| The chip is an ESP32-S3R8: two Xtensa LX7 cores at up to 240 MHz, 512 KB SRAM, 8 MB PSRAM, 16 MB flash. | same page | `summary` 2026-12-11 |
+| Also on the board: an IMU QMI8658, a real-time clock PCF85063, a TF card slot, a header for a 3.7 V cell, a USB Type-C port. | same page | `summary` 2026-12-11 |
+| The vendor's examples are for Arduino with LVGL 8.4.0 and for ESP-IDF 5.3.1 or later. | [Arduino](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43/Arduino) and ESP-IDF pages of the same site | `summary` 2026-12-11 |
+| Espressif's toolchain release `esp-16.2.0_20261109` (published 2026-11-10, no prerelease) upgrades GCC to 16.2.0, binutils to 2.47.0 and picolibc to 1.8.12, and has `xtensa-esp-elf` archives for macOS on Arm and Intel, Linux and Windows. Named by the owner. | [espressif/crosstool-NG, esp-16.2.0_20261109](https://github.com/espressif/crosstool-NG/releases/tag/esp-16.2.0_20261109) | `source` 2026-12-11 |
+
+What follows for CppReflectUI, not yet checked:
+
+- The core is Xtensa, not Arm, and our microcontroller build is the Cortex-M4 preset. Espressif ships GCC 16.2.0 for it (the row below), so the first question of the board port is whether that compiler builds our headers (reflection, contracts) and which ESP-IDF links with it.
+- The board has no encoder. The owner decided on 2026-12-11: a finger drawn along the edge of the face is the bezel there.
+
