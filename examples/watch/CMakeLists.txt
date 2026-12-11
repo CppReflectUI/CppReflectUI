@@ -3,7 +3,7 @@
 # window does not compile them again.
 set(pages shell.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.cpp
     design/font_text_numeral_xl.cpp design/font_text_numeral.cpp design/font_text_unit.cpp
-    design/font_text_label.cpp design/font_text_caption.cpp design/font_icon_small.cpp)
+    design/font_text_label.cpp design/font_text_caption.cpp design/font_icon_control.cpp)
 add_library(watch_pages OBJECT ${pages})
 target_link_libraries(watch_pages PUBLIC cppreflectui::cppreflectui cppreflectui_warnings)
 add_executable(watch main.cpp)

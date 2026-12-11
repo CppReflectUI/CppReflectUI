@@ -38,8 +38,21 @@ constexpr int settled = 40;
 constexpr int sliding = 5;
 
 //! [checks]
-// A swipe from the middle of the face: a quarter of a target in each of six reads of LVGL (one
-// and a half targets, past LVGL's 50 px), left when `way` is negative.
+// A tap: the finger goes down at `at`, and lifts at the next read.
+void tap(crui::application& app, crui::pointer<>& finger, crui::point at) {
+  finger.press(at);
+  steps(app, 1);
+  finger.release();
+  steps(app, settled);
+}
+
+// The middle of the torch's tile, from the tokens: the four tiles stand around the middle of the
+// face with space-3 between them, and the torch is the one below on the left.
+constexpr int to_a_tile = (sig.space._3->raw() + tok.size.target->raw()) / 2;
+constexpr crui::point torch_tile{across / 2 - to_a_tile, across / 2 + to_a_tile};
+
+// A swipe from the middle of the face: a quarter of Signal's target in each of six reads of LVGL
+// (72 px in all, past LVGL's 50 px), left when `way` is negative.
 void swipe(crui::application& app, crui::pointer<>& finger, int way) {
   const crui::point from{across / 2, across / 2};
   finger.press(from);
@@ -53,9 +66,12 @@ void swipe(crui::application& app, crui::pointer<>& finger, int way) {
 }
 
 // One step of the bezel on the face shows the quick settings. A second step while they slide in
-// already moves the focus there, since the face that leaves takes no turn. With two more the
-// focus is on the fourth switch, the torch, and a press switches it on.
-int turn_to_the_torch(crui::application& app, crui::encoder<>& knob, crui::obj screen) {
+// already moves the focus there, since the face that leaves takes no turn. With one more the
+// focus is on the third switch, the torch, and a press switches it on. A tap where the tokens put
+// the torch's tile switches it too.
+int turn_to_the_torch(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
   if (!crui::write_png(screen, "watch_face.png")) return 3;
   knob.turn(crui::counter{1});
   steps(app, sliding);
@@ -63,7 +79,7 @@ int turn_to_the_torch(crui::application& app, crui::encoder<>& knob, crui::obj s
   steps(app, settled);
   if (current.get() != screen::quick_settings) return 4;
   if (torch_is_on()) return 5;
-  knob.turn(crui::counter{2});
+  knob.turn(crui::counter{1});
   steps(app, 2);
   knob.press();
   steps(app, 2);
@@ -71,7 +87,12 @@ int turn_to_the_torch(crui::application& app, crui::encoder<>& knob, crui::obj s
   steps(app, settled);
   if (!torch_is_on()) return 6;
   if (current.get() != screen::quick_settings) return 7;
-  return crui::write_png(screen, "watch_quick_settings.png") ? 0 : 3;
+  if (!crui::write_png(screen, "watch_quick_settings.png")) return 3;
+  // A finger switches the same tile: off, and on again.
+  tap(app, finger, torch_tile);
+  if (torch_is_on()) return 15;
+  tap(app, finger, torch_tile);
+  return torch_is_on() ? 0 : 16;
 }
 
 // A swipe to the left shows the volume. Two steps of the bezel make it 10 % louder, one back 5 %
@@ -115,7 +136,7 @@ int main() {
   watch::steps(app, 5);  // past the first refresh
   if (display.screen().get<"width">() != watch::across) return 2;
 
-  if (const int wrong = watch::turn_to_the_torch(app, knob, display.screen())) return wrong;
+  if (const int wrong = watch::turn_to_the_torch(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::turn_the_volume(app, knob, finger, display.screen())) return wrong;
   return watch::swipe_back(app, finger);
 }

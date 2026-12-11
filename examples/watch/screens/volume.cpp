@@ -50,8 +50,8 @@ constexpr auto volume_screen = crui::group(
     ),
     crui::group(
       {.size = {crui::size_content, crui::size_content}, .style = crui::look<"buttons">},
-      square(crui::icon<"minus">({.style = small_icons}), [] { turn_volume(crui::counter{-1}); }),
-      square(crui::icon<"plus">({.style = small_icons}), [] { turn_volume(crui::counter{1}); })
+      square(crui::icon<"minus">({.style = control_icons}), [] { turn_volume(crui::counter{-1}); }),
+      square(crui::icon<"plus">({.style = control_icons}), [] { turn_volume(crui::counter{1}); })
     )
   )
 );

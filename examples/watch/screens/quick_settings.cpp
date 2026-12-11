@@ -1,4 +1,4 @@
-// The quick settings: six switches. The bezel moves the focus and a press switches the focused
+// The quick settings: four switches, each a full touch target. The bezel moves the focus and a press switches the focused
 // one; a finger switches the one it taps.
 
 #include "pages.hpp"
@@ -21,11 +21,9 @@ using namespace crui::units;
 //! [switches]
 // What the wearer has switched on.
 constinit crui::state wifi{true};
-constinit crui::state phone{true};
 constinit crui::state silent{false};
 constinit crui::state torch{false};
 constinit crui::state flight{false};
-constinit crui::state lock{false};
 
 // What a tile says of its switch.
 template <auto& On>
@@ -51,11 +49,11 @@ constexpr auto tiles = crui::group(
   {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tiles">},
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
-    tile<wifi>("WI-FI"), tile<phone>("PHONE"), tile<silent>("SILENT")
+    tile<wifi>("WI-FI"), tile<silent>("SILENT")
   ),
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
-    tile<torch>("TORCH"), tile<flight>("FLIGHT"), tile<lock>("LOCK")
+    tile<torch>("TORCH"), tile<flight>("FLIGHT")
   )
 );
 

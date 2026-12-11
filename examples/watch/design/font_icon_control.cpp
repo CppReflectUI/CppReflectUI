@@ -1,5 +1,5 @@
-// The only file that draws the font of icon.small: the other files name it with
-// crui::font_of<"icon.small"> and draw nothing.
+// The only file that draws the font of icon.control: the other files name it with
+// crui::font_of<"icon.control"> and draw nothing.
 
 #include "design.hpp"
 
@@ -17,4 +17,4 @@ constexpr auto type = crui::typeface(
 }  // namespace
 
 template <>
-const crui::drawn_font crui::font_object<"icon.small"> = crui::draw<"icon.small">(type);
+const crui::drawn_font crui::font_object<"icon.control"> = crui::draw<"icon.control">(type);

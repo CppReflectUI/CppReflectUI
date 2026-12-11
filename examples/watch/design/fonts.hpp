@@ -16,7 +16,7 @@ inline constexpr auto numeral_text = crui::style({.text_font = crui::font_of<"te
 inline constexpr auto unit_text    = crui::style({.text_font = crui::font_of<"text.unit">});
 inline constexpr auto label_text =
   crui::style({.text_font = crui::font_of<"text.label">}) | tok.text.label;
-inline constexpr auto caption_text = crui::style({.text_font = crui::font_of<"text.caption">});
-inline constexpr auto small_icons  = crui::style({.text_font = crui::font_of<"icon.small">});
+inline constexpr auto caption_text  = crui::style({.text_font = crui::font_of<"text.caption">});
+inline constexpr auto control_icons = crui::style({.text_font = crui::font_of<"icon.control">});
 
 }  // namespace watch
