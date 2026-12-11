@@ -114,6 +114,30 @@ int turn_the_volume(
   return volume.get().value == loudest.value ? 0 : 11;
 }
 
+// The middles of the two buttons of the volume, from the tokens. They stand side by side around
+// the middle of the face with space-6 between them. Their row is the lowest of a column that is
+// centred on the face and no taller than the text area, so the point half a target below the
+// middle of the face lies in it.
+constexpr int to_a_button = (sig.space._6->raw() + tok.size.target->raw()) / 2;
+constexpr int button_row  = across / 2 + tok.size.target->raw() / 2;
+constexpr crui::point quieter{across / 2 - to_a_button, button_row};
+constexpr crui::point louder{across / 2 + to_a_button, button_row};
+
+// The volume is at its loudest. A tap on the plus leaves it there and one on the minus takes one
+// step off; at silence a tap on the minus leaves it there and one on the plus adds one step.
+int tap_the_volume(crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger) {
+  tap(app, finger, louder);
+  if (volume.get().value != loudest.value) return 17;
+  tap(app, finger, quieter);
+  if (volume.get().value != loudest.value - volume_step.value) return 18;
+  knob.turn(crui::counter{-40});
+  steps(app, 2);
+  tap(app, finger, quieter);
+  if (volume.get().value != 0) return 19;
+  tap(app, finger, louder);
+  return volume.get().value == volume_step.value ? 0 : 20;
+}
+
 // Two swipes to the right show the face again, and one more changes nothing: it is the first.
 int swipe_back(crui::application& app, crui::pointer<>& finger) {
   swipe(app, finger, 1);
@@ -138,5 +162,6 @@ int main() {
 
   if (const int wrong = watch::turn_to_the_torch(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::turn_the_volume(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::tap_the_volume(app, knob, finger)) return wrong;
   return watch::swipe_back(app, finger);
 }
