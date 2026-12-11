@@ -15,7 +15,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
 | 4 | Launcher | Wireframe | Thirty-five applications laid like bricks on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice | A position and a size bound to a state |
 | 5 | Face gallery | Wireframe | One face at a time, with the progress of its install | A page that follows the finger |
-| 6 | Agenda | Wireframe | Today's entries, the next one filled | A list that keeps only the rows that fit |
+| 6 | Agenda | Wireframe | A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a swipe to the side changes the day | A list that keeps only the rows that fit; a position bound to a state |
 | 7 | Navigation | Wireframe | The distance to the next turn, the street, the way done as the ring | A drawing surface |
 | 8 | Map options | Wireframe | Three choices over the route, as tiles | Nothing |
 | 9 | Notification | Wireframe | One message and what can be done about it | Text of several values; layout bound to a state |
@@ -43,8 +43,9 @@ The first three are the first cut of the example. The others are built after it,
 - **One loud colour.** `active` marks what is on, what is chosen, and progress.
 - **A finger along the edge is the bezel on the board.** The board has no encoder: a finger drawn along the edge of the face gives the turns there. In the desktop window and in the browser the mouse wheel does.
 - **The bezel is the encoder.** On a screen with switches or a list it moves the focus, and a press acts. A screen with one value (the volume, the game) takes the turns itself.
+- **The agenda's day is written along the left edge**, turned a quarter. It is the one text outside the middle 70 %: a label of a few letters that says which day the list is, never a reading. It leaves the whole height to the entries.
 - **Square and solid.** Only the face and its rings are round.
-- **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.43 inches (36.3 mm), which is 12.83 px a millimetre, so `target` is 116 px here, in both directions. That is why there are four switches and not six, why the agenda shows two rows, and why the media player has one button and leaves the next and the previous track to the bezel.
+- **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.43 inches (36.3 mm), which is 12.83 px a millimetre, so `target` is 116 px here, in both directions. That is why there are four switches and not six, why the agenda shows three entries and the edges of two more, and why the media player has one button and leaves the next and the previous track to the bezel.
 
 ## Motion
 
@@ -53,7 +54,8 @@ The first three are the first cut of the example. The others are built after it,
 | A number (volume, steps, distance) | Changes at once | - |
 | A ring or a bar that follows a number | Moves to its place, fast at first | `duration-enter`, `ease-out` |
 | The focus | Jumps to the next control at each step of the bezel | - |
-| A list under the focus | Scrolls by whole rows | `duration-enter`, `ease-out` |
+| The agenda under its centre | Moves by one entry | `duration-enter`, `ease-out` |
+| A day of the agenda | Slides in from the side it lies on, as the day before it slides out | `duration-enter`, `ease-out` |
 | A message | Slides in from below, leaves upward | `duration-enter`, `ease-out` |
 | The grid of the launcher, a face of the gallery | Moves to the next tile or face and comes to rest | `duration-settle`, `ease-out` |
 
