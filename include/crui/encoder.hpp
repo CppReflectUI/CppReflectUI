@@ -97,21 +97,29 @@ struct turn_source {
   }
 };
 
-// Whether a widget takes turns: it has `.on_turned`, or a task waits on it with crui::turned.
-inline bool takes_turns(lv_obj_t* o) {
+// Whether a widget has the handler `cb`.
+inline bool has_handler(lv_obj_t* o, lv_event_cb_t cb) {
   const std::uint32_t count = lv_obj_get_event_count(o);
-  for (std::uint32_t i = 0; i < count; ++i) {
-    const lv_event_cb_t cb = lv_event_dsc_get_cb(lv_obj_get_event_dsc(o, i));
-    if (cb == &turn_handler_cb || cb == &turn_source::fired_cb) return true;
-  }
+  for (std::uint32_t i = 0; i < count; ++i)
+    if (lv_event_dsc_get_cb(lv_obj_get_event_dsc(o, i)) == cb) return true;
   return false;
 }
 
-// The widget below `root` that takes turns and is drawn last, or null. A hidden widget hides its children.
+// Whether a widget takes turns: it has `.on_turned`, or a task waits on it with crui::turned.
+inline bool takes_turns(lv_obj_t* o) { return has_handler(o, &turn_handler_cb) || has_handler(o, &turn_source::fired_cb); }
+
+// Whether the widgets drawn before `o` in its parent take no turn: `o` is a visible glass over a leaving page.
+inline bool ends_the_search(lv_obj_t* o) { return !lv_obj_is_hidden(o) && has_handler(o, &turn_stop_cb); }
+
+// The widget below `root` that takes turns and is drawn last, or null. A hidden widget hides its children,
+// and a page that leaves takes none: the search among the children ends at the glass over it.
 inline lv_obj_t* turn_taker_below(lv_obj_t* root) {
   if (root == nullptr || lv_obj_is_hidden(root)) return nullptr;
-  for (std::uint32_t i = lv_obj_get_child_count(root); i > 0; --i)
-    if (lv_obj_t* found = turn_taker_below(lv_obj_get_child(root, static_cast<std::int32_t>(i - 1)))) return found;
+  for (std::uint32_t i = lv_obj_get_child_count(root); i > 0; --i) {
+    lv_obj_t* child = lv_obj_get_child(root, static_cast<std::int32_t>(i - 1));
+    if (ends_the_search(child)) break;
+    if (lv_obj_t* found = turn_taker_below(child)) return found;
+  }
   return takes_turns(root) ? root : nullptr;
 }
 

@@ -825,12 +825,13 @@ inline bool give_slots(shown_core& c, std::span<shown_slot> slots, std::byte* ro
   return true;
 }
 
-// A transparent widget that catches the clicks over a leaving page.
+// A transparent widget that catches the clicks over a leaving page, and keeps an encoder's turns from it.
 inline bool make_glass(shown_core& c) {
   if (!c.plan->moving) return true;
   c.glass = lv_obj_create(c.holder);
   if (c.glass == nullptr) return false;
   lv_obj_remove_style_all(c.glass);
+  lv_obj_add_event_cb(c.glass, &turn_stop_cb, LV_EVENT_ROTARY, nullptr);
   lv_obj_set_size(c.glass, lv_pct(100), lv_pct(100));
   lv_obj_set_hidden(c.glass, true);
   return true;
