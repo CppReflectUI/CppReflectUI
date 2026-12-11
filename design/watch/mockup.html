@@ -12,6 +12,7 @@ main{max-width:1600px;margin:0 auto} h1{font-family:"Barlow Condensed","Arial Na
 p{max-width:68ch;margin:0 0 24px;color:#b4b7c0} .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,466px),1fr));gap:40px 24px}
 figure{margin:0;min-width:0;overflow-x:auto} figcaption{margin-top:12px;max-width:466px;color:#b4b7c0} figcaption b{color:#ffffff}
 
+@font-face{font-family:"Phosphor";src:url("../../include/crui/icons/Phosphor-Bold.ttf") format("truetype")}
 .face{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--target:116px;--chip:32px;
 --stroke-bar:4px;--stroke-track:8px;--stroke-ring:16px;--radius-0:0px;--radius-face:50%;
 --ground:#0A0A0C;--surface:#1B1C22;--surface-raised:#26272F;--line:#34353D;--line-strong:#7B7E8A;--reading:#FFFFFF;--muted:#B4B7C0;--active:#D4FF3A;--on-active:#0A0A0C;--advice:#9DB4FF;
@@ -30,7 +31,8 @@ position:relative;width:var(--face);height:var(--face);border-radius:var(--radiu
 .row{display:flex;align-items:center;justify-content:center;gap:var(--space-6)} .col{display:flex;flex-direction:column;align-items:center;gap:var(--space-1);flex:1}
 .grid{display:grid;gap:var(--space-3)} .g2{grid-template-columns:repeat(2,var(--target))} .wide{grid-column:span 2;width:100%!important}
 .tile{width:var(--target);height:var(--target);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1)}
-.key{width:100%;height:100%;background:var(--surface);display:grid;place-items:center}
+.key{width:100%;height:100%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1)}
+.ph{font-family:"Phosphor";font-size:var(--space-12);line-height:1} .alone .label{display:none}
 .sq{width:var(--target);height:var(--target);box-shadow:inset 0 0 0 var(--stroke-bar) var(--line-strong);display:grid;place-items:center}
 .sq svg,.btn svg{width:var(--space-12);height:var(--space-12);fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:square}
 .btn{height:var(--target);min-width:var(--target);padding:0 var(--space-4);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2)} .btn.out{box-shadow:inset 0 0 0 var(--stroke-bar) var(--line-strong)}
@@ -44,6 +46,9 @@ position:relative;width:var(--face);height:var(--face);border-radius:var(--radiu
 .strip{position:relative;width:100%;height:calc(var(--target) * 1.5)} .strip .mini{position:absolute;left:calc(50% - var(--target) * 0.75);top:0;background:var(--ground)}
 .mini.alt{background:var(--surface)}
 .wheel{position:absolute;left:var(--edge);width:var(--safe);top:calc(50% - var(--target) / 2)} .far{color:var(--muted)}
+.now{position:absolute;left:50%;top:calc(var(--edge) / 2);transform:translate(-50%,-50%);background:var(--ground);padding:0 var(--space-2);z-index:1}
+.item{position:relative} .past{background:var(--ground);box-shadow:inset 0 0 0 var(--stroke-bar) var(--line)}
+.prog{position:absolute;left:0;bottom:0;height:var(--stroke-bar);background:var(--active)} .run{box-shadow:inset 0 calc(0px - var(--stroke-bar)) 0 var(--line)}
 .side{position:absolute;left:calc(var(--edge) / 2);top:50%;transform:translate(-50%,-50%) rotate(-90deg)}
 .card{display:flex;flex-direction:column;align-items:center;gap:var(--space-3)}
 .arrow{width:calc(var(--space-12) * 1.5);height:calc(var(--space-12) * 1.5);fill:none;stroke:var(--active);stroke-width:8;stroke-linecap:square}
@@ -59,9 +64,9 @@ position:relative;width:var(--face);height:var(--face);border-radius:var(--radiu
 <figure><div class="face" data-screen="0"></div><figcaption><b>1. Watch face</b> (final). The time is the one number. The ring is the day's activity. Steps and pulse change as they are measured: only the number that changed is drawn again.</figcaption></figure>
 <figure><div class="face" data-screen="1"></div><figcaption><b>2. Quick settings</b> (final). Four switches, each a full touch target of 9 mm. Each step of the bezel moves the focus (the white border); a press switches the focused one. A switch that is on is filled.</figcaption></figure>
 <figure><div class="face" data-screen="2"></div><figcaption><b>3. Volume ring</b> (final). The ring is the volume and takes the turns of the bezel: one step is 5 %. The number changes at once; the ring moves to its place in the time of duration-enter.</figcaption></figure>
-<figure><div class="face" data-screen="3"></div><figcaption><b>4. Launcher</b> (wireframe). Thirty-five applications laid like bricks, every second row half a tile aside, on a grid larger than the face. A turn or a drag moves the grid; each tile keeps a touch area of a full target, its drawing grows toward the centre and shrinks toward the edge, and the one at the centre is the choice. Needs: a position and a size bound to a state.</figcaption></figure>
+<figure><div class="face" data-screen="3"></div><figcaption><b>4. Launcher</b> (wireframe). Thirty-five applications laid like bricks, every second row half a tile aside, on a grid larger than the face. A turn or a drag moves the grid; each tile keeps a touch area of a full target, its drawing grows toward the centre and shrinks toward the edge, and the one at the centre is the choice. Each application has an icon of Phosphor, the set the framework ships; a tile away from the centre shows the icon alone. Needs: a position and a size bound to a state.</figcaption></figure>
 <figure><div class="face" data-screen="4"></div><figcaption><b>5. Face gallery</b> (wireframe). One face at a time. A turn slides the next one in from the side; choosing it starts its install, and the bar fills. Needs: a page that follows the finger.</figcaption></figure>
-<figure><div class="face" data-screen="5"></div><figcaption><b>6. Agenda</b> (wireframe). A day's entries over the whole height of the face. The entry at the centre is the choice; the earlier and the later ones stand above and below it, cut by the edge, so that there is always more to see. A turn or a drag moves the list by one entry. A swipe to the side is the day before or the next day, and the day is written along the left edge. Needs: a list that keeps only the rows that fit, and a position bound to a state.</figcaption></figure>
+<figure><div class="face" data-screen="5"></div><figcaption><b>6. Agenda</b> (wireframe). A day's entries over the whole height of the face. The entry at the centre is the choice; the earlier and the later ones stand above and below it, cut by the edge, so that there is always more to see. A turn or a drag moves the list by one entry. A swipe to the side is the day before or the next day, and the day is written along the left edge. Today shows where the day stands: what is over is drawn as an outline, and the entry that runs has a bar along its foot that fills as it passes. Needs: a list that keeps only the rows that fit, and a position bound to a state.</figcaption></figure>
 <figure><div class="face" data-screen="6"></div><figcaption><b>7. Navigation</b> (wireframe). The distance to the next turn is the one number and counts down; the ring is the way done. Needs: a drawing surface for the arrow and the map.</figcaption></figure>
 <figure><div class="face" data-screen="7"></div><figcaption><b>8. Map options</b> (wireframe). Three choices over the route. The bezel moves the focus, a press switches the focused choice.</figcaption></figure>
 <figure><div class="face" data-screen="8"></div><figcaption><b>9. Notification</b> (wireframe). A message slides in from below, waits, and leaves upward when it is dismissed. Needs: text of several values, and layout bound to a state for a stack of cards.</figcaption></figure>
@@ -89,22 +94,23 @@ var SCREENS = [
   var b = beat(t, 1.5), k = b.n % 40;
   return { steps: (6420 + k * 2).toLocaleString('en-US'), bpm: [64, 66, 65, 63, 64, 67][b.n % 6], ring: (64 + k * 0.02).toFixed(2) };
 } },
-{ template: "<div class=\"safe\"><span class=\"label muted\">QUICK SETTINGS</span><div class=\"grid g2\"><sc-for list=\"{{tiles}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div><span class=\"cap muted\">Turn to move. Press to switch.</span></div>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><div class=\"safe\"><span class=\"label muted\">QUICK SETTINGS</span><div class=\"grid g2\"><sc-for list=\"{{tiles}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div><span class=\"cap muted\">Turn to move. Press to switch.</span></div>", frame: function (t) {
   var names = ['WI-FI', 'SILENT', 'TORCH', 'FLIGHT'], words = [['OFF', 'ON']];
   var s = pressed('mmpmpmmmpmmp'.split(''), beat(t, 0.8).n, 4, [true, false, false, false]);
   return { tiles: names.map(function (w, i) {
     return { word: w, state: (words[i] || words[0])[s.on[i] ? 1 : 0], cls: 'tile' + (s.on[i] ? ' on-fill' : '') + (s.focus === i ? ' focus' : '') };
   }) };
 } },
-{ template: "<svg class=\"ring\" viewBox=\"0 0 466 466\" aria-hidden=\"true\"><circle cx=\"233\" cy=\"233\" r=\"225\"/><circle class=\"on\" cx=\"233\" cy=\"233\" r=\"225\" pathLength=\"100\" style=\"stroke-dasharray: {{ring}} 100\"/></svg><div class=\"safe\"><span class=\"label muted\">VOLUME</span><div><span class=\"nxl\">{{vol}}</span><span class=\"unit\">%</span></div><div class=\"row\"><button class=\"sq\" aria-label=\"Quieter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 12h16\"/></svg></button><button class=\"sq\" aria-label=\"Louder\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 12h16M12 4v16\"/></svg></button></div></div>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><svg class=\"ring\" viewBox=\"0 0 466 466\" aria-hidden=\"true\"><circle cx=\"233\" cy=\"233\" r=\"225\"/><circle class=\"on\" cx=\"233\" cy=\"233\" r=\"225\" pathLength=\"100\" style=\"stroke-dasharray: {{ring}} 100\"/></svg><div class=\"safe\"><span class=\"label muted\">VOLUME</span><div><span class=\"nxl\">{{vol}}</span><span class=\"unit\">%</span></div><div class=\"row\"><button class=\"sq\" aria-label=\"Quieter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 12h16\"/></svg></button><button class=\"sq\" aria-label=\"Louder\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 12h16M12 4v16\"/></svg></button></div></div>", frame: function (t) {
   var seq = [40, 45, 50, 55, 60, 65, 60, 55, 50, 45, 40, 35, 30, 35], b = beat(t, 0.7);
   var now = seq[b.n % seq.length], was = b.n === 0 ? now : seq[(b.n + seq.length - 1) % seq.length];
   return { vol: now, ring: mix(was, now, ease(b.into / ENTER)).toFixed(2) };
 } },
-{ template: "<sc-for list=\"{{apps}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"lkey\" style=\"transform: translate({{item.x}}px, {{item.y}}px)\"><span class=\"{{item.cls}}\" style=\"transform: scale({{item.s}})\"><span class=\"label\">{{item.word}}</span></span></button></sc-for>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><sc-for list=\"{{apps}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"lkey\" style=\"transform: translate({{item.x}}px, {{item.y}}px)\"><span class=\"{{item.cls}}\" style=\"transform: scale({{item.s}})\"><span class=\"ph\" aria-hidden=\"true\">{{item.icon}}</span><span class=\"label\">{{item.word}}</span></span></button></sc-for>", frame: function (t) {
   var words = ['CALL', 'MAIL', 'MAP', 'PAY', 'RUN', 'MUSIC', 'TIME', 'HOME', 'AGENDA', 'SET', 'PHOTO', 'SLEEP', 'PULSE', 'TIMER', 'ALARM',
                'NOTES', 'SKY', 'FIND', 'TORCH', 'VOICE', 'SUMS', 'KEYS', 'NEWS', 'TRIPS', 'BOOKS',
                'RADIO', 'BIKE', 'SWIM', 'HIKE', 'LAMP', 'DOOR', 'CAR', 'WATER', 'BREATH', 'COACH'];
+  var icons = ["\ue3b8", "\ue214", "\ue31a", "\ue1d2", "\ue730", "\ue340", "\ue19a", "\ue2c2", "\ue108", "\ue270", "\ue10e", "\ue330", "\ue2ac", "\ue492", "\ue006", "\ue34c", "\ue540", "\ue30c", "\ue246", "\ue326", "\ue538", "\ue2d6", "\ue344", "\ue002", "\ue0e6", "\ue77e", "\ue0d6", "\ue6de", "\ue7ae", "\ue638", "\ue61c", "\ue112", "\ue210", "\ue5d2", "\ue0b6"];
   var path = [[3, 2], [4, 2], [5, 2], [5, 3], [4, 3], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1], [2, 1], [3, 1], [4, 1]], columns = 7;
   var b = beat(t, 1.2), to = path[b.n % path.length], from = path[(b.n + path.length - 1) % path.length], x = ease(b.into / SETTLE);
   function across(column, row) { return column + (row % 2 ? 0.5 : 0); }  // every second row stands half a tile aside, as bricks do
@@ -113,12 +119,12 @@ var SCREENS = [
     var row = Math.floor(i / columns), dx = (across(i % columns, row) - cx) * pitch, dy = (row - cy) * pitch, d = Math.sqrt(dx * dx + dy * dy);
     var s = Math.max(0.6, 1 - d / 480), spread = 1;
     if (d < bestD) { bestD = d; best = i; }
-    return { word: w, x: (dx * spread).toFixed(1), y: (dy * spread).toFixed(1), s: s.toFixed(3), cls: 'key' };
+    return { word: w, icon: icons[i], x: (dx * spread).toFixed(1), y: (dy * spread).toFixed(1), s: s.toFixed(3), cls: 'key' + (s < 0.85 ? ' alone' : '') };
   });
   apps[best].cls += ' on-fill';
   return { apps: apps };
 } },
-{ template: "<div class=\"safe\"><div class=\"strip\"><sc-for list=\"{{faces}}\" as=\"item\" hint-placeholder-count=\"3\"><div class=\"{{item.cls}}\" style=\"transform: translateX({{item.x}}px)\"><span class=\"nm\">10:09</span></div></sc-for></div><span class=\"title\">{{name}}</span><div class=\"bar\"><i style=\"width: {{pct}}%\"></i></div><span class=\"cap muted\">{{state}}</span></div>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><div class=\"safe\"><div class=\"strip\"><sc-for list=\"{{faces}}\" as=\"item\" hint-placeholder-count=\"3\"><div class=\"{{item.cls}}\" style=\"transform: translateX({{item.x}}px)\"><span class=\"nm\">10:09</span></div></sc-for></div><span class=\"title\">{{name}}</span><div class=\"bar\"><i style=\"width: {{pct}}%\"></i></div><span class=\"cap muted\">{{state}}</span></div>", frame: function (t) {
   var names = ['MERIDIAN', 'GRID', 'PULSE', 'ORBIT'], n = names.length, b = beat(t, 3.6), pos = b.n - 1 + ease(b.into / SETTLE);
   var pct = Math.round(100 * Math.min(1, Math.max(0, (b.into - 0.9) / 2)));
   return { name: names[b.n % n], pct: pct, state: pct < 100 ? 'Installing, ' + pct + ' %' : 'Installed',
@@ -127,44 +133,45 @@ var SCREENS = [
       return { x: (off * 220).toFixed(1), cls: 'mini' + (i % 2 ? ' alt' : '') };
     }) };
 } },
-{ template: "<span class=\"label muted side\">{{day}}</span><div class=\"wheel\" style=\"transform: translateX({{xa}}px)\"><div class=\"list\" style=\"transform: translateY({{ya}}px)\"><sc-for list=\"{{a}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div></div><div class=\"wheel\" style=\"transform: translateX({{xb}}px)\"><div class=\"list\" style=\"transform: translateY({{yb}}px)\"><sc-for list=\"{{b}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div></div>", frame: function (t) {
-  var days = [{ name: 'THU 10 DEC', next: 2, rows: [['07:00 SWIM', 'done'], ['09:30 STAND-UP', 'done'], ['12:00 LUNCH', 'in 1 h 51 min'], ['13:30 DENTIST', 'High Street'],
+{ template: "<span class=\"label muted now\">10:09</span><span class=\"label muted side\">{{day}}</span><div class=\"wheel\" style=\"transform: translateX({{xa}}px)\"><div class=\"list\" style=\"transform: translateY({{ya}}px)\"><sc-for list=\"{{a}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span><i class=\"prog\" style=\"width: {{item.done}}%\"></i></button></sc-for></div></div><div class=\"wheel\" style=\"transform: translateX({{xb}}px)\"><div class=\"list\" style=\"transform: translateY({{yb}}px)\"><sc-for list=\"{{b}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span><i class=\"prog\" style=\"width: {{item.done}}%\"></i></button></sc-for></div></div>", frame: function (t) {
+  var days = [{ name: 'THU 10 DEC', runs: 1, done: 65, rows: [['07:00 SWIM', 'done'], ['09:30 STAND-UP', '21 min left'], ['12:00 LUNCH', 'in 1 h 51 min'], ['13:30 DENTIST', 'High Street'],
                  ['15:15 REVIEW', 'room 2'], ['16:30 CALL MIA', '20 min'], ['18:00 RUN', '5 km'], ['20:00 DINNER', 'at home']] },
-              { name: 'FRI 11 DEC', next: -1, rows: [['08:00 TRAIN', 'platform 4'], ['10:00 WORKSHOP', 'all day'], ['13:00 LUNCH', 'with Sam'], ['17:40 TRAIN', 'platform 1'], ['19:30 CINEMA', 'screen 3']] }];
+              { name: 'FRI 11 DEC', runs: -1, done: 0, rows: [['08:00 TRAIN', 'platform 4'], ['10:00 WORKSHOP', 'all day'], ['13:00 LUNCH', 'with Sam'], ['17:40 TRAIN', 'platform 1'], ['19:30 CINEMA', 'screen 3']] }];
   // What the wearer does, beat by beat: [day, entry at the centre].
-  var script = [[0, 2], [0, 3], [0, 4], [0, 5], [0, 4], [1, 4], [1, 3], [1, 2], [1, 1], [1, 2], [0, 2], [0, 1]];
+  var script = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 3], [1, 3], [1, 2], [1, 1], [1, 2], [1, 1], [0, 1], [0, 0]];
   var FACE = 466, PITCH = 128, b = beat(t, 0.9), now = script[b.n % script.length], was = b.n === 0 ? now : script[(b.n + script.length - 1) % script.length];
   var x = ease(b.into / ENTER), day = mix(was[0], now[0], x), at = [now[1], now[1]];
   at[was[0]] = was[0] === now[0] ? mix(was[1], now[1], x) : was[1];
   function rows(d) {
     return days[d].rows.map(function (r, i) {
-      return { word: r[0], state: r[1], cls: 'item' + (i === days[d].next ? ' on-fill' : '') + (d === now[0] && i === now[1] ? ' focus' : ' far') };
+      return { word: r[0], state: r[1], done: i === days[d].runs ? days[d].done : 0,
+        cls: 'item' + (i < days[d].runs ? ' past' : '') + (i === days[d].runs ? ' run' : '') + (d === now[0] && i === now[1] ? ' focus' : ' far') };
     });
   }
   return { day: days[now[0]].name, a: rows(0), b: rows(1), xa: (-FACE * day).toFixed(1), xb: (FACE * (1 - day)).toFixed(1),
     ya: (-PITCH * at[0]).toFixed(1), yb: (-PITCH * at[1]).toFixed(1) };
 } },
-{ template: "<svg class=\"ring\" viewBox=\"0 0 466 466\" aria-hidden=\"true\"><circle cx=\"233\" cy=\"233\" r=\"225\"/><circle class=\"on\" cx=\"233\" cy=\"233\" r=\"225\" pathLength=\"100\" style=\"stroke-dasharray: {{ring}} 100\"/></svg><div class=\"safe\"><svg class=\"arrow\" viewBox=\"0 0 48 48\" role=\"img\" aria-label=\"Turn right\"><path d=\"M12 44V20h24M26 8l12 12-12 12\"/></svg><div><span class=\"nl\">{{dist}}</span><span class=\"unit\">M</span></div><span class=\"title\">KING STREET</span><span class=\"cap muted\">Arrive 10:24, {{left}} km</span></div>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><svg class=\"ring\" viewBox=\"0 0 466 466\" aria-hidden=\"true\"><circle cx=\"233\" cy=\"233\" r=\"225\"/><circle class=\"on\" cx=\"233\" cy=\"233\" r=\"225\" pathLength=\"100\" style=\"stroke-dasharray: {{ring}} 100\"/></svg><div class=\"safe\"><svg class=\"arrow\" viewBox=\"0 0 48 48\" role=\"img\" aria-label=\"Turn right\"><path d=\"M12 44V20h24M26 8l12 12-12 12\"/></svg><div><span class=\"nl\">{{dist}}</span><span class=\"unit\">M</span></div><span class=\"title\">KING STREET</span><span class=\"cap muted\">Arrive 10:24, {{left}} km</span></div>", frame: function (t) {
   var b = beat(t, 0.5), k = b.n % 26;
   return { dist: 250 - k * 10, ring: (35 + k * 0.3).toFixed(2), left: (3.2 - k * 0.01).toFixed(1) };
 } },
-{ template: "<div class=\"safe\"><span class=\"label muted\">ROUTE</span><div class=\"grid g2\"><sc-for list=\"{{rows}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div></div>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><div class=\"safe\"><span class=\"label muted\">ROUTE</span><div class=\"grid g2\"><sc-for list=\"{{rows}}\" as=\"item\" hint-placeholder-count=\"3\"><button class=\"{{item.cls}}\"><span class=\"label\">{{item.word}}</span><span class=\"cap muted\">{{item.state}}</span></button></sc-for></div></div>", frame: function (t) {
   var s = pressed('mpmmpmpmmp'.split(''), beat(t, 0.9).n, 3, [true, false, false]);
   return { rows: ['VOICE', 'NO TOLLS', 'END ROUTE'].map(function (w, i) {
     return { word: w, state: i === 2 ? '' : (s.on[i] ? 'on' : 'off'), cls: 'tile' + (i === 2 ? ' wide' : '') + (s.on[i] && i < 2 ? ' on-fill' : '') + (s.focus === i ? ' focus' : '') };
   }) };
 } },
-{ template: "<div class=\"safe\"><div class=\"card\" style=\"transform: translateY({{y}}px)\"><span class=\"chip label\">{{kind}}</span><span class=\"title\">{{from}}</span><span>{{text}}</span><div class=\"row\"><button class=\"btn out label\">DISMISS</button><button class=\"btn on-fill label\">REPLY</button></div></div></div>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><div class=\"safe\"><div class=\"card\" style=\"transform: translateY({{y}}px)\"><span class=\"chip label\">{{kind}}</span><span class=\"title\">{{from}}</span><span>{{text}}</span><div class=\"row\"><button class=\"btn out label\">DISMISS</button><button class=\"btn on-fill label\">REPLY</button></div></div></div>", frame: function (t) {
   var all = [['MESSAGE', 'ANNA K.', 'Running ten minutes late. Start without me.'], ['CALENDAR', 'REVIEW', 'Starts in 15 minutes, room 2.']];
   var b = beat(t + 1, 4.5), m = all[b.n % all.length], y = b.into < 3.8 ? 420 * (1 - ease(b.into / ENTER)) : -420 * ease((b.into - 3.8) / ENTER);
   return { kind: m[0], from: m[1], text: m[2], y: y.toFixed(1) };
 } },
-{ template: "<div class=\"safe\"><span class=\"title\">NIGHT DRIVE</span><span class=\"cap muted\">The Low Tides</span><div class=\"bar\"><i style=\"width: {{pct}}%\"></i></div><div class=\"row\" style=\"width:100%;justify-content:space-between\"><span class=\"cap muted\">{{at}}</span><span class=\"cap muted\">3:41</span></div><div class=\"row\"><sc-if value=\"{{playing}}\" hint-placeholder-val=\"{{true}}\"><button class=\"sq on-fill\" aria-label=\"Pause\" style=\"box-shadow:none\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14M16 5v14\"/></svg></button></sc-if><sc-if value=\"{{paused}}\" hint-placeholder-val=\"{{true}}\"><button class=\"sq\" aria-label=\"Play\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5l11 7-11 7z\"/></svg></button></sc-if></div></div>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><div class=\"safe\"><span class=\"title\">NIGHT DRIVE</span><span class=\"cap muted\">The Low Tides</span><div class=\"bar\"><i style=\"width: {{pct}}%\"></i></div><div class=\"row\" style=\"width:100%;justify-content:space-between\"><span class=\"cap muted\">{{at}}</span><span class=\"cap muted\">3:41</span></div><div class=\"row\"><sc-if value=\"{{playing}}\" hint-placeholder-val=\"{{true}}\"><button class=\"sq on-fill\" aria-label=\"Pause\" style=\"box-shadow:none\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14M16 5v14\"/></svg></button></sc-if><sc-if value=\"{{paused}}\" hint-placeholder-val=\"{{true}}\"><button class=\"sq\" aria-label=\"Play\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5l11 7-11 7z\"/></svg></button></sc-if></div></div>", frame: function (t) {
   var b = beat(t, 12), paused = b.into >= 6 && b.into < 8, played = b.into < 6 ? b.into : (paused ? 6 : b.into - 2);
   var s = Math.floor(84 + played * 4), sec = s % 60;
   return { pct: (100 * s / 221).toFixed(1), at: Math.floor(s / 60) + ':' + (sec < 10 ? '0' : '') + sec, playing: !paused, paused: paused };
 } },
-{ template: "<svg class=\"ring\" viewBox=\"0 0 466 466\" aria-hidden=\"true\"><circle cx=\"233\" cy=\"233\" r=\"225\"/><circle class=\"on\" cx=\"233\" cy=\"233\" r=\"225\" pathLength=\"100\" style=\"stroke-dasharray: {{bar}} 100; stroke-dashoffset: {{catcher}}\"/></svg><div class=\"safe\"><span class=\"label muted\">CATCH</span><span class=\"nl\">{{score}}</span><span class=\"cap muted\">{{hint}}</span></div><i class=\"abs\" style=\"left: {{bx}}px; top: {{by}}px; width: var(--space-6); height: var(--space-6); background: var(--reading)\"></i>", frame: function (t) {
+{ template: "<span class=\"label muted now\">10:09</span><svg class=\"ring\" viewBox=\"0 0 466 466\" aria-hidden=\"true\"><circle cx=\"233\" cy=\"233\" r=\"225\"/><circle class=\"on\" cx=\"233\" cy=\"233\" r=\"225\" pathLength=\"100\" style=\"stroke-dasharray: {{bar}} 100; stroke-dashoffset: {{catcher}}\"/></svg><div class=\"safe\"><span class=\"label muted\">CATCH</span><span class=\"nl\">{{score}}</span><span class=\"cap muted\">{{hint}}</span></div><i class=\"abs\" style=\"left: {{bx}}px; top: {{by}}px; width: var(--space-6); height: var(--space-6); background: var(--reading)\"></i>", frame: function (t) {
   var drops = [60, -90, 20, -140, 110, -30, 150, -60, 90, -120], rounds = drops.length, b = beat(t, 2), round = b.n % rounds;
   var MID = 233, RING = 225, HALF = 12, TOP = 60, FALL = 1.6;
   function place(dx) { return 50 - 100 * Math.asin(dx / RING) / (2 * Math.PI); }

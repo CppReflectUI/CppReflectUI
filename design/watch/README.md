@@ -13,9 +13,9 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 1 | Watch face | Final | The time, the date, three complications, the day's activity as the ring | Nothing |
 | 2 | Quick settings | Final | Four switches; the bezel moves the focus, a press switches | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
-| 4 | Launcher | Wireframe | Thirty-five applications laid like bricks on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice | A position and a size bound to a state |
+| 4 | Launcher | Wireframe | Thirty-five applications laid like bricks on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A position and a size bound to a state |
 | 5 | Face gallery | Wireframe | One face at a time, with the progress of its install | A page that follows the finger |
-| 6 | Agenda | Wireframe | A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a swipe to the side changes the day | A list that keeps only the rows that fit; a position bound to a state |
+| 6 | Agenda | Wireframe | A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a swipe to the side changes the day; today shows what is over and how far the running entry is | A list that keeps only the rows that fit; a position bound to a state |
 | 7 | Navigation | Wireframe | The distance to the next turn, the street, the way done as the ring | A drawing surface |
 | 8 | Map options | Wireframe | Three choices over the route, as tiles | Nothing |
 | 9 | Notification | Wireframe | One message and what can be done about it | Text of several values; layout bound to a state |
@@ -44,6 +44,9 @@ The first three are the first cut of the example. The others are built after it,
 - **A finger along the edge is the bezel on the board.** The board has no encoder: a finger drawn along the edge of the face gives the turns there. In the desktop window and in the browser the mouse wheel does.
 - **The bezel is the encoder.** On a screen with switches or a list it moves the focus, and a press acts. A screen with one value (the volume, the game) takes the turns itself.
 - **The agenda's day is written along the left edge**, turned a quarter. It is the one text outside the middle 70 %: a label of a few letters that says which day the list is, never a reading. It leaves the whole height to the entries.
+- **The time is on every screen.** It is a watch: every screen that is not a watch face shows the time of day at the top centre, in `label` and `muted`, half way between the edge and the text area. It lies over what scrolls under it, on a patch of `ground`.
+- **The agenda shows where today stands.** An entry that is over is an outline in `line` with no fill. The entry that runs has a bar of `stroke-bar` along its foot, filled in `active` as far as it has passed. Between two entries the same bar lies in the gap. Another day has neither.
+- **An application has an icon** of Phosphor (MIT), the icon set the framework ships, drawn in the tile's text colour at `space-12`. A launcher tile at the centre shows icon and name; a tile away from it shows the icon alone, since a name at that size cannot be read. No picture is used: an icon takes the colour of its tile, and a font of 35 icons is drawn by the compiler from the file the framework already has.
 - **Square and solid.** Only the face and its rings are round.
 - **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.43 inches (36.3 mm), which is 12.83 px a millimetre, so `target` is 116 px here, in both directions. That is why there are four switches and not six, why the agenda shows three entries and the edges of two more, and why the media player has one button and leaves the next and the previous track to the bezel.
 
