@@ -12,7 +12,7 @@ constexpr unsigned char face_ttf[] = {
 #embed "fonts/BarlowCondensed-Bold.ttf"
 };
 constexpr auto type =
-  crui::typeface({{"Barlow Condensed", 700, face_ttf, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -%"}});
+  crui::typeface({{"Barlow Condensed", 700, face_ttf, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -%:"}});
 
 }  // namespace
 

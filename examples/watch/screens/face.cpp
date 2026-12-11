@@ -17,7 +17,6 @@ using namespace crui::units;
 
 //! [face]
 // What the face shows. The platform's clock and sensors write them; here they stand still.
-constinit crui::state<const char*> clock{"10:09"};
 constinit crui::state<const char*> date{"THU 10 DEC"};
 constinit crui::state steps{crui::counter{6420}};
 constinit crui::state pulse{crui::counter{64}};

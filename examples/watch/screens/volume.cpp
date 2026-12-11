@@ -1,6 +1,7 @@
 // The volume: the ring and the one number. The page takes the turns of the bezel, one step of
 // the volume for each, and the two buttons do the same by touch.
 
+#include "now.hpp"
 #include "pages.hpp"
 
 #include "../design/design.hpp"
@@ -40,6 +41,7 @@ constexpr auto volume_screen = crui::group(
     .style     = crui::look<"ring"> | crui::style({.arc_rounded = false}) |
              crui::on("indicator", {.arc_rounded = false}),
   }),
+  now,
   crui::group(
     {.style = crui::look<"safe">},
     crui::label({.text = "VOLUME", .style = crui::look<"muted"> | label_text}),

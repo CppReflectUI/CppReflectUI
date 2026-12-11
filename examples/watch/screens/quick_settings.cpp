@@ -1,6 +1,7 @@
 // The quick settings: four switches, each a full touch target. The bezel moves the focus and a press switches the focused
 // one; a finger switches the one it taps.
 
+#include "now.hpp"
 #include "pages.hpp"
 
 #include "../design/design.hpp"
@@ -58,7 +59,7 @@ constexpr auto tiles = crui::group(
 );
 
 constexpr auto quick_settings = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped},
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped}, now,
   crui::group(
     {.style = crui::look<"safe">},
     crui::label({.text = "QUICK SETTINGS", .style = crui::look<"muted"> | label_text}), tiles,
