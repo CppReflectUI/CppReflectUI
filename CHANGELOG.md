@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `crui::encoder` (`<crui/encoder.hpp>`): a rotary encoder as an object of the program. A turn moves the focus and a press clicks or edits the focused widget; a widget with the new handler `.on_turned`, or one a task waits on with `crui::turned`, gets the turns as a `crui::counter`. See [A rotary encoder](docs/encoder.md).
+- The microcontroller build has a size budget: the nightly run reads the flash, the static RAM and the heap of the Cortex-M4 slice, and its distance to the same screen in plain C, and fails when one grows past its limit in bytes. See [Targets](docs/targets.md).
 - The roadmap has a milestone 1.0: what a product team needs before it ships on a microcontroller. The page [Stability and versions](docs/stability.md) says what may change until then and what the project promises from 1.0.
 - 0.3 is now a rotary encoder, a size budget for the microcontroller build and the first screens of a watch on a round display. Child node kinds and the page that follows the finger are items of 1.0; the thermostat and media player ports are not scheduled.
 

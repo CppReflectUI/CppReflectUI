@@ -13,7 +13,7 @@ CppReflectUI is at 0.2.0, a public preview. A name, a signature or a file form c
 
 ## What 1.0 needs
 
-The [roadmap](https://cppreflectui.github.io/status.html#roadmap-1-0) lists every item of the milestone 1.0. In short: an application of product grade on a real board, a size budget, input without a touch screen, memory that a program can bound, components, lists that keep only the rows that fit, translations, and a package that a build can pin.
+The [roadmap](https://cppreflectui.github.io/status.html#roadmap-1-0) lists every item of the milestone 1.0. In short: an application of product grade on a real board, input without a touch screen, memory that a program can bound, components, lists that keep only the rows that fit, translations, and a package that a build can pin.
 
 1.0 is released when each of them is done. It has no date.
 

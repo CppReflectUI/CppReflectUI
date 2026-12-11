@@ -182,6 +182,7 @@ The nightly job already sends one measurement of the Arm build, the stack of one
 | `slice_heap_screen`, `slice_heap_task` | What the program prints | Exact: any rise warns | Heap does not move without a change of ours or of LVGL |
 | `contract_records` | Count of `.Lcontract_violation` in the map | Warn on a rise | A new check in a template multiplies (section 2) |
 
+- Built on 2026-12-10, without `contract_records` (the map is not kept by the build): the probes of kind `size` in `tools/metrics/probes.json`, read from what `tools/arm-run.sh` prints rather than from a JSON file of its own, so that the gate and `tools/page_numbers.py` read one text. `decided`
 - `tools/arm-run.sh` would write the numbers as JSON next to the stack report, and the collector would read them as it reads `set_stack`. A pull request does not build the Arm slice today, so the gate is nightly; `docs/targets.md` would read its numbers from the baseline, as the cost page does.
 - `docs/targets.md` line 29 ("1.6 KB of the code") went stale with no check catching it: the slice object is now ~37 KB. `measured`
 

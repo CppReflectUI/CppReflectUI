@@ -24,7 +24,7 @@ SPARK_HEIGHT = 48
 SHORT_SHA = 7
 DESCRIPTION = ("What a file that uses CppReflectUI costs the compiler, measured every night as Valgrind's "
                "instruction count, with its trend.")
-UNITS = {"stack": "bytes of stack", "run": "instructions per simulated second"}
+UNITS = {"stack": "bytes of stack", "size": "bytes", "run": "instructions per simulated second"}
 
 HEAD = """<!doctype html>
 <html lang="en">

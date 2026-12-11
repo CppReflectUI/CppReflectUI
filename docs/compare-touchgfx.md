@@ -25,7 +25,7 @@ In each of the three, a person lays out screens in a designer, and the tool writ
 
 - **A designer.** TouchGFX Designer, AppWizard and Embedded Wizard Studio let a designer lay out screens without code. CppReflectUI has none, and none is planned. Token files open in design tools ([Design tokens](tokens.md)), and a [live preview](https://cppreflectui.github.io/status.html#roadmap) is on the roadmap.
 - **Vendor-tuned graphics.** TouchGFX is optimised for STM32. CppReflectUI draws through LVGL, and has not been measured on a board.
-- **A real board and a size budget.** The slice runs on a Cortex-M4 in QEMU; no hardware has been tried.
+- **A real board.** The slice runs on a Cortex-M4 in QEMU, and the nightly run fails when its flash, RAM or heap grows; no hardware has been tried.
 - **A broad compiler choice.** GCC 16.2 or newer, for C++26 reflection. A generated-C tool such as Embedded Wizard needs only a C compiler.
 - **A vendor.** SEGGER and TARA Systems sell licences and support. CppReflectUI has [a funding and support path](contributing.md).
 - **A stable API.** Version 0.x.

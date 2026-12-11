@@ -20,6 +20,10 @@ Two rules, both with numbers in tools/metrics/probes.json (a probe may name its 
   night before). The baseline moves when a probe is new, got cheaper by more than `warn_percent`, or a rise
   is accepted; it never creeps up by itself, so small rises add up until they cross `drift_percent`.
 
+A size (kind `size`: the flash, RAM and heap of the Arm slice) is judged in bytes, not in percent: its
+probe names `warn_bytes`, `block_bytes`, `drift_bytes` and `clear_bytes`, and the rules are the same. A
+build is deterministic, and a percent of 250 KB would let hundreds of bytes through.
+
 A rise that the owner accepted is recorded, never allowed in general: `--accept` names the probes and
 `--reason` says why (the pull request and what it bought). A named probe that is a regression tonight gets
 the verdict `accepted`, its baseline moves to tonight's value with the reason, and the night's line of the
@@ -46,31 +50,58 @@ def percent(now, before):
     return 100.0 * (now - before) / before if before else 0.0
 
 
+# The same four limits in bytes: a probe that names them is judged by its change in bytes.
+BYTE_LIMITS = ("warn_bytes", "block_bytes", "drift_bytes", "clear_bytes")
+
+
 def limits_of(config, probe):
-    """The four limits of a probe: its own, else those of the file."""
+    """The four limits of a probe: its own in bytes if it names them, else its own in percent, else the file's."""
     own = config["probes"][probe]
+    if "warn_bytes" in own:
+        missing = [key for key in BYTE_LIMITS if key not in own]
+        if missing:
+            raise ValueError(f"the probe {probe} is judged in bytes and names no {', '.join(missing)}")
+        return {key: own[key] for key in BYTE_LIMITS}
     return {key: own.get(key, config[key]) for key in LIMITS}
+
+
+def unit_of(limits):
+    return "bytes" if "warn_bytes" in limits else "percent"
+
+
+def limit(limits, name):
+    """The limit `name` (warn, block, drift or clear), in the unit of the probe."""
+    return limits[f"{name}_{unit_of(limits)}"]
+
+
+def moved(now, before, limits):
+    """The change that the limits judge: bytes for a size, percent otherwise."""
+    return now - before if unit_of(limits) == "bytes" else percent(now, before)
 
 
 def judge(value, baseline, previous, limits):
     """(status, change in percent against the baseline): new, same, regression or improvement.
 
     `previous` is the verdict of the night before: a probe that was a regression stays one until it is back
-    under clear_percent.
+    under its clear limit.
     """
     if baseline is None:
         return "new", 0.0
-    change = percent(value, baseline)
-    if change > limits["drift_percent"] or (previous == "regression" and change > limits["clear_percent"]):
+    change, by = percent(value, baseline), moved(value, baseline, limits)
+    if by > limit(limits, "drift") or (previous == "regression" and by > limit(limits, "clear")):
         return "regression", change
-    if change < -limits["warn_percent"]:
+    if by < -limit(limits, "warn"):
         return "improvement", change
     return "same", change
 
 
 def previous_status(history, probe):
-    """The verdict of `probe` in the last night of the history, or None."""
-    return history[-1].get("verdicts", {}).get(probe) if history else None
+    """The verdict of `probe` in the last night that judged it, or None.
+
+    A night without the probe (its job failed) says nothing about it: a regression before that night is
+    still one.
+    """
+    return next((n["verdicts"][probe] for n in reversed(history) if probe in n.get("verdicts", {})), None)
 
 
 def verdicts(rows, baseline, history, config, accepted=()):
@@ -82,10 +113,11 @@ def verdicts(rows, baseline, history, config, accepted=()):
         status, change = judge(value_of(row), before, previous_status(history, probe), limits)
         if status == "regression" and probe in accepted:
             status = "accepted"
+        unit = unit_of(limits)
         out.append({"probe": probe, "status": status, "value": value_of(row), "baseline": before,
                     "baseline_commit": baseline.get(probe, {}).get("commit"),
-                    "change_percent": round(change, 3), "drift_percent": limits["drift_percent"],
-                    "clear_percent": limits["clear_percent"]})
+                    "change_percent": round(change, 3), f"drift_{unit}": limit(limits, "drift"),
+                    f"clear_{unit}": limit(limits, "clear")})
     return out
 
 
@@ -100,13 +132,20 @@ def moved_baseline(baseline, found, commit, date, reason=""):
     return out
 
 
+def change_of(verdict):
+    """The change of a verdict as the summary shows it: bytes for a size, percent otherwise."""
+    if "drift_bytes" in verdict and verdict["baseline"] is not None:
+        return f"{verdict['value'] - verdict['baseline']:+,} bytes"
+    return f"{verdict['change_percent']:+.2f}%"
+
+
 def summary(found, run, commit):
     """The Markdown of the run's page, and the body of an issue."""
     lines = ["| probe | now | baseline | change | drift limit | verdict |", "|---|---:|---:|---:|---:|---|"]
     for v in found:
         base = "-" if v["baseline"] is None else f"{v['baseline']:,}"
-        lines.append(f"| {v['probe']} | {v['value']:,} | {base} | {v['change_percent']:+.2f}% "
-                     f"| {v['drift_percent']}% | {v['status']} |")
+        drift = f"{v['drift_bytes']:,} bytes" if "drift_bytes" in v else f"{v['drift_percent']}%"
+        lines.append(f"| {v['probe']} | {v['value']:,} | {base} | {change_of(v)} | {drift} | {v['status']} |")
     bad = [v for v in found if v["status"] == "regression"]
     if bad:
         lines += [""] + [f"- {v['probe']}: the commits since its baseline: `git log --oneline {v['baseline_commit']}..{commit}`"
@@ -175,7 +214,8 @@ def judge_pr(base, head, config):
             continue
         limits = limits_of(config, probe)
         change = percent(value_of(row), value_of(base[probe]))
-        status = "block" if change > limits["block_percent"] else "table" if change > limits["warn_percent"] else "ok"
+        by = moved(value_of(row), value_of(base[probe]), limits)
+        status = "block" if by > limit(limits, "block") else "table" if by > limit(limits, "warn") else "ok"
         out.append({"probe": probe, "base": value_of(base[probe]), "head": value_of(row),
                     "change_percent": round(change, 3), "status": status})
     return out

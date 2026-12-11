@@ -28,6 +28,20 @@ The nightly run of <!-- number: arm_m4.cppreflectui.date -->2026-11-30<!-- /numb
 | LVGL's heap for the screen | <!-- number: arm_m4.cppreflectui.heap_screen -->988<!-- /number --> bytes |
 | LVGL's heap for the task | <!-- number: arm_m4.cppreflectui.heap_task -->128<!-- /number --> bytes |
 
+### The size budget
+
+The nightly run judges five sizes of this build in bytes, and fails when one grows past its limit (`tools/metrics/probes.json`, kind `size`):
+
+| Size | Fails the night above its baseline by |
+|---|---|
+| Flash of the slice (text and data) | 1,024 bytes |
+| Static RAM of the slice (data and bss) | 1,024 bytes |
+| Flash of the slice minus flash of the same screen in plain C | 512 bytes |
+| LVGL's heap for the screen | any rise |
+| LVGL's heap for the task | any rise |
+
+The limits are bytes, not percent, because the build is deterministic: one percent of the slice is 2.4 KB. The distance to the C program keeps a change of LVGL or of the toolchain out of the account, since both programs take it. A flash or RAM size that fell by more than 256 bytes becomes the new baseline, and a heap size that fell at all, so a gain cannot be spent again without notice. The baseline never rises by itself: a rise that the owner accepts is recorded with its reason.
+
 ### The same screen in plain C
 
 `tools/arm_slice_c.c` makes the screen of the slice with LVGL's C API alone: the same widgets, the label bound to an LVGL subject, and an LVGL timer that runs three times where the slice runs a task. The preset `arm-m4` builds it with the same LVGL, the same configuration and the same flags, and `tools/arm-run.sh` runs it after the slice. Both columns come from the nightly run of <!-- number: arm_m4.c_baseline.date -->2026-11-30<!-- /number --> at commit <!-- number: arm_m4.c_baseline.commit -->327793f<!-- /number -->.
