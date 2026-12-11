@@ -10,14 +10,24 @@
 namespace watch {
 
 //! [screens]
-// The screens, in the order a turn or a swipe goes through them.
-enum class screen { face, quick_settings, volume };
+// The screens. The first four lie side by side, in the order a turn or a swipe goes through them;
+// the others are opened from the applications and left by a swipe down.
+enum class screen {
+  face,
+  quick_settings,
+  volume,
+  applications,
+  navigation,
+  map_options,
+  notification,
+  media
+};
 
 inline constinit crui::state<screen> current{screen::face};
 
 // Goes `by` screens on, or back when it is negative, and stays at the first and the last.
 inline void go_on(int by) {
-  const int last = std::to_underlying(screen::volume);
+  const int last = std::to_underlying(screen::applications);
   const int to   = std::to_underlying(current.get()) + by;
   current        = static_cast<screen>(to < 0 ? 0 : to > last ? last : to);
 }
@@ -27,6 +37,12 @@ inline void go_on(int by) {
 inline void swiped(crui::swipe way) {
   if (way == crui::swipe::left) go_on(1);
   if (way == crui::swipe::right) go_on(-1);
+}
+
+// A swipe down leaves a screen that was opened from the applications. Such a screen may use a
+// swipe to the side for itself, so that is not its way out.
+inline void swiped_down(crui::swipe way) {
+  if (way == crui::swipe::down) current = screen::applications;
 }
 //! [screens]
 

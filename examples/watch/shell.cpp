@@ -27,11 +27,31 @@ constexpr auto back_in =
 constexpr auto back_out =
   crui::transition({.x = {0 * px, across * px}}, *tok.duration.enter, *tok.ease.out);
 
+// A screen opened from the applications comes up from below and pushes them away upward; a swipe
+// down sends it back the way it came.
+constexpr auto from_below =
+  crui::transition({.y = {across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto to_below =
+  crui::transition({.y = {0 * px, across * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto to_above =
+  crui::transition({.y = {0 * px, -across * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto from_above =
+  crui::transition({.y = {-across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+
 constexpr auto ui = crui::group(
   crui::shown(
     current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
     crui::is<screen::face>(face_page), crui::is<screen::quick_settings>(quick_settings_page),
-    crui::is<screen::volume>(volume_page)
+    crui::is<screen::volume>(volume_page),
+    crui::is<screen::applications>(
+      applications_page, {.leave = to_above, .enter_back = from_above}
+    ),
+    crui::is<screen::navigation>(navigation_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::map_options>(map_options_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::notification>(
+      notification_page, {.enter = from_below, .leave_back = to_below}
+    ),
+    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below})
   )
 );
 //! [pages]
