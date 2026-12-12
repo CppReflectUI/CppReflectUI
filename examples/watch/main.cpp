@@ -53,16 +53,20 @@ void tap(crui::application& app, crui::pointer<>& finger, crui::point at) {
 constexpr int to_a_tile = (sig.space._3->raw() + tok.size.target->raw()) / 2;
 constexpr crui::point torch_tile{across / 2 - to_a_tile, across / 2 + to_a_tile};
 
-// A swipe from the middle of the face: a quarter of Signal's target in each of six reads of LVGL
-// (72 px in all, past LVGL's 50 px), to the side by `across_by` and down by `down_by` of them.
+// The reads of LVGL that a swipe of the run takes, each a quarter of Signal's target on: 72 px in
+// all, past the 50 px from which LVGL calls a drag a swipe.
+constexpr int swipe_reads    = 6;
+constexpr int reads_a_target = 4;
+
+// A swipe from the middle of the face, to the side by `across_by` and down by `down_by` of a read.
 void drag(
   crui::application& app, crui::pointer<>& finger, int across_by, int down_by, int after = settled
 ) {
   const crui::point from{across / 2, across / 2};
-  const int read = sig.size.target->raw() / 4;
+  const int read = sig.size.target->raw() / reads_a_target;
   finger.press(from);
   steps(app, 1);
-  for (int i = 1; i <= 6; ++i) {
+  for (int i = 1; i <= swipe_reads; ++i) {
     finger.move({from.x + across_by * i * read, from.y + down_by * i * read});
     steps(app, 1);
   }

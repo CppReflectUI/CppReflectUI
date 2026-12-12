@@ -25,9 +25,13 @@ enum class screen {
 
 inline constinit crui::state<screen> current{screen::face};
 
+// The screens from the face to this one lie side by side; the ones after it are opened from the
+// applications, and no swipe to the side or turn reaches them.
+inline constexpr screen last_beside = screen::applications;
+
 // Goes `by` screens on, or back when it is negative, and stays at the first and the last.
 inline void go_on(int by) {
-  const int last = std::to_underlying(screen::applications);
+  const int last = std::to_underlying(last_beside);
   const int to   = std::to_underlying(current.get()) + by;
   current        = static_cast<screen>(to < 0 ? 0 : to > last ? last : to);
 }
