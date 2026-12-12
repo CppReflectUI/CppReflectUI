@@ -98,7 +98,7 @@ The dropdown lists the enumerators of `drink` and follows `chosen` both ways. Th
 
 ### Make a position, a size or a style value follow it
 
-`.x`, `.y`, `.width` and `.height` follow a state of a length. A value of the widget's own style follows a state of what it holds: a length for an offset, `crui::percent` for an opacity, a count for a scale, a colour for a colour.
+`.x`, `.y`, `.width` and `.height` follow a state of a length. A value of the widget's own style follows a state of exactly what it holds: a length for an offset, tenths of a degree for a rotation, a colour for a colour, an LVGL value such as the side of a text. An opacity follows a state of `crui::percent`, and a whole number, such as a scale, follows a count or a named number.
 
 <!-- snippet: examples/follow/main.cpp follow -->
 ```cpp
@@ -140,7 +140,7 @@ constexpr auto ui = crui::column(
 );
 ```
 
-The slider writes `along`; the dot's place and its opacity are computed from it, and both follow. A value that follows a state is set as the widget's local style, so it wins over a theme, a look and the constants beside it in `.style`.
+The slider writes `along`; the dot's place and its opacity are computed from it, and both follow. A value that follows a state is set as the widget's local style, so it wins over a theme, a look and the constants beside it in `.style`. A shorthand that follows a state is its long forms that follow it: `.pad_left` written beside a bound `.pad_all` still wins.
 
 ### Change it
 
@@ -281,7 +281,8 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 
 - a state of a type it cannot hold, such as `double` (`state_bad_type`);
 - a property bound to a state of a type it cannot take (`bind_wrong_type`, `bind_computed_wrong_type`), or one that takes several values (`bind_two_values`);
-- a style value bound to a state of a type it cannot hold (`bind_style_wrong_type`), or bound in a theme or a `crui::on`, which are constants (`on_bound_value`);
+- a style value bound to a state of a type it cannot hold (`bind_style_wrong_type`), of another unit (`bind_style_percent_length`, `bind_style_degrees`) or of a font (`bind_style_font_state`);
+- a style value bound in a theme or a `crui::on`, which are constants (`on_bound_value`, `on_bound_shorthand`), or bound to a field of a row (`each_style_row_field`);
 - a format on a property that is not a text (`bind_format_not_text`), or a format without exactly one `{}` (`bind_printf_format`);
 - a computed that returns a plain integer (`computed_plain_int`), or a type no state holds (`computed_bad_result`);
 - a dependency that is no state, or a temporary (`computed_not_a_state`, `computed_temporary`, `effect_not_a_state`);
