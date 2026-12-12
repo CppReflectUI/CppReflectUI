@@ -627,6 +627,12 @@ consteval S with_long_forms(const S& s) {
   return out;
 }
 
+consteval void check_constant_style_binding(const void* bound) {
+  if (bound != nullptr)
+    fail("crui: a theme, a look and a crui::on hold constants: a value bound with crui::bind follows a state, and "
+         "a bound font is drawn on the device. Bind it in the widget's own style: .style = crui::style({...}).");
+}
+
 // The properties of `s` that have a style id.
 template <class S, class D>
 consteval std::vector<lv_style_const_prop_t> plain_props(const S& s) {
@@ -634,9 +640,7 @@ consteval std::vector<lv_style_const_prop_t> plain_props(const S& s) {
   template for (constexpr auto i : indices<style_members<D>.size()>) {
     if constexpr (style_ids<D>[i] != std::meta::info{}) {
       if (s.[:style_members<D>[i]:].set) {
-        if (s.[:style_members<D>[i]:].bound != nullptr)
-          fail("crui: a theme, a look and a crui::on hold constants: a value bound with crui::bind follows a state, and "
-               "a bound font is drawn on the device. Bind it in the widget's own style: .style = crui::style({...}).");
+        check_constant_style_binding(s.[:style_members<D>[i]:].bound);
         lv_style_const_prop_t p{};
         p.prop = static_cast<lv_style_prop_t>([:style_ids<D>[i]:]);
         p.value = lvgl_style_value(s.[:style_members<D>[i]:].v.v0);
@@ -686,7 +690,11 @@ consteval const lv_style_t* stored_spelled_style(const S& s) {
 // `s` as a constant lv_style_t.
 template <class S, class D>
 consteval const lv_style_t* stored_style(const S& s) {
-  if (sets_shorthand<D>(s)) return stored_spelled_style<S, D>(with_long_forms<D>(s));
+  if (sets_shorthand<D>(s)) {
+    template for (constexpr shorthand_step step : shorthand_plan<D>)
+      check_constant_style_binding(s.[:style_members<D>[step.member]:].bound);
+    return stored_spelled_style<S, D>(with_long_forms<D>(s));
+  }
   return stored_spelled_style<S, D>(s);
 }
 
