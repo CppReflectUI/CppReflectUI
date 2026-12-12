@@ -164,6 +164,47 @@ void a_style_value_follows_a_state(crui::display& display) {
   zoom = crui::counter{full_size}, aside = 4 * px, seen = crui::percent{100}, filled = crui::percent{50};
 }
 
+// ---- a shorthand, and a value LVGL names ---------------------------------------------
+
+constinit crui::state inset{4 * px};
+constinit crui::state narrow{6 * px};
+constinit crui::state<lv_text_align_t> side{LV_TEXT_ALIGN_CENTER};
+
+// The long form that the style sets itself wins over a shorthand that follows a state, and the
+// narrower shorthand over the wider one, as among constants.
+constexpr auto spelled = crui::label({
+  .id    = "text",
+  .text  = "a",
+  .style = crui::style({
+    .pad_all    = crui::bind(inset),
+    .pad_hor    = crui::bind(narrow),
+    .pad_left   = crui::raw(2 * px),
+    .text_align = crui::bind(side),
+  }),
+});
+
+void a_bound_shorthand_follows_as_its_long_forms(crui::display& display) {
+  auto root = crui::mount<spelled>(display.screen());
+  if (!root) return check(false);
+  lv_obj_t* text = root->get<"text">().raw();
+  check(lv_obj_get_style_pad_top(text, LV_PART_MAIN) == 4);
+  check(lv_obj_get_style_pad_bottom(text, LV_PART_MAIN) == 4);
+  check(lv_obj_get_style_pad_right(text, LV_PART_MAIN) == 6);
+  check(lv_obj_get_style_pad_left(text, LV_PART_MAIN) == 2);
+  check(lv_obj_get_style_text_align(text, LV_PART_MAIN) == LV_TEXT_ALIGN_CENTER);
+
+  // Whichever state changes last, each side keeps the one it follows.
+  narrow = 9 * px;
+  inset  = 12 * px;
+  side   = LV_TEXT_ALIGN_RIGHT;
+  check(lv_obj_get_style_pad_top(text, LV_PART_MAIN) == 12);
+  check(lv_obj_get_style_pad_bottom(text, LV_PART_MAIN) == 12);
+  check(lv_obj_get_style_pad_right(text, LV_PART_MAIN) == 9);
+  check(lv_obj_get_style_pad_left(text, LV_PART_MAIN) == 2);
+  check(lv_obj_get_style_text_align(text, LV_PART_MAIN) == LV_TEXT_ALIGN_RIGHT);
+  inset = 4 * px, narrow = 6 * px, side = LV_TEXT_ALIGN_CENTER;
+}
+
 // ---- the watcher ends with its widget ----------------------------------------------
 
 std::size_t heap_used() {
@@ -199,6 +240,7 @@ int main() {
   a_position_and_a_size_follow_a_state(display);
   a_position_follows_a_computed(display);
   a_style_value_follows_a_state(display);
+  a_bound_shorthand_follows_as_its_long_forms(display);
   a_deleted_widget_follows_nothing(display);
   return failures == 0 ? 0 : 1;
 }
