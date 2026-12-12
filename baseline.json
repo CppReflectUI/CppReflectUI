@@ -55,9 +55,9 @@
   "value": 92922841773
  },
  "set_stack": {
-  "commit": "327793f83dfdc6f0ca2de2340df7d122b74a7248",
-  "date": "2026-11-30",
-  "value": 2600
+  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
+  "date": "2026-12-12",
+  "value": 2296
  },
  "signal": {
   "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
@@ -68,6 +68,31 @@
   "commit": "1e9bec5a515381781f53b74957b6bff3c03c9349",
   "date": "2026-11-24",
   "value": 77993097310
+ },
+ "slice_flash": {
+  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
+  "date": "2026-12-12",
+  "value": 247004
+ },
+ "slice_heap_screen": {
+  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
+  "date": "2026-12-12",
+  "value": 988
+ },
+ "slice_heap_task": {
+  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
+  "date": "2026-12-12",
+  "value": 128
+ },
+ "slice_over_c": {
+  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
+  "date": "2026-12-12",
+  "value": 2532
+ },
+ "slice_ram": {
+  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
+  "date": "2026-12-12",
+  "value": 73208
  },
  "ten_kinds": {
   "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
