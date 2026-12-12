@@ -704,6 +704,7 @@ crui::task<> count_clicks(crui::view<"button"> button, crui::view<"arc"> arc) {
   const bool finished = co_await crui::animate(arc, {.value = {0, 100}}, 300 * ms);
   static_cast<void>(finished);
   co_await crui::animate(arc, {.width = {80 * px, 120 * px}}, 200 * ms, crui::ease::in_quad);
+  co_await crui::animate(indent, 24 * px, 200 * ms, crui::ease::out);  // a state: what follows it follows the move
   co_await crui::animate(arc, {.rotation = {0 * deg, 90 * deg}}, 200 * ms, tok.motion.fall);
   co_await crui::animate(arc, {.value = {0, 1}}, 200 * ms, crui::bezier{0.33, 0, 0.67, 0.33});
   // Local style values: of the main part, and of a part and a state behind crui::in.

@@ -25,6 +25,13 @@ int broken(std::string_view which, int argc) {
     static_cast<void>(crui::animate(crui::in<"knob">(arc), {.opa = {0 * pct, 100 * pct}}, crui::duration{std::uint32_t{1} << (argc * 15 + 1)}));
   if (which == "in_unusable_curve")
     static_cast<void>(crui::animate(crui::in<"knob">(arc), {.opa = {0 * pct, 100 * pct}}, 100 * ms, crui::bezier{far, 0, 0.5, 1}));
+  // A state: its end in another scale than it stands in, too long a time, a curve LVGL cannot follow.
+  static constinit crui::state pan{0 * px};
+  if (which == "state_mixed_scales") static_cast<void>(crui::animate(pan, argc * 25 * pct, 100 * ms));
+  if (which == "state_too_long")
+    static_cast<void>(crui::animate(pan, 10 * px, crui::duration{std::uint32_t{1} << (argc * 15 + 1)}));
+  if (which == "state_unusable_curve")
+    static_cast<void>(crui::animate(pan, 10 * px, 100 * ms, crui::bezier{far, 0, 0.5, 1}));
   std::printf("no contract violation\n");
   return 0;
 }

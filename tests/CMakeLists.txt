@@ -275,11 +275,15 @@ add_test(NAME options_violation_enum_state_in_set
 cppreflectui_test(animate)
 # Local style values: of the main part with the plain call, of a part and a state with crui::in.
 cppreflectui_test(animate_style)
+# An animation moves a state, and what follows the state follows the move.
+cppreflectui_test(animate_state)
+target_link_libraries(animate_state PRIVATE mp-units::mp-units)
 # The short examples that the pages of the docs quote and no example program shows; nothing runs.
 cppreflectui_test(docs_examples)
 cppreflectui_test(animate_style_violation)
 # crui::animate on a part or a state with no widget, no property or two, too long a time, a curve LVGL cannot follow.
-foreach(case in_no_widget in_no_property in_two_properties in_too_long in_unusable_curve)
+foreach(case in_no_widget in_no_property in_two_properties in_too_long in_unusable_curve
+             state_mixed_scales state_too_long state_unusable_curve)
   add_test(NAME animate_style_violation_${case}
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:animate_style_violation> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
@@ -892,6 +896,7 @@ cppreflectui_compile_fail_message(effect_wrong_arguments static_assert "crui: th
 cppreflectui_compile_fail_message(effect_not_a_state static_assert "crui: a dependency of a crui::effect must be a crui::state or a crui::computed that outlives it. Pass the object itself, as in `crui::effect{f, speed}`: not its value (`speed.get()`) and not a temporary.")
 cppreflectui_compile_fail_message(bind_computed_wrong_type static_assert "crui: this property takes a whole number (not bool, not floating point), and the state holds bool. A state follows a property when its type, or the number inside its quantity or named type, is what the property takes.")
 cppreflectui_compile_fail(first_mixed_handlers "in crui::first, give a handler to every item")
+cppreflectui_compile_fail_message(animate_state_not_a_number deleted "crui: an animation moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number. A bool, an enum, a colour and a text change at once: assign them.")
 cppreflectui_compile_fail(animate_not_a_number "no matching function for call to .animate.crui::view<crui::detail::fixed<6>.\"label\"}>&, <brace-enclosed initializer list>")
 cppreflectui_compile_fail(animate_needs_unit "It takes a width or x .*You gave int")
 cppreflectui_compile_fail(animate_one_end "an animation needs both ends: .property = {from, to}")

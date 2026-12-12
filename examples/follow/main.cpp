@@ -1,5 +1,5 @@
 // A position, a size and a value of a style that follow a state: a dot that a slider moves
-// along a track, and that fades as it goes. docs/state.md shows this file.
+// along a track, and that fades as it goes. An animation moves the state, and the dot glides. docs/state.md shows this file.
 //
 //   follow    checks where the dot stands and writes follow.png
 
@@ -15,7 +15,7 @@ constexpr const auto& sig = crui::signal::dark_tokens;
 
 constinit crui::frame<320, 160> frame;
 
-// Longer than LVGL takes to move a slider to a new value.
+// How long the dot glides: longer than LVGL takes to move a slider to a new value.
 constexpr auto slide = 500 * crui::ms;
 
 //! [follow]
@@ -57,6 +57,12 @@ constexpr auto ui = crui::column(
 );
 //! [follow]
 
+//! [glide]
+// The dot goes to the end of its track and comes to rest there: the animation moves the
+// state, and the dot, its opacity and the slider follow.
+crui::task<> glide() { co_await crui::animate(along, crui::percent{100}, slide, crui::ease::out); }
+//! [glide]
+
 }  // namespace
 
 int main() {
@@ -67,9 +73,14 @@ int main() {
   app.step();
   if (root->get<"dot">().get<"x">() != along.get().value * (track - dot) / 100) return 2;
   //! [change]
-  along = crui::percent{100};  // the dot goes to the end of the track, and is half as well seen
+  along = crui::percent{50};  // the dot is half way at once, and less well seen
   //! [change]
-  // The slider goes to its new value in LVGL's own time; the dot is there at once.
+  app.step();
+  crui::spawn(glide());  // belongs to the whole program: it ends when the dot is there
+  // Past the glide, and past the time LVGL takes to move the slider to its last value.
+  app.advance(slide);
+  app.step();
+  if (along.get().value != 100) return 5;
   app.advance(slide);
   app.step();
   // The picture draws the screen, and with it LVGL lays the widgets out again.
