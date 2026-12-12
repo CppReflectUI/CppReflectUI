@@ -18,5 +18,10 @@ inline constexpr auto label_text =
   crui::style({.text_font = crui::font_of<"text.label">}) | tok.text.label;
 inline constexpr auto caption_text  = crui::style({.text_font = crui::font_of<"text.caption">});
 inline constexpr auto control_icons = crui::style({.text_font = crui::font_of<"icon.control">});
+inline constexpr auto distance_text = crui::style({.text_font = crui::font_of<"text.numeral-l">});
+inline constexpr auto title_text =
+  crui::style({.text_font = crui::font_of<"text.title">}) | tok.text.title;
+inline constexpr auto turn_icons = crui::style({.text_font = crui::font_of<"icon.turn">});
+inline constexpr auto mark_icons = crui::style({.text_font = crui::font_of<"icon.mark">});
 
 }  // namespace watch

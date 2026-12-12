@@ -16,10 +16,10 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 4 | Launcher | Wireframe | Thirty-five applications laid like bricks on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A position and a size bound to a state |
 | 5 | Face gallery | Wireframe | Four faces of our own (Meridian with hands, Grid with the day's ring, Pulse with the heart's line, Orbit with three marks), one at a time, with the progress of its install | A page that follows the finger; a drawing surface |
 | 6 | Agenda | Wireframe | A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a swipe to the side changes the day; today shows what is over and how far the running entry is | A list that keeps only the rows that fit; a position bound to a state |
-| 7 | Navigation | Wireframe | The distance to the next turn, the street, the way done as the ring | A drawing surface |
-| 8 | Map options | Wireframe | Three choices over the route, as tiles | Nothing |
-| 9 | Notification | Wireframe | One message and what can be done about it | Text of several values; layout bound to a state |
-| 10 | Media player | Wireframe | The track, its progress, one control; the bezel is the next and the previous track | Layout bound to a state |
+| 7 | Navigation | Built, without the map | The distance to the next turn, the street, the way done as the ring | A drawing surface, for the map |
+| 8 | Map options | Built | Three choices over the route, as tiles | Nothing |
+| 9 | Notification | Built, one message | One message and what can be done about it | Text of several values; layout bound to a state, for a stack of messages |
+| 10 | Media player | Built | The track, its progress, one control; the bezel is the next and the previous track | Nothing |
 | 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring; each catch makes the catcher shorter, a miss ends the run | A drawing surface that takes events |
 | 12 | Animated face | Wireframe | Sixty marks on the ring, filled by the seconds | A drawing surface, or a ring with marks |
 
