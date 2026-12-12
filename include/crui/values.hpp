@@ -463,6 +463,28 @@ enum follow : unsigned char { follows_nothing, follows_state, follows_row_field,
 // What a binding to a state of type T makes of a property whose first value is First: a state
 // of an enum that a whole number follows is the choice of options. A tag in the type, so that
 // the tree tells it with one comparison and not with a template for each property.
+// A type of ours that says its unit: its number means nothing as another unit's.
+template <class T>
+concept unit_value = std::same_as<T, length> || std::same_as<T, percent> || std::same_as<T, angle> ||
+                     std::same_as<T, decidegrees> || std::same_as<T, duration>;
+
+// Whether a state of type T can be what a style value follows: `.transform_scale =
+// crui::bind(zoom)` in a widget's own style. A watcher makes the style value from the state's
+// number alone, so the state holds exactly what the style value holds (a length, tenths of a
+// degree, a colour), a percentage for an opacity, or a number with no unit of ours for a whole
+// number. A font follows a crui::scaled_font, and nothing that is a pointer follows a state.
+template <class T, class First>
+inline constexpr bool follows_style_value = false;
+template <class T>
+inline constexpr bool is_styled = false;
+template <class X>
+inline constexpr bool is_styled<styled<X>> = true;
+template <class T, class X>
+  requires(!std::is_pointer_v<X>)
+inline constexpr bool follows_style_value<T, styled<X>> =
+    std::same_as<T, X> || (std::same_as<X, opa> && std::same_as<T, percent>) ||
+    (is_strict<X> && !unit_value<T> && std::convertible_to<typename state_payload<T>::type, X>);
+
 template <class T, class First>
 inline constexpr follow follows_of_binding = std::is_enum_v<T> && is_strict<First> ? follows_choice : follows_state;
 
@@ -675,18 +697,23 @@ struct arg {
       : set(true), follows(detail::follows_of_binding<T, std::tuple_element_t<0, types>>), v{}, bound(b.source),
         bound_ops(b.ops), bound_format(text_of_quantity<T> ? detail::quantity_format<T> : detail::enum_tag<T>) {
     using first = std::tuple_element_t<0, types>;
-    // A state of an enum follows the whole number of a property too: the choice of a
-    // dropdown or a roller whose options come from crui::options_of (checked where it is used).
-    static_assert(text_of_quantity<T> || std::convertible_to<T, first> ||
-                      std::convertible_to<typename detail::state_payload<T>::type, first> ||
-                      (std::is_enum_v<T> && detail::is_strict<first>),
-                  detail::wrong_value<Ts...>::template bound_message<T>());
     // A subject carries a plain number, and the property would read whole degrees
     // as tenths.
-    static_assert(!(std::same_as<T, angle> && std::same_as<first, decidegrees>),
+    constexpr bool degrees_for_tenths =
+        std::same_as<T, angle> && (std::same_as<first, decidegrees> || std::same_as<first, styled<decidegrees>>);
+    static_assert(!degrees_for_tenths,
                   "crui: this property is in tenths of a degree, and a state of crui::angle holds "
                   "whole degrees. Give the state the type of the property: "
                   "`crui::state<crui::decidegrees> turn{90 * crui::deg};`.");
+    // A state of an enum follows the whole number of a property too: the choice of a
+    // dropdown or a roller whose options come from crui::options_of (checked where it is used).
+    static_assert(degrees_for_tenths ||
+                      (detail::is_styled<first>
+                           ? detail::follows_style_value<T, first>
+                           : text_of_quantity<T> || std::convertible_to<T, first> ||
+                                 std::convertible_to<typename detail::state_payload<T>::type, first> ||
+                                 (std::is_enum_v<T> && detail::is_strict<first>)),
+                  detail::wrong_value<Ts...>::template bound_message<T>());
   }
 
   // A field of a row of crui::each: checked as a state's binding, and marked.

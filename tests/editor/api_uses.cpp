@@ -281,6 +281,8 @@ constinit crui::state clicks{crui::counter{}};
 constinit crui::state<mode> current_mode{mode::off};
 constinit crui::state shown{true};
 constinit crui::state tab{tab_index{0}};
+constinit crui::state indent{8 * px};  // a length: a position or a size follows it
+constinit crui::state dimmed{crui::percent{60}};
 constinit crui::computed over_limit{[](speed_t s, speed_t l) { return s > l; }, speed, limit};
 constinit crui::computed gap_to_limit{[](speed_t s, speed_t l) { return l - s; }, speed, limit};
 constinit crui::effect log{[](speed_t) {}, speed};
@@ -292,6 +294,8 @@ static_assert(std::same_as<decltype(crui::bind(clicks, "{} clicks")), crui::form
 static_assert(std::same_as<decltype(crui::bind(over_limit)), crui::binding<bool>>);
 static_assert(std::same_as<decltype(crui::bind(gap_to_limit, "{} left")), crui::formatted_binding<speed_t>>);
 static_assert(std::same_as<decltype(crui::bind(reading)), crui::font_binding>);
+static_assert(std::same_as<decltype(crui::bind(indent)), crui::binding<crui::length>>);
+static_assert(crui::state_value<crui::length>);
 
 void reset() { speed = 0 * km / h; }
 void seen(crui::event e) { static_cast<void>(e.code()), static_cast<void>(e.raw()), static_cast<void>(e.target<crui::obj>()); }
@@ -338,6 +342,7 @@ static_assert(requires { crui::option_text<quality>::of(quality::best); });
 constexpr auto ui = crui::column({.flex_align = {"center", "center", "start"}, .size = {320 * px, 240 * px}})[
     crui::label({.id = "title", .text = "Speed", .style = {.text_font = label_font}}),
     crui::label({.text = crui::bind(speed), .style = {.text_font = crui::raw(odd_font)}}),
+    crui::label({.text = "Aside", .x = crui::bind(indent), .style = {.opa = crui::bind(dimmed)}}),
     crui::label({.text = crui::bind(clicks, "{} clicks"), .style = {.text_font = crui::bind(reading)}}),
     crui::arc({.id = "speedo", .range = {0, 240}, .rotation = 90 * deg, .value = crui::bind(speed)}),
     crui::bar({.id = "level", .value = {10, false}, .width = 50 * pct}),
