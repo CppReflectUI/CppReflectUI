@@ -314,7 +314,7 @@ int play_the_music(
 // of the bezel is the next entry, and a finger that pulls the list up by more than an entry
 // leaves it on the one after. A swipe to the left is tomorrow, where a second one changes
 // nothing; two to the right are yesterday. The entry at the centre keeps its place in the day. A
-// swipe down from the top edge leaves.
+// swipe down from the top edge leaves, also while the day changes.
 constexpr int today = 1;
 int read_the_agenda(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
@@ -338,8 +338,17 @@ int read_the_agenda(
   swipe(app, finger, 1);
   if (agenda_day() != today - 1 || current.get() != screen::agenda) return 56;
   if (!crui::write_png(screen, "watch_agenda_yesterday.png")) return 3;
+  // A wearer who leaves while the day changes finds the next day when they come back.
+  drag(app, finger, centre, -1, 0, sliding);
   drag(app, finger, at_the_top, 0, 1);
-  return current.get() == screen::applications ? 0 : 57;
+  if (current.get() != screen::applications) return 57;
+  tap(app, finger, centre);
+  if (current.get() != screen::agenda || agenda_day() != today) return 58;
+  // And the day changes again: the change that ran while they were away has ended.
+  swipe(app, finger, 1);
+  if (agenda_day() != today - 1) return 60;
+  drag(app, finger, at_the_top, 0, 1);
+  return current.get() == screen::applications ? 0 : 59;
 }
 
 // A swipe down that starts at the top edge leaves the launcher for the face: the launcher goes to

@@ -136,11 +136,14 @@ crui::task<> rest(int at) {
   co_await crui::animate(pan, place_of(at) * px, *tok.duration.settle, *tok.ease.out);
 }
 
+// The list rests on the choice again also when the choice stays: a finger may have moved it.
 void choose(int at) {
   const int to = at < 0 ? 0 : at > last ? last : at;
-  mark(chosen.get().value, false);
-  chosen = crui::counter{to};
-  mark(to, true);
+  if (to != chosen.get().value) {
+    mark(chosen.get().value, false);
+    chosen = crui::counter{to};
+    mark(to, true);
+  }
   crui::spawn(rest(to));
 }
 
@@ -184,7 +187,9 @@ void show(int which) {
 
 // The day changes in two halves: the list leaves to one side, then the other day comes in from
 // the other. A later day comes from the right. The entry at the centre keeps its place in the
-// day. The task belongs to the whole program: it ends when the day is there.
+// day. The task belongs to the whole program and moves only states and the list, which live as
+// long as the program: a wearer who leaves the agenda half-way finds the new day when they come
+// back. With the page as its owner it would end there, with the window off the face.
 constinit bool day_changes = false;
 crui::task<> change_day(int to, int way) {
   day_changes = true;
