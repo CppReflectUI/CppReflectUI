@@ -99,6 +99,24 @@ void every_state_of_one_number_moves(crui::display& display) {
   level = crui::counter{0};
 }
 
+// A wait for the state's change beside an animation of it that takes no time: arming the
+// animation sets the state, which ends the other wait while both are still being armed.
+crui::task<> races(outcome* out) {
+  const volatile int to = 60;
+  const std::size_t winner = co_await crui::first(crui::changed(pan), crui::animate(pan, to * px, 0 * ms));
+  out->finished = winner == 0;
+  out->steps    = 1;
+}
+
+void a_move_of_no_time_may_end_another_wait_of_its_task() {
+  outcome seen_by_task;
+  crui::spawn(races(&seen_by_task));
+  check(pan.get() == 60 * px);
+  check(seen_by_task.steps == 1 && seen_by_task.finished);  // the change was first, and the task went on once
+  check(lv_anim_count_running() == 0);
+  pan = 0 * px;
+}
+
 void a_task_that_ends_leaves_the_state_where_it_stands(crui::application& app, crui::display& display) {
   outcome seen_by_task;
   const volatile int end = 100;
@@ -126,6 +144,7 @@ int main() {
   a_state_moves_to_its_end(app, display);
   a_newer_move_takes_over_from_where_the_state_stands(app);
   every_state_of_one_number_moves(display);
+  a_move_of_no_time_may_end_another_wait_of_its_task();
   a_task_that_ends_leaves_the_state_where_it_stands(app, display);
   return failures == 0 ? 0 : 1;
 }
