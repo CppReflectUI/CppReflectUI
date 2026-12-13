@@ -4,7 +4,7 @@
 
 Each face plays a script of turns and presses, again and again, to show how the screen behaves. `mockup.html#t=2.5` shows every face as it stands 2.5 seconds into its script, and with reduced motion set in the system each face stands still at its first state.
 
-The face is 466 px across: the round AMOLED panel of the board the watch is built for, Waveshare's ESP32-S3-Touch-AMOLED-1.43 (`docs/research/targets-and-safety.md`, "The watch's board"). The layout is formulas of tokens, so another size changes one value.
+The face is 466 px across: the round AMOLED panel of the board the watch is built for, Waveshare's ESP32-S3-Touch-AMOLED-1.75, a panel of 1.75 inches (`docs/research/targets-and-safety.md`, "The watch's board"). The layout is formulas of tokens, so another size changes one value.
 
 ## The screens
 
@@ -33,9 +33,9 @@ The first three are the first cut of the example. The others are built after it,
 |---|---|---|
 | Where text may be | the middle 70 % of the face (Signal's rule for a round display) | 326 px |
 | Ring at the edge | `stroke-ring` | 16 px |
-| A touch target | `target`: 9 mm on the panel (Signal's rule), at the panel's 12.83 px a millimetre | 116 px |
-| Tile of a switch, tile of the launcher, row of a list, button | `target` | 116 px |
-| Step of the launcher's grid | `target + space-3` | 128 px |
+| A touch target | `target`: 9 mm on the panel (Signal's rule), at the panel's 10.48 px a millimetre | 94 px |
+| Tile of a switch, tile of the launcher, row of a list, button | `target` | 94 px |
+| Step of the launcher's grid | `target + space-3` | 106 px |
 | Gap between tiles | `space-3` | 12 px |
 | The focus | a border of `stroke-bar` in `reading` | 4 px |
 
@@ -47,20 +47,20 @@ The first three are the first cut of the example. The others are built after it,
 - **The time is on every screen.** It is a watch: every screen that is not a watch face shows the time of day at the top centre, in `label` and `muted`, `space-2` below the ring's width, clear of a ring at the edge. It lies over what scrolls under it, on a patch of `ground`.
 - **The agenda shows where today stands.** An entry that is over is an outline in `line` with no fill. The entry that runs has a bar of `stroke-bar` along its foot, filled in `active` as far as it has passed. Between two entries the same bar lies in the gap. Another day has neither.
 - **What can be pressed has an icon** of Phosphor (MIT), the icon set the framework ships, drawn in its text colour at `space-12`, as the outline of the font's glyph, so that the page loads no font file for it: a switch, a choice of the route, a button, an application. A switch shows its icon and its name, and says that it is on by being filled. A message names its kind with a small icon in its chip. A launcher tile at the centre shows icon and name; a tile away from it shows the icon alone, since a name at that size cannot be read. No picture is used: an icon takes the colour of its tile, and a font of 35 icons is drawn by the compiler from the file the framework already has.
-- **Text is sized for the eye, on this panel.** Signal's small sizes are made for coarser screens: at this panel's 12.83 px a millimetre and 300 mm from the eye, its `label` of 16 px has capitals of 0.87 mm, 10 minutes of arc, and its `caption` of 13 px 8. The watch raises them until nothing is under 12 minutes of arc and what is read at a glance has 16 or more (the thresholds and the method are in `docs/research/device-ui.md`, "Text size by viewing distance"; the distance is an assumption):
+- **Text is sized for the eye, on this panel.** Signal's small sizes are made for coarser screens: at this panel's 10.48 px a millimetre and 300 mm from the eye, its `label` of 16 px has capitals of 1.07 mm, 12 minutes of arc, and its `caption` of 13 px 10. The watch raises them until nothing is under 12 minutes of arc and what is read at a glance has 16 or more (the thresholds and the method are in `docs/research/device-ui.md`, "Text size by viewing distance"; the distance is an assumption):
 
   | Text | Signal | The watch | Capitals | Angle at 300 mm |
   |---|---|---|---|---|
-  | `caption` | 13 px | 22 px | 1.20 mm | 13.8 min |
-  | `label`, `body` | 16 px | 26 px | 1.42 mm | 16.3 min |
-  | `title`, a unit | 24 px | 32 px | 1.75 mm | 20.0 min |
-  | `numeral-m` | 40 px | 40 px | 2.18 mm | 25.0 min |
-  | `numeral-xl` | 104 px | 104 px | 5.67 mm | 65.0 min |
+  | `caption` | 13 px | 18 px | 1.20 mm | 13.8 min |
+  | `label`, `body` | 16 px | 22 px | 1.47 mm | 16.8 min |
+  | `title`, a unit | 24 px | 26 px | 1.74 mm | 19.9 min |
+  | `numeral-m` | 40 px | 40 px | 2.67 mm | 30.6 min |
+  | `numeral-xl` | 104 px | 104 px | 6.95 mm | 79.6 min |
 
 - **Every text has contrast to spare.** The lowest pair is `muted` on `surface`, 8.5 to 1; `reading` on `ground` is 19.8 to 1 and `on-active` on `active` 17.1 to 1. WCAG asks 4.5 to 1.
 - **A swipe down from the top goes back.** A screen opened from the launcher may use a swipe to the side for itself, as the agenda does for the day, so the way out of every such screen is a swipe down from the top edge. The face, the quick settings and the volume lie side by side and are changed by a swipe to the side.
 - **Square and solid.** Only the face and its rings are round.
-- **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.43 inches (36.3 mm), which is 12.83 px a millimetre, so `target` is 116 px here, in both directions. That is why there are four switches and not six, why the agenda shows three entries and the edges of two more, and why the media player has one button and leaves the next and the previous track to the bezel.
+- **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.75 inches (44.45 mm), which is 10.48 px a millimetre, so `target` is 94 px here, in both directions. The agenda shows three entries and the edges of two more. Three targets fit side by side in the middle 70 %: the quick settings keep four switches in two rows and the media player one button for now, and six switches or three buttons are a choice that is not made yet.
 
 ## Motion
 

@@ -150,6 +150,21 @@ The owner's board for the watch example (BET-1), named on 2026-12-11.
 | The vendor's examples are for Arduino with LVGL 8.4.0 and for ESP-IDF 5.3.1 or later. | [Arduino](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43/Arduino) and ESP-IDF pages of the same site | `summary` 2026-12-11 |
 | Espressif's toolchain release `esp-16.2.0_20261109` (published 2026-11-10, no prerelease) upgrades GCC to 16.2.0, binutils to 2.47.0 and picolibc to 1.8.12, and has `xtensa-esp-elf` archives for macOS on Arm and Intel, Linux and Windows. Named by the owner. | [espressif/crosstool-NG, esp-16.2.0_20261109](https://github.com/espressif/crosstool-NG/releases/tag/esp-16.2.0_20261109) | `source` 2026-12-11 |
 
+### The board that was ordered (2026-12-13)
+
+The owner ordered the board with the 1.75 inch panel, not the 1.43 inch one of the rows above. The shop's page refused an automated read (HTTP 403); its title names an "ESP32-S3 1.75inch AMOLED round touch display development board" of 466 px, which is Waveshare's name for the board below. That the two are one product is `likely`, not confirmed.
+
+| Finding | Source | Mark |
+|---|---|---|
+| ESP32-S3-Touch-AMOLED-1.75: a 1.75 inch capacitive touch AMOLED of 466 x 466 pixels and 16.7 M colours, driver CO5300 on QSPI. The page gives no pins and no active area in millimetres. | [Waveshare, ESP32-S3-Touch-AMOLED-1.75](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75) | `summary` 2026-12-13 |
+| Touch is a CST9217 on I2C. The buttons are PWR and BOOT, on the side. No encoder is named. | same page | `summary` 2026-12-13 |
+| The chip is an ESP32-S3R8 (two Xtensa LX7 cores, 240 MHz, 512 KB SRAM) with 8 MB PSRAM and 16 MB flash. | same page | `summary` 2026-12-13 |
+| Also on the board: an IMU QMI8658, a real-time clock PCF85063, the power chip AXP2101, an I/O expander TCA9554, two microphones with an ES7210, an audio codec ES8311 with a speaker header, a TF card slot, a header for a 3.7 V cell; one version has a GPS module LC76G. | same page and its Arduino and ESP-IDF pages | `summary` 2026-12-13 |
+| The vendor's examples are for Arduino (esp32 package 3.1.0, LVGL 8.4.0) and for ESP-IDF 5.3.1 or later. The schematic and the examples are linked from the resources page. | [Arduino](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/Arduino), [ESP-IDF](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/ESP-IDF), [Resources](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/Resources-And-Documents) | `summary` 2026-12-13 |
+
+- 466 px across a round panel of 1.75 inches (44.45 mm, taking the diagonal as the diameter) is 10.48 px a millimetre, where the 1.43 inch panel has 12.83. The owner decided on 2026-12-13 to size the watch for it: a target of 9 mm is 94 px (`design/watch/README.md`).
+- The display driver and the touch chip differ from the 1.43 inch board (SH8601, FT3168), so the pins and the drivers of the rows above do not apply. The pins are in the schematic, which is not read yet.
+
 What follows for CppReflectUI, not yet checked:
 
 - The core is Xtensa, not Arm, and our microcontroller build is the Cortex-M4 preset. Espressif ships GCC 16.2.0 for it (the row below), so the first question of the board port is whether that compiler builds our headers (reflection, contracts) and which ESP-IDF links with it.
