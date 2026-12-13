@@ -40,6 +40,9 @@ int broken(std::string_view which, int argc) {
     static_cast<void>(crui::animate(pan, 10 * px, 100 * ms, crui::bezier{far, 0, 0.5, 1}));
   static constinit crui::state<total> sum{total{0}};
   if (which == "state_end_too_large") static_cast<void>(crui::animate(sum, total{std::uint64_t{1} << (argc * 16)}, 100 * ms));
+  // LVGL's paths cannot work out the values of so long a way.
+  static constinit crui::state count{crui::counter{0}};
+  if (which == "state_way_too_long") static_cast<void>(crui::animate(count, crui::counter{argc * 2'000'000}, 100 * ms));
   std::printf("no contract violation\n");
   return 0;
 }
