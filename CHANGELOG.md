@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: an animation along a curve that goes far past its end (`crui::bezier{0.5, 10, 0.5, 10}`) over a long way overflowed LVGL's 32 bits; the way a curve may take now follows how far the curve goes, for a widget's property too. A state that grew past 32 bits between making a move and waiting for it is refused, not cut
 - `crui::animate(state, to, time, ease)` moves a state of one whole number from the value it has, and what follows the state follows the move. See [Animation](docs/animation.md#a-state-that-moves)
 - A position, a size and a style value follow a state: `.x`, `.y`, `.width` and `.height` take `crui::bind` of a state of a length (`crui::state left{10 * px};`), and a value of a widget's own style takes `crui::bind` of a state of what it holds (`.style = crui::style({.transform_scale = crui::bind(zoom)})`). See [State and bindings](docs/state.md)
 - `examples/watch`: the first three screens of a watch on a round display of 466 px (the face, quick settings, a volume ring), built from the mock-up in `design/watch` and turned by a `crui::encoder`; a launcher of thirty-five applications on a grid larger than the face, moved by a turn or a swipe with `crui::animate` on its two states, each tile placed and sized by a binding; and four applications left by a swipe down: navigation, the options of the route, a message and a media player. See [its readme](examples/watch/README.md)

@@ -323,6 +323,47 @@ constexpr bool spans_a_path(std::int32_t from, std::int32_t to) {
   return way <= longest_way && way >= -longest_way;
 }
 
+// How far a curve goes from its start, in ways between its two ends, rounded up. A cubic curve
+// from 0 to 1 with the control values y1 and y2 stays within 3/4 of the larger of them, and 1.
+constexpr std::int64_t reach_of(const bezier& curve) {
+  const double y1 = curve.y1 < 0 ? -curve.y1 : curve.y1;
+  const double y2 = curve.y2 < 0 ? -curve.y2 : curve.y2;
+  const double most = (y1 > y2 ? y1 : y2) * 3 / 4;
+  const auto whole = static_cast<std::int64_t>(most);
+  return whole + (static_cast<double>(whole) < most ? 1 : 0) + 1;
+}
+
+// Whether a curve stays between its two ends.
+constexpr bool stays_between(const bezier& curve) {
+  return curve.y1 >= 0 && curve.y1 <= 1 && curve.y2 >= 0 && curve.y2 <= 1;
+}
+
+// The same for an easing: LVGL's own paths go to less than twice their end.
+inline std::int64_t reach_of(const easing& how) { return how.is_curve() ? reach_of(how.curve()) : 2; }
+inline bool stays_between(const easing& how) {
+  return how.is_curve() ? stays_between(how.curve()) : how.path() == &lv_anim_path_linear;
+}
+
+// Whether a way of this length, taken `reach` times, is one LVGL can multiply by 1024.
+constexpr bool way_fits(std::int64_t way, std::int64_t reach) {
+  const std::int64_t most = 2 * longest_way / (reach > 2 ? reach : 2);
+  return way <= most && way >= -most;
+}
+
+// Whether every value on the way is a number of 32 bits: the ends, and how far past them the
+// path goes on either side.
+constexpr bool ends_fit(std::int64_t from, std::int64_t to, std::int64_t reach) {
+  const std::int64_t way = to > from ? to - from : from - to;
+  return std::in_range<std::int32_t>(from - reach * way) && std::in_range<std::int32_t>(from + reach * way);
+}
+
+// Whether LVGL can work out the values of this path between two ends without leaving 32 bits.
+inline bool path_fits(std::int32_t from, std::int32_t to, const easing& how) {
+  const std::int64_t reach = reach_of(how);
+  if (!way_fits(std::int64_t{to} - from, reach)) return false;
+  return stays_between(how) || ends_fit(from, to, reach);
+}
+
 // One running LVGL animation of one property, as something to wait for.
 //
 // LVGL identifies an animation by the widget and the step function, and lets only
@@ -333,7 +374,8 @@ struct animation_source {
   lv_obj_t* widget = nullptr;  // what the task is tied to; none for the animation of a state
   void* target = nullptr;      // what LVGL knows the animation by, with the step: the widget or the state
   lv_anim_exec_xcb_t step = nullptr;
-  std::int32_t (*now)(void*) = nullptr;  // of a state: reads where it stands, when the wait begins
+  // Of a state: reads where it stands, when the wait begins. False if it cannot go to `to` from there.
+  bool (*now)(void* state, std::int32_t to, std::int32_t& from) = nullptr;
   std::int32_t from = 0;
   std::int32_t to = 0;
   std::uint32_t ms = 0;
@@ -360,8 +402,10 @@ struct animation_source {
     context = done_context;
     // A state moves from where it stands now, not from where it stood when the animation was
     // made. LVGL sets the first value as it starts: the value the state has, which tells nobody.
-    if (now != nullptr) from = now(target);
-    contract_assert(spans_a_path(from, to));
+    // The read is no part of the check: a check that is not evaluated must not skip it.
+    const bool can_start = now == nullptr || now(target, to, from);
+    contract_assert(can_start);                 // a state that changed since: a value of 32 bits, lengths in one scale
+    contract_assert(path_fits(from, to, how));  // a way that LVGL's path can multiply, also past its ends
     // As for an event: without the record that ties the task to the widget, the
     // task ends here instead of waiting unprotected.
     if (widget != nullptr && watch(owner, widget) == nullptr) {
@@ -573,10 +617,17 @@ concept animated_value =
      !std::same_as<typename state_payload<T>::type, bool>) ||
     (std::integral<T> && !std::same_as<T, bool>);
 
-// Where a state stands, as LVGL's number.
+template <class T>
+constexpr bool moves_between(const T& from, const T& to);
+
+// Where a state stands, as LVGL's number: checked as its own type before it becomes a number
+// of 32 bits. False if the state cannot go to `to` from there.
 template <class T, class O>
-std::int32_t state_now(void* state_of) {
-  return number_of(static_cast<state<T, O>*>(state_of)->get());
+bool state_now(void* state_of, std::int32_t to, std::int32_t& from) {
+  const T stands = static_cast<state<T, O>*>(state_of)->get();
+  if (!moves_between(stands, value_of_number<T>(to))) return false;
+  from = number_of(stands);
+  return true;
 }
 
 // One step of the animation of a state: LVGL knows the animation by the state and this function.
