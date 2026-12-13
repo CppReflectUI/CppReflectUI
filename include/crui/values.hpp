@@ -475,6 +475,10 @@ concept unit_value = std::same_as<T, length> || std::same_as<T, percent> || std:
 // number. A font follows a crui::scaled_font, and nothing that is a pointer follows a state.
 template <class T, class First>
 inline constexpr bool follows_style_value = false;
+template <class T>
+inline constexpr bool is_styled = false;
+template <class X>
+inline constexpr bool is_styled<styled<X>> = true;
 template <class T, class X>
   requires(!std::is_pointer_v<X>)
 inline constexpr bool follows_style_value<T, styled<X>> =
@@ -703,9 +707,12 @@ struct arg {
                   "`crui::state<crui::decidegrees> turn{90 * crui::deg};`.");
     // A state of an enum follows the whole number of a property too: the choice of a
     // dropdown or a roller whose options come from crui::options_of (checked where it is used).
-    static_assert(degrees_for_tenths || text_of_quantity<T> || std::convertible_to<T, first> ||
-                      std::convertible_to<typename detail::state_payload<T>::type, first> ||
-                      (std::is_enum_v<T> && detail::is_strict<first>) || detail::follows_style_value<T, first>,
+    static_assert(degrees_for_tenths ||
+                      (detail::is_styled<first>
+                           ? detail::follows_style_value<T, first>
+                           : text_of_quantity<T> || std::convertible_to<T, first> ||
+                                 std::convertible_to<typename detail::state_payload<T>::type, first> ||
+                                 (std::is_enum_v<T> && detail::is_strict<first>)),
                   detail::wrong_value<Ts...>::template bound_message<T>());
   }
 

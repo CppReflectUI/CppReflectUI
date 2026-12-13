@@ -202,7 +202,13 @@ void a_bound_shorthand_follows_as_its_long_forms(crui::display& display) {
   check(lv_obj_get_style_pad_right(text, LV_PART_MAIN) == 9);
   check(lv_obj_get_style_pad_left(text, LV_PART_MAIN) == 2);
   check(lv_obj_get_style_text_align(text, LV_PART_MAIN) == LV_TEXT_ALIGN_RIGHT);
-  inset = 4 * px, narrow = 6 * px, side = LV_TEXT_ALIGN_CENTER;
+  // And in the other order: the wider one first, then the narrower.
+  inset  = 4 * px;
+  narrow = 6 * px;
+  side   = LV_TEXT_ALIGN_CENTER;
+  check(lv_obj_get_style_pad_top(text, LV_PART_MAIN) == 4);
+  check(lv_obj_get_style_pad_right(text, LV_PART_MAIN) == 6);
+  check(lv_obj_get_style_pad_left(text, LV_PART_MAIN) == 2);
 }
 
 // ---- the watcher ends with its widget ----------------------------------------------

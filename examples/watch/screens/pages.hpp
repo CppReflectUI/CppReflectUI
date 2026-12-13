@@ -10,8 +10,18 @@ namespace watch {
 extern const crui::page face_page;
 extern const crui::page quick_settings_page;
 extern const crui::page volume_page;
+extern const crui::page applications_page;
+extern const crui::page navigation_page;
+extern const crui::page map_options_page;
+extern const crui::page notification_page;
+extern const crui::page media_page;
 
 // The switches of the quick settings, for main's checks.
 bool torch_is_on();
+
+// What the route avoids and what plays, for main's checks.
+bool tolls_are_avoided();
+bool music_plays();
+const char* track_title();
 
 }  // namespace watch

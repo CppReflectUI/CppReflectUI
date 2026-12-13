@@ -24,7 +24,7 @@
       "logic": true
     },
     "include/crui/style.hpp": {
-      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$|^bind_layout$|fail_on_bound|fail_bind_style|fail_each_style",
+      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$|^bind_layout$|fail_on_bound|fail_bind_style|fail_each_style|fail_on_overridden_bound|fail_theme_overridden_bound",
       "targets": "no_flex concepts styles style_selectors start_style style_add mounted_storage bind_layout",
       "logic": true
     },
