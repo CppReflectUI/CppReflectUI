@@ -29,12 +29,12 @@ constexpr auto ui = crui::group(
 
 constinit crui::frame<320, 240> frame;
 
+//! [wait]
 constexpr int pan_start = 100;
 constexpr int pan_last = 400;
 constexpr int level_last = 50;
 
 // How far the view has gone over the grid, sideways, and a level that the finger raises and lowers.
-//! [wait]
 constinit crui::state<crui::length> pan{pan_start * px};
 constinit crui::state<crui::counter> level{crui::counter{0}};
 
@@ -49,6 +49,11 @@ crui::task<> follow_the_finger(crui::obj grid) {
 
 crui::task<> follow_sideways(crui::obj grid) {
   left_at = co_await crui::dragged(grid, {.x = crui::against_finger(pan, 0 * px, pan_last * px)});
+  ++drags;
+}
+
+crui::task<> follow_level(crui::obj grid) {
+  left_at = co_await crui::dragged(grid, {.y = crui::with_finger(level, crui::counter{0}, crui::counter{level_last})});
   ++drags;
 }
 
@@ -297,6 +302,51 @@ void a_lost_press_ends_the_drag(crui::application& app, crui::pointer<>& mouse, 
   lv_obj_delete(holder.raw());
 }
 
+// The widget under the finger may be deleted while it is dragged, with the dragged widget still there: the
+// drag ends as a lost press does, and the wait with it.
+void the_pressed_widget_may_go_while_it_is_dragged(crui::application& app, crui::pointer<>& mouse, crui::obj grid,
+                                                   crui::obj tile) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_the_finger(grid), holder));
+  lv_obj_t* cover = lv_obj_create(grid.raw());  // over the tile, and under the finger
+  lv_obj_set_scroll_dir(cover, LV_DIR_NONE);
+  lv_obj_set_size(cover, lv_obj_get_width(tile.raw()), lv_obj_get_height(tile.raw()));
+  read(app);
+  const crui::point from = middle(tile);
+  down(app, mouse, from);
+  move(app, mouse, {from.x - 20, from.y});
+  move(app, mouse, {from.x - 30, from.y});
+  check(pan.get() == (pan_start + 30) * px && drags == 0);
+  lv_obj_delete(cover);
+  check(drags == 1);
+  move(app, mouse, {from.x - 50, from.y});
+  up(app, mouse);
+  check(pan.get() == (pan_start + 30) * px && drags == 1 && tile_clicks == 0);
+  down(app, mouse, from);
+  up(app, mouse);
+  check(tile_clicks == 1);
+  lv_obj_delete(holder.raw());
+}
+
+// Every wait whose widget holds the pressed one follows the press: a drag up and down of a widget and a drag
+// sideways of the widget around it both go on, each with its own state.
+void every_wait_over_the_press_follows(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj grid,
+                                       crui::obj tile) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_sideways(page), holder));
+  check(crui::spawn(follow_level(grid), holder));
+  const crui::point from = middle(tile);
+  down(app, mouse, from);
+  move(app, mouse, {from.x - 20, from.y + 20});
+  move(app, mouse, {from.x - 30, from.y + 25});
+  check(pan.get() == (pan_start + 30) * px && level.get() == crui::counter{25});
+  up(app, mouse);
+  check(drags == 2);
+  lv_obj_delete(holder.raw());
+}
+
 // A drag is an item of crui::first, with a handler that takes the speed or nothing.
 void a_drag_is_an_item_of_first(crui::application& app, crui::pointer<>& mouse, crui::obj grid, crui::obj tile) {
   const crui::point from = middle(tile);
@@ -446,6 +496,8 @@ int main(int argc, char** argv) {
   only_a_press_on_the_widget_drags(app, mouse, grid, root->get<"scroller">(), root->get<"tall">());
   the_limit_is_the_waits(app, mouse, grid, tile);
   a_lost_press_ends_the_drag(app, mouse, grid, tile);
+  the_pressed_widget_may_go_while_it_is_dragged(app, mouse, grid, tile);
+  every_wait_over_the_press_follows(app, mouse, root->get<"page">(), grid, tile);
   a_drag_is_an_item_of_first(app, mouse, grid, tile);
   a_drag_takes_its_state_from_an_animation(app, mouse, grid, tile);
   the_widget_may_go_while_it_is_dragged(app, mouse, root->get<"page">(), tile);
