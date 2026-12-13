@@ -312,6 +312,17 @@ void style_step(void* widget, std::int32_t value) {
   [:Setter:](static_cast<lv_obj_t*>(widget), number_as<parameter>(value), Selector);
 }
 
+// LVGL's paths multiply the way between the two ends by up to 1024 (LV_ANIM_RESOLUTION of
+// lv_anim.c) in 32 bits with a sign, and a curve that goes past its end by more. A way of at
+// most 2^20 leaves a curve room to go to twice its end.
+inline constexpr std::int64_t longest_way = std::int64_t{1} << 20;
+
+// Whether LVGL's paths can work out the values between two ends.
+constexpr bool spans_a_path(std::int32_t from, std::int32_t to) {
+  const std::int64_t way = std::int64_t{to} - from;
+  return way <= longest_way && way >= -longest_way;
+}
+
 // One running LVGL animation of one property, as something to wait for.
 //
 // LVGL identifies an animation by the widget and the step function, and lets only
@@ -322,6 +333,7 @@ struct animation_source {
   lv_obj_t* widget = nullptr;  // what the task is tied to; none for the animation of a state
   void* target = nullptr;      // what LVGL knows the animation by, with the step: the widget or the state
   lv_anim_exec_xcb_t step = nullptr;
+  std::int32_t (*now)(void*) = nullptr;  // of a state: reads where it stands, when the wait begins
   std::int32_t from = 0;
   std::int32_t to = 0;
   std::uint32_t ms = 0;
@@ -346,6 +358,10 @@ struct animation_source {
   {
     done = done_fn;
     context = done_context;
+    // A state moves from where it stands now, not from where it stood when the animation was
+    // made. LVGL sets the first value as it starts: the value the state has, which tells nobody.
+    if (now != nullptr) from = now(target);
+    contract_assert(spans_a_path(from, to));
     // As for an event: without the record that ties the task to the widget, the
     // task ends here instead of waiting unprotected.
     if (widget != nullptr && watch(owner, widget) == nullptr) {
@@ -557,6 +573,12 @@ concept animated_value =
      !std::same_as<typename state_payload<T>::type, bool>) ||
     (std::integral<T> && !std::same_as<T, bool>);
 
+// Where a state stands, as LVGL's number.
+template <class T, class O>
+std::int32_t state_now(void* state_of) {
+  return number_of(static_cast<state<T, O>*>(state_of)->get());
+}
+
 // One step of the animation of a state: LVGL knows the animation by the state and this function.
 template <class T, class O>
 void state_step(void* state_of, std::int32_t number) {
@@ -591,7 +613,7 @@ constexpr bool moves_between(const T& from, const T& to) {
   if constexpr (std::same_as<T, length>)
     return can_run_between(from, to);
   else
-    return is_a_step_of(from) && is_a_step_of(to);
+    return is_a_step_of(from) && is_a_step_of(to) && spans_a_path(number_of(from), number_of(to));
 }
 
 }  // namespace detail
@@ -602,13 +624,13 @@ template <class T, class O>
   requires detail::animated_value<T>
 detail::animation_source animate(state<T, O>& moved, std::type_identity_t<T> to, duration time,
                                  const easing& how = {})
-  pre(detail::moves_between(moved.get(), to))  // lengths in one scale; another number within 32 bits with a sign
+  pre(detail::moves_between(moved.get(), to))  // lengths in one scale; another number within 32 bits, a way of 2^20 at most
   pre(std::in_range<std::int32_t>(time.ms))    // LVGL counts an animation's time in 31 bits
   pre(detail::usable(how.curve()))             // a curve LVGL can follow: see crui/easing.hpp
 {
   detail::animation_source source{&moved, &detail::state_step<T, O>, time.ms};
   source.how = how;
-  source.from = detail::number_of(moved.get());
+  source.now = &detail::state_now<T, O>;
   source.to = detail::number_of(to);
   return source;
 }

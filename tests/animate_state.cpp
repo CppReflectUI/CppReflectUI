@@ -7,6 +7,7 @@
 #include <mp-units/systems/si.h>
 
 #include <cstdint>
+#include <utility>
 
 namespace {
 
@@ -99,6 +100,30 @@ void every_state_of_one_number_moves(crui::display& display) {
   level = crui::counter{0};
 }
 
+// An animation made before the state changed moves from where the state stands when the task
+// waits for it: no jump back to where it stood.
+crui::task<> late(outcome* out) {
+  const volatile int to = 100, first = 50;
+  auto move = crui::animate(pan, to * px, 100 * ms);
+  pan = first * px;
+  out->finished = co_await std::move(move);
+  out->steps    = 1;
+}
+
+void a_move_starts_where_the_state_stands_when_it_is_awaited(crui::application& app) {
+  outcome seen_by_task;
+  crui::spawn(late(&seen_by_task));
+  check(pan.get() == 50 * px);
+  app.advance(50 * ms);
+  app.step();
+  check(pan.get().raw() >= 50 && pan.get().raw() < 100);
+  app.advance(100 * ms);
+  app.step();
+  check(pan.get() == 100 * px);
+  check(seen_by_task.steps == 1 && seen_by_task.finished);
+  pan = 0 * px;
+}
+
 // A wait for the state's change beside an animation of it that takes no time: arming the
 // animation sets the state, which ends the other wait while both are still being armed.
 crui::task<> races(outcome* out) {
@@ -144,6 +169,7 @@ int main() {
   a_state_moves_to_its_end(app, display);
   a_newer_move_takes_over_from_where_the_state_stands(app);
   every_state_of_one_number_moves(display);
+  a_move_starts_where_the_state_stands_when_it_is_awaited(app);
   a_move_of_no_time_may_end_another_wait_of_its_task();
   a_task_that_ends_leaves_the_state_where_it_stands(app, display);
   return failures == 0 ? 0 : 1;
