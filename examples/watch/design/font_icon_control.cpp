@@ -14,7 +14,10 @@ constexpr auto type = crui::typeface(
   {{"Phosphor",
     700,
     crui::icons::phosphor_bold_ttf,
-    crui::glyphs<"airplane", "bell-slash", "flashlight", "minus", "plus", "wifi-high">}}
+    crui::glyphs<
+      "airplane", "bell-slash", "chat-circle", "coins", "flag-checkered", "flashlight",
+      "map-trifold", "minus", "music-notes", "pause", "play", "plus", "signpost", "speaker-high",
+      "wifi-high">}}
 );
 
 }  // namespace
