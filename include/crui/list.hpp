@@ -1463,7 +1463,7 @@ class visible_view : list_watcher {
   }
 
   void show_slot(lv_obj_t* w, std::int64_t row, bool same, std::int64_t at, const bool& ended) {
-    if (row < 0 || row >= size()) return hide(w);  // which may run a handler too
+    if (row < 0 || row >= size()) return hide(w, ended);
     if (!same) kind_->apply(w, value_at(row));
     if (ended) return;
     lv_obj_set_hidden(w, false);
@@ -1472,9 +1472,10 @@ class visible_view : list_watcher {
 
   // A text of a row is shown where it lies, with no copy: a widget that shows no row any more
   // lets go of it, because the row may end.
-  void hide(lv_obj_t* w) {
+  void hide(lv_obj_t* w, const bool& ended) {
     if (lv_obj_is_hidden(w)) return;
-    kind_->blank(w);
+    kind_->blank(w);  // sets fields, as apply() does: a handler may delete the window
+    if (ended) return;
     lv_obj_set_hidden(w, true);
   }
 };
