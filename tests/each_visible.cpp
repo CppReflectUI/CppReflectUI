@@ -229,13 +229,29 @@ void the_window_stays_when_its_state_lets_go(crui::obj screen) {
 
 // A handler of a row may move the list or change it while the window sets that row's fields.
 // The window then shows the place and the rows of the end, and no row twice or by halves.
-enum class meddling { none, jumps, adds_in_front, erases };
+enum class meddling { none, jumps, adds_in_front, erases, mounts_a_window, ends_the_window };
 constinit meddling meddles = meddling::none;
 constexpr int jump_to = 9 * row_height;
+
+// A window whose rows have no handler: the same list at the same place.
+constexpr auto quiet_row = crui::group(
+    {.size = {100 * pct, row_height * px}},
+    crui::textarea({.text = crui::bind(&entry::title)}),
+    crui::label({.text = crui::bind(&entry::hour, "{}")}));
+
+constexpr auto quiet = crui::group(
+    {.size = {320 * px, 160 * px}},
+    crui::each_visible(entries, {.at = crui::bind(pan), .row_size = row_height * px, .rows = kept_rows},
+                       quiet_row));
+
+constinit crui::mounted<quiet> late;        // what a handler mounts
+constinit lv_obj_t* to_end = nullptr;  // what a handler deletes
 
 void meddle() {
   const meddling now = std::exchange(meddles, meddling::none);  // once
   if (now == meddling::jumps) pan = jump_to * px;
+  if (now == meddling::mounts_a_window) check(late.mount(crui::screen_active()).has_value());
+  if (now == meddling::ends_the_window) lv_obj_delete(std::exchange(to_end, nullptr));
   if (now == meddling::adds_in_front) check(entries.insert(0, {99, "in front"}).has_value());
   if (now == meddling::erases) entries.erase(0);
 }
@@ -283,6 +299,55 @@ void a_row_may_move_the_list_while_it_is_shown(crui::obj screen) {
   meddles = meddling::jumps;
   entries.update(2, [](entry& e) { e.title = "changed"; });
   check(meddles == meddling::none && pan.get() == jump_to * px && agrees(window));
+}
+
+// A row that is erased is still in the list while the views hear of it, and every window leaves
+// it out for as long: also one that has heard already and is moved by a view told after it, and
+// one that a view makes while it hears.
+void a_window_moved_during_an_erase_leaves_the_row_out(crui::obj screen) {
+  fill(entries_room - 2);
+  pan = 0 * px;
+  auto told_last = crui::mount<meddled>(screen);
+  auto told_first = crui::mount<quiet>(screen);  // the newest watcher hears first
+  if (!told_last || !told_first) return check(false);
+  meddles = meddling::jumps;
+  entries.erase(0);  // the quiet window has followed when the other one's row jumps
+  check(meddles == meddling::none && pan.get() == jump_to * px);
+  check(agrees(told_first->root()) && agrees(told_last->root()));
+}
+
+void a_window_made_during_an_erase_leaves_the_row_out(crui::obj screen) {
+  fill(entries_room - 2);
+  pan = 0 * px;
+  auto root = crui::mount<meddled>(screen);
+  if (!root) return check(false);
+  meddles = meddling::mounts_a_window;
+  entries.erase(0);
+  check(meddles == meddling::none && late && agrees(late.root()) && agrees(root->root()));
+  late.unmount();
+}
+
+// A handler of a row may delete the window while the window sets that row: the pass ends there.
+void a_row_may_end_its_window(crui::obj screen) {
+  for (const bool by_update : {false, true}) {
+    fill(entries_room - 2);
+    pan = 0 * px;
+    lv_mem_monitor_t before;
+    lv_mem_monitor(&before);
+    lv_obj_t* holder = lv_obj_create(screen.raw());
+    auto root = crui::mount<meddled>(crui::obj{holder});
+    if (!root) return check(false);
+    to_end = holder;
+    meddles = meddling::ends_the_window;
+    if (by_update) entries.update(2, [](entry& e) { e.title = "changed"; });
+    else pan = row_height * px;
+    check(meddles == meddling::none && to_end == nullptr && !root);
+    check(lv_mem_test() == LV_RESULT_OK && !entries.telling());
+    lv_mem_monitor_t after;
+    lv_mem_monitor(&after);
+    check(after.free_size == before.free_size);
+    entries.update(0, [](entry& e) { e.title = "still a list"; });  // no window hears, none is read
+  }
 }
 
 // The list must not change while the window sets its rows: a row that goes would take its
@@ -402,6 +467,9 @@ int main(int argc, char** argv) {
   the_window_does_not_scroll(screen);
   the_window_stays_when_its_state_lets_go(screen);
   a_row_may_move_the_list_while_it_is_shown(screen);
+  a_window_moved_during_an_erase_leaves_the_row_out(screen);
+  a_window_made_during_an_erase_leaves_the_row_out(screen);
+  a_row_may_end_its_window(screen);
   a_row_outside_the_window_waits(screen);
   a_move_takes_no_memory(screen);
   a_mount_without_memory_fails(screen);
