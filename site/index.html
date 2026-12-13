@@ -343,7 +343,7 @@
         <div class="out"><pre>error: ... It takes a design token (for example tok.space.md) or crui::raw(...), holding a length ... You gave crui::length</pre></div>
       </figure>
     </div>
-    <p class="cap">Each message is the text that a compile-fail test in <code>tests/CMakeLists.txt</code> requires. "..." stands for the part of the compiler's line that the test does not pin down. There are more than <!-- number: compile_fail.more_than -->400<!-- /number --> compile-fail tests in all.</p>
+    <p class="cap">Each message is the text that a compile-fail test in <code>tests/CMakeLists.txt</code> requires. "..." stands for the part of the compiler's line that the test does not pin down. There are more than <!-- number: compile_fail.more_than -->450<!-- /number --> compile-fail tests in all.</p>
 
     <div class="feature two">
       <div class="prose">
@@ -516,7 +516,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <li><strong>Selectors</strong>: a style for one part in one state, <code>crui::on("knob", "pressed", {...})</code>, in a node or a theme</li>
         <li><strong>Typed state and bindings</strong> with mp-units measures, shared with C code through <code>raw()</code></li>
         <li><strong>Derived state and effects</strong> with <code>crui::computed</code> and <code>crui::effect</code></li>
-        <li><strong>Lists</strong> of keyed rows: a change touches its own row only, and a state follows the selected row</li>
+        <li><strong>Lists</strong> of keyed rows: a change touches its own row only, and a state follows the selected row. A long list in a window keeps the widgets of the rows it shows</li>
         <li><strong>Named looks</strong>: <code>.style = crui::look&lt;"tile"&gt;</code> builds a constant style from a group of the design tokens, by name, with the entries checked, and <code>.look = crui::mode_look&lt;"tile"&gt;</code> for a look that follows the mode of the display</li>
         <li><strong>Repetition</strong> by reflection: one tile for each enumerator, one line for each captioned member, one element for each record, written by the compiler</li>
         <li><strong>Option lists</strong> for a dropdown and a roller: <code>.options = {"100%", "75%", "50%"}</code> or <code>crui::options_of&lt;quality&gt;</code>, joined by the compiler, with a state of the enum that follows the choice</li>
@@ -643,7 +643,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
     </div>
 
     <ul class="facts">
-      <li><b><!-- number: compile_fail.more_than -->400<!-- /number -->+</b><span>compile-fail tests, each with the message the user must see</span><small>tests/CMakeLists.txt</small></li>
+      <li><b><!-- number: compile_fail.more_than -->450<!-- /number -->+</b><span>compile-fail tests, each with the message the user must see</span><small>tests/CMakeLists.txt</small></li>
       <li><b>2</b><span>LVGL versions on every change: v9.6.0 and the v10 pin</span><small>CMakePresets.json</small></li>
       <li><b>9</b><span>build presets: warnings as errors, sanitizers, analyzer, coverage, a microcontroller</span><small>CMakePresets.json</small></li>
       <li><b>8</b><span>the limit for complexity and for CRAP, for every function</span><small>tools/crap.py</small></li>

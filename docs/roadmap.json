@@ -137,7 +137,7 @@
       "milestone": "1.0",
       "size": "M",
       "state": "partial",
-      "what": "A list that keeps only the rows that fit and refills them as they scroll in, and views that sort or filter a list without copying a row.",
+      "what": "Views that sort or filter a list without copying a row, and a window on a list that scrolls under the finger. A window that keeps only the rows it shows already works: crui::each_visible, moved by a state.",
       "unblocks": [
         "lists of thousands of rows on a small device",
         "Qt's ListView over a large model"

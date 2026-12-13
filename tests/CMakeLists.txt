@@ -1002,6 +1002,20 @@ if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
   set_tests_properties(example_lists_picture PROPERTIES FIXTURES_REQUIRED example_lists_picture)
 endif()
 
+# The window on a long list of docs/lists.md. Its picture is the one on the page.
+add_executable(example_long_list ${PROJECT_SOURCE_DIR}/examples/long_list/main.cpp)
+target_compile_options(example_long_list PRIVATE --embed-dir=${PROJECT_SOURCE_DIR}/examples/long_list)
+target_link_libraries(example_long_list PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out)
+add_test(NAME example_long_list COMMAND example_long_list WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out)
+set_tests_properties(example_long_list PROPERTIES FIXTURES_SETUP example_long_list_picture)
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+  add_test(NAME example_long_list_picture
+           COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out/long_list.png
+                   ${PROJECT_SOURCE_DIR}/docs/media/long_list.png)
+  set_tests_properties(example_long_list_picture PROPERTIES FIXTURES_REQUIRED example_long_list_picture)
+endif()
+
 # The example of docs/state.md: states, what follows them, and an effect.
 add_executable(example_follow ${PROJECT_SOURCE_DIR}/examples/follow/main.cpp)
 target_link_libraries(example_follow PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
