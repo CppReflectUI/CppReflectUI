@@ -31,6 +31,15 @@ void the_trail_gives_a_speed() {
   // A read older than the window does not count, and with one read inside it there is no speed.
   check(trail.speed(1240 + drag_trail::window_ms).x == 0);
   check(trail.speed(1160 + drag_trail::window_ms).x == 100);
+  // LVGL's tick starts again from 0 after 49.7 days: reads on both sides of that give the speed
+  // of reads 40 ms apart, as anywhere else.
+  constexpr std::uint32_t before_the_wrap = 0xFFFFFFEC;  // 20 ms before the tick is 0 again
+  constexpr std::uint32_t after_the_wrap = 20;
+  drag_trail wrapped;
+  wrapped.add(before_the_wrap, {5, -5});
+  wrapped.add(after_the_wrap, {15, -25});
+  check(wrapped.speed(after_the_wrap).x == 250 && wrapped.speed(after_the_wrap).y == -500);
+  check(wrapped.speed(before_the_wrap + drag_trail::window_ms + 1).x == 0);
   // Two reads at one time give no speed.
   drag_trail twice;
   twice.add(10, {0, 0});
