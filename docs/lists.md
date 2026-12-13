@@ -268,7 +268,9 @@ A move over time is an animation of the state, `co_await crui::animate(pan, to, 
 
 A change of the list reaches the window as it reaches `crui::each`: `update()` sets the widgets of that row again if the window shows it, and an insert, an erase or a move shows the rows that now stand in the window. Before the first row and after the last the window is empty.
 
-The rows stand from the window's top downward, each the row template's own size. The window places them itself, so a layout of the widget that holds them does not move them.
+The rows stand from the window's top downward, each the row template's own size. The window places them itself, so a layout of the widget that holds them does not move them, and the window does not scroll: only the state moves the list.
+
+A label shows a text of its row where it lies, with no copy. A kept widget that shows no row any more shows an empty row, so a row that goes takes no text from under a widget.
 
 ## What the compiler checks
 
@@ -345,7 +347,9 @@ For a window on a list the compiler also refuses:
 - no state for the list's place, or a state that is no length (`each_visible_no_place`, `each_visible_place_wrong_type`);
 - a row size that is no number of pixels, or none (`each_visible_row_size`);
 - no number of kept rows (`each_visible_no_rows`);
-- a call with no options, or with a row template that is no widget (`each_visible_no_options`, `each_visible_row_not_a_tree`).
+- a call with no options, or with a row template that is no widget (`each_visible_no_options`, `each_visible_row_not_a_tree`);
+- a row template whose own widget sets `.y` or `.align`, because the window places its rows (`each_visible_row_placed`, `each_visible_row_aligned`);
+- a row type that cannot be made without arguments: a kept widget that shows no row shows an empty one (`each_visible_row_no_default`).
 
 ## What it costs
 

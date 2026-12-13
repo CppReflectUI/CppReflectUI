@@ -5,6 +5,7 @@
 #include <crui/crui.hpp>
 
 #include "check.hpp"
+#include "full_heap.hpp"
 
 #include <cstring>
 
@@ -21,6 +22,8 @@ struct entry {
 constexpr int entries_room = 40;
 constexpr int row_height = 40;
 constexpr int kept_rows = 5;  // four rows fit the window, and its edges cut one more while it moves
+constexpr std::size_t heap_step = 256;  // bytes left free, one step more in each try of a mount
+constexpr std::size_t heap_steps = 24;
 
 constinit crui::list<entry, entries_room> entries;
 constinit crui::state pan{0 * px};  // how far the list has moved
@@ -176,6 +179,86 @@ void a_change_of_the_list_is_shown(crui::obj screen) {
   check(hidden_widgets(window) == kept_rows);
 }
 
+// A label shows a text of its row where it lies, with no copy. A widget that shows no row any
+// more shows the text of none: the row may end while LVGL still holds the widget.
+void a_widget_with_no_row_lets_go_of_its_text(crui::obj screen) {
+  fill(3);
+  pan = 0 * px;
+  auto root = crui::mount<agenda>(screen);
+  if (!root) return check(false);
+  const crui::obj window = root->root();
+  check(std::strcmp(text(widget(window, 3)), "") == 0 && std::strcmp(text(widget(window, 4)), "") == 0);
+  entries.erase(2);
+  check(std::strcmp(text(widget(window, 2)), "") == 0 && std::strcmp(text(widget(window, 1)), "one") == 0);
+  pan = 2 * row_height * px;  // rows 0 and 1 leave the window, and nothing comes in
+  check(hidden_widgets(window) == kept_rows);
+  entries.clear();
+  for (int i = 0; i < kept_rows; ++i) check(std::strcmp(text(widget(window, i)), "") == 0);
+}
+
+// The rows stand where the state says, so the window is no scroll container of LVGL: a drag
+// would move the kept rows apart from the state.
+void the_window_does_not_scroll(crui::obj screen) {
+  fill(entries_room);
+  pan = 0 * px;
+  auto root = crui::mount<agenda>(screen);
+  if (!root) return check(false);
+  check(!lv_obj_is_scrollable(root->root().raw()));
+}
+
+// A state that lets go of its watchers leaves the window where it stood, also for a change of
+// the list afterwards.
+void the_window_stays_when_its_state_lets_go(crui::obj screen) {
+  fill(8);
+  pan = row_height * px;
+  auto root = crui::mount<agenda>(screen);
+  if (!root) return check(false);
+  const crui::obj window = root->root();
+  pan.reset();
+  pan = 5 * row_height * px;  // nobody follows it any more
+  check(shows(window, 1, "one", 0));
+  entries.update(1, [](entry& e) { e.title = "still here"; });
+  check(entries.insert(0, {9, "in front"}).has_value());
+  check(shows(window, 1, "zero", 0) && shows(window, 2, "still here", row_height));
+  entries.erase(0);
+  pan = 0 * px;
+}
+
+// A handler of a row may move the list while the window sets that row's fields: the window
+// then shows the place the state has in the end.
+constinit bool jumps = false;
+constexpr int jump_to = 9 * row_height;
+
+constexpr auto jumping_row = crui::group(
+    {.size = {100 * pct, row_height * px}},
+    crui::textarea({.text = crui::bind(&entry::title), .on_value_changed = [] {
+                      if (jumps) pan = jump_to * px;
+                    }}));
+
+constexpr auto jumping = crui::group(
+    {.size = {320 * px, 160 * px}},
+    crui::each_visible(entries, {.at = crui::bind(pan), .row_size = row_height * px, .rows = kept_rows},
+                       jumping_row));
+
+void a_row_may_move_the_list_while_it_is_shown(crui::obj screen) {
+  fill(entries_room);
+  pan = 0 * px;
+  jumps = false;
+  auto root = crui::mount<jumping>(screen);
+  if (!root) return check(false);
+  const crui::obj window = root->root();
+  const auto shown_text = [&](int slot) { return lv_textarea_get_text(lv_obj_get_child(widget(window, slot), 0)); };
+  jumps = true;
+  pan = row_height * px;  // row 5 comes in, and its handler jumps to row 9
+  jumps = false;
+  check(pan.get() == jump_to * px);
+  for (int row = 9; row < 9 + kept_rows; ++row) {
+    lv_obj_t* w = widget(window, row % kept_rows);
+    check(!hidden(w) && y_of(w) == (row - 9) * row_height);
+    check(std::strcmp(shown_text(row % kept_rows), names[row % named]) == 0);
+  }
+}
+
 // A row outside the window changes: nothing is shown of it, until the window comes to it.
 void a_row_outside_the_window_waits(crui::obj screen) {
   fill(entries_room);
@@ -198,8 +281,7 @@ void a_move_takes_no_memory(crui::obj screen) {
     auto root = crui::mount<agenda>(screen);
     if (!root) return check(false);
     const crui::obj window = root->root();
-    // A label keeps a copy of its text, as long as the text, so the heap is compared between
-    // two passes over the whole list that end where they began.
+    // The heap is compared between two passes over the whole list that end where they began.
     const auto pass = [] {
       for (int at = 0; at <= (entries_room - 1) * row_height; at += 7) pan = at * px;
       pan = 0 * px;
@@ -211,6 +293,26 @@ void a_move_takes_no_memory(crui::obj screen) {
     check(children(window) == kept_rows);
   }
   check(free_bytes() == before_the_mount);
+}
+
+// A mount that finds no memory fails, and leaves nothing behind: the state and the list have
+// no watcher of it. The steps are coarse on purpose: LVGL's own setter of a position does not
+// survive a failed allocation, so a sweep byte by byte stops inside LVGL.
+void a_mount_without_memory_fails(crui::obj screen) {
+  fill(entries_room);
+  pan = 0 * px;
+  const std::size_t before = free_bytes();
+  int failed = 0;
+  for (std::size_t room = 0; room <= heap_steps * heap_step; room += heap_step) {
+    full_heap no_room{room};
+    auto root = crui::mount<agenda>(screen);
+    failed += root ? 0 : 1;
+    if (!root) check(root.error() == crui::mount_error::out_of_memory);
+  }
+  check(failed > 1);
+  check(free_bytes() == before && lv_obj_get_child_count(screen.raw()) == 0);
+  pan = row_height * px;
+  entries.erase(0);
 }
 
 // The window goes: the state and the list forget it, and may change.
@@ -253,8 +355,13 @@ int main() {
   a_row_that_comes_in_takes_the_widgets_of_one_that_left(screen);
   the_ends_of_the_list_are_empty(screen);
   a_change_of_the_list_is_shown(screen);
+  a_widget_with_no_row_lets_go_of_its_text(screen);
+  the_window_does_not_scroll(screen);
+  the_window_stays_when_its_state_lets_go(screen);
+  a_row_may_move_the_list_while_it_is_shown(screen);
   a_row_outside_the_window_waits(screen);
   a_move_takes_no_memory(screen);
+  a_mount_without_memory_fails(screen);
   the_window_goes_before_its_state_and_list(screen);
   the_rows_follow_the_children_before_them(screen);
 

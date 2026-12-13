@@ -1247,6 +1247,15 @@ inline constexpr bool detail::is_structural<detail::visible_node<S, Row...>> = t
 
 namespace detail {
 
+// Whether the root of a row template says where it stands, which the window does.
+template <class Node>
+consteval bool places_itself(const Node& n) {
+  if constexpr (requires { n.p.y; n.p.align; })
+    return n.p.y.set || n.p.align.set;
+  else
+    return false;
+}
+
 // What a window needs of the list it shows and of its row template: one table for each
 // crui::each_visible of a program. The logic is in visible_view, which is no template.
 struct visible_kind {
@@ -1255,6 +1264,7 @@ struct visible_kind {
   watcher_chain& (*watchers)(const void* rows);
   lv_obj_t* (*build)(lv_obj_t* outlet);                // the widgets of one row, with no fields set yet; null without memory
   void (*apply)(lv_obj_t* widgets, const void* row);  // sets the fields of a row
+  void (*blank)(lv_obj_t* widgets);                    // sets the fields of a row that holds nothing
   const void* place;                                   // the state of .at
   source_ops_fn place_ops;
   std::int32_t row_size;
@@ -1289,9 +1299,12 @@ class visible_view : list_watcher {
   const void* rows_;  // null once the list is gone
   lv_obj_t* outlet_;
   std::int32_t first_;
+  std::int64_t at_ = 0;            // the list's place, as the state said it last
   std::int64_t top_ = 0;
-  bool filled_ = false;             // false until the first show, and after a change of the list
-  std::int64_t erased_ = nowhere;   // the row that goes, while the views hear of it: it is still in the list
+  bool filled_ = false;            // false until the first show, and after a change of the list
+  bool showing_ = false;           // a pass over the kept rows runs
+  bool again_ = false;             // the place or the list changed during the pass
+  std::int64_t erased_ = nowhere;  // the row that goes, while the views hear of it: it is still in the list
 
   visible_view(const visible_kind& kind, const void* rows, lv_obj_t* outlet)
       : list_watcher{nullptr, &visible_view::follow},
@@ -1315,10 +1328,12 @@ class visible_view : list_watcher {
     }
     kind.watchers(rows).link(self);
     if (!self->build_rows()) return false;
+    // The rows stand where the state says: a drag must not scroll them apart from it.
+    lv_obj_set_scrollable(outlet, false);
     self->place_.self = self;
     self->place_.changed = &visible_view::on_place;
     kind.place_ops().watchers(kind.place).append(self->place_);
-    self->show();
+    on_place(self->place_);
     return true;
   }
 
@@ -1337,12 +1352,19 @@ class visible_view : list_watcher {
       lv_obj_t* w = kind_->build(outlet_);
       if (w == nullptr) return false;
       lv_obj_set_ignore_layout(w, true);
+      kind_->blank(w);
       lv_obj_set_hidden(w, true);
     }
     return true;
   }
 
-  static void on_place(watch_node& n) { static_cast<place_node&>(n).self->show(); }
+  // The state is read here only: once it lets go of its watchers (crui::state::reset, or its end)
+  // the window stays where it stood, also when the list changes afterwards.
+  static void on_place(watch_node& n) {
+    auto* self = static_cast<place_node&>(n).self;
+    self->at_ = self->kind_->place_ops().number(self->kind_->place);
+    self->show();
+  }
 
   static bool follow(list_watcher* w, const list_change& c) {
     auto* self = static_cast<visible_view*>(w);
@@ -1375,10 +1397,23 @@ class visible_view : list_watcher {
     return kind_->at(rows_, static_cast<std::size_t>(after_the_erased ? row + 1 : row));
   }
 
+  // Shows the kept rows. Setting a field may run a handler of the row that moves the list or
+  // changes it: the pass that runs is then finished and one more follows, with the place of then.
+  void show() {
+    again_ = true;
+    if (showing_) return;
+    showing_ = true;
+    while (again_) {
+      again_ = false;
+      show_once();
+    }
+    showing_ = false;
+  }
+
   // Puts each kept widget where its row stands, and sets its fields if it shows another row
   // than before. A widget whose row the list does not have is hidden.
-  void show() {
-    const std::int64_t at = kind_->place_ops().number(kind_->place);
+  void show_once() {
+    const std::int64_t at = at_;
     const std::int64_t top = top_row(at, kind_->row_size);
     for (std::int32_t slot = 0; slot < kind_->kept; ++slot) {
       const std::int64_t row = row_in_slot(top, slot, kind_->kept);
@@ -1390,10 +1425,18 @@ class visible_view : list_watcher {
   }
 
   void show_slot(lv_obj_t* w, std::int64_t row, bool same, std::int64_t at) {
-    if (row < 0 || row >= size()) return lv_obj_set_hidden(w, true);
+    if (row < 0 || row >= size()) return hide(w);
     if (!same) kind_->apply(w, value_at(row));
     lv_obj_set_hidden(w, false);
     lv_obj_set_y(w, static_cast<std::int32_t>(row * kind_->row_size - at));
+  }
+
+  // A text of a row is shown where it lies, with no copy: a widget that shows no row any more
+  // lets go of it, because the row may end.
+  void hide(lv_obj_t* w) {
+    if (lv_obj_is_hidden(w)) return;
+    kind_->blank(w);
+    lv_obj_set_hidden(w, true);
   }
 };
 
@@ -1410,6 +1453,13 @@ struct visible_parts {
   static_assert(LV_COORD_IS_PX(node.options.row_size.raw()) && node.options.row_size.raw() > 0,
                 "crui: .row_size of crui::each_visible is the way from one row to the next, in pixels and "
                 "more than none: .row_size = 128 * crui::px.");
+  static_assert(!places_itself(descend<Path..., 0>(Tree)),
+                "crui: the window of crui::each_visible places its rows, from its top downward: the row template's "
+                "own widget sets no .y and no .align. Put that widget in a crui::group and give the group to "
+                "crui::each_visible.");
+  static_assert(std::default_initializable<typename source::value_type>,
+                "crui: a kept widget of crui::each_visible that shows no row shows an empty one, so the row type "
+                "is made without arguments. Give its members default values.");
   static_assert(node.options.rows > 0,
                 "crui: .rows of crui::each_visible is how many rows are kept: as many as the window shows at "
                 "once, the ones its edges cut too. Give it: .rows = 5.");
@@ -1431,11 +1481,18 @@ struct visible_parts {
 
   static void apply(lv_obj_t* w, const void* row) { apply_row<Tree, Path..., 0>(w, row); }
 
+  // A row that holds nothing, for a kept widget with no row: its texts outlive every row.
+  static void blank(lv_obj_t* w) {
+    static const typename source::value_type nothing{};
+    apply_row<Tree, Path..., 0>(w, &nothing);
+  }
+
   static constexpr visible_kind kind{&size,
                                      &at,
                                      &watchers,
                                      &build_row,
                                      &apply,
+                                     &blank,
                                      node.options.at.state.source,
                                      node.options.at.state.ops,
                                      node.options.row_size.raw(),
