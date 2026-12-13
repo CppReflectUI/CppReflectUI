@@ -203,6 +203,10 @@ template <class... A>
   requires detail::not_read<"crui/gesture.hpp", A...>
 stub::anything hold(A&&...) = delete("crui::hold is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
 
+template <class... A>
+  requires detail::not_read<"crui/gesture.hpp", A...>
+stub::anything dragged(A&&...) = delete("crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
+
 // crui/shown.hpp
 namespace detail {
 template <class Pattern, class T>

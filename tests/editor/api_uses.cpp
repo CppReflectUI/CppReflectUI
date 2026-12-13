@@ -690,6 +690,8 @@ static_assert(std::same_as<decltype(crui::animatable_style<>{}.arc_width), crui:
 
 static_assert(crui::gesture_settings<crui::gesture_limits>);
 crui::state<crui::percent> hold_progress{crui::percent{0}};
+crui::state<crui::length> drag_pan{0 * px};
+crui::state<crui::counter> drag_level{crui::counter{0}};
 void on_swipe(crui::swipe) {}
 constexpr auto swipe_page = crui::box({.id = "swipes", .on_swiped = &on_swipe});
 void on_turn(crui::counter) {}
@@ -704,6 +706,12 @@ crui::task<> count_clicks(crui::view<"button"> button, crui::view<"arc"> arc) {
   static_cast<void>(steps);
   const bool held = co_await crui::hold(button, 1 * sec, hold_progress);
   static_cast<void>(held);
+  const crui::drag_speed left_at = co_await crui::dragged(
+      button, crui::drag_options{.starts_after = 12 * px,
+                                 .x = crui::against_finger(drag_pan, 0 * px, 100 * px),
+                                 .y = crui::with_finger(drag_level, crui::counter{0}, crui::counter{9})});
+  const crui::per_second sideways = left_at.x;
+  static_cast<void>(sideways.value);
   co_await button.next().clicked;
   co_await button.next().value_changed;
   co_await crui::sleep(100 * ms);

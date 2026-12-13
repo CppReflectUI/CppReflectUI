@@ -75,6 +75,7 @@ inline constexpr fallback fallbacks[] = {
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"shown"sv, "crui/shown.hpp"sv},         {"when"sv, "crui/shown.hpp"sv},
     {"swiped"sv, "crui/gesture.hpp"sv},      {"hold"sv, "crui/gesture.hpp"sv},
+    {"dragged"sv, "crui/gesture.hpp"sv},
     {"encoder"sv, "crui/encoder.hpp"sv},     {"turned"sv, "crui/encoder.hpp"sv},
     {"most_encoder_samples"sv, "crui/encoder.hpp"sv},
     {"resolved_tokens"sv, "crui/resolver.hpp"sv},
@@ -145,6 +146,10 @@ void swiped(A&&...) = delete("crui::swiped is in <crui/gesture.hpp>: add #includ
 template <class... A>
   requires detail::not_read<"crui/gesture.hpp", A...>
 void hold(A&&...) = delete("crui::hold is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
+
+template <class... A>
+  requires detail::not_read<"crui/gesture.hpp", A...>
+void dragged(A&&...) = delete("crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
 
 // crui/encoder.hpp
 template <class... A>

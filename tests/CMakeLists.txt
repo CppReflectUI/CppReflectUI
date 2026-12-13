@@ -126,6 +126,13 @@ add_test(NAME pointer_parts_violation_feed_of_nothing
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 cppreflectui_test(gesture)
 cppreflectui_test(gesture_internals)
+cppreflectui_test(dragged)
+cppreflectui_test(dragged_internals)
+foreach(case nothing_moves limits_out_of_order limit_in_percent)
+  add_test(NAME dragged_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:dragged> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # A wait on a widget that is none, and a wait armed by no task, end the program.
 foreach(case swipe_of_nothing hold_of_nothing swipe_without_task hold_without_task)
   add_test(NAME gesture_violation_${case}
@@ -1662,6 +1669,7 @@ cppreflectui_compile_fail_message(mode_look_no_designs static_assert "crui: no d
 cppreflectui_compile_fail(missing_header_image_file "crui::image_file is in <crui/image.hpp>: add #include <crui/image.hpp>")
 cppreflectui_compile_fail(missing_header_swiped "crui::swiped is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>")
 cppreflectui_compile_fail(missing_header_hold "crui::hold is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>")
+cppreflectui_compile_fail(missing_header_dragged "crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>")
 cppreflectui_compile_fail(missing_header_mask_file "crui::mask_file is in <crui/image.hpp>: add #include <crui/image.hpp>")
 cppreflectui_compile_fail(missing_header_resolved_tokens "crui::resolved_tokens is in <crui/resolver.hpp>: add #include <crui/resolver.hpp>")
 cppreflectui_compile_fail(missing_header_image_of "crui::image_of is in <crui/image.hpp>: add #include <crui/image.hpp>")
@@ -1730,4 +1738,7 @@ cppreflectui_compile_fail_message(icon_name_too_long constexpr "crui: there is n
 
 # Gestures (crui/gesture.hpp).
 cppreflectui_compile_fail_message(hold_progress_not_percent deleted "crui: the progress of crui::hold is a crui::state<crui::percent>: crui::state<crui::percent> progress{crui::percent{0}}. It goes from 0 to 100 while the finger stays.")
+cppreflectui_compile_fail_message(dragged_names_nothing deleted "crui: crui::dragged names the states that follow the finger: crui::dragged(widget, {.x = crui::against_finger(pan, first, last)}), with .y for the other direction.")
+cppreflectui_compile_fail_message(dragged_state_not_a_number deleted "crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number.")
+cppreflectui_compile_fail_message(dragged_state_against_not_a_number deleted "crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number.")
 cppreflectui_compile_fail(swiped_not_a_view "no matching function for call to 'swiped\\(int\\)'")

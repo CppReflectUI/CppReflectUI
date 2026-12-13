@@ -77,6 +77,8 @@ auto next_swipe = crui::swiped<crui::swipe::left>(crui::obj{nullptr});
 
 // expected-error@+1 {{crui::hold is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>}}
 auto next_hold = crui::hold(crui::obj{nullptr}, crui::duration{1000});
+// expected-error@+1 {{crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>}}
+auto next_drag = crui::dragged(crui::obj{nullptr});
 
 // expected-error@*:* {{crui::is<...>(tree) is an arm of crui::shown, in <crui/shown.hpp>: add #include <crui/shown.hpp>}}
 auto an_arm = crui::is<mode::a>(a);
