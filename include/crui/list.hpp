@@ -124,9 +124,25 @@ struct list_watcher {
 
 // The watchers of one list, linked through the watchers themselves: no memory of its own.
 class watcher_chain {
+  // A walk over the watchers that runs: the one it tells next, kept where unlink() finds it, so a
+  // watcher that ends another one (a handler of its row deletes a widget that holds both) is safe.
+  struct walk {
+    list_watcher* next;
+    walk* outer;
+  };
+
   list_watcher* first_ = nullptr;
+  walk* walks_ = nullptr;
   bool telling_ = false;
   std::size_t going_ = no_row;
+
+  // The next watcher of a walk, or null at its end or at `stop`.
+  static list_watcher* step(walk& k, const list_watcher* stop = nullptr) {
+    list_watcher* w = k.next;
+    if (w == stop || w == nullptr) return nullptr;
+    k.next = w->next;
+    return w;
+  }
 
  public:
   static constexpr std::size_t no_row = static_cast<std::size_t>(-1);
@@ -142,6 +158,8 @@ class watcher_chain {
   }
 
   void unlink(const list_watcher* w) {
+    for (walk* k = walks_; k != nullptr; k = k->outer)
+      if (k->next == w) k->next = w->next;
     for (list_watcher** p = &first_; *p != nullptr; p = &(*p)->next) {
       if (*p == w) {
         *p = w->next;
@@ -162,11 +180,11 @@ class watcher_chain {
     telling_ = true;
     going_ = c.kind == change_kind::erased ? c.at : no_row;
     list_watcher* failed = nullptr;
-    for (list_watcher* w = first_; w != nullptr && failed == nullptr;) {
-      list_watcher* next = w->next;
+    walk k{first_, walks_};
+    walks_ = &k;
+    for (list_watcher* w = step(k); w != nullptr && failed == nullptr; w = step(k))
       if (!w->follow(w, c)) failed = w;
-      w = next;
-    }
+    walks_ = k.outer;
     going_ = no_row;
     telling_ = false;
     return failed;
@@ -177,11 +195,10 @@ class watcher_chain {
   bool tell_all(const list_change& c) {
     telling_ = true;
     bool all = true;
-    for (list_watcher* w = first_; w != nullptr;) {
-      list_watcher* next = w->next;
-      all = w->follow(w, c) && all;
-      w = next;
-    }
+    walk k{first_, walks_};
+    walks_ = &k;
+    for (list_watcher* w = step(k); w != nullptr; w = step(k)) all = w->follow(w, c) && all;
+    walks_ = k.outer;
     telling_ = false;
     return all;
   }
@@ -190,11 +207,10 @@ class watcher_chain {
   void tell_until(const list_change& c, const list_watcher* stop) {
     telling_ = true;
     going_ = c.kind == change_kind::erased ? c.at : no_row;
-    for (list_watcher* w = first_; w != stop && w != nullptr;) {
-      list_watcher* next = w->next;
-      w->follow(w, c);
-      w = next;
-    }
+    walk k{first_, walks_};
+    walks_ = &k;
+    for (list_watcher* w = step(k, stop); w != nullptr; w = step(k, stop)) w->follow(w, c);
+    walks_ = k.outer;
     going_ = no_row;
     telling_ = false;
   }
@@ -689,16 +705,23 @@ consteval bool has_fields() {
 }
 
 // Sets every property of the row whose root is `w` that follows a field of `row`. The node at
-// Path is the root of the row template. The same step builds a row and changes one.
+// Path is the root of the row template. The same step builds a row and changes one. Setting a
+// property may run a handler of the row, and that may delete the widget that holds the rows:
+// `ended` is then true, and nothing of the row is touched any more.
 template <const auto& Tree, std::size_t... Path>
-void apply_row(lv_obj_t* w, const void* row) {
+void apply_row(lv_obj_t* w, const void* row, const bool& ended) {
   using node_type = std::remove_cvref_t<decltype(descend<Path...>(Tree))>;
   template for (constexpr auto i : set_members<Tree, Path...>) {
-    if constexpr (follows_field<Tree, i, Path...>()) apply_field<Tree, i, Path...>(w, row);
+    if constexpr (follows_field<Tree, i, Path...>()) {
+      if (ended) return;
+      apply_field<Tree, i, Path...>(w, row);
+    }
   }
   template for (constexpr auto k : indices<kid_count<node_type>>) {
-    if constexpr (has_fields<Tree, Path..., k>())
-      apply_row<Tree, Path..., k>(tree_child_of<k, kid_count<node_type>>(w), row);
+    if constexpr (has_fields<Tree, Path..., k>()) {
+      if (ended) return;
+      apply_row<Tree, Path..., k>(tree_child_of<k, kid_count<node_type>>(w), row, ended);
+    }
   }
 }
 
@@ -852,9 +875,10 @@ struct each_kind {
   std::int32_t (*key)(const void* row);
   watcher_chain& (*watchers)(const void* rows);
   // The widgets of `row`, after the other children of `outlet`, with its fields set; null if
-  // LVGL had no memory, and then nothing of them is left.
-  lv_obj_t* (*build)(lv_obj_t* outlet, const void* row);
-  void (*apply)(lv_obj_t* widgets, const void* row);  // sets the fields of a row again
+  // LVGL had no memory, and then nothing of them is left, or if `ended` became true.
+  lv_obj_t* (*build)(lv_obj_t* outlet, const void* row, const bool& ended);
+  // Sets the fields of a row again, until `ended` is true: a handler deleted the outlet.
+  void (*apply)(lv_obj_t* widgets, const void* row, const bool& ended);
   void (*on_row)(lv_obj_t* widgets, const void* row);  // .on_row, or null
   lv_subject_t* (*selection)();                        // the state of .selected, or null
 };
@@ -863,6 +887,12 @@ struct each_kind {
 // row it shows, so that a reset finds the widgets of a key again. It lives on LVGL's heap,
 // as long as the widget that holds the rows: start() makes it, that widget's deletion frees
 // it. Row i is that widget's child first_ + i. The keys follow the block in the same allocation.
+//
+// Building a row, setting its fields, .on_row and deleting a row may each run a handler of the
+// program, and that may delete the widget that holds the rows, and with it this block. Each pass
+// keeps a flag on its stack that the deletion sets (ended_), hands it down as `ended`, and reads
+// nothing of the block or of its widgets once it is true. A function that returns bool returns
+// false then.
 class each_view : list_watcher {
   const each_kind* kind_;
   const void* rows_;  // null once the list is gone
@@ -872,6 +902,7 @@ class each_view : list_watcher {
   bool broken_ = false;           // LVGL had no memory to follow a reset: no rows are shown
   lv_obj_t* selected_ = nullptr;  // the row in the checked state
   bool quiet_ = false;            // the view deletes a row: the focus that LVGL moves selects nothing
+  bool* ended_ = nullptr;         // where the pass that runs reads that the block was freed under it
   std::int32_t* keys_;            // capacity + 1: a row with a new key is built before the old goes
 
   each_view(const each_kind& kind, const void* rows, lv_obj_t* outlet, std::int32_t* keys)
@@ -897,7 +928,12 @@ class each_view : list_watcher {
       return false;
     }
     kind.watchers(rows).link(self);
-    return self->follow_selection() && self->fill();
+    bool ended = false;
+    self->ended_ = &ended;
+    const bool filled = self->follow_selection() && self->fill(ended);
+    if (ended) return false;
+    self->ended_ = nullptr;
+    return filled;
   }
 
  private:
@@ -907,6 +943,7 @@ class each_view : list_watcher {
 
   static void on_outlet_delete(lv_event_t* e) {
     auto* self = static_cast<each_view*>(lv_event_get_user_data(e));
+    if (self->ended_ != nullptr) *self->ended_ = true;
     self->close();
     self->~each_view();
     lv_free(self);
@@ -925,52 +962,60 @@ class each_view : list_watcher {
       self->rows_ = nullptr;
       return true;
     }
-    if (self->broken_) {
-      // An erased row is still in the list while the views hear of it: fill after the change.
-      if (c.kind != change_kind::erased) self->broken_ = !self->fill();
-      return true;
-    }
-    return self->follow_change(c);
+    bool ended = false;
+    self->ended_ = &ended;
+    const bool followed = self->broken_ ? self->mend(c, ended) : self->follow_change(c, ended);
+    if (ended) return true;  // the view is gone: nothing of it is left to undo
+    self->ended_ = nullptr;
+    return followed;
   }
 
-  bool follow_change(const list_change& c) {
+  // A view that shows nothing tries again with each change. An erased row is still in the list
+  // while the views hear of it: fill after the change.
+  bool mend(const list_change& c, const bool& ended) {
+    if (c.kind == change_kind::erased) return true;
+    const bool filled = fill(ended);
+    if (!ended) broken_ = !filled;
+    return true;
+  }
+
+  bool follow_change(const list_change& c, const bool& ended) {
     switch (c.kind) {
       case change_kind::inserted:
-        return build_row(c.at);
+        return build_row(c.at, ended) || ended;
       case change_kind::erased:
-        erase_row(c.at);
+        erase_row(c.at, ended);
         return true;
       case change_kind::moved:
         move_row(c.at, c.to);
         return true;
       case change_kind::changed:
-        change_row(c.at);
+        change_row(c.at, ended);
         return true;
       default:
-        return reset();
+        return reset(ended);
     }
   }
 
   // Builds the rows of the whole list. On failure no rows are shown.
-  bool fill() {
+  bool fill(const bool& ended) {
     for (std::size_t i = 0; i < size(); ++i) {
-      if (!build_row(i)) {
-        clear_rows();
-        return false;
-      }
+      if (build_row(i, ended)) continue;
+      clear_rows(ended);
+      return false;
     }
     return true;
   }
 
-  void clear_rows() {
-    while (shown_ > 0) erase_row(shown_ - 1);
+  void clear_rows(const bool& ended) {
+    while (!ended && shown_ > 0) erase_row(shown_ - 1, ended);
   }
 
   // Builds the widgets of list row `at`, at its place. False if LVGL had no memory; then
   // nothing is left of them.
-  bool build_row(std::size_t at) {
+  bool build_row(std::size_t at, const bool& ended) {
     const void* value = value_at(at);
-    lv_obj_t* w = kind_->build(outlet_, value);
+    lv_obj_t* w = kind_->build(outlet_, value, ended);
     if (w == nullptr) return false;
     if (!hook(w)) {
       lv_obj_delete(w);
@@ -982,14 +1027,15 @@ class each_view : list_watcher {
     ++shown_;
     mark(w, at);
     if (kind_->on_row != nullptr) kind_->on_row(w, value);
-    return true;
+    return !ended;
   }
 
-  void erase_row(std::size_t at) {
+  void erase_row(std::size_t at, const bool& ended) {
     lv_obj_t* w = row(at);
     if (w == selected_) selected_ = nullptr;
     quiet_ = true;
     lv_obj_delete(w);
+    if (ended) return;
     quiet_ = false;
     shift(keys_, at, shown_ - 1);
     --shown_;
@@ -1002,30 +1048,31 @@ class each_view : list_watcher {
 
   // The same key: the bound properties are set again. A new key: a new row, unless LVGL has no
   // memory for it; then the old widgets show the new values.
-  void change_row(std::size_t at) {
+  void change_row(std::size_t at, const bool& ended) {
     const void* value = value_at(at);
     const std::int32_t k = kind_->key(value);
-    if (k != keys_[at] && build_row(at)) {
-      erase_row(at + 1);
-      return;
-    }
+    if (k != keys_[at] && build_row(at, ended)) return erase_row(at + 1, ended);
+    if (ended) return;
     keys_[at] = k;
-    kind_->apply(row(at), value);
+    kind_->apply(row(at), value, ended);
   }
 
   // All rows may be new. The rows whose key went are deleted; each other key keeps its
   // widgets, which move into place; a new key gets a new row.
-  bool reset() {
-    drop_missing();
-    for (std::size_t i = 0; i < size(); ++i) {
-      if (!place_row(i)) {
-        clear_rows();
-        broken_ = true;
-        return false;
-      }
-    }
-    while (shown_ > size()) erase_row(shown_ - 1);  // the rows of a key given twice
+  bool reset(const bool& ended) {
+    drop_missing(ended);
+    for (std::size_t i = 0; !ended && i < size(); ++i)
+      if (!place_row(i, ended)) return give_up(ended);
+    while (!ended && shown_ > size()) erase_row(shown_ - 1, ended);  // the rows of a key given twice
     return true;
+  }
+
+  // A reset that LVGL had no memory for: no rows are shown.
+  bool give_up(const bool& ended) {
+    clear_rows(ended);
+    if (ended) return true;
+    broken_ = true;
+    return false;
   }
 
   bool has_key(std::int32_t k) const {
@@ -1036,9 +1083,9 @@ class each_view : list_watcher {
 
   // Deletes the rows whose key the list no longer has, and the later rows of a key shown twice:
   // then no more rows are shown than the list has, and the keys fit their room.
-  void drop_missing() {
-    for (std::size_t i = shown_; i-- > 0;)
-      if (!has_key(keys_[i]) || shown_before(i)) erase_row(i);
+  void drop_missing(const bool& ended) {
+    for (std::size_t i = ended ? 0 : shown_; !ended && i-- > 0;)
+      if (!has_key(keys_[i]) || shown_before(i)) erase_row(i, ended);
   }
 
   bool shown_before(std::size_t i) const {
@@ -1047,13 +1094,13 @@ class each_view : list_watcher {
     return false;
   }
 
-  bool place_row(std::size_t i) {
+  bool place_row(std::size_t i, const bool& ended) {
     const std::int32_t k = kind_->key(value_at(i));
     std::size_t j = i;
     while (j < shown_ && keys_[j] != k) ++j;
-    if (j == shown_) return build_row(i);
+    if (j == shown_) return build_row(i, ended) || ended;
     if (j != i) move_row(j, i);
-    kind_->apply(row(i), value_at(i));
+    kind_->apply(row(i), value_at(i), ended);
     return true;
   }
 
@@ -1121,19 +1168,20 @@ struct each_parts {
   static std::int32_t key(const void* row) { return key_number(static_cast<const row_type*>(row)->*node.key); }
   static watcher_chain& watchers(const void* rows) { return list_access::watchers(*static_cast<const source*>(rows)); }
 
-  static lv_obj_t* build_row(lv_obj_t* outlet, const void* row) {
+  static lv_obj_t* build_row(lv_obj_t* outlet, const void* row, const bool& ended) {
     std::array<lv_obj_t*, row_ids + 1> ids{};  // a row keeps no ids: see crui::row_view
     build_state st{ids.data()};
     lv_obj_t* w = build<Tree, Path..., 0>(outlet, st);
-    if (w != nullptr && !st.ok) {
+    if (ended || w == nullptr) return nullptr;
+    if (!st.ok) {
       lv_obj_delete(w);
       return nullptr;
     }
-    if (w != nullptr) apply_row<Tree, Path..., 0>(w, row);
-    return w;
+    apply_row<Tree, Path..., 0>(w, row, ended);
+    return ended ? nullptr : w;
   }
 
-  static void apply(lv_obj_t* w, const void* row) { apply_row<Tree, Path..., 0>(w, row); }
+  static void apply(lv_obj_t* w, const void* row, const bool& ended) { apply_row<Tree, Path..., 0>(w, row, ended); }
   static void on_row(lv_obj_t* w, const void* row) { node.options.on_row(obj{w}, *static_cast<const row_type*>(row)); }
 
   static_assert(is_null(node.options.selected.state.source) || !sets_checked(descend<Path..., 0>(Tree)),
@@ -1280,8 +1328,9 @@ struct visible_kind {
   const void* (*at)(const void* rows, std::size_t i);  // row i of the list
   watcher_chain& (*watchers)(const void* rows);
   lv_obj_t* (*build)(lv_obj_t* outlet);                // the widgets of one row, with no fields set yet; null without memory
-  void (*apply)(lv_obj_t* widgets, const void* row);  // sets the fields of a row
-  void (*blank)(lv_obj_t* widgets);                    // sets the fields of a row that holds nothing
+  // Both set fields until `ended` is true: a handler of the row deleted the outlet.
+  void (*apply)(lv_obj_t* widgets, const void* row, const bool& ended);  // sets the fields of a row
+  void (*blank)(lv_obj_t* widgets, const bool& ended);  // sets the fields of a row that holds nothing
   const void* place;                                   // the state of .at
   source_ops_fn place_ops;
   std::int32_t row_size;
@@ -1343,7 +1392,12 @@ class visible_view : list_watcher {
     }
     // The list and the state are followed once every kept row is built: a handler of a row
     // that changes the list while the rows are made must not reach a window half made.
-    if (!self->build_rows()) return false;
+    bool ended = false;
+    self->ended_ = &ended;
+    const bool built = self->build_rows(ended);
+    if (ended) return false;  // a handler of a row deleted the outlet while its rows were made
+    self->ended_ = nullptr;
+    if (!built) return false;
     kind.watchers(rows).link(self);
     // The rows stand where the state says: a drag must not scroll them apart from it.
     lv_obj_set_scrollable(outlet, false);
@@ -1365,12 +1419,13 @@ class visible_view : list_watcher {
   }
 
   // The kept rows place themselves: the layout of the widget that holds them leaves them alone.
-  bool build_rows() {
+  bool build_rows(const bool& ended) {
     for (std::int32_t i = 0; i < kind_->kept; ++i) {
       lv_obj_t* w = kind_->build(outlet_);
-      if (w == nullptr) return false;
+      if (ended || w == nullptr) return false;
       lv_obj_set_ignore_layout(w, true);
-      kind_->blank(w);
+      kind_->blank(w, ended);
+      if (ended) return false;
       lv_obj_set_hidden(w, true);
     }
     return true;
@@ -1403,7 +1458,7 @@ class visible_view : list_watcher {
     ended_ = &ended;
     showing_ = true;
     again_ = false;
-    kind_->apply(lv_obj_get_child(outlet_, first_ + static_cast<std::int32_t>(slot)), value_at(row));
+    kind_->apply(lv_obj_get_child(outlet_, first_ + static_cast<std::int32_t>(slot)), value_at(row), ended);
     if (ended) return true;
     ended_ = nullptr;
     showing_ = false;
@@ -1464,7 +1519,7 @@ class visible_view : list_watcher {
 
   void show_slot(lv_obj_t* w, std::int64_t row, bool same, std::int64_t at, const bool& ended) {
     if (row < 0 || row >= size()) return hide(w, ended);
-    if (!same) kind_->apply(w, value_at(row));
+    if (!same) kind_->apply(w, value_at(row), ended);
     if (ended) return;
     lv_obj_set_hidden(w, false);
     lv_obj_set_y(w, static_cast<std::int32_t>(row * kind_->row_size - at));
@@ -1474,7 +1529,7 @@ class visible_view : list_watcher {
   // lets go of it, because the row may end.
   void hide(lv_obj_t* w, const bool& ended) {
     if (lv_obj_is_hidden(w)) return;
-    kind_->blank(w);  // sets fields, as apply() does: a handler may delete the window
+    kind_->blank(w, ended);  // sets fields, as apply() does: a handler may delete the window
     if (ended) return;
     lv_obj_set_hidden(w, true);
   }
@@ -1519,12 +1574,12 @@ struct visible_parts {
     return w;
   }
 
-  static void apply(lv_obj_t* w, const void* row) { apply_row<Tree, Path..., 0>(w, row); }
+  static void apply(lv_obj_t* w, const void* row, const bool& ended) { apply_row<Tree, Path..., 0>(w, row, ended); }
 
   // A row that holds nothing, for a kept widget with no row: its texts outlive every row.
-  static void blank(lv_obj_t* w) {
+  static void blank(lv_obj_t* w, const bool& ended) {
     static const typename source::value_type nothing{};
-    apply_row<Tree, Path..., 0>(w, &nothing);
+    apply_row<Tree, Path..., 0>(w, &nothing, ended);
   }
 
   static constexpr visible_kind kind{&size,
