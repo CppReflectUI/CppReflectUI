@@ -11,6 +11,7 @@
 #include <cstring>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -247,11 +248,31 @@ constexpr auto quiet = crui::group(
 constinit crui::mounted<quiet> late;        // what a handler mounts
 constinit lv_obj_t* to_end = nullptr;  // what a handler deletes
 
+// Writes over everything LVGL's heap has free. LVGL's own heap leaves a freed widget readable, so
+// a pass that went on with a deleted widget would get away with it: after this it does not.
+void write_over_what_is_free() {
+  constexpr std::size_t largest = std::size_t{1} << 23;
+  constexpr int filler = 0xFF;
+  std::vector<void*> blocks;
+  for (std::size_t size = largest; size >= sizeof(void*); size /= 2) {
+    while (void* block = lv_malloc(size)) {
+      std::memset(block, filler, size);
+      blocks.push_back(block);
+    }
+  }
+  for (void* block : blocks) lv_free(block);
+}
+
+void end_it() {
+  lv_obj_delete(std::exchange(to_end, nullptr));
+  write_over_what_is_free();
+}
+
 void meddle() {
   const meddling now = std::exchange(meddles, meddling::none);  // once
   if (now == meddling::jumps) pan = jump_to * px;
   if (now == meddling::mounts_a_window) check(late.mount(crui::screen_active()).has_value());
-  if (now == meddling::ends_the_window) lv_obj_delete(std::exchange(to_end, nullptr));
+  if (now == meddling::ends_the_window) end_it();
   if (now == meddling::adds_in_front) check(entries.insert(0, {99, "in front"}).has_value());
   if (now == meddling::erases) entries.erase(0);
 }
@@ -353,6 +374,49 @@ void a_row_may_end_its_window(crui::obj screen) {
     lv_mem_monitor(&after);
     check(after.free_size == before.free_size);
     entries.update(0, [](entry& e) { e.title = "still a list"; });  // no window hears, none is read
+  }
+}
+
+// A handler of a row may delete a widget that holds two windows of the list: the second one is
+// gone when the first has heard of the change, and the list does not tell it.
+void a_row_may_end_the_window_told_next(crui::obj screen) {
+  fill(entries_room - 2);
+  pan = 0 * px;
+  lv_obj_t* holder = lv_obj_create(screen.raw());
+  auto told_last = crui::mount<quiet>(crui::obj{holder});
+  auto told_first = crui::mount<meddled>(crui::obj{holder});  // the newest watcher hears first
+  if (!told_first || !told_last) return check(false);
+  to_end = holder;
+  meddles = meddling::ends_the_window;
+  entries.update(2, [](entry& e) { e.title = "changed"; });
+  check(meddles == meddling::none && to_end == nullptr && !told_first && !told_last);
+  check(lv_mem_test() == LV_RESULT_OK && !entries.telling());
+  entries.erase(0);  // no window hears
+}
+
+// crui::each sets its rows with the same step: a handler of a row may delete the widget that
+// holds the rows while a row is changed, and while one is built.
+constexpr auto listed = crui::group({.size = {320 * px, 160 * px}}, crui::each(entries, &entry::hour, meddling_row));
+constexpr int listed_rows = 4;
+
+void a_row_of_each_may_end_its_list(crui::obj screen) {
+  for (const bool by_a_new_row : {false, true}) {
+    fill(listed_rows);
+    lv_mem_monitor_t before;
+    lv_mem_monitor(&before);
+    lv_obj_t* holder = lv_obj_create(screen.raw());
+    auto root = crui::mount<listed>(crui::obj{holder});
+    if (!root) return check(false);
+    to_end = holder;
+    meddles = meddling::ends_the_window;
+    if (by_a_new_row) check(entries.push_back({listed_rows, "new"}).has_value());
+    else entries.update(2, [](entry& e) { e.title = "changed"; });
+    check(meddles == meddling::none && to_end == nullptr && !root);
+    check(lv_mem_test() == LV_RESULT_OK && !entries.telling());
+    lv_mem_monitor_t after;
+    lv_mem_monitor(&after);
+    check(after.free_size == before.free_size);
+    entries.update(0, [](entry& e) { e.title = "still a list"; });
   }
 }
 
@@ -476,6 +540,8 @@ int main(int argc, char** argv) {
   a_window_moved_during_an_erase_leaves_the_row_out(screen);
   a_window_made_during_an_erase_leaves_the_row_out(screen);
   a_row_may_end_its_window(screen);
+  a_row_may_end_the_window_told_next(screen);
+  a_row_of_each_may_end_its_list(screen);
   a_row_outside_the_window_waits(screen);
   a_move_takes_no_memory(screen);
   a_mount_without_memory_fails(screen);
