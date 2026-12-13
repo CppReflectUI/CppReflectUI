@@ -10,6 +10,7 @@
 #include <crui/easing.hpp>
 #include <crui/generated.hpp>
 #include <crui/props.hpp>
+#include <crui/state.hpp>
 #include <crui/task.hpp>
 #include <crui/units.hpp>
 #include <crui/values.hpp>
@@ -35,6 +36,14 @@ using animatable_style = typename stub::animatable_for<"">::type;
 template <detail::fixed W>
 detail::source<bool> animate(view<W> widget, const typename stub::animatable_for<W>::type& what, duration time,
                              const easing& how = {});
+
+/// Moves a state from the value it has to another; what follows the state follows the move:
+///   co_await crui::animate(pan, -128 * crui::px, 300 * crui::ms, crui::ease::out);
+/// The state holds one whole number: a length, a percentage, a count, a named number, a quantity.
+template <class T, class O>
+detail::source<bool> animate(state<T, O>& moved, std::type_identity_t<T> to, duration time, const easing& how = {}) {
+  __builtin_unreachable();
+}
 
 /// A widget and the part and the state whose local style values crui::animate moves: crui::in<"knob">(view).
 template <detail::fixed W, unsigned Selector>

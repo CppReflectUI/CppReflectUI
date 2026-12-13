@@ -70,6 +70,19 @@ crui::task<> press(crui::view<"arc"> arc) {
 - Known limit: nothing removes a local value that an animation has set. It stays, and beats the theme, until another local value replaces it.
 - `crui::in` costs a file nothing until it calls `crui::animate`; the properties are found by reflection from LVGL's `lv_obj_set_style_*` functions.
 
+## A state that moves
+
+`crui::animate(state, to, time)` moves a state from the value it has to another, and everything that follows the state follows the move: a place, a size, a style value, a text.
+
+<!-- snippet: examples/follow/main.cpp glide -->
+```cpp
+// The dot goes to the end of its track and comes to rest there: the animation moves the
+// state, and the dot, its opacity and the slider follow.
+crui::task<> glide() { co_await crui::animate(along, crui::percent{100}, slide, crui::ease::out); }
+```
+
+The state holds one whole number: a length, a `crui::percent`, a `crui::counter`, a named number, an integer, or a quantity with an integer number. A bool, an enum, a colour and a text change at once, so animating one is a compile error (`animate_state_not_a_number`). A newer animation of a state takes over from the older one, from where the state stands, and the older wait gives false. The move starts where the state stands when the task waits for it, also when the animation was made earlier. The way between the two ends is at most 1,048,576 (2^20): LVGL works the values between them out in 32 bits, and a longer way is a contract violation. No widget ends the task that waits, so spawn it with the owner it belongs to. The state outlives its animation, as a `constinit` global does.
+
 ## How the value moves
 
 A fourth argument says how the value moves:

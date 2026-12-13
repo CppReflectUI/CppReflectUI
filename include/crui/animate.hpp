@@ -29,6 +29,16 @@
 // it. A stopped wait ends in the next turn of the LVGL loop, not inside the call
 // that stopped it.
 //
+// crui::animate(state, to, time) moves a state from the value it has to another, and what
+// follows the state follows the move:
+//
+//   co_await crui::animate(pan, -128 * crui::px, 300 * crui::ms, crui::ease::out);
+//
+// The state holds one whole number: a length, a crui::percent, a crui::counter, a named
+// number, an integer or a quantity with an integer number. A newer animation of a state takes
+// over from the older, from where the state stands. The state outlives its animation, as a
+// constinit global does. No widget ends the task that waits.
+//
 // Like a wait for an event, a wait for an animation ties the task to the widget:
 // deleting the widget ends the task. When the task is cancelled, or the animation
 // loses in crui::first, the animation is deleted and the property stays where it was.
@@ -36,6 +46,7 @@
 #include <crui/detail/checked.hpp>
 #include <crui/easing.hpp>
 #include <crui/props.hpp>
+#include <crui/state.hpp>
 #include <crui/style.hpp>
 #include <crui/task.hpp>
 #include <crui/units.hpp>
@@ -301,6 +312,17 @@ void style_step(void* widget, std::int32_t value) {
   [:Setter:](static_cast<lv_obj_t*>(widget), number_as<parameter>(value), Selector);
 }
 
+// LVGL's paths multiply the way between the two ends by up to 1024 (LV_ANIM_RESOLUTION of
+// lv_anim.c) in 32 bits with a sign, and a curve that goes past its end by more. A way of at
+// most 2^20 leaves a curve room to go to twice its end.
+inline constexpr std::int64_t longest_way = std::int64_t{1} << 20;
+
+// Whether LVGL's paths can work out the values between two ends.
+constexpr bool spans_a_path(std::int32_t from, std::int32_t to) {
+  const std::int64_t way = std::int64_t{to} - from;
+  return way <= longest_way && way >= -longest_way;
+}
+
 // One running LVGL animation of one property, as something to wait for.
 //
 // LVGL identifies an animation by the widget and the step function, and lets only
@@ -308,8 +330,10 @@ void style_step(void* widget, std::int32_t value) {
 // owns the animation of a property at any time, and disarm() can delete it by
 // those two.
 struct animation_source {
-  lv_obj_t* widget = nullptr;
+  lv_obj_t* widget = nullptr;  // what the task is tied to; none for the animation of a state
+  void* target = nullptr;      // what LVGL knows the animation by, with the step: the widget or the state
   lv_anim_exec_xcb_t step = nullptr;
+  std::int32_t (*now)(void*) = nullptr;  // of a state: reads where it stands, when the wait begins
   std::int32_t from = 0;
   std::int32_t to = 0;
   std::uint32_t ms = 0;
@@ -317,34 +341,41 @@ struct animation_source {
   void (*done)(void*) = nullptr;
   void* context = nullptr;
   lv_anim_t* running = nullptr;  // the animation, while it runs
-  lv_timer_t* stopped = nullptr; // set after the animation was stopped: ends the wait
+  lv_timer_t* stopped = nullptr; // ends the wait of a stopped animation; of a state, kept paused from the start
   bool finished = false;
 
-  animation_source(lv_obj_t* w, std::uint32_t time) : widget(w), ms(time) {}
+  animation_source(lv_obj_t* w, std::uint32_t time) : widget(w), target(w), ms(time) {}
+  // Of a state: no widget ends the task that waits for it.
+  animation_source(void* state, lv_anim_exec_xcb_t set, std::uint32_t time) : target(state), step(set), ms(time) {}
   animation_source(animation_source&&) = default;  // only moved before it is armed
   ~animation_source() { disarm(); }
 
   // Not noexcept: a function with a precondition should let a violation handler throw.
   bool arm(void (*done_fn)(void*), void* done_context, task_promise_base* owner)
-    pre(widget != nullptr)  // the view is not empty
+    pre(target != nullptr)  // the view is not empty
     pre(step != nullptr)    // a property was given
     pre(owner != nullptr)
   {
     done = done_fn;
     context = done_context;
+    // A state moves from where it stands now, not from where it stood when the animation was
+    // made. LVGL sets the first value as it starts: the value the state has, which tells nobody.
+    if (now != nullptr) from = now(target);
+    contract_assert(spans_a_path(from, to));
     // As for an event: without the record that ties the task to the widget, the
     // task ends here instead of waiting unprotected.
-    if (watch(owner, widget) == nullptr) {
+    if (widget != nullptr && watch(owner, widget) == nullptr) {
       cancel(owner);
       return true;  // stay suspended, with nothing armed, until the task is ended
     }
     // LVGL never reaches the end value of an animation that takes no time.
-    if (ms != 0) running = start();
+    if (ms != 0 && reserve()) running = start();
     if (running != nullptr) return true;
+    release();
     // No time, or no memory for an animation: the property gets its final value at
     // once, without a wait. An older animation of it is over, as if this one had run.
-    lv_anim_delete(widget, step);
-    step(widget, to);
+    lv_anim_delete(target, step);
+    step(target, to);
     finished = true;
     return false;
   }
@@ -353,8 +384,24 @@ struct animation_source {
     if (running != nullptr) {
       lv_anim_set_deleted_cb(running, nullptr);  // this deletion is ours: no wait to end
       running = nullptr;
-      lv_anim_delete(widget, step);
+      lv_anim_delete(target, step);
     }
+    release();
+  }
+
+  // The animation of a state has no widget whose end would end a wait that was stopped, so
+  // the timer that ends it is made before the animation starts, and waits paused. False
+  // without memory for it: the state then gets its value at once.
+  bool reserve() {
+    if (widget != nullptr) return true;
+    stopped = lv_timer_create(&stopped_cb, 0, this);
+    if (stopped == nullptr) return false;
+    lv_timer_set_repeat_count(stopped, 1);
+    lv_timer_pause(stopped);
+    return true;
+  }
+
+  void release() noexcept {
     if (stopped != nullptr) lv_timer_delete(stopped);
     stopped = nullptr;
   }
@@ -386,6 +433,7 @@ struct animation_source {
   static void deleted_cb(lv_anim_t* a) {
     auto* self = static_cast<animation_source*>(lv_anim_get_user_data(a));
     self->running = nullptr;
+    if (self->stopped != nullptr) return lv_timer_resume(self->stopped);  // of a state: made at the start
     self->stopped = lv_timer_create(&stopped_cb, 0, self);
     // Without memory for the timer the task stays suspended until its widget is deleted.
     if (self->stopped != nullptr) lv_timer_set_repeat_count(self->stopped, 1);
@@ -401,7 +449,7 @@ struct animation_source {
   lv_anim_t* start() {
     lv_anim_t a;
     lv_anim_init(&a);
-    lv_anim_set_var(&a, widget);
+    lv_anim_set_var(&a, target);
     lv_anim_set_exec_cb(&a, step);
     lv_anim_set_values(&a, from, to);
     lv_anim_set_duration(&a, ms);
@@ -514,5 +562,83 @@ detail::animation_source animate(view_in<W, Selector> target, const detail::lazy
 {
   return detail::animation_of<"", Selector>(target.widget.raw(), what, time, how);
 }
+
+namespace detail {
+
+// What an animation can move in a state: one whole number.
+template <class T>
+concept animated_value =
+    std::same_as<T, length> || integer_quantity<T> ||
+    (strong_value<T> && std::integral<typename state_payload<T>::type> &&
+     !std::same_as<typename state_payload<T>::type, bool>) ||
+    (std::integral<T> && !std::same_as<T, bool>);
+
+// Where a state stands, as LVGL's number.
+template <class T, class O>
+std::int32_t state_now(void* state_of) {
+  return number_of(static_cast<state<T, O>*>(state_of)->get());
+}
+
+// One step of the animation of a state: LVGL knows the animation by the state and this function.
+template <class T, class O>
+void state_step(void* state_of, std::int32_t number) {
+  static_cast<state<T, O>*>(state_of)->set(value_of_number<T>(number));
+}
+
+// Whether LVGL's number of an animation, 32 bits with a sign, holds a whole number as it is.
+template <std::signed_integral I>
+constexpr bool is_a_step(I n) {
+  return std::in_range<std::int32_t>(static_cast<std::int64_t>(n));
+}
+template <std::unsigned_integral I>
+constexpr bool is_a_step(I n) {
+  return std::in_range<std::int32_t>(static_cast<std::uint64_t>(n));
+}
+
+// Whether an animation can hold the value of a state: its number, as number_of takes it.
+template <class T>
+constexpr bool is_a_step_of(const T& v) {
+  if constexpr (integer_quantity<T>)
+    return is_a_step(v.numerical_value_in(T::unit));
+  else if constexpr (strong_value<T>)
+    return is_a_step(v.[:strong_member<T>():]);
+  else
+    return is_a_step(v);
+}
+
+// Whether a state can go from one value to the other: lengths in one scale, and other numbers
+// within what an animation holds.
+template <class T>
+constexpr bool moves_between(const T& from, const T& to) {
+  if constexpr (std::same_as<T, length>)
+    return can_run_between(from, to);
+  else
+    return is_a_step_of(from) && is_a_step_of(to) && spans_a_path(number_of(from), number_of(to));
+}
+
+}  // namespace detail
+
+// bool finished = co_await crui::animate(pan, -128 * crui::px, 300 * crui::ms, crui::ease::out);
+// Moves a state from the value it has to `to`. See the top of this file.
+template <class T, class O>
+  requires detail::animated_value<T>
+detail::animation_source animate(state<T, O>& moved, std::type_identity_t<T> to, duration time,
+                                 const easing& how = {})
+  pre(detail::moves_between(moved.get(), to))  // lengths in one scale; another number within 32 bits, a way of 2^20 at most
+  pre(std::in_range<std::int32_t>(time.ms))    // LVGL counts an animation's time in 31 bits
+  pre(detail::usable(how.curve()))             // a curve LVGL can follow: see crui/easing.hpp
+{
+  detail::animation_source source{&moved, &detail::state_step<T, O>, time.ms};
+  source.how = how;
+  source.now = &detail::state_now<T, O>;
+  source.to = detail::number_of(to);
+  return source;
+}
+
+template <class T, class O>
+detail::animation_source animate(state<T, O>&, std::type_identity_t<T>, duration, const easing& = {}) = delete(
+    "crui: an animation moves a state of one whole number: a length, a crui::percent, a crui::counter, a named "
+    "number, an integer or a quantity with an integer number. A bool, an enum, a colour and a text change at once: "
+    "assign them.");
 
 }  // namespace crui

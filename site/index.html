@@ -522,7 +522,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <li><strong>Option lists</strong> for a dropdown and a roller: <code>.options = {"100%", "75%", "50%"}</code> or <code>crui::options_of&lt;quality&gt;</code>, joined by the compiler, with a state of the enum that follows the choice</li>
         <li><strong>Concepts for parts</strong>: <code>crui::tree_handler</code>, <code>crui::dependency</code>, <code>crui::font_value</code> and more constrain a part's parameters, and a captureless lambda is a handler</li>
         <li><strong>Coroutine tasks</strong> on LVGL's loop: events, timers, <code>crui::first</code></li>
-        <li><strong>Animations</strong> a task can await with <code>crui::animate</code>, with easing curves, of a widget's values and of the style values of a part and state (<code>crui::in&lt;"knob", "pressed"&gt;(view)</code>)</li>
+        <li><strong>Animations</strong> a task can await with <code>crui::animate</code>, with easing curves, of a widget's values, of the style values of a part and state (<code>crui::in&lt;"knob", "pressed"&gt;(view)</code>), and of a state, with everything that follows it (<code>crui::animate(state, to, 300 * ms)</code>)</li>
         <li><strong>Work from other threads</strong> through <code>crui::ui_scheduler</code></li>
         <li><strong>Exhaustive matching</strong> with <code>crui::match</code></li>
         <li><strong>Runtime JSON screens</strong> and patches by id</li>
