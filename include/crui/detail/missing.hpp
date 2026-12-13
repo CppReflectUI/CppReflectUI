@@ -64,6 +64,7 @@ struct fallback {
 };
 inline constexpr fallback fallbacks[] = {
     {"list"sv, "crui/list.hpp"sv},           {"each"sv, "crui/list.hpp"sv},
+    {"each_visible"sv, "crui/list.hpp"sv},
     {"for_each"sv, "crui/repeat.hpp"sv},     {"for_each_field"sv, "crui/repeat.hpp"sv},
     {"theme"sv, "crui/theme.hpp"sv},         {"look"sv, "crui/look.hpp"sv},
     {"mode_look"sv, "crui/mode_look.hpp"sv},
@@ -113,6 +114,10 @@ class list {
 template <class... A>
   requires detail::not_read<"crui/list.hpp", A...>
 void each(A&&...) = delete("crui::each is in <crui/list.hpp>: add #include <crui/list.hpp>");
+
+template <class... A>
+  requires detail::not_read<"crui/list.hpp", A...>
+void each_visible(A&&...) = delete("crui::each_visible is in <crui/list.hpp>: add #include <crui/list.hpp>");
 
 // crui/repeat.hpp
 template <class E, class... X, class... A>

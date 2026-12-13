@@ -645,6 +645,14 @@ static_assert(std::same_as<std::remove_const_t<decltype(playlist_inline)>,
 static_assert(std::same_as<std::remove_const_t<decltype(playlist_plain)>,
                            decltype(crui::column[crui::each(tracks, &track::id)[track_row]])>);
 
+// A window on a list: the rows it shows, where a state says the list stands.
+constinit crui::state list_pan{0 * px};
+constexpr crui::visible_options window_options{.at = crui::bind(list_pan), .row_size = 40 * px, .rows = 5};
+constexpr auto window = crui::group(
+    crui::each_visible(tracks, {.at = crui::bind(list_pan), .row_size = 40 * px, .rows = 5}, track_row));
+constexpr auto window_named = crui::group(crui::each_visible(tracks, window_options, track_row));
+static_assert(std::same_as<decltype(window), decltype(window_named)>);
+
 static_assert(std::same_as<decltype(crui::bind(&track::title)), crui::detail::row_binding<const char*>>);
 static_assert(std::same_as<decltype(crui::bind(&track::plays, "{} plays")), crui::detail::row_formatted_binding<crui::counter>>);
 static_assert(crui::list<track, 8>::capacity() == 8);

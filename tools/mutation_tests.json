@@ -33,8 +33,8 @@
       "targets": "concepts state state_plain bind_layout"
     },
     "include/crui/list.hpp": {
-      "tests": "^lists$|^lists_selection$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$",
-      "targets": "lists lists_selection state_plain for_each mode_look"
+      "tests": "^lists$|^lists_selection$|^each_visible$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$",
+      "targets": "lists lists_selection each_visible state_plain for_each mode_look"
     },
     "include/crui/owned.hpp": {
       "tests": "^l1_views$|^l2_tree$|fail_weak|fail_owned",

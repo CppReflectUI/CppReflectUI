@@ -1208,4 +1208,283 @@ void each(const S&, M, O&&...) = delete(
     "crui: crui::each takes a crui::list and the member of its rows that holds the key: "
     "crui::each(tracks, &track::id, track_row).");
 
+// ---- crui::each_visible ------------------------------------------------------------
+
+namespace detail {
+
+// Where a list stands in its window: a binding to a state of crui::length.
+struct list_place {
+  binding<length> state{};
+
+  constexpr list_place() = default;
+  template <class U>
+  constexpr list_place(binding<U> b) : state{b.source, b.ops} {
+    static_assert(std::same_as<U, length>,
+                  "crui: .at follows how far the list has moved, a length. Bind a state of one: "
+                  "`constinit crui::state pan{0 * crui::px};`, then .at = crui::bind(pan).");
+  }
+};
+
+}  // namespace detail
+
+// What crui::each_visible takes after the list, all of it:
+// {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}.
+struct visible_options {
+  detail::list_place at{};  // how far the list has moved: the row 0 starts this far above the window's top
+  length row_size{};        // from the start of one row to the start of the next, in pixels
+  int rows = 0;             // the rows that are kept: as many as the window shows at once, the cut ones too
+};
+
+namespace detail {
+
+template <class S, class... Row>
+struct visible_node;
+
+}  // namespace detail
+
+template <class S, class... Row>
+inline constexpr bool detail::is_structural<detail::visible_node<S, Row...>> = true;
+
+namespace detail {
+
+// What a window needs of the list it shows and of its row template: one table for each
+// crui::each_visible of a program. The logic is in visible_view, which is no template.
+struct visible_kind {
+  std::size_t (*size)(const void* rows);
+  const void* (*at)(const void* rows, std::size_t i);  // row i of the list
+  watcher_chain& (*watchers)(const void* rows);
+  lv_obj_t* (*build)(lv_obj_t* outlet);                // the widgets of one row, with no fields set yet; null without memory
+  void (*apply)(lv_obj_t* widgets, const void* row);  // sets the fields of a row
+  const void* place;                                   // the state of .at
+  source_ops_fn place_ops;
+  std::int32_t row_size;
+  std::int32_t kept;
+};
+
+// The list row that kept widget `slot` shows while `top` is the first row of the window: the
+// one row of top, top + 1, ..., top + kept - 1 whose number leaves `slot` when divided by `kept`.
+// So a row keeps its widget while it is in the window, and a move by one row refills one widget.
+constexpr std::int64_t row_in_slot(std::int64_t top, std::int64_t slot, std::int64_t kept) {
+  const std::int64_t ahead = ((slot - top) % kept + kept) % kept;
+  return top + ahead;
+}
+
+// The first row of the window when the list has moved by `at`: the row that the window's top cuts.
+constexpr std::int64_t top_row(std::int64_t at, std::int64_t row_size) {
+  return at >= 0 ? at / row_size : -((-at + row_size - 1) / row_size);
+}
+
+// The block that crui::each_visible keeps for one window: it follows the list and the state the
+// list's place is bound to. It lives on LVGL's heap as long as the widget that holds the rows:
+// start() makes it, that widget's deletion frees it. Kept widget i is that widget's child
+// first_ + i. No row is built or deleted after start(): a move sets the fields of a widget again.
+class visible_view : list_watcher {
+  struct place_node : watch_node {
+    visible_view* self = nullptr;
+  };
+  static constexpr std::int64_t nowhere = -1;
+
+  place_node place_{};
+  const visible_kind* kind_;
+  const void* rows_;  // null once the list is gone
+  lv_obj_t* outlet_;
+  std::int32_t first_;
+  std::int64_t top_ = 0;
+  bool filled_ = false;             // false until the first show, and after a change of the list
+  std::int64_t erased_ = nowhere;   // the row that goes, while the views hear of it: it is still in the list
+
+  visible_view(const visible_kind& kind, const void* rows, lv_obj_t* outlet)
+      : list_watcher{nullptr, &visible_view::follow},
+        kind_(&kind),
+        rows_(rows),
+        outlet_(outlet),
+        first_(static_cast<std::int32_t>(lv_obj_get_child_count(outlet))) {}
+
+ public:
+  // Builds the kept rows in `outlet`, the widget that holds the crui::each_visible, and follows
+  // the list and its place from now on. False if LVGL had no memory; deleting `outlet` then
+  // cleans up.
+  static bool start(lv_obj_t* outlet, const visible_kind& kind, const void* rows) {
+    void* memory = lv_malloc(sizeof(visible_view));
+    if (memory == nullptr) return false;
+    auto* self = ::new (memory) visible_view(kind, rows, outlet);
+    if (lv_obj_add_event_cb(outlet, &visible_view::on_outlet_delete, LV_EVENT_DELETE, self) == nullptr) {
+      self->~visible_view();
+      lv_free(memory);
+      return false;
+    }
+    kind.watchers(rows).link(self);
+    if (!self->build_rows()) return false;
+    self->place_.self = self;
+    self->place_.changed = &visible_view::on_place;
+    kind.place_ops().watchers(kind.place).append(self->place_);
+    self->show();
+    return true;
+  }
+
+ private:
+  static void on_outlet_delete(lv_event_t* e) {
+    auto* self = static_cast<visible_view*>(lv_event_get_user_data(e));
+    if (self->rows_ != nullptr) self->kind_->watchers(self->rows_).unlink(self);
+    watch_list::remove(self->place_);
+    self->~visible_view();
+    lv_free(self);
+  }
+
+  // The kept rows place themselves: the layout of the widget that holds them leaves them alone.
+  bool build_rows() {
+    for (std::int32_t i = 0; i < kind_->kept; ++i) {
+      lv_obj_t* w = kind_->build(outlet_);
+      if (w == nullptr) return false;
+      lv_obj_set_ignore_layout(w, true);
+      lv_obj_set_hidden(w, true);
+    }
+    return true;
+  }
+
+  static void on_place(watch_node& n) { static_cast<place_node&>(n).self->show(); }
+
+  static bool follow(list_watcher* w, const list_change& c) {
+    auto* self = static_cast<visible_view*>(w);
+    if (c.kind == change_kind::changed) return self->show_again(static_cast<std::int64_t>(c.at));
+    if (c.kind == change_kind::gone) self->rows_ = nullptr;
+    // An erased row is still in the list while the views hear of it.
+    if (c.kind == change_kind::erased) self->erased_ = static_cast<std::int64_t>(c.at);
+    self->filled_ = false;
+    self->show();
+    self->erased_ = nowhere;
+    return true;
+  }
+
+  // One row has new values: its widgets are set again if the window shows it.
+  bool show_again(std::int64_t row) {
+    const std::int64_t ahead = row - top_;
+    if (ahead < 0 || ahead >= kind_->kept) return true;
+    const std::int64_t slot = row % kind_->kept;
+    kind_->apply(lv_obj_get_child(outlet_, first_ + static_cast<std::int32_t>(slot)), value_at(row));
+    return true;
+  }
+
+  std::int64_t size() const {
+    if (rows_ == nullptr) return 0;
+    return static_cast<std::int64_t>(kind_->size(rows_)) - (erased_ == nowhere ? 0 : 1);
+  }
+
+  const void* value_at(std::int64_t row) const {
+    const bool after_the_erased = erased_ != nowhere && row >= erased_;
+    return kind_->at(rows_, static_cast<std::size_t>(after_the_erased ? row + 1 : row));
+  }
+
+  // Puts each kept widget where its row stands, and sets its fields if it shows another row
+  // than before. A widget whose row the list does not have is hidden.
+  void show() {
+    const std::int64_t at = kind_->place_ops().number(kind_->place);
+    const std::int64_t top = top_row(at, kind_->row_size);
+    for (std::int32_t slot = 0; slot < kind_->kept; ++slot) {
+      const std::int64_t row = row_in_slot(top, slot, kind_->kept);
+      const bool same = filled_ && row == row_in_slot(top_, slot, kind_->kept);
+      show_slot(lv_obj_get_child(outlet_, first_ + slot), row, same, at);
+    }
+    top_ = top;
+    filled_ = true;
+  }
+
+  void show_slot(lv_obj_t* w, std::int64_t row, bool same, std::int64_t at) {
+    if (row < 0 || row >= size()) return lv_obj_set_hidden(w, true);
+    if (!same) kind_->apply(w, value_at(row));
+    lv_obj_set_hidden(w, false);
+    lv_obj_set_y(w, static_cast<std::int32_t>(row * kind_->row_size - at));
+  }
+};
+
+// The table of one crui::each_visible: the node at Path of `Tree`.
+template <const auto& Tree, std::size_t... Path>
+struct visible_parts {
+  static constexpr const auto& node = descend<Path...>(Tree);
+  using source = std::remove_cvref_t<decltype(*node.rows)>;
+  static constexpr std::size_t row_ids = ids_in(descend<Path..., 0>(Tree)).size();
+
+  static_assert(!is_null(node.options.at.state.source),
+                "crui: crui::each_visible needs the state its list's place follows: "
+                "crui::each_visible(entries, {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}, row).");
+  static_assert(LV_COORD_IS_PX(node.options.row_size.raw()) && node.options.row_size.raw() > 0,
+                "crui: .row_size of crui::each_visible is the way from one row to the next, in pixels and "
+                "more than none: .row_size = 128 * crui::px.");
+  static_assert(node.options.rows > 0,
+                "crui: .rows of crui::each_visible is how many rows are kept: as many as the window shows at "
+                "once, the ones its edges cut too. Give it: .rows = 5.");
+
+  static std::size_t size(const void* rows) { return static_cast<const source*>(rows)->size(); }
+  static const void* at(const void* rows, std::size_t i) { return &(*static_cast<const source*>(rows))[i]; }
+  static watcher_chain& watchers(const void* rows) { return list_access::watchers(*static_cast<const source*>(rows)); }
+
+  static lv_obj_t* build_row(lv_obj_t* outlet) {
+    std::array<lv_obj_t*, row_ids + 1> ids{};  // a row keeps no ids: see crui::row_view
+    build_state st{ids.data()};
+    lv_obj_t* w = build<Tree, Path..., 0>(outlet, st);
+    if (w != nullptr && !st.ok) {
+      lv_obj_delete(w);
+      return nullptr;
+    }
+    return w;
+  }
+
+  static void apply(lv_obj_t* w, const void* row) { apply_row<Tree, Path..., 0>(w, row); }
+
+  static constexpr visible_kind kind{&size,
+                                     &at,
+                                     &watchers,
+                                     &build_row,
+                                     &apply,
+                                     node.options.at.state.source,
+                                     node.options.at.state.ops,
+                                     node.options.row_size.raw(),
+                                     node.options.rows};
+};
+
+template <class S, class... Row>
+struct visible_node {
+  const S* rows;
+  visible_options options;
+  detail::kids<Row...> kids{};
+
+  template <const auto& Tree, std::size_t... Path>
+  static lv_obj_t* build(lv_obj_t* parent, build_state& st) {
+    static_assert((!any_storage<Row> && ...),
+                  "crui: a row of crui::each_visible cannot hold a node that keeps run-time storage yet: "
+                  "its rows are built outside the tree's storage. Put that node outside the row template.");
+    if (!visible_view::start(parent, visible_parts<Tree, Path...>::kind, descend<Path...>(Tree).rows)) st.ok = false;
+    return parent;
+  }
+};
+
+}  // namespace detail
+
+// The rows of a list that a window shows, and no more: a long list costs the widgets of a few
+// rows. The list stands where a state says, and a row that comes into the window takes the
+// widgets of one that left it.
+//   constinit crui::state pan{0 * crui::px};
+//   crui::each_visible(entries, {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}, entry_row)
+// The widget that holds it is the window; the rows stand from its top downward, row 0 at -pan.
+// Moving the state moves the list: crui::animate(pan, 256 * crui::px, 220 * crui::ms).
+template <detail::row_source S, class Row>
+  requires tree_node<std::remove_cvref_t<Row>>
+constexpr detail::visible_node<S, std::remove_cvref_t<Row>> each_visible(const S& rows, visible_options options,
+                                                                        Row&& row_template) {
+  // A forwarding reference, as the deleted fallback below has: for a row written in the call the
+  // fallback would bind the temporary better than a `const&` would, and win.
+  return {&rows, options, {row_template}};
+}
+
+template <class S, class... A>
+void each_visible(const S&, visible_options, A&&...) = delete(
+    "crui: crui::each_visible takes a crui::list, its options in braces and one row template, a widget: "
+    "crui::each_visible(entries, {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}, entry_row).");
+
+template <class S, class R>
+void each_visible(const S&, R&&) = delete(
+    "crui: crui::each_visible needs its options before the row template: where the list stands, how far "
+    "one row is from the next, and how many rows are kept: "
+    "crui::each_visible(entries, {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}, entry_row).");
+
 }  // namespace crui

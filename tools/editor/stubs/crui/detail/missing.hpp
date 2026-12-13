@@ -74,6 +74,10 @@ template <class... A>
   requires detail::not_read<"crui/list.hpp", A...>
 stub::anything each(A&&...) = delete("crui::each is in <crui/list.hpp>: add #include <crui/list.hpp>");
 
+template <class... A>
+  requires detail::not_read<"crui/list.hpp", A...>
+stub::anything each_visible(A&&...) = delete("crui::each_visible is in <crui/list.hpp>: add #include <crui/list.hpp>");
+
 template <class E, class... X, class... A>
   requires detail::not_read<"crui/repeat.hpp", A...>
 stub::anything for_each(A&&...) = delete("crui::for_each is in <crui/repeat.hpp>: add #include <crui/repeat.hpp>");

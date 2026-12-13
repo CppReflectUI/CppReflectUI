@@ -22,6 +22,9 @@ crui::list<track, 4> tracks;
 // expected-error@+1 {{crui::each is in <crui/list.hpp>: add #include <crui/list.hpp>}}
 auto rows = crui::each(items, &track::id);
 
+// expected-error@+1 {{crui::each_visible is in <crui/list.hpp>: add #include <crui/list.hpp>}}
+auto window = crui::each_visible(items, 0, 0);
+
 // expected-error@+1 {{crui::for_each is in <crui/repeat.hpp>: add #include <crui/repeat.hpp>}}
 auto by_mode = crui::for_each<mode>([]<mode M> { return crui::label(); });
 

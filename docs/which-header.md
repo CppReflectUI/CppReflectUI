@@ -22,7 +22,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<crui/gesture.hpp>` | `crui::hold`, `crui::swiped` |
 | `<crui/icons.hpp>` | `crui::glyph`, `crui::glyphs`, `crui::icon` |
 | `<crui/image.hpp>` | `crui::decoded_image`, `crui::image_file`, `crui::image_object`, `crui::image_of`, `crui::mask_file` |
-| `<crui/list.hpp>` | `crui::each`, `crui::list`, `crui::list_error`, `crui::row_view` |
+| `<crui/list.hpp>` | `crui::each`, `crui::each_visible`, `crui::list`, `crui::list_error`, `crui::row_view`, `crui::visible_options` |
 | `<crui/look.hpp>` | `crui::design`, `crui::design_of`, `crui::draw`, `crui::drawn_font`, `crui::font_object`, `crui::font_of`, `crui::look`, `crui::look_of` |
 | `<crui/mode_look.hpp>` | `crui::mode_designs`, `crui::mode_designs_of`, `crui::mode_look` |
 | `<crui/one_of.hpp>` | `crui::held`, `crui::not_mounted`, `crui::one_of` |
