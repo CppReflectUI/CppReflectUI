@@ -7,6 +7,7 @@
 #include <crui/units.hpp>
 #include <crui/view.hpp>
 
+#include <cstdint>
 #include <type_traits>
 
 namespace crui::detail {
