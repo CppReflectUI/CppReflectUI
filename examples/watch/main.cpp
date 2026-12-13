@@ -183,6 +183,7 @@ constexpr int find  = 17;
 constexpr int mail  = 1;
 constexpr int map   = 2;
 constexpr int music = 5;
+constexpr int dates = 8;
 constexpr crui::point centre{across / 2, across / 2};
 // From the middle of a target to a point space-2 inside its edge.
 constexpr int near_the_edge = tok.size.target->raw() / 2 - sig.space._2->raw();
@@ -308,6 +309,38 @@ int play_the_music(
   return current.get() == screen::applications ? 0 : 35;
 }
 
+// Three steps on is the agenda. It opens on today with the entry that runs at the centre. A step
+// of the bezel is the next entry, and a finger that pulls the list up by more than an entry
+// leaves it on the one after. A swipe to the left is tomorrow, where a second one changes
+// nothing; two to the right are yesterday. The entry at the centre keeps its place in the day. A
+// swipe down from the top edge leaves.
+constexpr int today = 1;
+int read_the_agenda(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  knob.turn(crui::counter{dates - music});
+  steps(app, settled);
+  tap(app, finger, centre);
+  if (current.get() != screen::agenda) return 50;
+  if (agenda_day() != today || agenda_entry() != 1) return 51;
+  if (!crui::write_png(screen, "watch_agenda.png")) return 3;
+  knob.turn(crui::counter{1});
+  steps(app, settled);
+  if (agenda_entry() != 2) return 52;
+  pull(app, finger, centre, 0, -1);
+  if (agenda_entry() != 3 || agenda_day() != today) return 53;
+  swipe(app, finger, -1);
+  if (agenda_day() != today + 1 || agenda_entry() != 3) return 54;
+  swipe(app, finger, -1);
+  if (agenda_day() != today + 1) return 55;
+  swipe(app, finger, 1);
+  swipe(app, finger, 1);
+  if (agenda_day() != today - 1 || current.get() != screen::agenda) return 56;
+  if (!crui::write_png(screen, "watch_agenda_yesterday.png")) return 3;
+  drag(app, finger, at_the_top, 0, 1);
+  return current.get() == screen::applications ? 0 : 57;
+}
+
 // A swipe down that starts at the top edge leaves the launcher for the face: the launcher goes to
 // the right as the face comes back, and the picture is taken while both are on the face. A swipe
 // to the right on the face changes nothing: it is the first screen.
@@ -346,5 +379,6 @@ int main() {
   if (const int wrong = watch::answer_the_message(app, knob, finger, display.screen()))
     return wrong;
   if (const int wrong = watch::play_the_music(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
   return watch::leave_the_launcher(app, finger, display.screen());
 }

@@ -20,7 +20,8 @@ enum class screen {
   navigation,
   map_options,
   notification,
-  media
+  media,
+  agenda
 };
 
 inline constinit crui::state<screen> current{screen::face};

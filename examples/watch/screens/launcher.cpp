@@ -153,6 +153,7 @@ crui::task<> follow_the_finger(crui::obj grid) {
 constexpr int mail  = 1;
 constexpr int map   = 2;
 constexpr int music = 5;
+constexpr int dates = 8;
 
 // What an application opens: a screen, or nothing while it is not built.
 template <int At>
@@ -163,6 +164,8 @@ template <>
 constexpr screen opened<map> = screen::navigation;
 template <>
 constexpr screen opened<music> = screen::media;
+template <>
+constexpr screen opened<dates> = screen::agenda;
 
 // A tile: the icon of an application, and its name while it is the choice. A finger on it makes
 // it the choice. One that opens nothing is drawn muted. What a finger uses is a target of full
@@ -207,6 +210,9 @@ void open_the_choice() {
       break;
     case music:
       current = opened<music>;
+      break;
+    case dates:
+      current = opened<dates>;
       break;
     default:
       break;

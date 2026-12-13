@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch`: the agenda, opened from the launcher. Three days of eight entries each are shown through a window of six kept rows (`crui::each_visible`); a turn or a finger moves the list (`crui::dragged`), and a swipe to the side changes the day.
 - `examples/watch` is sized for the panel of 1.75 inches of the board it will run on: a touch target of 9 mm is 94 px there (it was 116 px for the panel of 1.43 inches), and the small text sizes follow. The code of the screens did not change: every size is a token of `design/tokens.json`.
 - `examples/watch`: a finger drags the grid of the launcher freely (`crui::dragged`), and the grid comes to rest on the nearest tile, a few tiles further after a flick. A swipe down from the top edge still leads back to the face
 - `crui::dragged` (`<crui/gesture.hpp>`): states follow the finger while it is down on a widget. `co_await crui::dragged(grid, {.x = crui::against_finger(pan, first, last)})` keeps each state between two limits, leaves a press within 10 px a tap, and gives the speed the finger left with, so that `crui::animate` settles the state from there. See [Swipes, holds and drags](docs/gestures.md#drag)
