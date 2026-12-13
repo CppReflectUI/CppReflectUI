@@ -57,6 +57,11 @@ crui::task<> follow_level(crui::obj grid) {
   ++drags;
 }
 
+crui::task<> follow_up_and_down(crui::obj grid) {
+  left_at = co_await crui::dragged(grid, {.y = crui::against_finger(pan, 0 * px, pan_last * px)});
+  ++drags;
+}
+
 crui::task<> follow_after(crui::obj grid, crui::length way) {
   left_at = co_await crui::dragged(grid, {.starts_after = way, .x = crui::against_finger(pan, 0 * px, pan_last * px)});
   ++drags;
@@ -448,6 +453,40 @@ void a_second_pointer_is_not_the_drag(crui::application& app, crui::pointer<>& m
   lv_obj_delete(holder.raw());
 }
 
+// A press that is dragged is no swipe: a widget around the dragged one that takes swipes (as .on_swiped
+// does, which ends the press) gets none while the drag follows the finger, however far and fast it goes.
+// A swipe in a direction that nothing follows is still a swipe.
+int swipes_taken = 0;
+constexpr int long_pull = 16;  // reads of 12 px: far past the 50 px at which LVGL sees a swipe
+constexpr int a_read = 12;
+void a_drag_is_no_swipe(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj grid, crui::obj tile) {
+  reset();
+  swipes_taken = 0;
+  lv_obj_set_gesture_bubble(page.raw(), false);
+  lv_event_dsc_t* takes = lv_obj_add_event_cb(
+      page.raw(),
+      [](lv_event_t*) {
+        ++swipes_taken;
+        lv_indev_wait_release(lv_indev_active());
+      },
+      LV_EVENT_GESTURE, nullptr);
+  auto holder = owner();
+  check(crui::spawn(follow_up_and_down(grid), holder));
+  const crui::point from = middle(tile);
+  down(app, mouse, from);
+  for (int i = 1; i <= long_pull; ++i) move(app, mouse, {from.x, from.y - a_read * i});
+  check(pan.get() == (pan_start + long_pull * a_read) * px && swipes_taken == 0);
+  up(app, mouse);
+  check(drags == 1 && lv_obj_is_gesture_bubble(tile.raw()));
+  down(app, mouse, from);
+  for (int i = 1; i <= long_pull / 2; ++i) move(app, mouse, {from.x + a_read * i, from.y});
+  up(app, mouse);
+  check(swipes_taken == 1 && drags == 1);
+  lv_obj_remove_event_dsc(page.raw(), takes);
+  lv_obj_set_gesture_bubble(page.raw(), true);
+  lv_obj_delete(holder.raw());
+}
+
 // A percentage counts with its sign: a share below nothing goes through nothing as the finger moves.
 void a_percentage_goes_through_zero(crui::application& app, crui::pointer<>& mouse, crui::obj grid, crui::obj tile) {
   reset();
@@ -643,6 +682,7 @@ int main(int argc, char** argv) {
   a_drag_is_no_single_click(app, mouse, grid, tile);
   a_wait_that_ends_in_a_drag_leaves_no_click(app, mouse, grid, tile);
   a_second_pointer_is_not_the_drag(app, mouse, other, grid, tile);
+  a_drag_is_no_swipe(app, mouse, root->get<"page">(), grid, tile);
   a_percentage_goes_through_zero(app, mouse, grid, tile);
   a_state_of_the_task_may_end_the_task(app, mouse, grid, tile);
   a_drag_is_an_item_of_first(app, mouse, grid, tile);
