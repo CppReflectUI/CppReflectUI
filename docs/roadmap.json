@@ -159,17 +159,16 @@
       "gap": "translations"
     },
     {
-      "id": "bind-layout",
-      "title": "Position and size that follow a state",
+      "id": "format-values",
+      "title": "A text of several values",
       "milestone": "1.0",
       "size": "S",
       "state": "planned",
-      "what": "x, y, width and height bound to a state, and a text that formats several values.",
+      "what": "A text that formats several values in one binding.",
       "unblocks": [
-        "a dot that moves along a track",
         "a time such as 6:05 in one binding"
       ],
-      "gap": "bind-layout"
+      "gap": "format-values"
     },
     {
       "id": "finger-page",
@@ -241,7 +240,7 @@
       "milestone": "later",
       "size": "M",
       "state": "partial",
-      "what": "A style property bound to any state. Today a theme and a look follow the mode of a display.",
+      "what": "A whole style, a look or a theme that follows any state. Today a value of a widget's own style follows a state, and a theme and a look follow the mode of a display.",
       "unblocks": [
         "Slint's four printer themes",
         "the three looks of the Qt treadmill"

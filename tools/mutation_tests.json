@@ -24,13 +24,13 @@
       "logic": true
     },
     "include/crui/style.hpp": {
-      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$",
-      "targets": "no_flex concepts styles style_selectors start_style style_add mounted_storage",
+      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$|^bind_layout$|fail_on_bound|fail_bind_style|fail_each_style|fail_on_overridden_bound|fail_theme_overridden_bound",
+      "targets": "no_flex concepts styles style_selectors start_style style_add mounted_storage bind_layout",
       "logic": true
     },
     "include/crui/state.hpp": {
-      "tests": "^concepts$|^state$|^state_plain$|fail_bind|fail_state",
-      "targets": "concepts state state_plain"
+      "tests": "^concepts$|^state$|^state_plain$|^bind_layout$|fail_bind|fail_state",
+      "targets": "concepts state state_plain bind_layout"
     },
     "include/crui/list.hpp": {
       "tests": "^lists$|^lists_selection$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$",
@@ -64,6 +64,10 @@
       "logic": true,
       "parts": 3,
       "jobs": 1
+    },
+    "include/crui/detail/follow.hpp": {
+      "tests": "^bind_layout$|^state$|^values$|^watchers$|fail_bind",
+      "targets": "bind_layout state values watchers"
     },
     "include/crui/detail/missing.hpp": {
       "tests": "fail_missing_header|^lists$|^look$|^one_of$|^theme$|^headers_data$|^pointer$|fail_pointer|^gesture$|^shown$|^for_each$|^resolved_tokens|fail_resolver",

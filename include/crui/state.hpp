@@ -47,11 +47,11 @@
 namespace crui {
 
 // What a state can hold: a bool, an enum, an integer quantity, a named value (a struct of
-// one integer, bool or enum member), an lv_color_t or a pointer. Where a part takes a value
-// that it keeps in a state.
+// one integer, bool or enum member), a length (`10 * px`: a position or a size), an lv_color_t
+// or a pointer. Where a part takes a value that it keeps in a state.
 template <class T>
 concept state_value = detail::plain_state_value<T> || detail::strong_value<T> || detail::integer_quantity<T> ||
-                      std::same_as<T, lv_color_t> || std::is_pointer_v<T>;
+                      std::same_as<T, length> || std::same_as<T, lv_color_t> || std::is_pointer_v<T>;
 
 namespace detail {
 
@@ -73,6 +73,8 @@ void write_subject(lv_subject_t* s, T v) {
     lv_subject_set_color(s, v);
   else if constexpr (std::is_pointer_v<T>)
     lv_subject_set_pointer(s, const_cast<void*>(static_cast<const void*>(v)));
+  else if constexpr (std::same_as<T, length>)
+    lv_subject_set_int(s, v.raw());
   else if constexpr (integer_quantity<T>)
     lv_subject_set_int(s, static_cast<std::int32_t>(v.numerical_value_in(T::unit)));
   else if constexpr (strong_value<T>)
@@ -84,7 +86,9 @@ void write_subject(lv_subject_t* s, T v) {
 // The value of a state of type T made from a number: what an LVGL integer subject holds.
 template <class T>
 T value_of_number(std::int32_t n) {
-  if constexpr (integer_quantity<T>) {
+  if constexpr (std::same_as<T, length>) {
+    return length::px(n);  // the number is LVGL's coordinate, which holds a percentage and "content" too
+  } else if constexpr (integer_quantity<T>) {
     return T{static_cast<typename T::rep>(n), T::reference};
   } else if constexpr (strong_value<T>) {
     return T{static_cast<typename state_payload<T>::type>(n)};
@@ -99,7 +103,9 @@ T value_of_number(std::int32_t n) {
 // named value, its member.
 template <class T>
 std::int32_t number_of(const T& v) {
-  if constexpr (integer_quantity<T>)
+  if constexpr (std::same_as<T, length>)
+    return v.raw();
+  else if constexpr (integer_quantity<T>)
     return static_cast<std::int32_t>(v.numerical_value_in(T::unit));
   else if constexpr (strong_value<T>)
     return static_cast<std::int32_t>(v.[:strong_member<T>():]);
@@ -266,7 +272,7 @@ namespace detail {
 consteval std::string_view bad_state_type_text(std::meta::info type) {
   return std::define_static_string(
       "crui: a state holds a quantity (`0 * km / h`, with mp-units), a struct with one integer, bool or enum member, a "
-      "bool, an enum, an lv_color_t or a pointer (for text: const char*). This state's type is " +
+      "bool, an enum, a length (`10 * crui::px`), an lv_color_t or a pointer (for text: const char*). This state's type is " +
       str(std::meta::display_string_of(type)) + ".");
 }
 

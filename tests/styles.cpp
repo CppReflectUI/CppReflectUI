@@ -29,6 +29,22 @@ constexpr auto ui = crui::column(
                    .style = {.text_color = crui::rgb(0x8b949e), .text_opa = 80 * pct}})],
     crui::box({.id = "plain", .size = {40 * px, 10 * px}})];
 
+constinit crui::state offset{4 * px};
+constinit crui::state opacity{crui::percent{50}};
+constexpr auto followed = crui::box(
+    {.style = crui::style({.opa = crui::bind(opacity), .translate_x = crui::bind(offset)})});
+
+void follows_with_plain_styles(crui::obj screen) {
+  auto root = crui::mount<followed>(screen);
+  if (!root) return check(false);
+  check(root->root().get<"style_opa">(LV_PART_MAIN) == 127);
+  check(root->root().get<"style_translate_x">(LV_PART_MAIN) == 4);
+  opacity = crui::percent{100};
+  offset = 8 * px;
+  check(root->root().get<"style_opa">(LV_PART_MAIN) == LV_OPA_COVER);
+  check(root->root().get<"style_translate_x">(LV_PART_MAIN) == 8);
+}
+
 // The types of a few style members.
 using style_type = std::remove_cvref_t<decltype(card)>;
 static_assert(std::is_same_v<decltype(style_type{}.radius), crui::arg<crui::styled<crui::length>>>);
@@ -156,6 +172,7 @@ int main(int argc, char** argv) {
   auto screen = crui::screen_active();
 
   applies(screen);
+  follows_with_plain_styles(screen);
   const_styles_use_no_heap_for_values(screen);
   merges_at_run_time(screen);
   renders(argv[1]);
