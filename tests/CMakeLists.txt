@@ -258,8 +258,9 @@ cppreflectui_test(bind_layout)
 cppreflectui_test(options)
 add_executable(set_violation set_violation.cpp)
 target_link_libraries(set_violation PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
-# A property of several values given a state in view.set, and set<"value", "range"> of no widget, end the program.
-foreach(case several_values names_of_nothing)
+# A property of several values given a state in view.set, a style value bound there, and set<"value", "range"> of no
+# widget, end the program.
+foreach(case several_values names_of_nothing bound_style_value)
   add_test(NAME set_violation_${case}
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:set_violation> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
@@ -838,6 +839,7 @@ cppreflectui_compile_fail_message(bind_style_percent_length static_assert "crui:
 cppreflectui_compile_fail_message(bind_style_font_state static_assert "crui: this property takes a font from a typography token (`type(tok.text.title)` with a crui::typeface, see crui/font.hpp), or crui::raw(font) for a font that no token names, and the state holds const _lv_font_t*. A state follows a property when its type, or the number inside its quantity or named type, is what the property takes.")
 cppreflectui_compile_fail(bind_style_percent_length_plain "the state holds crui::percent")
 cppreflectui_compile_fail(bind_style_font_state_plain "the state holds const _lv_font_t\\*")
+cppreflectui_compile_fail_message(bind_style_shorthand_other_type constexpr "crui: this shorthand does not follow a state, because its long forms hold another type. Bind each long form.")
 cppreflectui_compile_fail_message(on_bound_shorthand constexpr "crui: a theme, a look and a crui::on hold constants: a value bound with crui::bind follows a state, and a bound font is drawn on the device. Bind it in the widget's own style: .style = crui::style({...}).")
 cppreflectui_compile_fail_message(on_overridden_bound_shorthand constexpr "crui: a theme, a look and a crui::on hold constants: a value bound with crui::bind follows a state, and a bound font is drawn on the device. Bind it in the widget's own style: .style = crui::style({...}).")
 cppreflectui_compile_fail_message(theme_overridden_bound_shorthand constexpr "crui: a theme, a look and a crui::on hold constants: a value bound with crui::bind follows a state, and a bound font is drawn on the device. Bind it in the widget's own style: .style = crui::style({...}).")
