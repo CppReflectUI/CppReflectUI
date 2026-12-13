@@ -698,6 +698,7 @@ struct first_of {
   std::coroutine_handle<> waiting{};
   task_promise_base* owner = nullptr;
   std::size_t winner = none;
+  bool arming = false;  // while the sources are armed: one that fires then wins, and the task goes on after
 
   explicit first_of(Items... i) : items(std::move(i)...) {}
 
@@ -707,13 +708,17 @@ struct first_of {
   bool await_suspend(std::coroutine_handle<P> h) {
     waiting = h;
     owner = &h.promise();
+    arming = true;
     template for (constexpr auto i : indices<sizeof...(Items)>) {
       // Stop arming as soon as one is done already, or the task is ending.
       if (winner == none && !cancel_pending(owner)) {
         slots[i] = {this, i};
-        if (!source_of(std::get<i>(items)).arm(&done, &slots[i], owner)) winner = i;
+        // Arming one source may fire another: an animation that takes no time sets its state,
+        // and a wait for that state's change is over. The one that fired first is the winner.
+        if (!source_of(std::get<i>(items)).arm(&done, &slots[i], owner) && winner == none) winner = i;
       }
     }
+    arming = false;
     if (cancel_pending(owner)) return true;  // just get suspended
     if (winner == none) return true;
     disarm_others();
@@ -737,6 +742,7 @@ struct first_of {
     first_of* self = s->self;
     if (self->winner != none) return;
     self->winner = s->index;
+    if (self->arming) return;  // await_suspend goes on from here: the task is not resumed inside it
     self->disarm_others();
     resume_task(self->owner, self->waiting);
   }

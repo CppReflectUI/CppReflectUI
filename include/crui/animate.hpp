@@ -329,7 +329,7 @@ struct animation_source {
   void (*done)(void*) = nullptr;
   void* context = nullptr;
   lv_anim_t* running = nullptr;  // the animation, while it runs
-  lv_timer_t* stopped = nullptr; // set after the animation was stopped: ends the wait
+  lv_timer_t* stopped = nullptr; // ends the wait of a stopped animation; of a state, kept paused from the start
   bool finished = false;
 
   animation_source(lv_obj_t* w, std::uint32_t time) : widget(w), target(w), ms(time) {}
@@ -353,8 +353,9 @@ struct animation_source {
       return true;  // stay suspended, with nothing armed, until the task is ended
     }
     // LVGL never reaches the end value of an animation that takes no time.
-    if (ms != 0) running = start();
+    if (ms != 0 && reserve()) running = start();
     if (running != nullptr) return true;
+    release();
     // No time, or no memory for an animation: the property gets its final value at
     // once, without a wait. An older animation of it is over, as if this one had run.
     lv_anim_delete(target, step);
@@ -369,6 +370,22 @@ struct animation_source {
       running = nullptr;
       lv_anim_delete(target, step);
     }
+    release();
+  }
+
+  // The animation of a state has no widget whose end would end a wait that was stopped, so
+  // the timer that ends it is made before the animation starts, and waits paused. False
+  // without memory for it: the state then gets its value at once.
+  bool reserve() {
+    if (widget != nullptr) return true;
+    stopped = lv_timer_create(&stopped_cb, 0, this);
+    if (stopped == nullptr) return false;
+    lv_timer_set_repeat_count(stopped, 1);
+    lv_timer_pause(stopped);
+    return true;
+  }
+
+  void release() noexcept {
     if (stopped != nullptr) lv_timer_delete(stopped);
     stopped = nullptr;
   }
@@ -400,6 +417,7 @@ struct animation_source {
   static void deleted_cb(lv_anim_t* a) {
     auto* self = static_cast<animation_source*>(lv_anim_get_user_data(a));
     self->running = nullptr;
+    if (self->stopped != nullptr) return lv_timer_resume(self->stopped);  // of a state: made at the start
     self->stopped = lv_timer_create(&stopped_cb, 0, self);
     // Without memory for the timer the task stays suspended until its widget is deleted.
     if (self->stopped != nullptr) lv_timer_set_repeat_count(self->stopped, 1);
@@ -545,13 +563,35 @@ void state_step(void* state_of, std::int32_t number) {
   static_cast<state<T, O>*>(state_of)->set(value_of_number<T>(number));
 }
 
-// Whether a state can go from one value to the other: lengths in one scale.
+// Whether LVGL's number of an animation, 32 bits with a sign, holds a whole number as it is.
+template <std::signed_integral I>
+constexpr bool is_a_step(I n) {
+  return std::in_range<std::int32_t>(static_cast<std::int64_t>(n));
+}
+template <std::unsigned_integral I>
+constexpr bool is_a_step(I n) {
+  return std::in_range<std::int32_t>(static_cast<std::uint64_t>(n));
+}
+
+// Whether an animation can hold the value of a state: its number, as number_of takes it.
+template <class T>
+constexpr bool is_a_step_of(const T& v) {
+  if constexpr (integer_quantity<T>)
+    return is_a_step(v.numerical_value_in(T::unit));
+  else if constexpr (strong_value<T>)
+    return is_a_step(v.[:strong_member<T>():]);
+  else
+    return is_a_step(v);
+}
+
+// Whether a state can go from one value to the other: lengths in one scale, and other numbers
+// within what an animation holds.
 template <class T>
 constexpr bool moves_between(const T& from, const T& to) {
   if constexpr (std::same_as<T, length>)
     return can_run_between(from, to);
   else
-    return true;
+    return is_a_step_of(from) && is_a_step_of(to);
 }
 
 }  // namespace detail
@@ -562,7 +602,7 @@ template <class T, class O>
   requires detail::animated_value<T>
 detail::animation_source animate(state<T, O>& moved, std::type_identity_t<T> to, duration time,
                                  const easing& how = {})
-  pre(detail::moves_between(moved.get(), to))  // lengths in one scale: both in pixels, or both in percent
+  pre(detail::moves_between(moved.get(), to))  // lengths in one scale; another number within 32 bits with a sign
   pre(std::in_range<std::int32_t>(time.ms))    // LVGL counts an animation's time in 31 bits
   pre(detail::usable(how.curve()))             // a curve LVGL can follow: see crui/easing.hpp
 {
