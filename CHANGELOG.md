@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `crui::dragged` (`<crui/gesture.hpp>`): states follow the finger while it is down on a widget. `co_await crui::dragged(grid, {.x = crui::against_finger(pan, first, last)})` keeps each state between two limits, leaves a press within 10 px a tap, and gives the speed the finger left with, so that `crui::animate` settles the state from there. See [Swipes, holds and drags](docs/gestures.md#drag)
 - `crui::each_visible(list, {.at = crui::bind(pan), .row_size = 48 * px, .rows = 6}, row)` shows a long list in a window: it keeps the widgets of the rows the window shows, and a row that comes in takes the widgets of one that left. The list stands where a state of a length says, so `crui::animate` moves it. See [Lists](docs/lists.md#show-a-long-list-in-a-window) and `examples/long_list`
 - `crui::animate(state, to, time, ease)` moves a state of one whole number from the value it has, and what follows the state follows the move. See [Animation](docs/animation.md#a-state-that-moves)
 - A position, a size and a style value follow a state: `.x`, `.y`, `.width` and `.height` take `crui::bind` of a state of a length (`crui::state left{10 * px};`), and a value of a widget's own style takes `crui::bind` of a state of what it holds (`.style = crui::style({.transform_scale = crui::bind(zoom)})`). See [State and bindings](docs/state.md)

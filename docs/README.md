@@ -71,7 +71,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 |---|---|
 | [Application and loop](application.md) | Two objects start LVGL: the application, its clock and loop, and a display with its frame or band |
 | [A pointer](input.md) | A mouse or a touch panel, the application's loop, and a window that closes, hides and shows |
-| [Swipes and holds](gestures.md) | A swipe gives its direction, a hold gives its progress; the limits belong to the pointer |
+| [Swipes, holds and drags](gestures.md) | A swipe gives its direction, a hold gives its progress, a drag moves states with the finger; the limits belong to the pointer |
 | [Project settings](settings.md) | One JSON file for the whole program: what it may use, how strict the library is, and what the compiler may do |
 | [Targets](targets.md) | A desktop window, a Cortex-M4 with what it measures, and the experimental browser target |
 
