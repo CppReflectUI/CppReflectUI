@@ -112,12 +112,12 @@ void swiped_at_the_top(crui::swipe way) {
 
 //! [drag]
 // The tile that stands nearest to a point of the grid.
-constexpr int nearest(int x, int y) {
+constexpr int nearest(std::int64_t x, std::int64_t y) {
   int best = 0;
   for (int at = 1; at <= last; ++at) {
     const auto far = [&](int tile_at) {  // in 64 bits: a flick may carry the point far off the grid
-      const std::int64_t dx = std::int64_t{grid_x(tile_at)} - x;
-      const std::int64_t dy = std::int64_t{grid_y(tile_at)} - y;
+      const std::int64_t dx = grid_x(tile_at) - x;
+      const std::int64_t dy = grid_y(tile_at) - y;
       return dx * dx + dy * dy;
     };
     if (far(at) < far(best)) best = at;
@@ -138,7 +138,10 @@ crui::task<> follow_the_finger(crui::obj grid) {
         .y = crui::against_finger(pan_y, 0 * px, grid_y(last) * px),
       }
     );
-    choose(nearest(pan_x.get().raw() + carried(left_at.x), pan_y.get().raw() + carried(left_at.y)));
+    choose(nearest(
+      std::int64_t{pan_x.get().raw()} + carried(left_at.x),
+      std::int64_t{pan_y.get().raw()} + carried(left_at.y)
+    ));
   }
 }
 //! [drag]
