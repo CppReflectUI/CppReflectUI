@@ -329,7 +329,7 @@ struct animation_source {
   void (*done)(void*) = nullptr;
   void* context = nullptr;
   lv_anim_t* running = nullptr;  // the animation, while it runs
-  lv_timer_t* stopped = nullptr; // set after the animation was stopped: ends the wait
+  lv_timer_t* stopped = nullptr; // ends the wait of a stopped animation; of a state, kept paused from the start
   bool finished = false;
 
   animation_source(lv_obj_t* w, std::uint32_t time) : widget(w), target(w), ms(time) {}
@@ -353,8 +353,9 @@ struct animation_source {
       return true;  // stay suspended, with nothing armed, until the task is ended
     }
     // LVGL never reaches the end value of an animation that takes no time.
-    if (ms != 0) running = start();
+    if (ms != 0 && reserve()) running = start();
     if (running != nullptr) return true;
+    release();
     // No time, or no memory for an animation: the property gets its final value at
     // once, without a wait. An older animation of it is over, as if this one had run.
     lv_anim_delete(target, step);
@@ -369,6 +370,22 @@ struct animation_source {
       running = nullptr;
       lv_anim_delete(target, step);
     }
+    release();
+  }
+
+  // The animation of a state has no widget whose end would end a wait that was stopped, so
+  // the timer that ends it is made before the animation starts, and waits paused. False
+  // without memory for it: the state then gets its value at once.
+  bool reserve() {
+    if (widget != nullptr) return true;
+    stopped = lv_timer_create(&stopped_cb, 0, this);
+    if (stopped == nullptr) return false;
+    lv_timer_set_repeat_count(stopped, 1);
+    lv_timer_pause(stopped);
+    return true;
+  }
+
+  void release() noexcept {
     if (stopped != nullptr) lv_timer_delete(stopped);
     stopped = nullptr;
   }
@@ -400,6 +417,7 @@ struct animation_source {
   static void deleted_cb(lv_anim_t* a) {
     auto* self = static_cast<animation_source*>(lv_anim_get_user_data(a));
     self->running = nullptr;
+    if (self->stopped != nullptr) return lv_timer_resume(self->stopped);  // of a state: made at the start
     self->stopped = lv_timer_create(&stopped_cb, 0, self);
     // Without memory for the timer the task stays suspended until its widget is deleted.
     if (self->stopped != nullptr) lv_timer_set_repeat_count(self->stopped, 1);
