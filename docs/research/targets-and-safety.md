@@ -162,7 +162,7 @@ The owner ordered the board with the 1.75 inch panel, not the 1.43 inch one of t
 | Also on the board: an IMU QMI8658, a real-time clock PCF85063, the power chip AXP2101, an I/O expander TCA9554, two microphones with an ES7210, an audio codec ES8311 with a speaker header, a TF card slot, a header for a 3.7 V cell; one version has a GPS module LC76G. | same page and its Arduino and ESP-IDF pages | `summary` 2026-12-13 |
 | The vendor's examples are for Arduino (esp32 package 3.1.0, LVGL 8.4.0) and for ESP-IDF 5.3.1 or later. The schematic and the examples are linked from the resources page. | [Arduino](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/Arduino), [ESP-IDF](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/ESP-IDF), [Resources](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/Resources-And-Documents) | `summary` 2026-12-13 |
 
-- 466 px across a round panel of 1.75 inches (44.45 mm, taking the diagonal as the diameter) is 10.48 px a millimetre, where the 1.43 inch panel has 12.83. The owner decided on 2026-12-13 to size the watch for it: a target of 9 mm is 94 px (`design/watch/README.md`).
+- 466 px across a round panel of 1.75 inches (44.45 mm, taking the advertised 1.75 inches as the diameter: the vendor's page gives no active area) is 10.48 px a millimetre, where the 1.43 inch panel has 12.83. The owner decided on 2026-12-13 to size the watch for it: a target of 9 mm is 94 px (`design/watch/README.md`).
 - The display driver and the touch chip differ from the 1.43 inch board (SH8601, FT3168), so the pins and the drivers of the rows above do not apply. The pins are in the schematic, which is not read yet.
 
 What follows for CppReflectUI, not yet checked:
