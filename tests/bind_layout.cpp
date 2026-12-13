@@ -211,6 +211,33 @@ void a_bound_shorthand_follows_as_its_long_forms(crui::display& display) {
   check(lv_obj_get_style_pad_left(text, LV_PART_MAIN) == 2);
 }
 
+// ---- a state that is a variable template --------------------------------------------
+
+// One state for each of several widgets is a variable template. Under a sanitizer GCC 16.2 does
+// not compare its address with null in a constant expression, so a style asks what a value
+// follows, never where it is bound: this case must compile with the sanitizers' flags.
+template <int At>
+constinit crui::state zoom_of{crui::counter{256 + At}};
+
+template <int At>
+constexpr auto zoomed = crui::button({
+  .id    = "tile",
+  .style = crui::style({.transform_scale = crui::bind(zoom_of<At>), .translate_x = crui::raw(At * px)}),
+});
+
+void a_style_value_follows_a_state_of_a_variable_template(crui::display& display) {
+  auto root = crui::mount<zoomed<2>>(display.screen());
+  if (!root) return check(false);
+  lv_obj_t* tile = root->get<"tile">().raw();
+  check(lv_obj_get_style_transform_scale_x(tile, LV_PART_MAIN) == 258);
+  check(lv_obj_get_style_translate_x(tile, LV_PART_MAIN) == 2);
+  const volatile int smaller = 128;
+  zoom_of<2> = crui::counter{smaller};
+  check(lv_obj_get_style_transform_scale_x(tile, LV_PART_MAIN) == 128);
+  check(lv_obj_get_style_transform_scale_y(tile, LV_PART_MAIN) == 128);
+  zoom_of<2> = crui::counter{258};
+}
+
 // ---- the watcher ends with its widget ----------------------------------------------
 
 std::size_t heap_used() {
@@ -247,6 +274,7 @@ int main() {
   a_position_follows_a_computed(display);
   a_style_value_follows_a_state(display);
   a_bound_shorthand_follows_as_its_long_forms(display);
+  a_style_value_follows_a_state_of_a_variable_template(display);
   a_deleted_widget_follows_nothing(display);
   return failures == 0 ? 0 : 1;
 }

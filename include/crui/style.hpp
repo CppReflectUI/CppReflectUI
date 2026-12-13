@@ -294,7 +294,7 @@ constexpr bool follows_a_state(const A& a) {
   if constexpr (std::same_as<A, arg<styled<const lv_font_t*>>>)
     return false;
   else
-    return a.bound != nullptr;
+    return a.follows != follows_nothing;
 }
 
 // Sets member I of crui::style as a local style of the widget, from the state it follows.
@@ -371,7 +371,7 @@ inline constexpr std::span<const std::size_t> set_in =
 // id for it, and it holds a value. A font that is drawn on the device is not a constant.
 template <class Where, std::size_t I, class D = void>
 inline constexpr bool is_const_member =
-    style_ids<D>[I] != std::meta::info{} && Where::get().[:style_members<D>[I]:].bound == nullptr;
+    style_ids<D>[I] != std::meta::info{} && Where::get().[:style_members<D>[I]:].follows == follows_nothing;
 
 // How many set properties of a constant style can live in a const lv_style_t.
 template <class Where, class D = void>
@@ -598,7 +598,7 @@ consteval void spell_out(S& out, const S& s) {
     constexpr auto long_member = style_members<D>[Step.longs[k]];
     using L = typename[:std::meta::type_of(long_member):];
     if (!s.[:long_member:].set) {
-      if (s.[:shorthand_member:].bound != nullptr)
+      if (s.[:shorthand_member:].follows != follows_nothing)
         out.[:long_member:] = bound_long_form<L>(s.[:shorthand_member:]);
       else
         out.[:long_member:] = long_form_value<L>(s.[:shorthand_member:].v, k);
@@ -627,8 +627,10 @@ consteval S with_long_forms(const S& s) {
   return out;
 }
 
-consteval void check_constant_style_binding(const void* bound) {
-  if (bound != nullptr)
+// Asked of what the value follows, not of the address it is bound to: under a sanitizer GCC 16.2
+// does not compare the address of a variable template with null in a constant expression.
+consteval void check_constant_style_binding(follow follows) {
+  if (follows != follows_nothing)
     fail("crui: a theme, a look and a crui::on hold constants: a value bound with crui::bind follows a state, and "
          "a bound font is drawn on the device. Bind it in the widget's own style: .style = crui::style({...}).");
 }
@@ -640,7 +642,7 @@ consteval std::vector<lv_style_const_prop_t> plain_props(const S& s) {
   template for (constexpr auto i : indices<style_members<D>.size()>) {
     if constexpr (style_ids<D>[i] != std::meta::info{}) {
       if (s.[:style_members<D>[i]:].set) {
-        check_constant_style_binding(s.[:style_members<D>[i]:].bound);
+        check_constant_style_binding(s.[:style_members<D>[i]:].follows);
         lv_style_const_prop_t p{};
         p.prop = static_cast<lv_style_prop_t>([:style_ids<D>[i]:]);
         p.value = lvgl_style_value(s.[:style_members<D>[i]:].v.v0);
@@ -692,7 +694,7 @@ template <class S, class D>
 consteval const lv_style_t* stored_style(const S& s) {
   if (sets_shorthand<D>(s)) {
     template for (constexpr shorthand_step step : shorthand_plan<D>)
-      check_constant_style_binding(s.[:style_members<D>[step.member]:].bound);
+      check_constant_style_binding(s.[:style_members<D>[step.member]:].follows);
     return stored_spelled_style<S, D>(with_long_forms<D>(s));
   }
   return stored_spelled_style<S, D>(s);
