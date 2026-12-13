@@ -60,6 +60,11 @@ crui::task<> hold_the_ring(crui::obj ring, crui::duration time) {
 
 <!-- snippet: tests/dragged.cpp wait -->
 ```cpp
+constexpr int pan_start = 100;
+constexpr int pan_last = 400;
+constexpr int level_last = 50;
+
+// How far the view has gone over the grid, sideways, and a level that the finger raises and lowers.
 constinit crui::state<crui::length> pan{pan_start * px};
 constinit crui::state<crui::counter> level{crui::counter{0}};
 
@@ -79,6 +84,8 @@ crui::task<> follow_the_finger(crui::obj grid) {
 - A press that stays within `.starts_after` (10 px, LVGL's limit for a scroll) in the directions that have a state is a tap: its widget is clicked as ever, and the wait goes on to the next press. Past it the drag begins with LVGL's next read, the states take the whole way of the finger, the pressed widget is no longer pressed, and it gets no click when the finger leaves.
 - The wait gives a `crui::drag_speed`: how fast each state moved when the finger left, as its number for one second (`left_at.x.value`), from the last reads of the pointer. A finger that rested before it left gives 0. With it the program lets the state run on or settles it with `crui::animate`, which takes over from where the state stands. A drag that begins takes its states back from such an animation: the animation's wait ends with `false`, and the finger goes on from where the state stands.
 - A press that LVGL takes as a scroll is no drag: the widget and what is in it do not scroll in a direction that is dragged (`.scroll_dir = "none"`, or `"ver"` for a drag sideways).
+- Every wait whose widget holds the pressed one follows the press: a list dragged up and down inside a page dragged sideways both go on, each with its own state. Two waits with a state in the same direction both move theirs.
+- A drag ends as a lifted finger does when the widget under the finger is deleted, or when LVGL takes the press away.
 - A wait sees the pointers that exist when it starts, so the pointer is declared before the task is spawned. The states must outlive the wait.
 
 ## The limits
