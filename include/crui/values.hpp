@@ -638,6 +638,29 @@ constexpr E given_value(const enumerator_or_name<E>& v) {
 
 }  // namespace detail
 
+namespace detail {
+
+// A subject carries a plain number, and a property in tenths of a degree would read the whole
+// degrees of a state of crui::angle as tenths.
+template <class T, class First>
+inline constexpr bool degrees_for_tenths =
+    std::same_as<T, angle> && (std::same_as<First, decidegrees> || std::same_as<First, styled<decidegrees>>);
+
+// Whether a state of T follows a property that is no style value. A state of an enum follows the
+// whole number of a property too: the choice of a dropdown or a roller whose options come from
+// crui::options_of (checked where it is used). `Text` says that the property shows T as a text.
+template <class T, class First, bool Text>
+inline constexpr bool follows_plain_value =
+    Text || std::convertible_to<T, First> || std::convertible_to<typename state_payload<T>::type, First> ||
+    (std::is_enum_v<T> && is_strict<First>);
+
+// Whether a state of T follows a property whose first value is First: for a style value only
+// follows_style_value decides.
+template <class T, class First, bool Text>
+inline constexpr bool binds_to = is_styled<First> ? follows_style_value<T, First> : follows_plain_value<T, First, Text>;
+
+}  // namespace detail
+
 // One member of a props struct: unset, the arguments of one setter, or a binding.
 //
 // It has no default member initializers and holds plain values, on purpose. An
@@ -697,22 +720,11 @@ struct arg {
       : set(true), follows(detail::follows_of_binding<T, std::tuple_element_t<0, types>>), v{}, bound(b.source),
         bound_ops(b.ops), bound_format(text_of_quantity<T> ? detail::quantity_format<T> : detail::enum_tag<T>) {
     using first = std::tuple_element_t<0, types>;
-    // A subject carries a plain number, and the property would read whole degrees
-    // as tenths.
-    constexpr bool degrees_for_tenths =
-        std::same_as<T, angle> && (std::same_as<first, decidegrees> || std::same_as<first, styled<decidegrees>>);
-    static_assert(!degrees_for_tenths,
+    static_assert(!detail::degrees_for_tenths<T, first>,
                   "crui: this property is in tenths of a degree, and a state of crui::angle holds "
                   "whole degrees. Give the state the type of the property: "
                   "`crui::state<crui::decidegrees> turn{90 * crui::deg};`.");
-    // A state of an enum follows the whole number of a property too: the choice of a
-    // dropdown or a roller whose options come from crui::options_of (checked where it is used).
-    static_assert(degrees_for_tenths ||
-                      (detail::is_styled<first>
-                           ? detail::follows_style_value<T, first>
-                           : text_of_quantity<T> || std::convertible_to<T, first> ||
-                                 std::convertible_to<typename detail::state_payload<T>::type, first> ||
-                                 (std::is_enum_v<T> && detail::is_strict<first>)),
+    static_assert(detail::degrees_for_tenths<T, first> || detail::binds_to<T, first, text_of_quantity<T>>,
                   detail::wrong_value<Ts...>::template bound_message<T>());
   }
 
