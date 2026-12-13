@@ -43,7 +43,7 @@ namespace crui {
 
 /// How fast something moved: its number in one second.
 struct per_second {
-  int value = 0;
+  std::int32_t value = 0;
 };
 
 /// What crui::dragged gives: how fast the state of each direction moved when the finger was lifted.
@@ -95,6 +95,11 @@ template <view_value V>
 detail::drag_source dragged(const V&, const drag_options&) {
   __builtin_unreachable();
 }
+
+template <view_value V>
+void dragged(const V&) = delete(
+    "crui: crui::dragged names the states that follow the finger: "
+    "crui::dragged(widget, {.x = crui::against_finger(pan, first, last)}), with .y for the other direction.");
 
 /// The next swipe of a widget: co_await crui::swiped(page) gives a crui::swipe. Name directions to wait for only
 /// those: crui::swiped<crui::swipe::left, crui::swipe::right>(page).

@@ -63,7 +63,8 @@ constexpr int reads_a_target = 4;
 constexpr int fast = 1;
 constexpr int slow = 5;
 
-// A swipe from `from`, to the side by `across_by` and down by `down_by` of a read.
+// A finger that goes down at `from`, moves to the side by `across_by` and down by `down_by` of a
+// read at each read, and is lifted.
 void drag(
   crui::application& app, crui::pointer<>& finger, crui::point from, int across_by, int down_by,
   int after = settled, int pace = fast
