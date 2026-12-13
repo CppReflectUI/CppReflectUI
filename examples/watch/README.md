@@ -7,15 +7,25 @@ Eight screens of a watch on a round display of 466 px, built from the mock-up in
 | Watch face | ![The watch face](../../docs/media/watch-face.png) | A turn shows the next screen, or the one before |
 | Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the four tiles, a press switches the focused one |
 | Volume | ![The volume ring](../../docs/media/watch-volume.png) | A turn is one step of the volume, 5 % |
-| Applications | ![The applications](../../docs/media/watch-applications.png) | A turn moves the focus among the four tiles, a press opens the focused one |
+| Launcher | ![The launcher](../../docs/media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Navigation | ![The navigation](../../docs/media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](../../docs/media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notification | ![A message](../../docs/media/watch-notification.png) | A turn moves the focus between the two answers |
 | Media player | ![The player](../../docs/media/watch-media.png) | A turn is the next track, or the one before |
 
-The first four lie side by side: a swipe to the left or to the right changes the screen too. The other four are opened from the applications; each comes up from below, and a swipe down sends it back.
+The first four lie side by side: a swipe to the left or to the right changes the screen too, except on the launcher, where a swipe moves the grid. A swipe down that starts at the top edge of the launcher leads back to the face.
 
-The applications stand in for the mock-up's launcher, which waits for a feature of the framework. What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played.
+## The launcher
+
+Thirty-five applications stand like bricks on a grid larger than the face. The one at the centre is the choice: it is filled and shows its name, and the others are drawn smaller the further they are from it. A turn of the bezel brings the next application to the centre, in reading order; a swipe moves the grid by one tile; a finger on a tile makes it the choice. A press of the bezel, or a finger on the choice, opens it.
+
+![The grid on its way to the next application](../../docs/media/watch-launcher-moving.png)
+
+Three applications are built: MAP is the navigation, MAIL shows a message and MUSIC is the player. Each comes up from below, and a swipe down sends it back. A tap on the navigation shows the options of the route. The other thirty-two are drawn muted: they can be chosen, and a press opens nothing.
+
+The grid stands at one place, two states. Where a tile is and how large it is drawn follow them, and an animation moves the states to the choice, so a newer move takes over from where the grid stands ([screens/launcher.cpp](screens/launcher.cpp)).
+
+What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played.
 
 Every screen that is no watch face shows the time of day at the top.
 
@@ -46,7 +56,8 @@ The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` 
 
 ## What is not here yet
 
-- The other five screens of the mock-up (launcher, face gallery, agenda, game, animated face): each waits for a feature of the framework that the mock-up's readme names.
+- The grid of the launcher does not follow the finger yet: a swipe moves it by one tile. A drag that the grid follows waits for the page that follows the finger.
+- The other four screens of the mock-up (face gallery, agenda, game, animated face): each waits for a feature of the framework that the mock-up's readme names.
 - A reply to a message: REPLY puts the message away, as DISMISS does.
 - The browser page and the board (Waveshare ESP32-S3-Touch-AMOLED-1.43), where a finger drawn along the edge of the face will be the bezel.
 - The ring of the volume jumps to its value; in the mock-up it moves there in `duration-enter`.

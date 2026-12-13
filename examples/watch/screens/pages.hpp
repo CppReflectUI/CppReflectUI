@@ -24,4 +24,7 @@ bool tolls_are_avoided();
 bool music_plays();
 const char* track_title();
 
+// The application at the centre of the launcher, counted from the first, for main's checks.
+int chosen_application();
+
 }  // namespace watch

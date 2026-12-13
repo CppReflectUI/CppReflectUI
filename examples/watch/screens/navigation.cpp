@@ -36,10 +36,15 @@ constexpr auto navigation = crui::group(
   }),
   now,
   crui::group(
-    {.style = crui::look<"safe">},
+    // A tap on the guidance shows the choices over the route.
+    {.style = crui::look<"safe">, .on_clicked = [] { current = screen::map_options; }},
     crui::icon<"arrow-bend-up-right">({.style = crui::look<"turn"> | turn_icons}),
     crui::group(
-      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"reading-row">},
+      {
+        .clickable = false,
+        .size      = {crui::size_content, crui::size_content},
+        .style     = crui::look<"reading-row">,
+      },
       crui::label({.text = crui::bind(to_the_turn, "{}"), .style = distance_text}),
       crui::label({.text = "M", .style = crui::look<"unit"> | label_text})
     ),

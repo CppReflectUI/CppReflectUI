@@ -15,9 +15,12 @@ constexpr auto type = crui::typeface(
     700,
     crui::icons::phosphor_bold_ttf,
     crui::glyphs<
-      "airplane", "bell-slash", "chat-circle", "coins", "flag-checkered", "flashlight",
-      "map-trifold", "minus", "music-notes", "pause", "play", "plus", "signpost", "speaker-high",
-      "wifi-high">}}
+      "airplane", "alarm", "barbell", "bell-slash", "bicycle", "book-open", "calculator",
+      "calendar", "camera", "car", "chat-circle", "clock", "cloud-sun", "coins", "credit-card",
+      "door", "drop", "envelope", "flag-checkered", "flashlight", "gear", "heartbeat", "house",
+      "key", "lamp", "magnifying-glass", "map-trifold", "microphone", "minus", "moon", "mountains",
+      "music-notes", "newspaper", "note-pencil", "pause", "person-simple-run", "phone", "play",
+      "plus", "radio", "signpost", "speaker-high", "timer", "waves", "wifi-high", "wind">}}
 );
 
 }  // namespace
