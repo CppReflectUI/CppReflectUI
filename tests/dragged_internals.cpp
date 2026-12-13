@@ -60,6 +60,11 @@ void the_axes_know_their_way() {
   drag_axis{}.move(4);  // nothing to move
   check(crui::detail::is_a_range(0 * px, 0 * px) && crui::detail::is_a_range(crui::length{10 * pct}, crui::length{20 * pct}));
   check(!crui::detail::is_a_range(1 * px, 0 * px) && !crui::detail::is_a_range(0 * px, crui::length{10 * pct}));
+  // A percentage counts with its sign, whatever number LVGL keeps for it.
+  check(crui::detail::is_a_range(crui::length{-20 * pct}, crui::length{-10 * pct}));
+  check(crui::detail::is_a_range(crui::length{-10 * pct}, crui::length{10 * pct}));
+  check(!crui::detail::is_a_range(crui::length{-10 * pct}, crui::length{-20 * pct}));
+  check(!crui::detail::is_a_range(crui::size_content, crui::size_content));
   check(crui::detail::is_a_range(crui::counter{-1}, crui::counter{1}));
   check(!crui::detail::is_a_range(crui::counter{2}, crui::counter{1}));
   check(!crui::detail::is_within(nullptr, nullptr));
