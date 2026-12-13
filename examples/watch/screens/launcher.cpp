@@ -115,9 +115,9 @@ void swiped_at_the_top(crui::swipe way) {
 constexpr int nearest(int x, int y) {
   int best = 0;
   for (int at = 1; at <= last; ++at) {
-    const auto far = [&](int tile_at) {
-      const int dx = grid_x(tile_at) - x;
-      const int dy = grid_y(tile_at) - y;
+    const auto far = [&](int tile_at) {  // in 64 bits: a flick may carry the point far off the grid
+      const std::int64_t dx = std::int64_t{grid_x(tile_at)} - x;
+      const std::int64_t dy = std::int64_t{grid_y(tile_at)} - y;
       return dx * dx + dy * dy;
     };
     if (far(at) < far(best)) best = at;
