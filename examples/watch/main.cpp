@@ -165,6 +165,8 @@ constexpr int mail  = 1;
 constexpr int map   = 2;
 constexpr int music = 5;
 constexpr crui::point centre{across / 2, across / 2};
+// From the middle of a target to a point space-2 inside its edge.
+constexpr int near_the_edge = tok.size.target->raw() / 2 - sig.space._2->raw();
 constexpr crui::point at_the_top{across / 2, tok.layout.edge->raw() / 2};
 
 // A swipe to the left of the volume shows the launcher. A swipe down brings the tile above to the
@@ -183,7 +185,9 @@ int move_the_launcher(
   if (chosen_application() != map + 1) return 23;
   if (!crui::write_png(screen, "watch_launcher_moving.png")) return 3;
   steps(app, settled);
-  tap(app, finger, {across / 2 - pitch, across / 2});  // the tile on the left of the centre
+  // The tile on the left of the centre, near the edge of its target: outside what is drawn of
+  // it there, since a tile beside the centre is drawn smaller, and still the tile's to take.
+  tap(app, finger, {across / 2 - pitch + near_the_edge, across / 2});
   if (chosen_application() != map) return 24;
   // A swipe to the side that starts at the top edge moves the grid too, and one back.
   drag(app, finger, at_the_top, -1, 0);

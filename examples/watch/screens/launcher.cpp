@@ -138,22 +138,30 @@ template <>
 constexpr screen opened<music> = screen::media;
 
 // A tile: the icon of an application, and its name while it is the choice. A finger on it makes
-// it the choice. One that opens nothing is drawn muted.
+// it the choice. One that opens nothing is drawn muted. What a finger uses is a target of full
+// size around the tile, which is drawn smaller the further it stands from the centre.
 template <int At>
 constexpr auto app(crui::tree_node auto icon, const char* name) {
   constexpr bool built = opened<At> != screen::applications;
   return crui::group(
     {
-      .checked    = crui::bind(is_chosen<At>),
       .scrollable = false,
       .x          = crui::bind(tile_x<At>),
       .y          = crui::bind(tile_y<At>),
-      .style      = (built ? crui::look<"app"> : crui::look<"app app-off">) |
-               crui::style({.transform_scale = crui::bind(tile_size<At>)}),
+      .style      = crui::look<"app-area">,
       .on_clicked = [] { choose(At); },
     },
-    icon,
-    crui::label({.hidden = crui::bind(is_aside<At>), .text = name, .style = label_text})
+    crui::group(
+      {
+        .checked    = crui::bind(is_chosen<At>),
+        .clickable  = false,
+        .scrollable = false,
+        .style      = (built ? crui::look<"app"> : crui::look<"app app-off">) |
+                 crui::style({.transform_scale = crui::bind(tile_size<At>)}),
+      },
+      icon,
+      crui::label({.hidden = crui::bind(is_aside<At>), .text = name, .style = label_text})
+    )
   );
 }
 
