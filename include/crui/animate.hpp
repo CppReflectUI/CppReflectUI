@@ -545,13 +545,35 @@ void state_step(void* state_of, std::int32_t number) {
   static_cast<state<T, O>*>(state_of)->set(value_of_number<T>(number));
 }
 
-// Whether a state can go from one value to the other: lengths in one scale.
+// Whether LVGL's number of an animation, 32 bits with a sign, holds a whole number as it is.
+template <std::signed_integral I>
+constexpr bool is_a_step(I n) {
+  return std::in_range<std::int32_t>(static_cast<std::int64_t>(n));
+}
+template <std::unsigned_integral I>
+constexpr bool is_a_step(I n) {
+  return std::in_range<std::int32_t>(static_cast<std::uint64_t>(n));
+}
+
+// Whether an animation can hold the value of a state: its number, as number_of takes it.
+template <class T>
+constexpr bool is_a_step_of(const T& v) {
+  if constexpr (integer_quantity<T>)
+    return is_a_step(v.numerical_value_in(T::unit));
+  else if constexpr (strong_value<T>)
+    return is_a_step(v.[:strong_member<T>():]);
+  else
+    return is_a_step(v);
+}
+
+// Whether a state can go from one value to the other: lengths in one scale, and other numbers
+// within what an animation holds.
 template <class T>
 constexpr bool moves_between(const T& from, const T& to) {
   if constexpr (std::same_as<T, length>)
     return can_run_between(from, to);
   else
-    return true;
+    return is_a_step_of(from) && is_a_step_of(to);
 }
 
 }  // namespace detail
@@ -562,7 +584,7 @@ template <class T, class O>
   requires detail::animated_value<T>
 detail::animation_source animate(state<T, O>& moved, std::type_identity_t<T> to, duration time,
                                  const easing& how = {})
-  pre(detail::moves_between(moved.get(), to))  // lengths in one scale: both in pixels, or both in percent
+  pre(detail::moves_between(moved.get(), to))  // lengths in one scale; another number within 32 bits with a sign
   pre(std::in_range<std::int32_t>(time.ms))    // LVGL counts an animation's time in 31 bits
   pre(detail::usable(how.curve()))             // a curve LVGL can follow: see crui/easing.hpp
 {
