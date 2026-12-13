@@ -269,7 +269,7 @@ constexpr auto meddled = crui::group(
 // Whether every kept widget shows the row the list has for it now, where the state says.
 bool agrees(crui::obj window) {
   const int at = pan.get().raw();
-  const int top = at / row_height;
+  const int top = static_cast<int>(crui::detail::top_row(at, row_height));
   bool all = true;
   for (int row = top; row < top + kept_rows; ++row) {
     lv_obj_t* w = widget(window, row % kept_rows);
@@ -328,9 +328,15 @@ void a_window_made_during_an_erase_leaves_the_row_out(crui::obj screen) {
 }
 
 // A handler of a row may delete the window while the window sets that row: the pass ends there.
+// The last case is a widget that loses its row: it is set from an empty row, and that runs the
+// handler.
+enum class ending { by_a_move, by_an_update, by_a_row_that_leaves };
+constexpr int few = 3;  // fewer rows than the window keeps
+
 void a_row_may_end_its_window(crui::obj screen) {
-  for (const bool by_update : {false, true}) {
-    fill(entries_room - 2);
+  for (const ending how : {ending::by_a_move, ending::by_an_update, ending::by_a_row_that_leaves}) {
+    const bool by_update = how == ending::by_an_update;
+    fill(how == ending::by_a_row_that_leaves ? few : entries_room - 2);
     pan = 0 * px;
     lv_mem_monitor_t before;
     lv_mem_monitor(&before);
