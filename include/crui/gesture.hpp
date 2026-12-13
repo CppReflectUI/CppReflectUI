@@ -271,11 +271,29 @@ namespace crui::detail {
 
 // How a state moves with the finger, one function for each state type: `by` is added to its number, and
 // the sum is kept between `low` and `high`.
+// The number a drag counts with, and the value of such a number. A length in percent counts in percent,
+// with its sign: LVGL keeps the negative ones above the positive ones, so its own number has a gap at 0.
+template <class T>
+constexpr std::int32_t drag_number(const T& v) {
+  return number_of(v);
+}
+constexpr std::int32_t drag_number(length v) {
+  return LV_COORD_IS_PCT(v.raw()) ? LV_COORD_GET_PCT(v.raw()) : v.raw();
+}
+template <class T>
+constexpr T drag_value(std::int32_t number, const T&) {
+  return value_of_number<T>(number);
+}
+constexpr length drag_value(std::int32_t number, length like) {
+  return LV_COORD_IS_PCT(like.raw()) ? length{percent{number}} : value_of_number<length>(number);
+}
+
 template <class T, class O>
 void drag_step(void* state_of, std::int32_t by, std::int32_t low, std::int32_t high) {
   auto* moved = static_cast<state<T, O>*>(state_of);
-  const std::int64_t sum = std::int64_t{number_of(moved->get())} + by;
-  moved->set(value_of_number<T>(static_cast<std::int32_t>(std::clamp<std::int64_t>(sum, low, high))));
+  const T now = moved->get();
+  const std::int64_t sum = std::int64_t{drag_number(now)} + by;
+  moved->set(drag_value(static_cast<std::int32_t>(std::clamp<std::int64_t>(sum, low, high)), now));
 }
 
 // A drag takes its state from an animation of it (crui::animate): the wait for that animation ends, with
@@ -309,18 +327,21 @@ struct drag_axis {
   }
 };
 
-// Whether a state can be kept between two values: lengths of one scale, other numbers of 32 bits, in order.
+// Whether a state can be kept between two values, in order: other numbers of 32 bits, and lengths that
+// are both pixels or both a percentage, of either sign.
 template <class T>
 constexpr bool is_a_range(const T& low, const T& high) {
-  if constexpr (std::same_as<T, length>)
-    return can_run_between(low, high) && number_of(low) <= number_of(high);
-  else
-    return is_a_step_of(low) && is_a_step_of(high) && number_of(low) <= number_of(high);
+  return is_a_step_of(low) && is_a_step_of(high) && number_of(low) <= number_of(high);
+}
+constexpr bool is_a_range(length low, length high) {
+  const bool pixels = LV_COORD_IS_PX(low.raw()) && LV_COORD_IS_PX(high.raw());
+  const bool percents = LV_COORD_IS_PCT(low.raw()) && LV_COORD_IS_PCT(high.raw());
+  return (pixels || percents) && drag_number(low) <= drag_number(high);
 }
 
 template <class T, class O>
 drag_axis axis_of(state<T, O>& moved, const T& low, const T& high, std::int32_t sign) {
-  return {.state = &moved, .step = &drag_step<T, O>, .takes = &drag_takes<T, O>, .low = number_of(low), .high = number_of(high), .sign = sign};
+  return {.state = &moved, .step = &drag_step<T, O>, .takes = &drag_takes<T, O>, .low = drag_number(low), .high = drag_number(high), .sign = sign};
 }
 
 // The finger's last movements, for its speed when it is lifted: what it had gone at each of the last reads.
@@ -375,6 +396,20 @@ inline void eat_click_cb(lv_event_t* e) {
   if (code == LV_EVENT_CLICKED || code == LV_EVENT_PRESSED) lv_indev_remove_event_cb_with_user_data(finger, &eat_click_cb, nullptr);
 }
 
+// LVGL sends a single, a double and a triple click to the widget itself, past its pointer: a handler on
+// the widget, before its others, holds that one back. It takes itself off with it, or with the widget's
+// next press when LVGL sent none.
+inline void eat_streak_cb(lv_event_t* e) {
+  const lv_event_code_t code = lv_event_get_code(e);
+  const bool streak = code == LV_EVENT_SINGLE_CLICKED || code == LV_EVENT_DOUBLE_CLICKED || code == LV_EVENT_TRIPLE_CLICKED;
+  if (!streak && code != LV_EVENT_PRESSED) return;
+  if (streak) {
+    lv_event_stop_processing(e);
+    lv_event_stop_bubbling(e);
+  }
+  lv_obj_remove_event_cb_with_user_data(lv_event_get_current_target_obj(e), &eat_streak_cb, nullptr);
+}
+
 // A drag of a widget: see the top of this file.
 struct drag_source {
   lv_obj_t* widget = nullptr;
@@ -392,12 +427,16 @@ struct drag_source {
   bool dragging = false;
   drag_trail trail;
   drag_speed seen;
+  bool* ended_ = nullptr;            // set when this source is destroyed while it moves its states
 
   drag_source() = default;
   drag_source(lv_obj_t* w, const drag_axis& along_x, const drag_axis& along_y, std::int32_t slop)
       : widget(w), x(along_x), y(along_y), starts_after(slop) {}
   drag_source(drag_source&&) = default;  // only moved before it is armed
-  ~drag_source() { disarm(); }
+  ~drag_source() {
+    if (ended_ != nullptr) *ended_ = true;
+    disarm();
+  }
 
   bool arm(void (*done_fn)(void*), void* done_context, task_promise_base* owner)
     pre(widget != nullptr)
@@ -464,11 +503,15 @@ struct drag_source {
     if (!std::exchange(past_limit, past_limit || reach() >= starts_after)) return false;
     dragging = true;
     lv_obj_set_state(pressed, LV_STATE_PRESSED, false);  // as a scroll does: the widget is not held any more
-    // The wait of an animation that ends here may end the task and with it this source.
-    const drag_axis second = y;
-    x.take();
-    second.take();
+    hold_back_the_click();
     return true;
+  }
+
+  // The release of a press that was dragged clicks nothing, also when the wait has ended by then (an
+  // item of crui::first that lost): so it is held back from here on, not from the release.
+  void hold_back_the_click() {
+    lv_indev_add_event_cb(finger, &eat_click_cb, LV_EVENT_ALL, nullptr);
+    lv_obj_add_event_cb(pressed, &eat_streak_cb, static_cast<lv_event_code_t>(LV_EVENT_ALL | LV_EVENT_PREPROCESS), nullptr);
   }
 
   // The finger is down and LVGL has read it once more.
@@ -478,24 +521,34 @@ struct drag_source {
     gone.x += step.x;
     gone.y += step.y;
     trail.add(lv_tick_get(), gone);
-    // A watcher of a state, or the wait of an animation that the drag ends, may end the task and with it
-    // this source: nothing of it is read after the drag has begun or a state has moved.
-    const drag_axis first = x;
-    const drag_axis second = y;
-    if (!dragging) {
+    const bool began = !dragging;
+    if (began) {
       step = gone;  // the way to here is not lost: what is dragged stays under the finger
       if (!begins()) return;
     }
-    first.move(step.x);
-    second.move(step.y);
+    // A watcher of a state, or the wait of an animation that the drag ends, may end the task and with it
+    // this source and a state that lives in the task: each of the four calls is the last when it did.
+    const drag_axis first = x;
+    const drag_axis second = y;
+    bool ended = false;
+    ended_ = &ended;
+    move_both(first, second, began, step, ended);
+    if (ended) return;
+    ended_ = nullptr;
+  }
+
+  static void move_both(const drag_axis& first, const drag_axis& second, bool began, lv_point_t step, const bool& ended) {
+    if (began) first.take();
+    if (began && !ended) second.take();
+    if (!ended) first.move(step.x);
+    if (!ended) second.move(step.y);
   }
 
   // The finger left. After a drag the wait is over; a tap is LVGL's to handle, and the wait goes on.
-  void lifted(bool released) {
+  void lifted() {
     if (!dragging) return let_go();
     const lv_point_t speed = trail.speed(lv_tick_get());
     seen = {.x = {x.for_state(speed.x)}, .y = {y.for_state(speed.y)}};
-    if (released) lv_indev_add_event_cb(finger, &eat_click_cb, LV_EVENT_ALL, nullptr);
     disarm();
     done(context);  // may destroy this source: nothing after this line
   }
@@ -509,15 +562,16 @@ struct drag_source {
 
   static void event_cb(lv_event_t* e) {
     auto* self = static_cast<drag_source*>(lv_event_get_user_data(e));
-    switch (lv_event_get_code(e)) {
+    const lv_event_code_t code = lv_event_get_code(e);
+    // The widget hears every pointer that is on it: only the one that is followed moves the states.
+    if (code != LV_EVENT_DELETE && lv_indev_active() != self->finger) return;
+    switch (code) {
       case LV_EVENT_PRESSING:
         return self->moved();
       case LV_EVENT_RELEASED:
-        return self->lifted(true);
       case LV_EVENT_PRESS_LOST:
-        return self->lifted(false);
-      case LV_EVENT_DELETE:
-        return self->lifted(false);  // the widget under the finger goes: a drag of it ends as a lost press
+      case LV_EVENT_DELETE:  // the widget under the finger goes: a drag of it ends as a lost press
+        return self->lifted();
       default:
         return;
     }

@@ -63,6 +63,37 @@ crui::task<> follow_after(crui::obj grid, crui::length way) {
 }
 
 int first_result = 0;
+constexpr int short_wait_ms = 200;  // longer than the three reads in which a drag begins
+crui::task<> drag_or_short_time(crui::obj grid) {
+  first_result = co_await crui::first(
+      crui::dragged(grid, {.x = crui::against_finger(pan, 0 * px, pan_last * px)}).then([] { return 6; }),
+      crui::sleep(short_wait_ms * ms).then([] { return 7; }));
+}
+
+// A share that may be negative, and a task whose states live in the task itself.
+constinit crui::state<crui::length> share{crui::length{-5 * pct}};
+crui::task<> follow_the_share(crui::obj grid) {
+  co_await crui::dragged(grid, {.x = crui::with_finger(share, crui::length{-10 * pct}, crui::length{10 * pct})});
+  ++drags;
+}
+
+constinit lv_obj_t* ends_the_task = nullptr;
+void end_the_task(crui::length now) {
+  if (now.raw() != 0 && ends_the_task != nullptr) lv_obj_delete(std::exchange(ends_the_task, nullptr));
+}
+int seen_down = 0;
+void count_down(crui::length) { ++seen_down; }
+crui::task<> follow_with_its_own_states(crui::obj grid) {
+  crui::state<crui::length> across{0 * px};
+  crui::state<crui::length> down_the_page{0 * px};
+  crui::effect ends{&end_the_task, across};
+  crui::effect counts{&count_down, down_the_page};
+  check(ends.start() && counts.start());
+  co_await crui::dragged(grid, {.x = crui::with_finger(across, 0 * px, pan_last * px),
+                                .y = crui::with_finger(down_the_page, 0 * px, pan_last * px)});
+  ++drags;
+}
+
 crui::task<> drag_or_time(crui::obj grid) {
   first_result = co_await crui::first(
       crui::dragged(grid, {.x = crui::against_finger(pan, 0 * px, pan_last * px)}).then([](crui::drag_speed s) {
@@ -291,7 +322,7 @@ void a_lost_press_ends_the_drag(crui::application& app, crui::pointer<>& mouse, 
   down(app, mouse, from);
   move(app, mouse, {from.x - 20, from.y});
   read(app);
-  lv_indev_wait_release(lv_indev_get_next(nullptr));
+  for (lv_indev_t* i = lv_indev_get_next(nullptr); i != nullptr; i = lv_indev_get_next(i)) lv_indev_wait_release(i);
   move(app, mouse, {from.x - 40, from.y});
   check(pan.get() == (pan_start + 20) * px && drags == 0);  // LVGL sends nothing until the finger leaves
   up(app, mouse);
@@ -345,6 +376,116 @@ void every_wait_over_the_press_follows(crui::application& app, crui::pointer<>& 
   up(app, mouse);
   check(drags == 2);
   lv_obj_delete(holder.raw());
+}
+
+// LVGL sends a single click to the widget itself, past the pointer: a drag holds that back too, and the
+// next tap has it again.
+int single_clicks = 0;
+void a_drag_is_no_single_click(crui::application& app, crui::pointer<>& mouse, crui::obj grid, crui::obj tile) {
+  reset();
+  single_clicks = 0;
+  lv_event_dsc_t* counts = lv_obj_add_event_cb(tile.raw(), [](lv_event_t*) { ++single_clicks; }, LV_EVENT_SINGLE_CLICKED, nullptr);
+  auto holder = owner();
+  check(crui::spawn(follow_the_finger(grid), holder));
+  const crui::point from = middle(tile);
+  down(app, mouse, from);
+  move(app, mouse, {from.x - 20, from.y});
+  move(app, mouse, {from.x - 30, from.y});
+  up(app, mouse);
+  check(drags == 1 && tile_clicks == 0 && single_clicks == 0);
+  app.advance(1000 * ms);  // not a double click
+  down(app, mouse, from);
+  up(app, mouse);
+  check(tile_clicks == 1 && single_clicks == 1);
+  lv_obj_remove_event_dsc(tile.raw(), counts);
+  lv_obj_delete(holder.raw());
+}
+
+// A wait that ends while the finger still drags (an item of crui::first that lost) leaves no click behind:
+// the release of a press that was dragged clicks nothing.
+void a_wait_that_ends_in_a_drag_leaves_no_click(crui::application& app, crui::pointer<>& mouse, crui::obj grid, crui::obj tile) {
+  reset();
+  first_result = 0;
+  auto holder = owner();
+  check(crui::spawn(drag_or_short_time(grid), holder));
+  const crui::point from = middle(tile);
+  down(app, mouse, from);
+  move(app, mouse, {from.x - 20, from.y});
+  move(app, mouse, {from.x - 30, from.y});
+  check(first_result == 0 && pan.get() == (pan_start + 30) * px);
+  for (int i = 0; i * read_ms <= short_wait_ms; ++i) read(app);
+  check(first_result == 7);
+  up(app, mouse);
+  check(tile_clicks == 0);
+  down(app, mouse, from);
+  up(app, mouse);
+  check(tile_clicks == 1);
+  lv_obj_delete(holder.raw());
+}
+
+// Only the pointer whose press is followed moves the states and ends the drag: a second pointer on the
+// same widget does neither.
+void a_second_pointer_is_not_the_drag(crui::application& app, crui::pointer<>& mouse, crui::pointer<>& other, crui::obj grid,
+                                      crui::obj tile) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_sideways(grid), holder));
+  const crui::point from = middle(tile);
+  down(app, mouse, from);
+  move(app, mouse, {from.x - 20, from.y});
+  move(app, mouse, {from.x - 30, from.y});
+  check(pan.get() == (pan_start + 30) * px);
+  down(app, other, from);
+  move(app, other, {from.x + 40, from.y});
+  move(app, other, {from.x + 80, from.y});
+  check(pan.get() == (pan_start + 30) * px);
+  up(app, other);
+  check(drags == 0);
+  move(app, mouse, {from.x - 40, from.y});
+  check(pan.get() == (pan_start + 40) * px);
+  up(app, mouse);
+  check(drags == 1);
+  lv_obj_delete(holder.raw());
+}
+
+// A percentage counts with its sign: a share below nothing goes through nothing as the finger moves.
+void a_percentage_goes_through_zero(crui::application& app, crui::pointer<>& mouse, crui::obj grid, crui::obj tile) {
+  reset();
+  share = crui::length{-5 * pct};
+  auto holder = owner();
+  check(crui::spawn(follow_the_share(grid), holder));
+  const crui::point from = middle(tile);
+  down(app, mouse, from);
+  move(app, mouse, {from.x + 12, from.y});
+  move(app, mouse, {from.x + 13, from.y});
+  check(share.get() == crui::length{8 * pct});
+  move(app, mouse, {from.x + 60, from.y});
+  check(share.get() == crui::length{10 * pct});
+  move(app, mouse, {from.x - 60, from.y});
+  check(share.get() == crui::length{-10 * pct});
+  up(app, mouse);
+  check(drags == 1);
+  lv_obj_delete(holder.raw());
+}
+
+// The states of a drag may live in the task, and a watcher of the first may end the task: the second is
+// then not moved, because it is gone.
+void a_state_of_the_task_may_end_the_task(crui::application& app, crui::pointer<>& mouse, crui::obj grid, crui::obj tile) {
+  reset();
+  seen_down = 0;
+  auto holder = owner();
+  check(crui::spawn(follow_with_its_own_states(grid), holder));
+  ends_the_task = holder.raw();
+  const int at_the_start = seen_down;
+  const crui::point from = middle(tile);
+  down(app, mouse, from);
+  move(app, mouse, {from.x + 20, from.y + 20});
+  move(app, mouse, {from.x + 30, from.y + 30});
+  check(ends_the_task == nullptr && drags == 0 && seen_down == at_the_start);
+  up(app, mouse);
+  down(app, mouse, from);
+  up(app, mouse);
+  check(tile_clicks == 1);
 }
 
 // A drag is an item of crui::first, with a handler that takes the speed or nothing.
@@ -483,6 +624,7 @@ int main(int argc, char** argv) {
   auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   crui::pointer mouse{display};
+  crui::pointer other{display};
   read(app);  // the layout: the widgets get their places
   if (argc == 2) return violation(root->get<"grid">(), argv[1]);
 
@@ -498,6 +640,11 @@ int main(int argc, char** argv) {
   a_lost_press_ends_the_drag(app, mouse, grid, tile);
   the_pressed_widget_may_go_while_it_is_dragged(app, mouse, grid, tile);
   every_wait_over_the_press_follows(app, mouse, root->get<"page">(), grid, tile);
+  a_drag_is_no_single_click(app, mouse, grid, tile);
+  a_wait_that_ends_in_a_drag_leaves_no_click(app, mouse, grid, tile);
+  a_second_pointer_is_not_the_drag(app, mouse, other, grid, tile);
+  a_percentage_goes_through_zero(app, mouse, grid, tile);
+  a_state_of_the_task_may_end_the_task(app, mouse, grid, tile);
   a_drag_is_an_item_of_first(app, mouse, grid, tile);
   a_drag_takes_its_state_from_an_animation(app, mouse, grid, tile);
   the_widget_may_go_while_it_is_dragged(app, mouse, root->get<"page">(), tile);
