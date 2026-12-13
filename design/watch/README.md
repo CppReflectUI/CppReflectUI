@@ -73,6 +73,7 @@ The first three are the first cut of the example. The others are built after it,
 | A day of the agenda | Slides in from the side it lies on, as the day before it slides out | `duration-enter`, `ease-out` |
 | A message | Slides in from below, leaves upward | `duration-enter`, `ease-out` |
 | The grid of the launcher, a face of the gallery | Moves to the next tile or face and comes to rest | `duration-settle`, `ease-out` |
+| The grid of the launcher under a finger | Follows the finger; when it leaves, runs on at its speed for the example's `duration.carry` (160 ms) and comes to rest on the nearest tile | `duration-settle`, `ease-out` |
 
 - **The launcher.** The grid is larger than the face, and every second row stands half a tile aside, as bricks do, so that a tile has six neighbours at nearly one distance. Every tile keeps a touch area of `target`, wherever it stands. Only its drawing changes: full size at the centre, shrinking with its distance from it, down to `0.6 x` at the edge. The tile nearest the centre is the choice and is filled. New tiles come in from the edge as the grid moves.
 - **The game.** The catcher starts at 12 % of the ring. Each catch counts one and takes 1 % off it, down to 3 %; a miss ends the run, and the next run starts with the long catcher and a count of zero.

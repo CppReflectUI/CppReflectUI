@@ -58,20 +58,32 @@ constexpr crui::point torch_tile{across / 2 - to_a_tile, across / 2 + to_a_tile}
 constexpr int swipe_reads    = 6;
 constexpr int reads_a_target = 4;
 
+// A finger that moves fast takes one read of LVGL for each move; a slow one rests for a few reads
+// after each, so that it has no speed when it leaves.
+constexpr int fast = 1;
+constexpr int slow = 5;
+
 // A swipe from `from`, to the side by `across_by` and down by `down_by` of a read.
 void drag(
   crui::application& app, crui::pointer<>& finger, crui::point from, int across_by, int down_by,
-  int after = settled
+  int after = settled, int pace = fast
 ) {
   const int read = sig.size.target->raw() / reads_a_target;
   finger.press(from);
   steps(app, 1);
   for (int i = 1; i <= swipe_reads; ++i) {
     finger.move({from.x + across_by * i * read, from.y + down_by * i * read});
-    steps(app, 1);
+    steps(app, pace);
   }
   finger.release();
   steps(app, after);
+}
+
+// A finger that pulls the grid of the launcher and lets it go at rest.
+void pull(
+  crui::application& app, crui::pointer<>& finger, crui::point from, int across_by, int down_by
+) {
+  drag(app, finger, from, across_by, down_by, settled, slow);
 }
 
 // A swipe to the side, left when `way` is negative.
@@ -169,17 +181,18 @@ constexpr crui::point centre{across / 2, across / 2};
 constexpr int near_the_edge = tok.size.target->raw() / 2 - sig.space._2->raw();
 constexpr crui::point at_the_top{across / 2, tok.layout.edge->raw() / 2};
 
-// A swipe to the left of the volume shows the launcher. A swipe down brings the tile above to the
-// centre, a turn of the bezel goes on in reading order, and a finger on a tile makes it the
-// choice. The picture is taken while the grid is on its way.
+// A swipe to the left of the volume shows the launcher. A finger drags the grid: pulled down and
+// to the left, it comes to rest with the tile above on the right at the centre. A turn of
+// the bezel goes on in reading order, and a finger on a tile makes it the choice. The picture is
+// taken while the grid is on its way.
 int move_the_launcher(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   swipe(app, finger, -1);
   if (current.get() != screen::applications || chosen_application() != find) return 21;
   if (!crui::write_png(screen, "watch_applications.png")) return 3;
-  swipe_down(app, finger);
-  if (chosen_application() != find - 7) return 22;
+  pull(app, finger, centre, -1, 1);
+  if (chosen_application() != find - 7 || current.get() != screen::applications) return 22;
   knob.turn(crui::counter{map + 1 - (find - 7)});
   steps(app, sliding);
   if (chosen_application() != map + 1) return 23;
@@ -189,11 +202,20 @@ int move_the_launcher(
   // it there, since a tile beside the centre is drawn smaller, and still the tile's to take.
   tap(app, finger, {across / 2 - pitch + near_the_edge, across / 2});
   if (chosen_application() != map) return 24;
-  // A swipe to the side that starts at the top edge moves the grid too, and one back.
+  // The top edge is no part of the grid: a finger that goes to the side there moves nothing.
   drag(app, finger, at_the_top, -1, 0);
-  if (chosen_application() != map + 1) return 42;
-  drag(app, finger, at_the_top, 1, 0);
-  return chosen_application() == map ? 0 : 43;
+  if (chosen_application() != map) return 42;
+  // A pull to the right brings the tile on the left, and one back the map again. Neither opens
+  // the choice, though both start on it.
+  pull(app, finger, centre, 1, 0);
+  if (chosen_application() != map - 1) return 43;
+  pull(app, finger, centre, -1, 0);
+  if (chosen_application() != map || current.get() != screen::applications) return 44;
+  // A flick of the same length carries the grid on: two tiles, and two back.
+  drag(app, finger, centre, -1, 0);
+  if (chosen_application() != map + 2) return 45;
+  drag(app, finger, centre, 1, 0);
+  return chosen_application() == map && current.get() == screen::applications ? 0 : 46;
 }
 
 // A press of the bezel opens the application at the centre: the map is the navigation, where a
