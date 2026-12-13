@@ -66,17 +66,23 @@ constexpr int slow = 5;
 // A swipe from `from`, to the side by `across_by` and down by `down_by` of a read.
 void drag(
   crui::application& app, crui::pointer<>& finger, crui::point from, int across_by, int down_by,
-  int after = settled, int pace = fast
+  int after = settled, int pace = fast, int reads = swipe_reads
 ) {
   const int read = sig.size.target->raw() / reads_a_target;
   finger.press(from);
   steps(app, 1);
-  for (int i = 1; i <= swipe_reads; ++i) {
+  for (int i = 1; i <= reads; ++i) {
     finger.move({from.x + across_by * i * read, from.y + down_by * i * read});
     steps(app, pace);
   }
   finger.release();
   steps(app, after);
+}
+
+// A flick of the launcher's grid: fast, and four reads long, which carries the grid two tiles on.
+constexpr int flick_reads = 4;
+void flick(crui::application& app, crui::pointer<>& finger, crui::point from, int across_by) {
+  drag(app, finger, from, across_by, 0, settled, fast, flick_reads);
 }
 
 // A finger that pulls the grid of the launcher and lets it go at rest.
@@ -211,10 +217,10 @@ int move_the_launcher(
   if (chosen_application() != map - 1) return 43;
   pull(app, finger, centre, -1, 0);
   if (chosen_application() != map || current.get() != screen::applications) return 44;
-  // A flick of the same length carries the grid on: two tiles, and two back.
-  drag(app, finger, centre, -1, 0);
+  // A flick is shorter than a pull and carries the grid further: two tiles, and two back.
+  flick(app, finger, centre, -1);
   if (chosen_application() != map + 2) return 45;
-  drag(app, finger, centre, 1, 0);
+  flick(app, finger, centre, 1);
   return chosen_application() == map && current.get() == screen::applications ? 0 : 46;
 }
 

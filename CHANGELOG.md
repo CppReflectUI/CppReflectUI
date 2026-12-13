@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch` is sized for the panel of 1.75 inches of the board it will run on: a touch target of 9 mm is 94 px there (it was 116 px for the panel of 1.43 inches), and the small text sizes follow. The code of the screens did not change: every size is a token of `design/tokens.json`.
 - `examples/watch`: a finger drags the grid of the launcher freely (`crui::dragged`), and the grid comes to rest on the nearest tile, a few tiles further after a flick. A swipe down from the top edge still leads back to the face
 - `crui::dragged` (`<crui/gesture.hpp>`): states follow the finger while it is down on a widget. `co_await crui::dragged(grid, {.x = crui::against_finger(pan, first, last)})` keeps each state between two limits, leaves a press within 10 px a tap, and gives the speed the finger left with, so that `crui::animate` settles the state from there. See [Swipes, holds and drags](docs/gestures.md#drag)
 - `crui::each_visible(list, {.at = crui::bind(pan), .row_size = 48 * px, .rows = 6}, row)` shows a long list in a window: it keeps the widgets of the rows the window shows, and a row that comes in takes the widgets of one that left. The list stands where a state of a length says, so `crui::animate` moves it. See [Lists](docs/lists.md#show-a-long-list-in-a-window) and `examples/long_list`
