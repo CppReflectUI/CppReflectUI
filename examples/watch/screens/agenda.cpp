@@ -181,7 +181,6 @@ void show(int which) {
 // back. With the page as its owner it would end there, with the window off the face.
 constinit bool day_changes = false;
 crui::task<> change_day(int to, int way) {
-  day_changes = true;
   co_await crui::animate(window_x, (side - way * across) * px, *tok.duration.day, *tok.ease.out);
   show(to);
   window_x = (side + way * across) * px;
@@ -194,6 +193,7 @@ void swiped_aside(crui::swipe way) {
   const int by = way == crui::swipe::left ? 1 : way == crui::swipe::right ? -1 : 0;
   const int to = shown_day.get().value + by;
   if (by == 0 || to < 0 || to > last_day || day_changes) return;
+  day_changes = true;  // here and not in the task: no second change starts before the first runs
   crui::spawn(change_day(to, by));
 }
 //! [day]
