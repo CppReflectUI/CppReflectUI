@@ -242,6 +242,12 @@ cppreflectui_test(lists)
 cppreflectui_test(lists_selection)
 target_link_libraries(lists_selection PRIVATE cppreflectui_test_data)
 cppreflectui_test(each_visible)
+# A handler of a row changes the list while the window sets its rows: the list's precondition.
+foreach(case adds_while_shown erases_while_shown)
+  add_test(NAME each_visible_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:each_visible> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # An index out of range, or a list changed while its views follow a change, ends the program.
 foreach(case index erase move move_from_end move_from_far move_to_end insert set telling)
   add_test(NAME lists_violation_${case}

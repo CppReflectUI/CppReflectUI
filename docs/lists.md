@@ -270,6 +270,8 @@ A change of the list reaches the window as it reaches `crui::each`: `update()` s
 
 The rows stand from the window's top downward, each the row template's own size. The window places them itself, so a layout of the widget that holds them does not move them, and the window does not scroll: only the state moves the list.
 
+A handler of a row may move the list while the window sets the row: the window then shows the place the state has in the end. It must not change the list then, as under `crui::each`: that breaks the list's precondition.
+
 A label shows a text of its row where it lies, with no copy. A kept widget that shows no row any more shows an empty row, so a row that goes takes no text from under a widget.
 
 ## What the compiler checks

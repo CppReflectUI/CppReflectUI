@@ -7,7 +7,10 @@
 #include "check.hpp"
 #include "full_heap.hpp"
 
+#include <cstdlib>
 #include <cstring>
+#include <string_view>
+#include <utility>
 
 namespace {
 
@@ -15,7 +18,7 @@ using namespace crui::units;
 
 //! [window]
 struct entry {
-  int hour;
+  crui::counter hour;
   const char* title;
 };
 
@@ -224,39 +227,75 @@ void the_window_stays_when_its_state_lets_go(crui::obj screen) {
   pan = 0 * px;
 }
 
-// A handler of a row may move the list while the window sets that row's fields: the window
-// then shows the place the state has in the end.
-constinit bool jumps = false;
+// A handler of a row may move the list or change it while the window sets that row's fields.
+// The window then shows the place and the rows of the end, and no row twice or by halves.
+enum class meddling { none, jumps, adds_in_front, erases };
+constinit meddling meddles = meddling::none;
 constexpr int jump_to = 9 * row_height;
 
-constexpr auto jumping_row = crui::group(
-    {.size = {100 * pct, row_height * px}},
-    crui::textarea({.text = crui::bind(&entry::title), .on_value_changed = [] {
-                      if (jumps) pan = jump_to * px;
-                    }}));
+void meddle() {
+  const meddling now = std::exchange(meddles, meddling::none);  // once
+  if (now == meddling::jumps) pan = jump_to * px;
+  if (now == meddling::adds_in_front) check(entries.insert(0, {99, "in front"}).has_value());
+  if (now == meddling::erases) entries.erase(0);
+}
 
-constexpr auto jumping = crui::group(
+constexpr auto meddling_row = crui::group(
+    {.size = {100 * pct, row_height * px}},
+    crui::textarea({.text = crui::bind(&entry::title), .on_value_changed = &meddle}),
+    crui::label({.text = crui::bind(&entry::hour, "{}")}));  // set after the text area: a second field
+
+constexpr auto meddled = crui::group(
     {.size = {320 * px, 160 * px}},
     crui::each_visible(entries, {.at = crui::bind(pan), .row_size = row_height * px, .rows = kept_rows},
-                       jumping_row));
+                       meddling_row));
+
+// Whether every kept widget shows the row the list has for it now, where the state says.
+bool agrees(crui::obj window) {
+  const int at = pan.get().raw();
+  const int top = at / row_height;
+  bool all = true;
+  for (int row = top; row < top + kept_rows; ++row) {
+    lv_obj_t* w = widget(window, row % kept_rows);
+    const bool there = row < static_cast<int>(entries.size());
+    all = all && hidden(w) == !there;
+    if (!there) continue;
+    all = all && y_of(w) == row * row_height - at;
+    const entry& e = entries[static_cast<std::size_t>(row)];
+    all = all && std::strcmp(lv_textarea_get_text(lv_obj_get_child(w, 0)), e.title) == 0;
+    all = all && std::atoi(lv_label_get_text(lv_obj_get_child(w, 1))) == e.hour.value;
+  }
+  return all;
+}
 
 void a_row_may_move_the_list_while_it_is_shown(crui::obj screen) {
-  fill(entries_room);
+  fill(entries_room - 2);
   pan = 0 * px;
-  jumps = false;
-  auto root = crui::mount<jumping>(screen);
+  auto root = crui::mount<meddled>(screen);
   if (!root) return check(false);
   const crui::obj window = root->root();
-  const auto shown_text = [&](int slot) { return lv_textarea_get_text(lv_obj_get_child(widget(window, slot), 0)); };
-  jumps = true;
+  check(agrees(window));
+  meddles = meddling::jumps;
   pan = row_height * px;  // row 5 comes in, and its handler jumps to row 9
-  jumps = false;
-  check(pan.get() == jump_to * px);
-  for (int row = 9; row < 9 + kept_rows; ++row) {
-    lv_obj_t* w = widget(window, row % kept_rows);
-    check(!hidden(w) && y_of(w) == (row - 9) * row_height);
-    check(std::strcmp(shown_text(row % kept_rows), names[row % named]) == 0);
-  }
+  check(meddles == meddling::none && pan.get() == jump_to * px && agrees(window));
+  // The same from update(): the row's fields are set, and its handler moves the list.
+  pan = 0 * px;
+  meddles = meddling::jumps;
+  entries.update(2, [](entry& e) { e.title = "changed"; });
+  check(meddles == meddling::none && pan.get() == jump_to * px && agrees(window));
+}
+
+// The list must not change while the window sets its rows: a row that goes would take its
+// fields from under the widgets. A handler of a row that changes it then breaks the list's own
+// precondition. Run as a case of its own (each_visible_violation_*): the program stops.
+void a_handler_changes_the_list_while_the_rows_are_set(crui::obj screen, std::string_view how) {
+  fill(entries_room - 2);
+  pan = 0 * px;
+  auto root = crui::mount<meddled>(screen);
+  if (!root) return check(false);
+  meddles = how == "adds_while_shown" ? meddling::adds_in_front : meddling::erases;
+  pan = 2 * row_height * px;
+  std::printf("no contract violation\n");
 }
 
 // A row outside the window changes: nothing is shown of it, until the window comes to it.
@@ -345,10 +384,14 @@ void the_rows_follow_the_children_before_them(crui::obj screen) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
   lv_init();
   lv_test_display_create(320, 240);
   auto screen = crui::screen_active();
+  if (argc == 2) {
+    a_handler_changes_the_list_while_the_rows_are_set(screen, argv[1]);
+    return 0;
+  }
 
   a_long_list_costs_the_kept_rows(screen);
   a_small_move_moves_the_widgets(screen);

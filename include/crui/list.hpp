@@ -144,6 +144,11 @@ class watcher_chain {
 
   bool telling() const { return telling_; }
 
+  // A view reads the rows outside of a change (a window that moves): the list must not change
+  // until it has done. hold() gives what release() takes back.
+  bool hold() { return std::exchange(telling_, true); }
+  void release(bool held_before) { telling_ = held_before; }
+
   // Tells the watchers, in order, until one cannot follow. Returns that one, or null.
   list_watcher* tell(const list_change& c) {
     telling_ = true;
@@ -1326,8 +1331,10 @@ class visible_view : list_watcher {
       lv_free(memory);
       return false;
     }
-    kind.watchers(rows).link(self);
+    // The list and the state are followed once every kept row is built: a handler of a row
+    // that changes the list while the rows are made must not reach a window half made.
     if (!self->build_rows()) return false;
+    kind.watchers(rows).link(self);
     // The rows stand where the state says: a drag must not scroll them apart from it.
     lv_obj_set_scrollable(outlet, false);
     self->place_.self = self;
@@ -1378,13 +1385,25 @@ class visible_view : list_watcher {
     return true;
   }
 
-  // One row has new values: its widgets are set again if the window shows it.
+  // One row has new values: its widgets are set again if the window shows it. A handler of
+  // the row that moves the list meanwhile waits until the row is set, as in show().
   bool show_again(std::int64_t row) {
     const std::int64_t ahead = row - top_;
     if (ahead < 0 || ahead >= kind_->kept) return true;
     const std::int64_t slot = row % kind_->kept;
+    showing_ = true;
+    again_ = false;
     kind_->apply(lv_obj_get_child(outlet_, first_ + static_cast<std::int32_t>(slot)), value_at(row));
+    showing_ = false;
+    if (again_) show();
     return true;
+  }
+
+  // While the window reads rows the list must not change: a row that goes would take its
+  // fields from under the widgets that are being set. The list's own precondition says so.
+  bool hold() { return rows_ != nullptr && kind_->watchers(rows_).hold(); }
+  void release(bool held_before) {
+    if (rows_ != nullptr) kind_->watchers(rows_).release(held_before);
   }
 
   std::int64_t size() const {
@@ -1403,10 +1422,12 @@ class visible_view : list_watcher {
     again_ = true;
     if (showing_) return;
     showing_ = true;
+    const bool held_before = hold();
     while (again_) {
       again_ = false;
       show_once();
     }
+    release(held_before);
     showing_ = false;
   }
 
