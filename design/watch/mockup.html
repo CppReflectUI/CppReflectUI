@@ -123,7 +123,7 @@ var SCREENS = [
   var cx = mix(across(from[0], from[1]), across(to[0], to[1]), x), cy = mix(from[1], to[1], x), pitch = 106, best = 0, bestD = 1e9;
   var apps = words.map(function (w, i) {
     var row = Math.floor(i / columns), dx = (across(i % columns, row) - cx) * pitch, dy = (row - cy) * pitch, d = Math.sqrt(dx * dx + dy * dy);
-    var s = Math.max(0.6, 1 - d / 480), spread = 1;
+    var s = Math.max(0.6, 1 - d / 398), spread = 1;
     if (d < bestD) { bestD = d; best = i; }
     return { word: w, icon: icons[i], x: (dx * spread).toFixed(1), y: (dy * spread).toFixed(1), s: s.toFixed(3), cls: 'key' + (s < 0.85 ? ' alone' : '') };
   });

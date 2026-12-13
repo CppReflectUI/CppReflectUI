@@ -64,7 +64,8 @@ constexpr int fast = 1;
 constexpr int slow = 5;
 
 // A finger that goes down at `from`, moves to the side by `across_by` and down by `down_by` of a
-// read at each read, and is lifted.
+// read at each read, and is lifted. The way of one read is always the same, so fewer reads are a
+// shorter way in a shorter time.
 void drag(
   crui::application& app, crui::pointer<>& finger, crui::point from, int across_by, int down_by,
   int after = settled, int pace = fast, int reads = swipe_reads
