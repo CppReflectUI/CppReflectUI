@@ -94,6 +94,27 @@ void pull(
   drag(app, finger, from, across_by, down_by, settled, slow);
 }
 
+// A pull of the agenda's list over two entries: as many reads as their way takes, rounded up.
+constexpr int long_pull_entries = 2;
+constexpr int long_pull_reads =
+  (long_pull_entries * (tok.size.target->raw() + sig.space._3->raw()) * reads_a_target +
+   sig.size.target->raw() - 1) /
+  sig.size.target->raw();
+
+// A finger that pulls the agenda's list two entries up or down, fast, and rests before it leaves.
+void pull_far(crui::application& app, crui::pointer<>& finger, crui::point from, int down_by) {
+  const int read = sig.size.target->raw() / reads_a_target;
+  finger.press(from);
+  steps(app, 1);
+  for (int i = 1; i <= long_pull_reads; ++i) {
+    finger.move({from.x, from.y + down_by * i * read});
+    steps(app, fast);
+  }
+  steps(app, settled);
+  finger.release();
+  steps(app, settled);
+}
+
 // A swipe to the side, left when `way` is negative.
 void swipe(crui::application& app, crui::pointer<>& finger, int way) {
   drag(app, finger, {across / 2, across / 2}, way, 0);
@@ -330,6 +351,13 @@ int read_the_agenda(
   if (agenda_entry() != 2) return 52;
   pull(app, finger, centre, 0, -1);
   if (agenda_entry() != 3 || agenda_day() != today) return 53;
+  // A long, fast pull follows the finger to its end, two entries on: the page takes swipes to the
+  // side, and a pull that is dragged is none. The finger rests before it leaves, so nothing
+  // carries the list further, and the same pull back ends where it began.
+  pull_far(app, finger, centre, -1);
+  if (agenda_entry() != 3 + long_pull_entries) return 61;
+  pull_far(app, finger, centre, 1);
+  if (agenda_entry() != 3) return 62;
   swipe(app, finger, -1);
   if (agenda_day() != today + 1 || agenda_entry() != 3) return 54;
   swipe(app, finger, -1);

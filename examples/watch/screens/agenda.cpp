@@ -197,8 +197,9 @@ void swiped_aside(crui::swipe way) {
   const int by = way == crui::swipe::left ? 1 : way == crui::swipe::right ? -1 : 0;
   const int to = shown_day.get().value + by;
   if (by == 0 || to < 0 || to > last_day || day_changes) return;
-  day_changes = true;  // here and not in the task: no second change starts before the first runs
-  crui::spawn(change_day(to, by));
+  // Marked here and not in the task: no second change starts before the first runs. A task that
+  // could not start changes nothing.
+  day_changes = crui::spawn(change_day(to, by));
 }
 //! [day]
 
