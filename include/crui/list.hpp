@@ -126,8 +126,16 @@ struct list_watcher {
 class watcher_chain {
   list_watcher* first_ = nullptr;
   bool telling_ = false;
+  std::size_t going_ = no_row;
 
  public:
+  static constexpr std::size_t no_row = static_cast<std::size_t>(-1);
+
+  // The row that goes, while the watchers hear of it: it is still in the list then. A view that
+  // reads the list meanwhile leaves it out, whether it has heard of the erase yet or not: one
+  // that was told first and moves again, and one that is made by another watcher.
+  std::size_t going() const { return going_; }
+
   void link(list_watcher* w) {
     w->next = first_;
     first_ = w;
@@ -152,12 +160,14 @@ class watcher_chain {
   // Tells the watchers, in order, until one cannot follow. Returns that one, or null.
   list_watcher* tell(const list_change& c) {
     telling_ = true;
+    going_ = c.kind == change_kind::erased ? c.at : no_row;
     list_watcher* failed = nullptr;
     for (list_watcher* w = first_; w != nullptr && failed == nullptr;) {
       list_watcher* next = w->next;
       if (!w->follow(w, c)) failed = w;
       w = next;
     }
+    going_ = no_row;
     telling_ = false;
     return failed;
   }
@@ -179,11 +189,13 @@ class watcher_chain {
   // Tells the watchers before `stop`: they undo what `stop` could not follow.
   void tell_until(const list_change& c, const list_watcher* stop) {
     telling_ = true;
+    going_ = c.kind == change_kind::erased ? c.at : no_row;
     for (list_watcher* w = first_; w != stop && w != nullptr;) {
       list_watcher* next = w->next;
       w->follow(w, c);
       w = next;
     }
+    going_ = no_row;
     telling_ = false;
   }
 
@@ -1297,8 +1309,6 @@ class visible_view : list_watcher {
   struct place_node : watch_node {
     visible_view* self = nullptr;
   };
-  static constexpr std::int64_t nowhere = -1;
-
   place_node place_{};
   const visible_kind* kind_;
   const void* rows_;  // null once the list is gone
@@ -1309,7 +1319,7 @@ class visible_view : list_watcher {
   bool filled_ = false;            // false until the first show, and after a change of the list
   bool showing_ = false;           // a pass over the kept rows runs
   bool again_ = false;             // the place or the list changed during the pass
-  std::int64_t erased_ = nowhere;  // the row that goes, while the views hear of it: it is still in the list
+  bool* ended_ = nullptr;          // where the pass that runs reads that the window was deleted under it
 
   visible_view(const visible_kind& kind, const void* rows, lv_obj_t* outlet)
       : list_watcher{nullptr, &visible_view::follow},
@@ -1347,6 +1357,7 @@ class visible_view : list_watcher {
  private:
   static void on_outlet_delete(lv_event_t* e) {
     auto* self = static_cast<visible_view*>(lv_event_get_user_data(e));
+    if (self->ended_ != nullptr) *self->ended_ = true;
     if (self->rows_ != nullptr) self->kind_->watchers(self->rows_).unlink(self);
     watch_list::remove(self->place_);
     self->~visible_view();
@@ -1377,11 +1388,8 @@ class visible_view : list_watcher {
     auto* self = static_cast<visible_view*>(w);
     if (c.kind == change_kind::changed) return self->show_again(static_cast<std::int64_t>(c.at));
     if (c.kind == change_kind::gone) self->rows_ = nullptr;
-    // An erased row is still in the list while the views hear of it.
-    if (c.kind == change_kind::erased) self->erased_ = static_cast<std::int64_t>(c.at);
     self->filled_ = false;
-    self->show();
-    self->erased_ = nowhere;
+    self->show();  // a handler of a row may delete the window: nothing of it is read afterwards
     return true;
   }
 
@@ -1391,63 +1399,73 @@ class visible_view : list_watcher {
     const std::int64_t ahead = row - top_;
     if (ahead < 0 || ahead >= kind_->kept) return true;
     const std::int64_t slot = row % kind_->kept;
+    bool ended = false;
+    ended_ = &ended;
     showing_ = true;
     again_ = false;
     kind_->apply(lv_obj_get_child(outlet_, first_ + static_cast<std::int32_t>(slot)), value_at(row));
+    if (ended) return true;
+    ended_ = nullptr;
     showing_ = false;
     if (again_) show();
     return true;
   }
 
-  // While the window reads rows the list must not change: a row that goes would take its
-  // fields from under the widgets that are being set. The list's own precondition says so.
-  bool hold() { return rows_ != nullptr && kind_->watchers(rows_).hold(); }
-  void release(bool held_before) {
-    if (rows_ != nullptr) kind_->watchers(rows_).release(held_before);
-  }
+  // The row that goes while the views hear of it is still in the list: the window leaves it out.
+  std::size_t going() const { return kind_->watchers(rows_).going(); }
 
   std::int64_t size() const {
     if (rows_ == nullptr) return 0;
-    return static_cast<std::int64_t>(kind_->size(rows_)) - (erased_ == nowhere ? 0 : 1);
+    return static_cast<std::int64_t>(kind_->size(rows_)) - (going() == watcher_chain::no_row ? 0 : 1);
   }
 
   const void* value_at(std::int64_t row) const {
-    const bool after_the_erased = erased_ != nowhere && row >= erased_;
-    return kind_->at(rows_, static_cast<std::size_t>(after_the_erased ? row + 1 : row));
+    const auto at = static_cast<std::size_t>(row);
+    return kind_->at(rows_, at >= going() ? at + 1 : at);
   }
 
-  // Shows the kept rows. Setting a field may run a handler of the row that moves the list or
-  // changes it: the pass that runs is then finished and one more follows, with the place of then.
+  // Shows the kept rows. Setting a field may run a handler of the row that moves the list: the
+  // pass that runs is then finished and one more follows, with the place of then. While the
+  // window reads rows the list must not change: a row that goes would take its fields from under
+  // the widgets that are being set, and the list's own precondition says so. A handler may also
+  // delete the window: the pass then ends at once and reads nothing of it any more.
   void show() {
     again_ = true;
     if (showing_) return;
+    bool ended = false;
+    ended_ = &ended;
     showing_ = true;
-    const bool held_before = hold();
-    while (again_) {
+    watcher_chain* const chain = rows_ != nullptr ? &kind_->watchers(rows_) : nullptr;
+    const bool held_before = chain != nullptr && chain->hold();
+    while (!ended && again_) {
       again_ = false;
-      show_once();
+      show_once(ended);
     }
-    release(held_before);
+    if (chain != nullptr) chain->release(held_before);
+    if (ended) return;
+    ended_ = nullptr;
     showing_ = false;
   }
 
   // Puts each kept widget where its row stands, and sets its fields if it shows another row
   // than before. A widget whose row the list does not have is hidden.
-  void show_once() {
+  void show_once(const bool& ended) {
     const std::int64_t at = at_;
     const std::int64_t top = top_row(at, kind_->row_size);
     for (std::int32_t slot = 0; slot < kind_->kept; ++slot) {
       const std::int64_t row = row_in_slot(top, slot, kind_->kept);
       const bool same = filled_ && row == row_in_slot(top_, slot, kind_->kept);
-      show_slot(lv_obj_get_child(outlet_, first_ + slot), row, same, at);
+      show_slot(lv_obj_get_child(outlet_, first_ + slot), row, same, at, ended);
+      if (ended) return;
     }
     top_ = top;
     filled_ = true;
   }
 
-  void show_slot(lv_obj_t* w, std::int64_t row, bool same, std::int64_t at) {
-    if (row < 0 || row >= size()) return hide(w);
+  void show_slot(lv_obj_t* w, std::int64_t row, bool same, std::int64_t at, const bool& ended) {
+    if (row < 0 || row >= size()) return hide(w);  // which may run a handler too
     if (!same) kind_->apply(w, value_at(row));
+    if (ended) return;
     lv_obj_set_hidden(w, false);
     lv_obj_set_y(w, static_cast<std::int32_t>(row * kind_->row_size - at));
   }

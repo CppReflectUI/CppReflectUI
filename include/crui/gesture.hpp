@@ -517,7 +517,7 @@ struct drag_source {
       case LV_EVENT_PRESS_LOST:
         return self->lifted(false);
       case LV_EVENT_DELETE:
-        return self->let_go();
+        return self->lifted(false);  // the widget under the finger goes: a drag of it ends as a lost press
       default:
         return;
     }
