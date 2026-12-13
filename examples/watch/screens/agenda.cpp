@@ -18,7 +18,9 @@
 #include <crui/shown.hpp>
 
 #include <array>
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
 
 namespace watch {
 namespace {
@@ -150,7 +152,9 @@ void choose(int at) {
 void turned(crui::counter steps) { choose(chosen.get().value + steps.value); }
 
 // The entry nearest to the centre when the list stands at `place`.
-constexpr int nearest(int place) { return (place + top + pitch / 2) / pitch; }
+constexpr int nearest(std::int64_t place) {
+  return static_cast<int>(std::clamp<std::int64_t>((place + top + pitch / 2) / pitch, 0, last));
+}
 
 // A finger on the window moves the list freely, between its first and its last entry. When it
 // leaves, the list comes to rest on the entry nearest to where its speed would carry it. The
@@ -160,7 +164,7 @@ crui::task<> follow_the_finger(crui::obj window) {
     const crui::drag_speed left_at = co_await crui::dragged(
       window, {.y = crui::against_finger(pan, place_of(0) * px, place_of(last) * px)}
     );
-    choose(nearest(pan.get().raw() + carried(left_at.y)));
+    choose(nearest(std::int64_t{pan.get().raw()} + carried(left_at.y)));
   }
 }
 //! [move]
