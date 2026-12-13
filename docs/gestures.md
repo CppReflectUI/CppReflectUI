@@ -86,6 +86,7 @@ crui::task<> follow_the_finger(crui::obj grid) {
 - A press that LVGL takes as a scroll is no drag: the widget and what is in it do not scroll in a direction that is dragged (`.scroll_dir = "none"`, or `"ver"` for a drag sideways).
 - Every wait whose widget holds the pressed one follows the press: a list dragged up and down inside a page dragged sideways both go on, each with its own state. Two waits with a state in the same direction both move theirs.
 - A drag ends as a lifted finger does when the widget under the finger is deleted, or when LVGL takes the press away. A second pointer on the same widget neither moves the states nor ends the drag.
+- A press that is dragged is no swipe, as one that scrolls is none: a page with `.on_swiped` around a dragged list gets the swipes in the directions that nothing follows, and none once the drag has begun.
 - The release of a press that was dragged clicks nothing: no click, no single, double or triple click, also when the wait has ended before the finger left.
 - A length in percent is moved in percent, one for a pixel, and may go through zero: limits of `-10 * pct` and `10 * pct` are a range.
 - A wait sees the pointers that exist when it starts, so the pointer is declared before the task is spawned. The states must outlive the wait.

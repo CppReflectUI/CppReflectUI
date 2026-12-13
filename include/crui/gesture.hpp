@@ -428,6 +428,7 @@ struct drag_source {
   drag_trail trail;
   drag_speed seen;
   bool* ended_ = nullptr;            // set when this source is destroyed while it moves its states
+  bool keeps_swipes = false;         // the pressed widget passed gestures on before the drag began
 
   drag_source() = default;
   drag_source(lv_obj_t* w, const drag_axis& along_x, const drag_axis& along_y, std::int32_t slop)
@@ -474,6 +475,7 @@ struct drag_source {
   // The press is followed no further.
   void let_go() noexcept {
     if (on_press != nullptr) lv_obj_remove_event_dsc(pressed, on_press);
+    if (std::exchange(keeps_swipes, false)) lv_obj_set_gesture_bubble(pressed, true);
     on_press = nullptr;
     pressed = nullptr;
   }
@@ -485,7 +487,7 @@ struct drag_source {
     past_limit = false;
     dragging = false;
     trail = {};
-    on_press = lv_obj_add_event_cb(pressed, &event_cb, LV_EVENT_ALL, this);
+    on_press = lv_obj_add_event_cb(pressed, &event_cb, static_cast<lv_event_code_t>(LV_EVENT_ALL | LV_EVENT_PREPROCESS), this);
   }
 
   // How far the finger has gone in a direction that has a state.
@@ -504,7 +506,17 @@ struct drag_source {
     dragging = true;
     lv_obj_set_state(pressed, LV_STATE_PRESSED, false);  // as a scroll does: the widget is not held any more
     hold_back_the_click();
+    keep_the_swipes();
     return true;
+  }
+
+  // A press that is dragged is no swipe, as one that scrolls is none: LVGL would send the swipe to the
+  // first widget from the pressed one up that keeps gestures, and a handler there (.on_swiped) takes the
+  // press away. So the pressed widget keeps them while it is dragged, and the handler of this source,
+  // which LVGL calls before the widget's own, stops them there.
+  void keep_the_swipes() {
+    keeps_swipes = lv_obj_is_gesture_bubble(pressed);
+    if (keeps_swipes) lv_obj_set_gesture_bubble(pressed, false);
   }
 
   // The release of a press that was dragged clicks nothing, also when the wait has ended by then (an
@@ -560,11 +572,14 @@ struct drag_source {
     self->follow(under_finger, lv_indev_active());
   }
 
+  // The widget hears every pointer that is on it: only the one that is followed moves the states.
+  bool hears(lv_event_code_t code) const noexcept { return code == LV_EVENT_DELETE || lv_indev_active() == finger; }
+
   static void event_cb(lv_event_t* e) {
     auto* self = static_cast<drag_source*>(lv_event_get_user_data(e));
     const lv_event_code_t code = lv_event_get_code(e);
-    // The widget hears every pointer that is on it: only the one that is followed moves the states.
-    if (code != LV_EVENT_DELETE && lv_indev_active() != self->finger) return;
+    if (!self->hears(code)) return;
+    if (code == LV_EVENT_GESTURE && self->dragging) lv_event_stop_processing(e);
     switch (code) {
       case LV_EVENT_PRESSING:
         return self->moved();
