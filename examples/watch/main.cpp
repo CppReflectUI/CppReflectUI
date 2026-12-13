@@ -165,6 +165,7 @@ constexpr int mail  = 1;
 constexpr int map   = 2;
 constexpr int music = 5;
 constexpr crui::point centre{across / 2, across / 2};
+constexpr crui::point at_the_top{across / 2, tok.layout.edge->raw() / 2};
 
 // A swipe to the left of the volume shows the launcher. A swipe down brings the tile above to the
 // centre, a turn of the bezel goes on in reading order, and a finger on a tile makes it the
@@ -183,7 +184,12 @@ int move_the_launcher(
   if (!crui::write_png(screen, "watch_launcher_moving.png")) return 3;
   steps(app, settled);
   tap(app, finger, {across / 2 - pitch, across / 2});  // the tile on the left of the centre
-  return chosen_application() == map ? 0 : 24;
+  if (chosen_application() != map) return 24;
+  // A swipe to the side that starts at the top edge moves the grid too, and one back.
+  drag(app, finger, at_the_top, -1, 0);
+  if (chosen_application() != map + 1) return 42;
+  drag(app, finger, at_the_top, 1, 0);
+  return chosen_application() == map ? 0 : 43;
 }
 
 // A press of the bezel opens the application at the centre: the map is the navigation, where a
@@ -273,7 +279,7 @@ int play_the_music(
 // the right as the face comes back, and the picture is taken while both are on the face. A swipe
 // to the right on the face changes nothing: it is the first screen.
 int leave_the_launcher(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
-  drag(app, finger, {across / 2, tok.layout.edge->raw() / 2}, 0, 1, sliding);
+  drag(app, finger, at_the_top, 0, 1, sliding);
   if (current.get() != screen::face) return 36;
   if (!crui::write_png(screen, "watch_back.png")) return 3;
   steps(app, settled);

@@ -111,9 +111,13 @@ void moved(crui::swipe way) {
   if (way == crui::swipe::down) choose(at - columns);
 }
 
-// A swipe down that starts at the top edge leaves the launcher for the face.
-void left_at_the_top(crui::swipe way) {
-  if (way == crui::swipe::down) current = screen::face;
+// A swipe down that starts at the top edge leaves the launcher for the face. Any other swipe
+// that starts there moves the grid, as one that starts lower does.
+void swiped_at_the_top(crui::swipe way) {
+  if (way == crui::swipe::down)
+    current = screen::face;
+  else
+    moved(way);
 }
 //! [move]
 
@@ -198,7 +202,7 @@ constexpr auto launcher = crui::group(
   app<31>(icon<"car">, "CAR"), app<32>(icon<"drop">, "WATER"), app<33>(icon<"wind">, "BREATH"),
   app<34>(icon<"barbell">, "COACH"),
   crui::button({.id = "choice", .style = crui::look<"choice">, .on_clicked = &open_the_choice}),
-  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &left_at_the_top}),
+  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_at_the_top}),
   now
 );
 
