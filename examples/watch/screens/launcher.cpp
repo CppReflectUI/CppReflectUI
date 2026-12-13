@@ -3,6 +3,7 @@
 // place. A finger drags it freely, and an animation brings it to rest on the nearest tile. The
 // tile at the centre is the choice.
 
+#include "carry.hpp"
 #include "now.hpp"
 #include "pages.hpp"
 
@@ -17,8 +18,6 @@
 #include <crui/shown.hpp>
 
 #include <cmath>
-#include <cstdint>
-#include <limits>
 
 namespace watch {
 namespace {
@@ -125,16 +124,6 @@ constexpr int nearest(int x, int y) {
   }
   return best;
 }
-
-// How far the grid runs on in a direction when the finger left it at `speed`. The product is
-// worked out in 64 bits: a speed is a whole number of 32 bits, and the time has no limit here.
-constexpr std::int64_t milliseconds = 1000;
-constexpr int carried(crui::per_second speed) {
-  const std::int64_t way = std::int64_t{speed.value} * tok.duration.carry->ms / milliseconds;
-  return static_cast<int>(way);
-}
-static_assert(carried({std::numeric_limits<std::int32_t>::max()}) > 0);
-static_assert(carried({std::numeric_limits<std::int32_t>::min()}) < 0);
 
 // A finger on the grid moves it freely, between its first and its last tile; a finger that stays
 // within LVGL's limit of a scroll is a tap on its tile. When the finger leaves, the grid comes to

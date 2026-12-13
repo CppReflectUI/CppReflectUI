@@ -3,6 +3,7 @@
 // one place, a state, and the window keeps the widgets of the rows that fit and of no other. A
 // turn or a finger moves the list, and a swipe to the side changes the day.
 
+#include "carry.hpp"
 #include "now.hpp"
 #include "pages.hpp"
 
@@ -18,8 +19,6 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
-#include <limits>
 
 namespace watch {
 namespace {
@@ -152,16 +151,6 @@ void turned(crui::counter steps) { choose(chosen.get().value + steps.value); }
 
 // The entry nearest to the centre when the list stands at `place`.
 constexpr int nearest(int place) { return (place + top + pitch / 2) / pitch; }
-
-// How far the list runs on when the finger left it at `speed`. The product is worked out in 64
-// bits: a speed is a whole number of 32 bits, and the time has no limit here.
-constexpr std::int64_t milliseconds = 1000;
-constexpr int carried(crui::per_second speed) {
-  const std::int64_t way = std::int64_t{speed.value} * tok.duration.carry->ms / milliseconds;
-  return static_cast<int>(way);
-}
-static_assert(carried({std::numeric_limits<std::int32_t>::max()}) > 0);
-static_assert(carried({std::numeric_limits<std::int32_t>::min()}) < 0);
 
 // A finger on the window moves the list freely, between its first and its last entry. When it
 // leaves, the list comes to rest on the entry nearest to where its speed would carry it. The
