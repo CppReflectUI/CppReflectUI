@@ -158,6 +158,8 @@ auto& in_region = crui::mount_in<dialog>(slice, display.screen());
 
 The parent may delete the widgets first: its own `crui::mounted`, or C code through `raw()`. The `crui::mounted` notices, through one handler on the root widget. It lets go of what the nodes keep and is not mounted any more: `!root`, and `root()` is empty. Deleting a single widget of a mounted tree through the C API is not supported: a widget of a tree goes with its tree.
 
+This holds while the tree is still being mounted too. A handler of the program can run then: a text area that passes its events on tells a handler above it of its first text. When that handler deletes the tree or a widget above it, `mount(parent)` returns `crui::mount_error::not_mounted`, nothing of the tree is touched afterwards, and the object can be mounted again. Such a handler does not call `unmount()` on the tree that is being mounted: that breaks a precondition.
+
 ## Giving the widgets away
 
 `detach()` and `crui::place` leave the widgets to their parent, as the C API does. They work for a tree whose nodes keep nothing at run time. For a tree that keeps something, both are compile errors that say so: keep its `crui::mounted` as long as the widgets are shown.
