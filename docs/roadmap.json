@@ -62,7 +62,7 @@
       "milestone": "1.0",
       "size": "L",
       "state": "in-development",
-      "what": "The gallery of faces, the agenda, a game and an animated face, and a launcher that follows the finger. Eight screens already work: the face, quick settings, the volume ring, the launcher, navigation with its options, a notification and the media player. Each gap a screen meets is closed in the library first.",
+      "what": "The gallery of faces, the agenda, a game and an animated face. Eight screens already work: the face, quick settings, the volume ring, the launcher, navigation with its options, a notification and the media player. Each gap a screen meets is closed in the library first.",
       "unblocks": [
         "a whole application that a team can read before it starts its own"
       ]
