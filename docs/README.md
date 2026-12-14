@@ -27,6 +27,12 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 |---|---|
 | [Build a coffee machine in seven steps](tutorial.md) | The touch panel of a coffee machine in seven programs: a screen, typed values, pages, time, a design system, files and a service page |
 
+### A whole application
+
+| Page | What it gives you |
+|---|---|
+| [A watch on a round display](watch.md) | Eight screens of a watch, turned by a bezel and moved by a finger: one state for the screen, pages in their own files, a launcher whose tiles follow two states |
+
 ### Core ideas
 
 | Page | What it gives you |
