@@ -19,8 +19,8 @@
       "targets": "concepts computed mode_look_checked"
     },
     "include/crui/tree.hpp": {
-      "tests": "^concepts$|^handlers$|^l2_tree$|^call_form$|^mounted_storage$|mounted_storage_violation|fail_part_tree_node|fail_unknown_id|fail_duplicate_id|fail_mount|fail_place|fail_storage_kind|^look$|^start_style$|^options$|fail_options|^shown$|^shown_kept$|fail_shown_sibling|fail_children_",
-      "targets": "concepts handlers l2_tree call_form mounted_storage look start_style options shown shown_kept",
+      "tests": "^concepts$|^handlers$|^l2_tree$|^call_form$|^mounted_storage$|^mount_gone$|mounted_storage_violation|fail_part_tree_node|fail_unknown_id|fail_duplicate_id|fail_mount|fail_place|fail_storage_kind|^look$|^start_style$|^options$|fail_options|^shown$|^shown_kept$|fail_shown_sibling|fail_children_",
+      "targets": "concepts handlers l2_tree call_form mounted_storage mount_gone look start_style options shown shown_kept",
       "logic": true
     },
     "include/crui/style.hpp": {
@@ -33,8 +33,8 @@
       "targets": "concepts state state_plain bind_layout"
     },
     "include/crui/list.hpp": {
-      "tests": "^lists$|^lists_selection$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$",
-      "targets": "lists lists_selection state_plain for_each mode_look"
+      "tests": "^lists$|^lists_selection$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$|^mount_gone$",
+      "targets": "lists lists_selection state_plain for_each mode_look mount_gone"
     },
     "include/crui/owned.hpp": {
       "tests": "^l1_views$|^l2_tree$|fail_weak|fail_owned",
