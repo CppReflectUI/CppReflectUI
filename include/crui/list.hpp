@@ -1170,7 +1170,8 @@ struct each_parts {
 
   static lv_obj_t* build_row(lv_obj_t* outlet, const void* row, const bool& ended) {
     std::array<lv_obj_t*, row_ids + 1> ids{};  // a row keeps no ids: see crui::row_view
-    build_state st{ids.data()};
+    // The build reads the view's flag: it touches nothing once the list's widget is gone.
+    build_state st{.next_id = ids.data(), .flag = &ended};
     lv_obj_t* w = build<Tree, Path..., 0>(outlet, st);
     if (ended || w == nullptr) return nullptr;
     if (!st.ok) {
@@ -1327,7 +1328,7 @@ struct visible_kind {
   std::size_t (*size)(const void* rows);
   const void* (*at)(const void* rows, std::size_t i);  // row i of the list
   watcher_chain& (*watchers)(const void* rows);
-  lv_obj_t* (*build)(lv_obj_t* outlet);                // the widgets of one row, with no fields set yet; null without memory
+  lv_obj_t* (*build)(lv_obj_t* outlet, const bool& ended);               // the widgets of one row, with no fields set yet; null without memory
   // Both set fields until `ended` is true: a handler of the row deleted the outlet.
   void (*apply)(lv_obj_t* widgets, const void* row, const bool& ended);  // sets the fields of a row
   void (*blank)(lv_obj_t* widgets, const bool& ended);  // sets the fields of a row that holds nothing
@@ -1421,7 +1422,7 @@ class visible_view : list_watcher {
   // The kept rows place themselves: the layout of the widget that holds them leaves them alone.
   bool build_rows(const bool& ended) {
     for (std::int32_t i = 0; i < kind_->kept; ++i) {
-      lv_obj_t* w = kind_->build(outlet_);
+      lv_obj_t* w = kind_->build(outlet_, ended);
       if (ended || w == nullptr) return false;
       lv_obj_set_ignore_layout(w, true);
       kind_->blank(w, ended);
@@ -1563,10 +1564,11 @@ struct visible_parts {
   static const void* at(const void* rows, std::size_t i) { return &(*static_cast<const source*>(rows))[i]; }
   static watcher_chain& watchers(const void* rows) { return list_access::watchers(*static_cast<const source*>(rows)); }
 
-  static lv_obj_t* build_row(lv_obj_t* outlet) {
+  static lv_obj_t* build_row(lv_obj_t* outlet, const bool& ended) {
     std::array<lv_obj_t*, row_ids + 1> ids{};  // a row keeps no ids: see crui::row_view
-    build_state st{ids.data()};
+    build_state st{.next_id = ids.data(), .flag = &ended};
     lv_obj_t* w = build<Tree, Path..., 0>(outlet, st);
+    if (ended) return nullptr;
     if (w != nullptr && !st.ok) {
       lv_obj_delete(w);
       return nullptr;

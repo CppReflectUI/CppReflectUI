@@ -361,10 +361,26 @@ consteval std::meta::info id_view(std::string_view name) {
 
 // ---- building ---------------------------------------------------------------
 
+// A flag that says nothing went: what a build reads when nobody can delete what it builds.
+inline constexpr bool nothing_gone = false;
+
+// Making a widget and setting a property may run a handler of the program (a parent hears of
+// a new child, a text area of its text), and the handler may delete what is being built. The
+// one who starts a build says where that is written: `flag` is true from then on, and the
+// build touches no widget afterwards. `root_cb`, when given, is added to the first
+// widget built as its delete handler, before anything can run a handler.
 struct build_state {
   lv_obj_t** next_id;
   bool ok = true;
   void* storage = nullptr;  // the run-time storage of the node being built, if it keeps any
+  const bool* flag = &nothing_gone;
+  lv_event_cb_t root_cb = nullptr;
+  void* root_context = nullptr;
+  bool watched = false;  // root_cb is on the first widget
+
+  bool gone() const noexcept { return *flag; }
+  // Whether the build goes on: LVGL had memory so far, and nothing was deleted under it.
+  bool live() const noexcept { return ok && !gone(); }
 };
 
 template <class T>
@@ -572,12 +588,13 @@ void follow_enum_choice(lv_obj_t* w) {
 // A node is named by the root and an index path, never by a reference to the node
 // itself: see the note above const_count in style.hpp.
 template <const auto& Tree, std::size_t... Path>
-bool apply_node(lv_obj_t* w) {
+bool apply_node(lv_obj_t* w, const build_state& st) {
   constexpr const auto& N = descend<Path...>(Tree);
   [[maybe_unused]] constexpr auto W = std::remove_cvref_t<decltype(N)>::kind;
   bool styled = true;
 
   template for (constexpr auto i : set_members<Tree, Path...>) {
+    if (st.gone()) return styled;  // the property before ran a handler that deleted the widget
     constexpr auto m = members_of_kept<W>[i];
     if constexpr (is_maybe<std::remove_cvref_t<decltype(N.p.[:m:])>>) {
       styled = add_const_style<style_at<Tree, i, Path...>, selector_of<targets<W>[i]>()>(w) && styled;
@@ -627,11 +644,23 @@ bool start_widget(lv_obj_t* o) {
     return add_style(o, start_style<S>, LV_PART_MAIN);
 }
 
+// The first widget of a build tells the one who started it of its deletion. False when LVGL had
+// no memory for that.
+inline bool watch_root(lv_obj_t* w, build_state& st) {
+  const lv_event_cb_t tell = std::exchange(st.root_cb, nullptr);
+  if (tell == nullptr) return true;
+  st.watched = lv_obj_add_event_cb(w, tell, LV_EVENT_DELETE, st.root_context) != nullptr;
+  return st.watched;
+}
+
 // The start of a node's widget, then its own properties. False when LVGL's heap had no room for
-// a style.
+// a style. The root of a tree is watched first, before anything can run a handler.
 template <const auto& Tree, std::size_t... Path>
-bool style_widget(lv_obj_t* o) {
-  return start_widget<descend<Path...>(Tree).how>(o) && apply_node<Tree, Path...>(o);
+bool style_widget(lv_obj_t* o, build_state& st) {
+  if constexpr (sizeof...(Path) == 0) {
+    if (!watch_root(o, st)) return false;
+  }
+  return start_widget<descend<Path...>(Tree).how>(o) && apply_node<Tree, Path...>(o, st);
 }
 
 template <const auto& Tree, std::size_t... Path>
@@ -647,19 +676,19 @@ lv_obj_t* build_widget(lv_obj_t* parent, build_state& st) {
   if constexpr (!N.id().empty()) *st.next_id++ = w.raw();
   // A widget without room for its styles is not built on: the mount fails, and its root takes
   // the widget along.
-  st.ok = style_widget<Tree, Path...>(w.raw());
+  st.ok = style_widget<Tree, Path...>(w.raw(), st);
 
   template for (constexpr auto i : indices<kid_count<node_type>>) {
     if constexpr (any_storage<std::remove_cvref_t<decltype(descend<Path..., i>(Tree))>>) {
       void* own = st.storage;
       st.storage = static_cast<std::byte*>(own) + locate<Tree, i, Path...>();
-      if (st.ok) build<Tree, Path..., i>(w.raw(), st);
+      if (st.live()) build<Tree, Path..., i>(w.raw(), st);
       st.storage = own;
     } else {
-      if (st.ok) build<Tree, Path..., i>(w.raw(), st);
+      if (st.live()) build<Tree, Path..., i>(w.raw(), st);
     }
   }
-  return w.raw();
+  return w.raw();  // not to be touched if st.gone()
 }
 
 // The storage of a tree inside the object that holds it: alive from the start of a mount
@@ -728,7 +757,7 @@ class mounted {
 
   lv_obj_t* root_ = nullptr;
   mount_error error_ = mount_error::not_mounted;
-  bool built_ = false;
+  bool gone_ = true;  // not mounted: never built, or deleted since
   std::array<lv_obj_t*, detail::id_count<Tree>> ids_{};
   [[no_unique_address]] detail::storage_place<detail::tree_storage<Tree>> storage_;
 
@@ -739,24 +768,35 @@ class mounted {
   void end() noexcept {
     storage_.end();
     root_ = nullptr;
-    built_ = false;
+    gone_ = true;
     error_ = mount_error::not_mounted;
   }
 
-  // LVGL deletes the root: from unmount(), from the destructor, or from outside.
+  // LVGL deletes the root: from unmount(), from the destructor, or from outside, also while
+  // the tree is still being built.
   static void root_deleted(lv_event_t* e) { static_cast<mounted*>(lv_event_get_user_data(e))->end(); }
 
+  // The root gets its delete handler as soon as it exists, and `gone_` is false from before
+  // the build: a handler of the program that deletes the root while the tree is built ends the
+  // storage with the widgets still there, as any deletion does, and the build reads in
+  // `gone_` that it must touch nothing more. The mount has then not happened (not_mounted).
   std::expected<void, mount_error> build(obj parent) {
-    detail::build_state st{ids_.data(), true, storage_.start()};
+    gone_ = false;
+    detail::build_state st{.next_id = ids_.data(),
+                           .storage = storage_.start(),
+                           .flag = &gone_,
+                           .root_cb = &root_deleted,
+                           .root_context = this};
     lv_obj_t* root = detail::build<Tree>(parent.raw(), st);
-    if (st.ok && root != nullptr &&
-        lv_obj_add_event_cb(root, &root_deleted, LV_EVENT_DELETE, this) != nullptr) {
+    if (gone_) return std::unexpected(error_);  // deleted while it was built: end() has run
+    if (st.ok && root != nullptr) {
       root_ = root;
-      built_ = true;
       return {};
     }
-    storage_.end();                         // first the storage,
-    if (root != nullptr) lv_obj_delete(root);  // then a half-built tree
+    // Without memory: first the storage, then a half-built tree. A root with its handler does
+    // both when it is deleted.
+    if (!st.watched) end();
+    if (root != nullptr) lv_obj_delete(root);
     error_ = mount_error::out_of_memory;
     return std::unexpected(error_);
   }
@@ -784,7 +824,7 @@ class mounted {
   // widgets. CppReflectUI allocates nothing for it.
   std::expected<void, mount_error> mount(obj parent)
     pre(parent.raw() != nullptr)
-    pre(!built_)
+    pre(gone_)
   {
     return build(parent);
   }
@@ -792,40 +832,41 @@ class mounted {
   // Deletes the widgets and ends the storage: the object is not mounted, as when it was
   // made. For the end of a root's life, such as a window that closes.
   void unmount()
-    pre(built_)
+    pre(!gone_)
+    pre(root_ != nullptr)  // not from a handler that runs while the tree is being built
   {
     lv_obj_delete(root_);  // root_deleted ends it
   }
 
   // Whether the widgets are mounted: built, and not deleted since.
-  explicit operator bool() const noexcept { return built_; }
-  bool has_value() const noexcept { return built_; }
+  explicit operator bool() const noexcept { return !gone_; }
+  bool has_value() const noexcept { return !gone_; }
 
   // Why the widgets are not mounted: not_mounted, or the failure of the last mount.
   mount_error error() const
-    pre(!built_)
+    pre(gone_)
   {
     return error_;
   }
 
   // Shaped like std::expected, so that root->get<"id">() reads as before.
   mounted* operator->()
-    pre(built_)
+    pre(!gone_)
   {
     return this;
   }
   const mounted* operator->() const
-    pre(built_)
+    pre(!gone_)
   {
     return this;
   }
   mounted& operator*()
-    pre(built_)
+    pre(!gone_)
   {
     return *this;
   }
   const mounted& operator*() const
-    pre(built_)
+    pre(!gone_)
   {
     return *this;
   }
