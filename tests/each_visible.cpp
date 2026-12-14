@@ -420,6 +420,48 @@ void a_row_of_each_may_end_its_list(crui::obj screen) {
   }
 }
 
+// A row's own constant properties may run a handler too, while the row is built: a text area
+// that passes its events on tells the row of its text, and more of the row is set afterwards.
+constexpr auto building_row = crui::group(
+    {.size = {100 * pct, row_height * px}, .on_value_changed = &meddle},
+    crui::textarea({.event_bubble = true, .text = "fixed", .x = 4 * px, .y = 4 * px}),
+    crui::label({.text = crui::bind(&entry::title)}));
+
+constexpr auto built_listed =
+    crui::group({.size = {320 * px, 160 * px}}, crui::each(entries, &entry::hour, building_row));
+constexpr auto built_window = crui::group(
+    {.size = {320 * px, 160 * px}},
+    crui::each_visible(entries, {.at = crui::bind(pan), .row_size = row_height * px, .rows = kept_rows},
+                       building_row));
+
+template <const auto& Tree>
+void a_mount_may_lose_its_list(crui::obj screen) {
+  fill(listed_rows);
+  lv_obj_t* holder = lv_obj_create(screen.raw());
+  to_end = holder;
+  meddles = meddling::ends_the_window;
+  auto root = crui::mount<Tree>(crui::obj{holder});
+  check(meddles == meddling::none && to_end == nullptr && !root);
+  check(root.error() == crui::mount_error::not_mounted);
+  check(lv_mem_test() == LV_RESULT_OK && !entries.telling());
+  entries.update(0, [](entry& e) { e.title = "still a list"; });
+}
+
+void a_row_that_is_built_may_end_its_list(crui::obj screen) {
+  a_mount_may_lose_its_list<built_listed>(screen);
+  a_mount_may_lose_its_list<built_window>(screen);
+  // And a row that joins a list that stands.
+  fill(listed_rows);
+  lv_obj_t* holder = lv_obj_create(screen.raw());
+  auto root = crui::mount<built_listed>(crui::obj{holder});
+  if (!root) return check(false);
+  to_end = holder;
+  meddles = meddling::ends_the_window;
+  check(entries.push_back({listed_rows, "new"}).has_value());
+  check(meddles == meddling::none && to_end == nullptr && !root);
+  check(lv_mem_test() == LV_RESULT_OK && !entries.telling());
+}
+
 // The list must not change while the window sets its rows: a row that goes would take its
 // fields from under the widgets. A handler of a row that changes it then breaks the list's own
 // precondition. Run as a case of its own (each_visible_violation_*): the program stops.
@@ -542,6 +584,7 @@ int main(int argc, char** argv) {
   a_row_may_end_its_window(screen);
   a_row_may_end_the_window_told_next(screen);
   a_row_of_each_may_end_its_list(screen);
+  a_row_that_is_built_may_end_its_list(screen);
   a_row_outside_the_window_waits(screen);
   a_move_takes_no_memory(screen);
   a_mount_without_memory_fails(screen);
