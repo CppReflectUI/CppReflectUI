@@ -81,6 +81,12 @@
       ]
     },
     {
+      "title": "A whole application",
+      "pages": [
+        "watch.md"
+      ]
+    },
+    {
       "title": "Core ideas",
       "pages": [
         "tree.md",
