@@ -1,0 +1,291 @@
+# A watch on a round display
+
+A whole application to read before you start your own: eight screens of a watch on a round display, turned by a bezel and moved by a finger.
+It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
+
+Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>` and `<crui/icons.hpp>` in the code of this page.
+
+![The watch face: the time, the date and three complications](media/watch-face.png)
+
+![The launcher: thirty-five applications on a grid, the one at the centre chosen](media/watch-applications.png)
+
+## What it shows
+
+The watch is built from a mock-up in Signal, the built-in design system ([design/watch](../design/watch/README.md)).
+A rotary encoder is the bezel, and a pointer is the finger.
+
+| Screen | Picture | What the bezel does |
+|---|---|---|
+| Watch face | ![The watch face](media/watch-face.png) | A turn shows the next screen, or the one before |
+| Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press switches the focused one |
+| Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
+| Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
+| Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
+| Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
+| Notification | ![A message](media/watch-notification.png) | A turn moves the focus between the two answers |
+| Media player | ![The player](media/watch-media.png) | A turn is the next track, or the one before |
+
+The first four lie side by side: a swipe to the left or to the right changes the screen too.
+The other four are opened from the launcher, come up from below, and leave by a swipe down.
+
+What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played.
+
+## The screens are an enum and a state
+
+Which screen the watch shows is one `crui::state` of an enum.
+A turn, a swipe and a tap all write that state, and nothing else knows how a screen changes.
+
+<!-- snippet: examples/watch/state.hpp screens -->
+```cpp
+// The screens. The first four lie side by side, in the order a turn or a swipe goes through them;
+// the others are opened from the applications and left by a swipe down.
+enum class screen {
+  face,
+  quick_settings,
+  volume,
+  applications,
+  navigation,
+  map_options,
+  notification,
+  media
+};
+
+inline constinit crui::state<screen> current{screen::face};
+
+// The screens from the face to this one lie side by side; the ones after it are opened from the
+// applications, and no swipe to the side or turn reaches them.
+inline constexpr screen last_beside = screen::applications;
+
+// Goes `by` screens on, or back when it is negative, and stays at the first and the last.
+inline void go_on(int by) {
+  const int last = std::to_underlying(last_beside);
+  const int to   = std::to_underlying(current.get()) + by;
+  current        = static_cast<screen>(to < 0 ? 0 : to > last ? last : to);
+}
+
+// A swipe to the left shows the next screen, as a page that is pushed away; one to the right the
+// screen before.
+inline void swiped(crui::swipe way) {
+  if (way == crui::swipe::left) go_on(1);
+  if (way == crui::swipe::right) go_on(-1);
+}
+
+// A swipe down leaves a screen that was opened from the applications. Such a screen may use a
+// swipe to the side for itself, so that is not its way out.
+inline void swiped_down(crui::swipe way) {
+  if (way == crui::swipe::down) current = screen::applications;
+}
+```
+
+[State and bindings](state.md) explains a state, and [Swipes, holds](gestures.md) the swipe that `swiped` takes.
+
+## Pages that follow the state
+
+The frame of the watch is one `crui::shown` over that state.
+Each arm names a page that is defined in a file of its own, so the frame compiles none of their trees.
+The order of the enumerators is the direction: going on, a page slides in from the right, and going back, from the left.
+A screen opened from the launcher names its own transitions in its arm.
+
+<!-- snippet: examples/watch/shell.cpp pages -->
+```cpp
+// Going on, the new page slides in from the right and the old one out to the left; going back, to
+// an earlier screen of the enum, the other way. The time and the curve are the token file's.
+constexpr auto slide_in =
+  crui::transition({.x = {across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto slide_out =
+  crui::transition({.x = {0 * px, -across * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto back_in =
+  crui::transition({.x = {-across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto back_out =
+  crui::transition({.x = {0 * px, across * px}}, *tok.duration.enter, *tok.ease.out);
+
+// A screen opened from the applications comes up from below and pushes them away upward; a swipe
+// down sends it back the way it came. The applications themselves still leave to the right when
+// the volume comes back: an arm's way back is its own way forward unless it names one.
+constexpr auto from_below =
+  crui::transition({.y = {across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto to_below =
+  crui::transition({.y = {0 * px, across * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto to_above =
+  crui::transition({.y = {0 * px, -across * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto from_above =
+  crui::transition({.y = {-across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+
+constexpr auto ui = crui::group(
+  crui::shown(
+    current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
+    crui::is<screen::face>(face_page), crui::is<screen::quick_settings>(quick_settings_page),
+    crui::is<screen::volume>(volume_page),
+    crui::is<screen::applications>(
+      applications_page, {.leave = to_above, .enter_back = from_above, .leave_back = back_out}
+    ),
+    crui::is<screen::navigation>(navigation_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::map_options>(map_options_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::notification>(
+      notification_page, {.enter = from_below, .leave_back = to_below}
+    ),
+    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below})
+  )
+);
+```
+
+[Where a tree lives](mounting.md) has the details of `crui::shown`, its pages and its transitions.
+
+## One screen: the volume
+
+A screen is a constant tree, and its look comes from the token file by name.
+The ring follows the volume, and the page takes the turns of the bezel with `.on_turned`: one step of the volume for each.
+The two buttons call the same function, so touch and bezel cannot disagree.
+
+![The volume: a ring, the number and two buttons](media/watch-volume.png)
+
+<!-- snippet: examples/watch/screens/volume.cpp volume -->
+```cpp
+// A square with an icon: one step of the volume.
+constexpr auto square(crui::tree_node auto icon, crui::tree_handler auto pressed) {
+  return crui::button({.style = crui::look<"square">, .on_clicked = pressed}, icon);
+}
+
+constexpr auto volume_screen = crui::group(
+  {
+    .scroll_dir = "none",
+    .style      = crui::look<"page">,
+    .on_swiped  = &swiped,
+    .on_turned  = &turn_volume,
+  },
+  crui::arc({
+    .id        = "ring",
+    .bg_angles = {0 * crui::deg, 360 * crui::deg},
+    .clickable = false,
+    .range     = {0, loudest.value},
+    .rotation  = 270 * crui::deg,
+    .value     = crui::bind(volume),
+    .style     = crui::look<"ring"> | crui::style({.arc_rounded = false}) |
+             crui::on("indicator", {.arc_rounded = false}),
+  }),
+  now,
+  crui::group(
+    {.style = crui::look<"safe">},
+    crui::label({.text = "VOLUME", .style = crui::look<"muted"> | label_text}),
+    crui::group(
+      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"reading-row">},
+      crui::label({.id = "value", .text = crui::bind(volume, "{}"), .style = reading_text}),
+      crui::label({.text = "%", .style = crui::look<"unit"> | unit_text})
+    ),
+    crui::group(
+      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"buttons">},
+      square(crui::icon<"minus">({.style = control_icons}), [] { turn_volume(crui::counter{-1}); }),
+      square(crui::icon<"plus">({.style = control_icons}), [] { turn_volume(crui::counter{1}); })
+    )
+  )
+);
+```
+
+What the turn changes is ordinary state:
+
+<!-- snippet: examples/watch/state.hpp state -->
+```cpp
+// The time of day, as the watch shows it. The platform's clock writes it; here it stands still.
+inline constinit crui::state<const char*> clock{"10:09"};
+
+// The volume, in percent of the loudest.
+inline constexpr crui::counter loudest{100};
+inline constexpr crui::counter volume_step{5};
+
+inline constinit crui::state volume{crui::counter{40}};
+
+// Louder by `steps` steps, or quieter when it is negative, between silence and the loudest.
+inline void turn_volume(crui::counter steps) {
+  volume.update([&](crui::counter v) {
+    const int to = v.value + steps.value * volume_step.value;
+    return crui::counter{to < 0 ? 0 : to > loudest.value ? loudest.value : to};
+  });
+}
+```
+
+[A rotary encoder](encoder.md) explains which widget takes a turn, and [Looks](looks.md) a look.
+
+## The launcher: positions that follow a state
+
+Thirty-five applications stand like bricks on a grid larger than the face.
+The grid stands at one place, held by two states, and where a tile is and how large it is drawn are computed from them.
+An animation moves the two states to the choice, so a newer move takes over from where the grid stands.
+
+![The grid on its way to the next application](media/watch-launcher-moving.png)
+
+<!-- snippet: examples/watch/screens/launcher.cpp move -->
+```cpp
+// The grid comes to rest with the choice at the centre. A newer move takes over from where the
+// grid stands. Both belong to the whole program: they end when the grid is there.
+crui::task<> rest_x(int to) {
+  co_await crui::animate(pan_x, to * px, *tok.duration.settle, *tok.ease.out);
+}
+crui::task<> rest_y(int to) {
+  co_await crui::animate(pan_y, to * px, *tok.duration.settle, *tok.ease.out);
+}
+
+void choose(int at) {
+  if (at < 0 || at > last) return;
+  chosen = application{at};
+  crui::spawn(rest_x(grid_x(at)));
+  crui::spawn(rest_y(grid_y(at)));
+}
+
+// A turn of the bezel goes to the next application, in reading order.
+void turned(crui::counter steps) {
+  const int to = chosen.get().value + steps.value;
+  choose(to < 0 ? 0 : to > last ? last : to);
+}
+
+// A swipe moves the grid by one tile, and stops at its edges.
+void moved(crui::swipe way) {
+  const int at     = chosen.get().value;
+  const int column = at % columns;
+  if (way == crui::swipe::left && column < columns - 1) choose(at + 1);
+  if (way == crui::swipe::right && column > 0) choose(at - 1);
+  if (way == crui::swipe::up) choose(at + columns);
+  if (way == crui::swipe::down) choose(at - columns);
+}
+
+// A swipe down that starts at the top edge leaves the launcher for the face. Any other swipe
+// that starts there moves the grid, as one that starts lower does.
+void swiped_at_the_top(crui::swipe way) {
+  if (way == crui::swipe::down)
+    current = screen::face;
+  else
+    moved(way);
+}
+```
+
+The tiles themselves are in [screens/launcher.cpp](../examples/watch/screens/launcher.cpp): `.x` and `.y` of a tile are bound to its computed place.
+[Animation](animation.md) explains an animation that moves a state.
+
+## The design
+
+The watch has one token file, `design/tokens.json`, read over Signal's dark file: its looks name Signal's colours, so the file holds none of its own.
+Every size, distance and time on a screen is a token, and a screen names a look, never a number.
+Each font is drawn by the compiler in one file of its own, with only the characters the watch shows ([Fonts](fonts.md)).
+
+## How it is checked
+
+`examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through every screen, checks what each one shows, and writes the pictures.
+A second test for each picture compares it with the one on this page, so a page cannot show what the program no longer draws.
+The same pages run in a desktop window, where the mouse is the finger and the wheel is the bezel (`platform/window.cpp`).
+
+## Run it
+
+```sh
+cmake --preset host-v96 && cmake --build --preset host-v96 --target watch
+ctest --preset host-v96 -R example_watch
+```
+
+The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` and build the target `watch_window`.
+
+## What is not here yet
+
+- The grid of the launcher does not follow the finger: a swipe moves it by one tile.
+- Four screens of the mock-up are not built: the gallery of faces, the agenda, the game and the animated face.
+- A reply to a message: REPLY puts the message away, as DISMISS does.
+- The browser page and a board with a round display.
+
+The [status page](https://cppreflectui.github.io/status.html) lists what is planned, and the example's [readme](../examples/watch/README.md) what each missing screen waits for.
