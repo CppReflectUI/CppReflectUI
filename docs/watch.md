@@ -1,6 +1,6 @@
 # A watch on a round display
 
-A whole application to read before you start your own: eight screens of a watch on a round display, turned by a bezel and moved by a finger.
+A whole application to read before you start your own: nine screens of a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
 Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>` and `<crui/icons.hpp>` in the code of this page.
@@ -24,9 +24,10 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notification | ![A message](media/watch-notification.png) | A turn moves the focus between the two answers |
 | Media player | ![The player](media/watch-media.png) | A turn is the next track, or the one before |
+| Agenda | ![Today's entries](media/watch-agenda.png) | A turn brings the next entry to the centre |
 
 The first four lie side by side: a swipe to the left or to the right changes the screen too, except on the launcher, where a finger drags the grid.
-The other four are opened from the launcher, come up from below, and leave by a swipe down.
+The other five are opened from the launcher, come up from below, and leave by a swipe down.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played.
 
@@ -47,7 +48,8 @@ enum class screen {
   navigation,
   map_options,
   notification,
-  media
+  media,
+  agenda
 };
 
 inline constinit crui::state<screen> current{screen::face};
@@ -124,7 +126,8 @@ constexpr auto ui = crui::group(
     crui::is<screen::notification>(
       notification_page, {.enter = from_below, .leave_back = to_below}
     ),
-    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below})
+    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::agenda>(agenda_page, {.enter = from_below, .leave_back = to_below})
   )
 );
 ```
@@ -247,6 +250,16 @@ void swiped_at_the_top(crui::swipe way) {
 The tiles themselves are in [screens/launcher.cpp](../examples/watch/screens/launcher.cpp): `.x` and `.y` of a tile are bound to its computed place.
 [Animation](animation.md) explains an animation that moves a state, and [Swipes, holds and drags](gestures.md) a drag.
 
+## The agenda: a long list through a window
+
+The agenda holds three days of entries and builds the widgets of six rows.
+`crui::each_visible` shows the rows that a window covers; the list stands where a state says, and a turn or a finger moves that state.
+A swipe to the left is the next day, and one to the right the day before.
+
+![Today's entries, the next one at the centre](media/watch-agenda.png)
+
+The screen is [screens/agenda.cpp](../examples/watch/screens/agenda.cpp), and [Lists](lists.md) explains the window.
+
 ## The design
 
 The watch has one token file, `design/tokens.json`, read over Signal's dark file: its looks name Signal's colours, so the file holds none of its own.
@@ -270,7 +283,7 @@ The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` 
 
 ## What is not here yet
 
-- Four screens of the mock-up are not built: the gallery of faces, the agenda, the game and the animated face.
+- Three screens of the mock-up are not built: the gallery of faces, the game and the animated face.
 - A reply to a message: REPLY puts the message away, as DISMISS does.
 - The browser page and a board with a round display.
 

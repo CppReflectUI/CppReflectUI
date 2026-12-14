@@ -16,7 +16,7 @@
     {
       "id": "0.3",
       "title": "0.3",
-      "what": "The next release. The first eight screens of a watch on a round display, turned by an encoder, already work."
+      "what": "The next release. The first nine screens of a watch on a round display, turned by an encoder, already work."
     },
     {
       "id": "1.0",
@@ -62,7 +62,7 @@
       "milestone": "1.0",
       "size": "L",
       "state": "in-development",
-      "what": "The gallery of faces, the agenda, a game and an animated face. Eight screens already work: the face, quick settings, the volume ring, the launcher, navigation with its options, a notification and the media player. Each gap a screen meets is closed in the library first.",
+      "what": "The gallery of faces, a game and an animated face. Nine screens already work: the face, quick settings, the volume ring, the launcher, navigation with its options, a notification, the media player and the agenda. Each gap a screen meets is closed in the library first.",
       "unblocks": [
         "a whole application that a team can read before it starts its own"
       ]
