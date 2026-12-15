@@ -68,11 +68,17 @@ A device passes its own clock, `crui::application app{{.clock = &since_start}}`.
 
 ### Slide pages as pictures
 
-A page that slides is drawn again for every frame, all of it, and a small chip does not draw a full screen 60 times a second. Give the display room for two pictures, `crui::pictures<466, 466, 2> room;` and `display.slide_with(room);`, and a panel that can show pictures: an object with `void operator()(std::span<const crui::placed_picture>)` beside its other call. The pages of a `crui::shown` that fills the screen then slide as pictures of themselves. When a slide starts the display takes a picture of the page that leaves and of the one that enters, and for each frame it hands the panel the pictures and where each stands; LVGL draws nothing until the slide ends, and then the pages are back. No tree changes for it.
+A page that slides is drawn again for every frame, all of it, and a small chip does not draw a full screen 60 times a second. Give the display room for two pictures, `crui::pictures_for<screen> room;` and `display.slide_with(room);`, where `screen` is the type of the display's frame or band, and a panel that can show pictures: an object with `void operator()(std::span<const crui::placed_picture>)` beside its other call. The pages of a `crui::shown` that fills the screen then slide as pictures of themselves. When a slide starts the display takes a picture of the page that leaves and of the one that enters, and for each frame it hands the panel the pictures and where each stands; LVGL draws nothing until the slide ends, and then the pages are back. No tree changes for it.
 
 What is on a page stands still while it slides. The pictures are in the display's color format, so the panel copies lines; where no picture covers the screen it is black. A transition that changes something else than `.x`, `.y`, `.translate_x` or `.translate_y`, a screen that shows more than the pages, and a panel without the call all slide the pages themselves, as before. A page whose root has no background of its own has a black one in its picture.
 
 The room has no initializer, so a board can place it in memory that is not loaded with the program. A picture of 466 x 466 pixels of 16 bits is 434 KB.
+
+### Hand the panel whole frames
+
+A display with a band sends its panel each piece as LVGL draws it. When drawing a frame takes longer than the panel takes to scan its memory, the pieces of one frame reach the glass over two or three scans, and whatever moves is seen torn. Give the display room for frames, `crui::kept_frames_for<screen> room;` and `display.keep_frames(room);`, where `screen` is the type of the display's band, so that the size is written once, and a panel that takes them: an object with `void operator()(crui::drawn_lines)` beside its other call. The display then puts each band into a frame of its own and calls the panel once when the frame is drawn, with the lines that changed. The panel decides when they go out: a panel with a scan pulse waits for it and sends them in one run.
+
+The room holds two frames, which take turns: the panel may send one from a task of its own while LVGL draws the next. It must return from a call only when it no longer reads the frame of the call before. A frame that changes the whole screen, as a drag does, costs no copy beside the bands themselves; after a smaller change the display copies the lines the other frame lacks. A panel without the call gets its bands as before, and a screen needs no change.
 
 ### Stop drawing what nobody sees
 
@@ -117,6 +123,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 
 - a band with no screen, or taller than its screen (`band_without_screen`, `band_taller_than_screen`);
 - room for pictures with no size, or for fewer than two (`pictures_without_size`, `pictures_for_one_page`);
+- room for frames with no size (`kept_frames_without_size`);
 - a panel function of the wrong shape for a frame or a band (`display_frame_temporary_panel`, `display_band_panel_without_pixels`);
 - a source of the loop without `poll()` (`loop_not_a_source`).
 
@@ -125,7 +132,7 @@ These stop the build too, each with a test of its own in `tests/fail/`:
 | Cost | What we know | Where it comes from |
 |---|---|---|
 | Processor time | 24 animated arcs drawn into a frame nobody saw took <!-- number: nightly_probes.visibility_visible_m|0 -->445<!-- /number --> M instructions a second. With the display hidden, nothing is marked for drawing, and they took <!-- number: nightly_probes.visibility_invalidation_off_m|0 -->14<!-- /number --> M. | [the nightly probes](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/metrics/probes.json) `visibility_visible` and `visibility_invalidation_off`, run <!-- number: nightly_probes.date -->2026-12-01<!-- /number --> |
-| RAM | The frame or the band is the program's own memory, of the size its type gives, and so is the room for pictures. | [display.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/crui/display.hpp), from the code |
+| RAM | The frame or the band is the program's own memory, of the size its type gives, and so is the room for pictures and for whole frames (two screens). | [display.hpp](https://github.com/CppReflectUI/CppReflectUI/blob/main/include/crui/display.hpp), from the code |
 | ROM | not measured yet | not measured yet |
 | Stack | not measured yet | not measured yet |
 | Compile time | not measured yet | not measured yet |
@@ -145,4 +152,4 @@ What is planned is on the [status page](https://cppreflectui.github.io/status.ht
 
 ## Names
 
-`<crui/crui.hpp>` declares `crui::application`, `crui::display`, `crui::frame`, `crui::band`, `crui::pictures`, `crui::placed_picture`, `crui::picture_panel`, `crui::area` and `crui::in_loop`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them; `<crui/host.hpp>` declares `crui::host`. The widgets and properties of a screen are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<crui/crui.hpp>` declares `crui::application`, `crui::display`, `crui::frame`, `crui::band`, `crui::pictures`, `crui::placed_picture`, `crui::picture_panel`, `crui::kept_frames`, `crui::kept_frames_for`, `crui::pictures_for`, `crui::screen_memory`, `crui::drawn_lines`, `crui::whole_frame_panel`, `crui::area` and `crui::in_loop`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them; `<crui/host.hpp>` declares `crui::host`. The widgets and properties of a screen are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
