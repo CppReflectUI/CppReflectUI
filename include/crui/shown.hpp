@@ -295,7 +295,7 @@ struct shown_slot;
 struct page {
   std::size_t size;
   std::size_t align;
-  const void* tree;                                // the page's tree: what a handle checks
+  const void* identity;                            // one address for each tree: what a handle checks
   bool (*mount)(void* memory, lv_obj_t* parent);  // false: LVGL had no memory; nothing is alive
   void (*end)(void* memory);                      // deletes its widgets
   void (*abandon)(void* memory);                  // leaves its widgets to LVGL, which deletes them next
@@ -329,6 +329,11 @@ struct shown_slot {
   std::uint32_t in_front_at = 0;       // when it was last at the front: the kept page shown longest ago goes first
 };
 
+// What a page is known by: one byte for each tree. A page that kept the address of its tree made the linker store the
+// whole tree, most of it empty slots.
+template <const auto& Tree>
+inline constexpr char page_identity{};
+
 template <const auto& Tree>
 bool page_mount(void* memory, lv_obj_t* parent) {
   auto* tree = ::new (memory) mounted<Tree>(obj{parent});
@@ -358,7 +363,7 @@ lv_obj_t* page_root(const void* memory) {
 template <const auto& Tree>
 mounted<Tree>* page_find(void* slot) {
   auto& s = *static_cast<shown_slot*>(slot);
-  if (s.holds == nullptr || s.holds->tree != static_cast<const void*>(&Tree)) return nullptr;
+  if (s.holds == nullptr || s.holds->identity != &page_identity<Tree>) return nullptr;
   auto* tree = reinterpret_cast<mounted<Tree>*>(s.memory);
   return tree->has_value() ? tree : nullptr;
 }
@@ -388,7 +393,7 @@ template <const auto& Tree, page_options Hooks>
 consteval page page_for() {
   return {sizeof(mounted<Tree>),
           alignof(mounted<Tree>),
-          &Tree,
+          &page_identity<Tree>,
           &page_mount<Tree>,
           &page_end<Tree>,
           &page_abandon<Tree>,

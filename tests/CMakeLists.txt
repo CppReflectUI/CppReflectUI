@@ -546,6 +546,11 @@ cppreflectui_test(image_alone)
 # is read by the test image_symbols.
 add_library(image_symbols OBJECT image_symbols.cpp)
 target_link_libraries(image_symbols PRIVATE cppreflectui::cppreflectui cppreflectui_warnings cppreflectui_test_data)
+# A page keeps no address of its tree, so an optimised build does not store the tree (the test page_symbols).
+add_library(page_symbols OBJECT page_symbols.cpp)
+target_link_libraries(page_symbols PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+# As a device builds it: without optimisation the compiler stores every constant that code reads.
+target_compile_options(page_symbols PRIVATE -Os)
 add_executable(encoded_image encoded_image.cpp)
 target_link_libraries(encoded_image PRIVATE cppreflectui::cppreflectui cppreflectui_warnings cppreflectui_test_data)
 add_test(NAME encoded_image COMMAND encoded_image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/encoded_image.png)
@@ -1389,6 +1394,8 @@ if(Python3_FOUND)
   set(CPPREFLECTUI_SYMBOL_BUDGET 4096)
   add_test(NAME image_symbols COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_symbols.py
                                       --budget ${CPPREFLECTUI_SYMBOL_BUDGET} $<TARGET_OBJECTS:image_symbols>)
+  add_test(NAME page_symbols COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_symbols.py
+                                     --absent kept_out $<TARGET_OBJECTS:page_symbols>)
   add_test(NAME symbols_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_symbols.py)
   add_test(NAME icons_names_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_icons_names.py)
   # The rewrite of token files from the forms before the Design Tokens Format 2025.10.

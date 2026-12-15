@@ -26,6 +26,13 @@ class Parsing(unittest.TestCase):
     def test_a_name_at_the_budget_is_allowed(self):
         self.assertEqual(symbols.too_long(["a" * 6], 6), [])
 
+    def test_a_static_variable_is_found_by_its_mangled_name_on_both_object_formats(self):
+        self.assertTrue(symbols.defines(["_ZL8kept_out"], "kept_out"))
+        self.assertTrue(symbols.defines(["__ZL8kept_out"], "kept_out"))
+
+    def test_a_function_named_after_the_variable_is_not_the_variable(self):
+        self.assertFalse(symbols.defines(["_ZN4crui7mountedIL_ZL8kept_outEED1Ev", "_ZL9kept_outs"], "kept_out"))
+
 
 @unittest.skipUnless(shutil.which("cc") and shutil.which("nm"), "needs cc and nm")
 class Command(unittest.TestCase):

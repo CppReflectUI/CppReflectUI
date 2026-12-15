@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: a page of `crui::shown` (`crui::page_of<ui>`, or a tree named in an arm) made the program store its whole tree, most of it empty slots: 0.5 to 6.8 MB of zeros for each page of the watch in an image for the ESP32-S3. A page now keeps one byte to be known by, and the watch's image there went from 12.6 MB to 0.6 MB
 - The watch has a page of its own, [A watch on a round display](docs/watch.md): its eight screens, the one state that holds the screen, the pages and the launcher, with the code of the example. The status page lists it under what works today, and the roadmap's "A watch: every screen" is in development
 - `crui::animate(state, to, time, ease)` moves a state of one whole number from the value it has, and what follows the state follows the move. See [Animation](docs/animation.md#a-state-that-moves)
 - A position, a size and a style value follow a state: `.x`, `.y`, `.width` and `.height` take `crui::bind` of a state of a length (`crui::state left{10 * px};`), and a value of a widget's own style takes `crui::bind` of a state of what it holds (`.style = crui::style({.transform_scale = crui::bind(zoom)})`). See [State and bindings](docs/state.md)
