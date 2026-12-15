@@ -191,6 +191,8 @@ add_test(NAME shown_direction COMMAND shown_direction A:${CMAKE_CURRENT_SOURCE_D
                                                       A:${CMAKE_CURRENT_SOURCE_DIR}/ref/shown_direction_back.png
                                                       A:${CMAKE_CURRENT_SOURCE_DIR}/ref/shown_direction_top.png)
 cppreflectui_test(shown_kept)
+# On a display with room for pictures and a panel that shows them, pages slide as pictures.
+cppreflectui_test(shown_pictures)
 # A wrong call on a slot ends the program: unmount() of an empty slot, the handle of a tree
 # that is not mounted (also after an arm switched the slot), error() of a slot that holds one.
 foreach(case unmount_empty get_other held_after_remount error_of_mounted)
@@ -560,6 +562,11 @@ cppreflectui_test(image_alone)
 # is read by the test image_symbols.
 add_library(image_symbols OBJECT image_symbols.cpp)
 target_link_libraries(image_symbols PRIVATE cppreflectui::cppreflectui cppreflectui_warnings cppreflectui_test_data)
+# A page keeps no address of its tree, so an optimised build does not store the tree (the test page_symbols).
+add_library(page_symbols OBJECT page_symbols.cpp)
+target_link_libraries(page_symbols PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+# As a device builds it: without optimisation the compiler stores every constant that code reads.
+target_compile_options(page_symbols PRIVATE -Os)
 add_executable(encoded_image encoded_image.cpp)
 target_link_libraries(encoded_image PRIVATE cppreflectui::cppreflectui cppreflectui_warnings cppreflectui_test_data)
 add_test(NAME encoded_image COMMAND encoded_image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/encoded_image.png)
@@ -962,6 +969,8 @@ cppreflectui_compile_fail(row_view_not_a_tree "template constraint failure for .
 cppreflectui_compile_fail(frame_without_size "crui::frame<Width, Height>: both must be greater than 0")
 cppreflectui_compile_fail(band_without_screen "crui::band<Width, Height, Lines>: the screen must be larger than 0")
 cppreflectui_compile_fail(band_taller_than_screen "Lines is the height of the band, from 1 to Height")
+cppreflectui_compile_fail(pictures_without_size "crui::pictures<Width, Height, Count>: both must be greater than 0")
+cppreflectui_compile_fail(pictures_for_one_page "a slide needs the page that leaves and the one that enters, so Count is at least 2")
 cppreflectui_compile_fail(display_frame_temporary_panel "it is told which area changed, and the pixels are in the frame")
 cppreflectui_compile_fail(display_band_panel_without_pixels "it is given each piece of the screen")
 
@@ -1417,6 +1426,8 @@ if(Python3_FOUND)
   set(CPPREFLECTUI_SYMBOL_BUDGET 4096)
   add_test(NAME image_symbols COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_symbols.py
                                       --budget ${CPPREFLECTUI_SYMBOL_BUDGET} $<TARGET_OBJECTS:image_symbols>)
+  add_test(NAME page_symbols COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_symbols.py
+                                     --absent kept_out $<TARGET_OBJECTS:page_symbols>)
   add_test(NAME symbols_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_symbols.py)
   add_test(NAME icons_names_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_icons_names.py)
   # The rewrite of token files from the forms before the Design Tokens Format 2025.10.

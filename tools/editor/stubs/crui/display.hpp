@@ -60,6 +60,30 @@ struct band {
   std::byte memory[1]{};
 };
 
+/// Memory for `Count` pictures of Width x Height pixels, which a display slides pages with: display.slide_with(room).
+template <std::int32_t Width, std::int32_t Height, std::size_t Count>
+struct pictures {
+  static_assert(Width > 0 && Height > 0, "crui::pictures<Width, Height, Count>: both must be greater than 0");
+  static_assert(Count >= 2, "crui::pictures<Width, Height, Count>: a slide needs the page that leaves and the one that enters, so Count is at least 2");
+
+  static constexpr std::int32_t width = Width;
+  static constexpr std::int32_t height = Height;
+  static constexpr std::size_t count = Count;
+
+  std::byte memory[1];
+};
+
+/// A picture and where it stands on the screen, which may lie partly or wholly outside it.
+struct placed_picture {
+  std::span<const std::byte> pixels;
+  std::size_t stride = 0;
+  area where{};
+};
+
+/// A panel that can show pictures by itself: it is given the pictures of one whole screen.
+template <class P>
+concept picture_panel = std::is_class_v<P> && std::invocable<P&, std::span<const placed_picture>>;
+
 /// An object that is told which part of a frame changed.
 template <class P>
 concept frame_panel = std::is_class_v<P> && std::invocable<P&, area>;
@@ -122,6 +146,9 @@ class display {
   bool visible() const noexcept;
   /// What the platform says: its window was hidden or minimised (false), shown or restored (true).
   void set_visible(bool now);
+  /// Gives the display memory for pictures: pages of a crui::shown then slide as pictures, if the panel shows them.
+  template <std::int32_t W, std::int32_t H, std::size_t N>
+  void slide_with(pictures<W, H, N>& room) {}
   /// Asks the panel to hide or show itself; a panel that cannot only changes visible().
   void hide();
   void show();
