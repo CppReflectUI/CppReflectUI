@@ -24,6 +24,7 @@
 #include <crui/repeat.hpp>
 #include <crui/resolver.hpp>
 #include <crui/runtime.hpp>
+#include <crui/scenario.hpp>
 #include <crui/scaled_font.hpp>
 #include <crui/shown.hpp>
 #include <crui/signal.hpp>
@@ -623,6 +624,22 @@ int use_application() {
   static_cast<void>(direct.root());
   crui::application::options none{};
   static_cast<void>(none.clock == crui::host.clock);
+  const crui::scenario_sink quiet = [](std::string_view) {};
+  crui::scenario told{"told", quiet};
+  told.step("Look at the screen");
+  crui::track seen{plain.screen()};
+  static_assert(std::same_as<decltype(seen), crui::track<crui::track_places>>);
+  static_assert(std::same_as<decltype(seen.moved()), crui::point>);
+  told.expect("It stands still", seen.still() && seen.one_way() && !seen.full() && seen.longest_step() == crui::point{});
+  if (seen.size() > 0 && (seen.first() != seen.last() || seen[0] != seen.first() || seen.moved() != crui::point{})) return 17;
+  static_cast<void>(crui::sighting{}.hidden);
+  static_cast<void>(crui::widget_at(plain, crui::point{}) == plain.screen());
+  static_assert(crui::longest_scenario_line > 0);
+  seen.restart();
+  told.measure("places", 1, "places");
+  told.done();
+  if (!told.finished() || told.passed() + told.failed() != 1) return 18;
+  static_cast<void>(told.succeeded() && crui::play(app, told, crui::duration{10}, 1));
   return app.run();
 }
 
