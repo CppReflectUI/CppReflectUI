@@ -852,14 +852,22 @@ inline void shown_changed(watch_node& w) {
 // slide, a picture of each page and where it stands; LVGL draws nothing until the slide ends. It needs every
 // page that moves to move along x or y only, and the node to be all that the display shows.
 
-// Whether nothing but the holder's pages can be seen on its display.
-inline bool fills_its_display(lv_obj_t* holder) {
+// Whether the holder is the only widget of its display: its layers are empty, and each widget from the holder
+// up to the screen that is shown is an only child.
+inline bool alone_on_its_display(lv_obj_t* holder) {
   lv_display_t* d = lv_obj_get_display(holder);
   if (lv_obj_get_child_count(lv_display_get_layer_top(d)) != 0 || lv_obj_get_child_count(lv_display_get_layer_sys(d)) != 0)
     return false;
   if (lv_obj_get_screen(holder) != lv_display_get_screen_active(d)) return false;
   for (lv_obj_t* o = holder; lv_obj_get_parent(o) != nullptr; o = lv_obj_get_parent(o))
     if (lv_obj_get_child_count(lv_obj_get_parent(o)) != 1) return false;
+  return true;
+}
+
+// Whether nothing but the holder's pages can be seen on its display.
+inline bool fills_its_display(lv_obj_t* holder) {
+  if (!alone_on_its_display(holder)) return false;
+  lv_display_t* d = lv_obj_get_display(holder);
   lv_area_t where;
   lv_obj_get_coords(holder, &where);
   return where.x1 == 0 && where.y1 == 0 && lv_area_get_width(&where) == lv_display_get_horizontal_resolution(d) &&
@@ -1016,26 +1024,41 @@ inline void start_again(shown_core& c) {
   }
 }
 
+// The room the pages can be pictures in now, or null: the one in use, or with `may_start` the display's.
+inline picture_room* room_now(shown_core& c, bool may_start) {
+  if (!pictures_fit(c)) return nullptr;
+  if (c.room != nullptr) return c.room;
+  return may_start ? room_for(c) : nullptr;
+}
+
+// The pages are widgets again, and a picture taken before the room was in use is forgotten.
+inline void drop_pictures(shown_core& c) {
+  if (c.room == nullptr)
+    for (auto& t : c.taken) t.of = nullptr;
+  end_pictures(c, true);
+}
+
+// The node takes the display: LVGL draws nothing, and what it has drawn does not reach the panel.
+inline void begin_pictures(shown_core& c, picture_room& room) {
+  c.room = &room;
+  room.user = &c;
+  room.muted = true;
+  c.painter.core = &c;
+  c.painter.run = &paint_pictures;
+  lv_display_enable_invalidation(lv_obj_get_display(c.holder), false);
+}
+
 // After a change of the pages or the end of a transition: the pages are pictures while they slide and the
 // display has room, and widgets again when the last of them stands. Pictures start with a change of the pages
 // only: the end of one transition beside another that goes on takes no picture for what is left of it.
 inline void sync_pictures(shown_core& c, bool may_start) {
-  picture_room* room = !pictures_fit(c) ? nullptr : c.room != nullptr ? c.room : may_start ? room_for(c) : nullptr;
+  picture_room* room = room_now(c, may_start);
   bool took = false;
   if (room == nullptr || !picture_the_pages(c, *room, took)) {
-    if (c.room == nullptr)
-      for (auto& t : c.taken) t.of = nullptr;
-    end_pictures(c, true);
+    drop_pictures(c);
     return;
   }
-  if (c.room == nullptr) {
-    c.room = room;
-    room->user = &c;
-    room->muted = true;
-    c.painter.core = &c;
-    c.painter.run = &paint_pictures;
-    lv_display_enable_invalidation(lv_obj_get_display(c.holder), false);
-  }
+  if (c.room == nullptr) begin_pictures(c, *room);
   for (const auto& t : c.taken)
     if (t.of != nullptr) lv_obj_set_hidden(t.of->holds->root(t.of->memory), true);
   if (took) start_again(c);
