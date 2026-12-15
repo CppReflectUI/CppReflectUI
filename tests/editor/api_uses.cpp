@@ -475,6 +475,20 @@ struct picture_listener {
   }
 };
 static_assert(crui::picture_panel<picture_listener> && !crui::picture_panel<frame_listener>);
+struct whole_frame_listener {
+  void operator()(crui::area, std::span<const std::byte>) {}
+  void operator()(crui::drawn_lines lines) {
+    static_cast<void>(lines.frame.size() + lines.stride + static_cast<std::size_t>(lines.first + lines.count));
+  }
+};
+static_assert(crui::whole_frame_panel<whole_frame_listener> && !crui::whole_frame_panel<band_listener>);
+crui::kept_frames<320, 240> frame_room;
+using small_screen = crui::band<320, 240, 24>;
+static_assert(crui::screen_memory<small_screen> && crui::screen_memory<crui::frame<320, 240>> && !crui::screen_memory<int>);
+static_assert(std::same_as<crui::kept_frames_for<small_screen>, crui::kept_frames<320, 240>>);
+static_assert(std::same_as<crui::pictures_for<small_screen>, crui::pictures<320, 240, 2>>);
+static_assert(std::same_as<crui::pictures_for<small_screen, 3>, crui::pictures<320, 240, 3>>);
+static_assert(crui::kept_frames<320, 240>::width == 320 && crui::kept_frames<320, 240>::height == 240);
 crui::pictures<320, 240, 2> picture_room;
 static_assert(crui::pictures<320, 240, 2>::count == 2 && crui::pictures<320, 240, 2>::width == 320 && crui::pictures<320, 240, 2>::height == 240);
 

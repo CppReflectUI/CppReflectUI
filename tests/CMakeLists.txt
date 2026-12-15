@@ -186,6 +186,8 @@ add_test(NAME shown_direction COMMAND shown_direction A:${CMAKE_CURRENT_SOURCE_D
 cppreflectui_test(shown_kept)
 # On a display with room for pictures and a panel that shows them, pages slide as pictures.
 cppreflectui_test(shown_pictures)
+# A display with room for whole frames hands its panel each frame in one piece.
+cppreflectui_test(whole_frames)
 # A wrong call on a slot ends the program: unmount() of an empty slot, the handle of a tree
 # that is not mounted (also after an arm switched the slot), error() of a slot that holds one.
 foreach(case unmount_empty get_other held_after_remount error_of_mounted)
@@ -955,6 +957,7 @@ cppreflectui_compile_fail(row_view_not_a_tree "template constraint failure for .
 cppreflectui_compile_fail(frame_without_size "crui::frame<Width, Height>: both must be greater than 0")
 cppreflectui_compile_fail(band_without_screen "crui::band<Width, Height, Lines>: the screen must be larger than 0")
 cppreflectui_compile_fail(band_taller_than_screen "Lines is the height of the band, from 1 to Height")
+cppreflectui_compile_fail(kept_frames_without_size "crui::kept_frames<Width, Height>: both must be greater than 0")
 cppreflectui_compile_fail(pictures_without_size "crui::pictures<Width, Height, Count>: both must be greater than 0")
 cppreflectui_compile_fail(pictures_for_one_page "a slide needs the page that leaves and the one that enters, so Count is at least 2")
 cppreflectui_compile_fail(display_frame_temporary_panel "it is told which area changed, and the pixels are in the frame")
