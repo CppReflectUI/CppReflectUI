@@ -1,0 +1,115 @@
+# Scenarios: tests as the user meets the program
+
+A scenario is a test of a program from its user's side: a finger goes down, a page comes in from the right, a tile follows the finger and never jumps back. It is written as a task whose steps each carry a sentence, so a person can read the test, and the report made from it, without reading code.
+
+Header: `<crui/scenario.hpp>`; `<crui/pointer.hpp>` for the finger of the examples.
+
+## A scenario is a task
+
+A program's tests include `<crui/scenario.hpp>` themselves: it is not part of `<crui/all.hpp>`.
+
+`crui::scenario s{"a tap", &print};` names the scenario and takes a function that gets each line of its report. `s.step(sentence)` says what the user does next, and `s.expect(sentence, holds)` what the user must see now. Between them stands ordinary code: the scenario feeds a `crui::pointer` or a `crui::encoder`, waits with `co_await crui::sleep(...)` as any [task](tasks.md) does, and reads a state of the program where no widget shows it. `s.done()` ends it.
+
+<!-- snippet: tests/scenario.cpp tap -->
+```cpp
+crui::task<> a_tap(crui::scenario& s, crui::pointer<>& finger, crui::obj button) {
+  s.step("Tap the button");
+  finger.press(middle(button));
+  co_await crui::sleep(tick);
+  finger.release();
+  co_await crui::sleep(settled);
+  s.expect("The button heard one click", clicks == 1);
+  s.expect("The button heard two clicks", clicks == 2);
+  s.measure("clicks", clicks, "clicks");
+  s.done();
+}
+```
+
+While the scenario waits, the application runs. So one source runs in two places:
+
+- On a host the test moves the clock. `crui::play(app, s, tick, most)` advances the application by `tick` and steps it until the scenario is done, at most `most` times, and returns false if it did not end.
+- On a device the clock is real: the program spawns the scenario beside `app.run()`, and the lines go to the console.
+
+<!-- snippet: tests/scenario.cpp play -->
+```cpp
+  check(crui::spawn(a_tap(s, finger, button)));
+  check(crui::play(app, s, tick, most_steps));
+```
+
+## What a scenario says
+
+Each line starts with a word that a tool can find among the other lines of a console:
+
+```text
+SCENARIO a tap
+STEP 1 Tap the button
+PASS The button heard one click
+FAIL The button heard two clicks
+MEASURE clicks 1 clicks
+RESULT a tap 1 passed 1 failed
+```
+
+`s.measure(name, value, unit)` puts a number into the report, such as a delay or the bytes of a heap. A line is at most `crui::longest_scenario_line` characters, 160; a longer one is cut. `s.succeeded()` is true once the scenario is done and every expectation held.
+
+`python3 tools/scenario_report.py run.txt` makes a Markdown report of the lines: a table of the scenarios, then each scenario's steps with what held and what did not. With `--check` it exits with 1 when an expectation failed, when a scenario did not say its result (a device that restarted in the middle), or when it found no scenario.
+
+## Follow a widget on the screen
+
+`crui::track seen{widget};` follows a widget as the user sees it. Each time LVGL has drawn and the widget stands elsewhere, has another size, or was hidden or shown, the track keeps a `crui::sighting`: the time, the `crui::area` on the screen, and whether it is hidden. Expectations read the track:
+
+| Member | What it says |
+|---|---|
+| `still()` | The widget was seen in one place only |
+| `moved()` | The way from the first sighting to the last, a `crui::point` |
+| `one_way()` | It never turned round, along x and along y: a page that comes in from the wrong side and corrects itself fails here |
+| `longest_step()` | The longest step between two sightings, along x and along y: a jump shows here |
+| `size()`, `[i]`, `first()`, `last()` | The sightings themselves |
+| `full()` | There were more sightings than places |
+| `restart()` | Forgets what it saw and starts from where the widget stands now |
+
+<!-- snippet: tests/scenario.cpp track -->
+```cpp
+// A box that the program moves to the right in steps, as an animation would: the track has a
+// sighting for each place, says how far it went, its longest step, and that it never turned round.
+crui::task<> a_box_that_moves(crui::scenario& s, crui::obj box) {
+  crui::track seen{box};
+  s.step("Wait and watch");
+  co_await crui::sleep(a_while);
+  s.expect("A box that nothing moves stands still", seen.still() && seen.size() == 1);
+  s.step("The box goes right");
+  for (int i = 1; i <= reads; ++i) {
+    at.set((100 + i * a_read) * px);
+    co_await crui::sleep(a_while);
+  }
+  s.expect("It was seen in each place", seen.size() == reads + 1 && !seen.full());
+  s.expect("It went right by the whole way", seen.moved() == crui::point{reads * a_read, 0});
+  s.expect("No step was longer than one read", seen.longest_step() == crui::point{a_read, 0});
+  s.expect("It never turned round", seen.one_way());
+  s.expect("Its first place is where it stood", seen.first().where == crui::area{100, 0, box_side, box_side});
+  s.expect("Its last place is where it stands", seen[seen.size() - 1] == seen.last() && seen.last().where.x == 100 + reads * a_read);
+  s.expect("A later sighting has a later time", seen.last().at.ms > seen.first().at.ms);
+  s.step("The box jumps back");
+  at.set(100 * px);
+  co_await crui::sleep(a_while);
+  s.expect("A jump back is a turn", !seen.one_way());
+  s.expect("And a long step", seen.longest_step().x == reads * a_read);
+  s.expect("It is back where it started", seen.moved() == crui::point{0, 0});
+  s.step("Look again from here");
+  seen.restart();
+  s.expect("A track that starts again has one sighting", seen.still() && seen.one_way() && seen.longest_step() == crui::point{});
+  s.done();
+}
+```
+
+A scenario needs no id in the program to find its widget: `crui::widget_at(display, point)` is the widget that a press at the point would reach, as LVGL's pointer finds it, so `crui::track seen{crui::widget_at(display, middle)};` follows what is under the finger. It is false where nothing takes a press.
+
+A track keeps 64 sightings in itself and allocates nothing; `crui::track<200> seen{widget};` keeps more. When it is full, its last place holds the newest sighting, so `moved()` stays true and `full()` says that steps are missing. A track of fewer than two places is a compile error. A track stops when its widget is deleted and keeps what it saw. It must not outlive the display of its widget.
+
+## Checks
+
+- `crui::track<1>` does not compile: "a track keeps at least 2 sightings, where the widget stood first and last".
+- A scenario without a function for its lines, a track of no widget, and a sighting past `size()` break a precondition.
+
+## What it costs
+
+A scenario and a track allocate nothing of their own: a track is its sightings, 24 bytes each, and LVGL keeps two handlers for it on its heap while the track lives. Not measured yet on a device.
