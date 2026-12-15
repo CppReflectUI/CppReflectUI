@@ -118,6 +118,7 @@ cppreflectui_test(for_each)
 cppreflectui_test(mounted_storage)
 cppreflectui_test(mount_gone)
 cppreflectui_test(pointer)
+cppreflectui_test(scenario)
 cppreflectui_test(pointer_parts)
 cppreflectui_test(encoder)
 cppreflectui_test(encoder_internals)
@@ -953,6 +954,7 @@ cppreflectui_compile_fail(row_view_not_a_tree "template constraint failure for .
 cppreflectui_compile_fail(frame_without_size "crui::frame<Width, Height>: both must be greater than 0")
 cppreflectui_compile_fail(band_without_screen "crui::band<Width, Height, Lines>: the screen must be larger than 0")
 cppreflectui_compile_fail(band_taller_than_screen "Lines is the height of the band, from 1 to Height")
+cppreflectui_compile_fail(track_one_place "crui::track<Places>: a track keeps at least 2 sightings")
 cppreflectui_compile_fail(display_frame_temporary_panel "it is told which area changed, and the pixels are in the frame")
 cppreflectui_compile_fail(display_band_panel_without_pixels "it is given each piece of the screen")
 
@@ -1398,6 +1400,7 @@ if(Python3_FOUND)
                                      --absent kept_out $<TARGET_OBJECTS:page_symbols>)
   add_test(NAME symbols_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_symbols.py)
   add_test(NAME icons_names_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_icons_names.py)
+  add_test(NAME scenario_report_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_report.py)
   # The rewrite of token files from the forms before the Design Tokens Format 2025.10.
   add_test(NAME tokens_fix_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_dtcg_fix.py)
   # Every token file against the official Design Tokens Format schemas (needs the jsonschema package, which the CI image has).

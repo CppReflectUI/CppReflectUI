@@ -79,6 +79,10 @@
       "targets": "one_of shown",
       "logic": true
     },
+    "include/crui/scenario.hpp": {
+      "tests": "^scenario$|^fail_track_one_place$",
+      "targets": "scenario"
+    },
     "include/crui/shown.hpp": {
       "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$",
       "targets": "shown shown_transitions shown_direction shown_kept example_pages printer_cost encoder",
@@ -109,8 +113,8 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/crui/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^signal_gesture$|^pointer_parts",
-      "targets": "pointer window_app app_loop concepts gesture signal_gesture pointer_parts"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^signal_gesture$|^pointer_parts|^scenario$",
+      "targets": "pointer window_app app_loop concepts gesture signal_gesture pointer_parts scenario"
     },
     "include/crui/encoder.hpp": {
       "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$",
