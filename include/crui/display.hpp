@@ -107,6 +107,51 @@ struct band {
   alignas(LV_DRAW_BUF_ALIGN) std::byte memory[detail::draw_bytes<Width, Lines>]{};
 };
 
+// Memory for `Count` pictures of Width x Height pixels. A display that has it slides pictures of the pages of a
+// crui::shown instead of the pages, when its panel can show them: display.slide_with(room). It has no initializer,
+// so that a board can place it in memory that is not loaded with the program.
+template <std::int32_t Width, std::int32_t Height, std::size_t Count>
+struct pictures {
+  static_assert(Width > 0 && Height > 0, "crui::pictures<Width, Height, Count>: both must be greater than 0");
+  static_assert(Count >= 2, "crui::pictures<Width, Height, Count>: a slide needs the page that leaves and the one that enters, so Count is at least 2");
+
+  static constexpr std::int32_t width = Width;
+  static constexpr std::int32_t height = Height;
+  static constexpr std::size_t count = Count;
+
+  alignas(LV_DRAW_BUF_ALIGN) std::byte memory[Count][detail::draw_bytes<Width, Height>];
+};
+
+// A picture and where it stands: `where` is its place on the screen, which may lie partly or wholly outside it.
+// The pixels are lines of `stride` bytes, in the display's color format.
+struct placed_picture {
+  std::span<const std::byte> pixels;
+  std::size_t stride = 0;
+  area where{};
+};
+
+// A panel that can show pictures by itself: it is given the pictures of one whole screen, the later over the
+// earlier, and what no picture covers is black. LVGL draws nothing for such a screen.
+template <class P>
+concept picture_panel = std::is_class_v<P> && std::invocable<P&, std::span<const placed_picture>>;
+
+namespace detail {
+
+// What a display has for sliding pictures: the memory, and the panel that shows them.
+struct picture_room {
+  std::byte* memory = nullptr;
+  std::size_t each = 0;  // bytes of one picture
+  std::int32_t width = 0;
+  std::int32_t height = 0;
+  std::size_t count = 0;
+  void (*show)(void* panel, const placed_picture* pictures, std::size_t count) = nullptr;  // no span: its type costs every file
+  void* panel = nullptr;
+  const void* user = nullptr;  // the node that slides pictures now, or null
+  bool muted = false;          // while pictures are shown, what LVGL draws does not reach the panel
+};
+
+}  // namespace detail
+
 // An object that is told which part of a frame changed.
 template <class P>
 concept frame_panel = std::is_class_v<P> && std::invocable<P&, area>;
@@ -221,6 +266,18 @@ class display {
     visible_watchers_.tell();
   }
 
+  // Gives the display memory for pictures. The pages of a crui::shown that fills the screen then slide as
+  // pictures taken when the slide starts, if the panel is a crui::picture_panel; what is on them stands still
+  // until the slide ends. The room must outlive the display.
+  template <std::int32_t W, std::int32_t H, std::size_t N>
+  void slide_with(pictures<W, H, N>& room) {
+    room_.memory = room.memory[0];
+    room_.each = sizeof room.memory[0];
+    room_.width = W;
+    room_.height = H;
+    room_.count = N;
+  }
+
   // Asks the panel to hide or show itself. A panel that cannot only changes visible().
   void hide() { hide_ != nullptr ? hide_(object_) : set_visible(false); }
   void show() { show_ != nullptr ? show_(object_) : set_visible(true); }
@@ -279,6 +336,10 @@ class display {
       hide_ = &hide_panel<P>;
       show_ = &show_panel<P>;
     }
+    if constexpr (picture_panel<P>) {
+      room_.show = &show_pictures<P>;
+      room_.panel = &panel;
+    }
     if constexpr (attached_panel<P>) {
       detach_ = &detach_panel<P>;
       panel.attach(*this);
@@ -309,6 +370,10 @@ class display {
   template <class P>
   static void detach_panel(void* p, display& d) {
     static_cast<P*>(p)->detach(d);
+  }
+  template <class P>
+  static void show_pictures(void* p, const placed_picture* pictures, std::size_t count) {
+    (*static_cast<P*>(p))(std::span<const placed_picture>{pictures, count});
   }
   static void frame_function(const display& self, area where, std::span<const std::byte>) {
     reinterpret_cast<void (*)(area)>(self.function_)(where);
@@ -383,7 +448,7 @@ class display {
   // LVGL has drawn `where`. In a frame `pixels` is the frame; in a band it is the piece.
   static void drawn(lv_display_t* raw, const lv_area_t* where, std::uint8_t* pixels) {
     const auto& self = *static_cast<const display*>(lv_display_get_driver_data(raw));
-    if (self.call_ != nullptr) self.call_(self, self.area_of(*where), self.piece(*where, pixels));
+    if (self.call_ != nullptr && !self.room_.muted) self.call_(self, self.area_of(*where), self.piece(*where, pixels));
     lv_display_flush_ready(raw);
   }
 
@@ -412,6 +477,7 @@ class display {
   void (*show_)(void*) = nullptr;
   void (*detach_)(void*, display&) = nullptr;
   bool visible_ = true;
+  detail::picture_room room_{};
   detail::watch_list visible_watchers_;  // told when visible() changes; nothing is allocated
 };
 
@@ -420,6 +486,7 @@ namespace detail {
 // What CppReflectUI itself follows of a display, such as a task that pauses while it is hidden.
 struct display_access {
   static watch_list& visible_watchers(display& d) noexcept { return d.visible_watchers_; }
+  static picture_room& room(display& d) noexcept { return d.room_; }
 };
 
 // The CppReflectUI display that `raw` belongs to, or null for a display made through the C API.

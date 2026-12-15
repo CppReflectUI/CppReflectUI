@@ -468,6 +468,15 @@ struct band_listener {
   void operator()(crui::area, std::span<const std::byte>) {}
 };
 static_assert(crui::frame_panel<frame_listener> && crui::band_panel<band_listener>);
+struct picture_listener {
+  void operator()(crui::area) {}
+  void operator()(std::span<const crui::placed_picture> all) {
+    for (const crui::placed_picture& one : all) static_cast<void>(one.pixels.size() + one.stride + static_cast<std::size_t>(one.where.width));
+  }
+};
+static_assert(crui::picture_panel<picture_listener> && !crui::picture_panel<frame_listener>);
+crui::pictures<320, 240, 2> picture_room;
+static_assert(crui::pictures<320, 240, 2>::count == 2 && crui::pictures<320, 240, 2>::width == 320 && crui::pictures<320, 240, 2>::height == 240);
 
 crui::duration since_start() { return 0 * ms; }
 void wait(crui::duration) {}
@@ -489,6 +498,9 @@ int use_application() {
   crui::display object{app, frame, on_frame, look};
   crui::display banded{app, band, &send};
   crui::display banded_object{app, band, on_band, look};
+  picture_listener on_pictures;
+  crui::display sliding{app, frame, on_pictures};
+  sliding.slide_with(picture_room);
   static_cast<void>(plain.width() + plain.height());
   static_cast<void>(plain.raw());
   static_cast<void>(frame.bytes());

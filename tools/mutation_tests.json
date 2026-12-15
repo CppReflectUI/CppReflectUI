@@ -80,8 +80,8 @@
       "logic": true
     },
     "include/crui/shown.hpp": {
-      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$",
-      "targets": "shown shown_transitions shown_direction shown_kept example_pages printer_cost encoder",
+      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|^shown_pictures$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$",
+      "targets": "shown shown_transitions shown_direction shown_kept shown_pictures example_pages printer_cost encoder",
       "parts": 3
     },
     "include/crui/mode_look.hpp": {
@@ -209,8 +209,8 @@
       "targets": "watchers app_loop"
     },
     "include/crui/display.hpp": {
-      "tests": "^app_loop$|^app_loop_violation_|^application$|^theme_follow$|^theme_follow_violation_|^theme_restyle$|^fail_display_band_panel_without_pixels$|^fail_display_frame_temporary_panel$|^fail_pointer_temporary_display$",
-      "targets": "app_loop application theme_follow theme_restyle"
+      "tests": "^app_loop$|^app_loop_violation_|^application$|^theme_follow$|^theme_follow_violation_|^theme_restyle$|^shown_pictures$|^fail_pictures_|^fail_display_band_panel_without_pixels$|^fail_display_frame_temporary_panel$|^fail_pointer_temporary_display$",
+      "targets": "app_loop application theme_follow theme_restyle shown_pictures"
     },
     "include/crui/dump.hpp": {
       "tests": "^runtime_ui$|^fail_dump_loaded_not_a_sink$|^fail_dump_not_a_sink$",
