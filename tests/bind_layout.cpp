@@ -8,6 +8,7 @@
 
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 
 namespace {
 
@@ -264,6 +265,39 @@ void a_deleted_widget_follows_nothing(crui::display& display) {
   check(lv_obj_get_style_transform_scale_x(again->get<"bar">().raw(), LV_PART_MAIN) == full_size);
 }
 
+// A widget with four properties that follow states keeps one handler in LVGL for all of them:
+// each handler is a block of LVGL's heap, and LVGL walks them at every event of the widget. The
+// four watchers are a chain behind it, and all end with the widget.
+void a_widget_keeps_one_handler_for_its_watchers(crui::display& display) {
+  { auto root = crui::mount<placed>(display.screen()); }
+  const std::size_t before = heap_used();
+  {
+    auto root = crui::mount<placed>(display.screen());
+    if (!root) return check(false);
+    lv_obj_t* box = root->get<"box">().raw();
+    int handlers = 0;
+    for (std::uint32_t i = 0; i < lv_obj_get_event_count(box); ++i)
+      handlers += lv_event_dsc_get_cb(lv_obj_get_event_dsc(box, i)) == &crui::detail::drop_nodes;
+    check(handlers == 1);
+    int watchers = 0;
+    for (auto* n = crui::detail::first_node_of(box); n != nullptr; n = n->next_of_widget) {
+      check(n->widget == box);
+      ++watchers;
+    }
+    check(watchers == 4);
+    // Each of them still follows its state.
+    const volatile int by = 7;
+    left = (10 + by) * px, top = (20 + by) * px, wide = (30 + by) * px, tall = (40 + by) * px;
+    lv_obj_update_layout(box);
+    check(lv_obj_get_x(box) == 17 && lv_obj_get_y(box) == 27);
+    check(lv_obj_get_width(box) == 37 && lv_obj_get_height(box) == 47);
+  }
+  check(heap_used() == before);
+  // No state has a watcher left: a change reaches no widget that is gone.
+  left = 10 * px, top = 20 * px, wide = 30 * px, tall = 40 * px;
+  check(crui::detail::first_node_of(display.screen().raw()) == nullptr);
+}
+
 }  // namespace
 
 int main() {
@@ -276,5 +310,6 @@ int main() {
   a_bound_shorthand_follows_as_its_long_forms(display);
   a_style_value_follows_a_state_of_a_variable_template(display);
   a_deleted_widget_follows_nothing(display);
+  a_widget_keeps_one_handler_for_its_watchers(display);
   return failures == 0 ? 0 : 1;
 }

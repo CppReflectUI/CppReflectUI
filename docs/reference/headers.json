@@ -5,7 +5,7 @@
   "crui/computed.hpp": ["computed", "dependency", "bind", "effect"],
   "crui/config.hpp": ["described", "settings_unit", "pixel_count", "byte_count", "allow_settings", "rule_settings", "limit_settings", "config", "override", "settings_text", "settings_file", "cfg"],
   "crui/crui.hpp": ["screen_active"],
-  "crui/display.hpp": ["display", "area", "point", "frame", "band", "frame_panel", "band_panel", "attached_panel", "hideable_panel", "display_of"],
+  "crui/display.hpp": ["display", "area", "point", "frame", "band", "pictures", "placed_picture", "picture_panel", "frame_panel", "band_panel", "attached_panel", "hideable_panel", "display_of"],
   "crui/easing.hpp": ["easing"],
   "crui/encoded_image.hpp": ["encoded_image"],
   "crui/encoder.hpp": ["turned", "most_encoder_samples", "encoder", "encoder_feed", "encoder_feeder"],
