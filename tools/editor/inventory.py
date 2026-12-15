@@ -30,7 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 STUBS = ROOT / "tools" / "editor" / "stubs"
 USES = ROOT / "tests" / "editor" / "api_uses.cpp"
 COMMENT = re.compile(r"//[^\n]*")
-HEADERS = ["crui/all.hpp", "crui/host.hpp", "crui/mcp.hpp", "crui/png.hpp", "crui/signal.hpp", "crui/signal_gesture.hpp", "crui/signal_lamps.hpp", "crui/signal_motion.hpp", "crui/signal_type.hpp", "crui/ui_scheduler.hpp"]
+HEADERS = ["crui/all.hpp", "crui/host.hpp", "crui/mcp.hpp", "crui/png.hpp", "crui/scenario.hpp", "crui/signal.hpp", "crui/signal_gesture.hpp", "crui/signal_lamps.hpp", "crui/signal_motion.hpp", "crui/signal_type.hpp", "crui/ui_scheduler.hpp"]
 
 
 def public_names(text: str) -> list[str]:
