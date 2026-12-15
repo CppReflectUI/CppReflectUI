@@ -165,8 +165,28 @@ The owner ordered the board with the 1.75 inch panel, not the 1.43 inch one of t
 - 466 px across a round panel of 1.75 inches (44.45 mm, taking the advertised 1.75 inches as the diameter: the vendor's page gives no active area) is 10.48 px a millimetre, where the 1.43 inch panel has 12.83. The owner decided on 2026-12-13 to size the watch for it: a target of 9 mm is 94 px (`design/watch/README.md`).
 - The display driver and the touch chip differ from the 1.43 inch board (SH8601, FT3168), so the pins and the drivers of the rows above do not apply. The pins are in the schematic, which is not read yet.
 
-What follows for CppReflectUI, not yet checked:
+### The board on the desk (2026-12-15)
 
-- The core is Xtensa, not Arm, and our microcontroller build is the Cortex-M4 preset. Espressif ships GCC 16.2.0 for it (the row below), so the first question of the board port is whether that compiler builds our headers (reflection, contracts) and which ESP-IDF links with it.
+The board arrived and was read over its USB port with `esptool` 5.7.0. Nothing was written to it.
+
+| Finding | Source | Mark |
+|---|---|---|
+| The USB device is Espressif's "USB JTAG/serial debug unit", the chip's own USB. The factory firmware prints nothing on it, and `esptool` reaches the chip only after BOOT is held during a restart: neither its default reset nor its USB reset gets an answer. | `ioreg`, `esptool` on the owner's Mac | `measured` 2026-12-15 |
+| The chip is an ESP32-S3 (QFN56) of revision v0.2: two cores at 240 MHz, 8 MB of embedded PSRAM, a 40 MHz crystal. The flash is 16 MB with four data lines at 3.3 V (manufacturer 0x20, device 0x4018). This agrees with the vendor's page. | `esptool flash-id` | `measured` 2026-12-15 |
+| The whole flash reads in 67 seconds at 2 Mbit/s. A copy of the factory firmware is kept outside the repository. | `esptool read-flash` | `measured` 2026-12-15 |
+
+### Espressif's GCC 16.2.0 and our headers (2026-12-15)
+
+| Finding | Source | Mark |
+|---|---|---|
+| The macOS Arm archive of the release is `xtensa-esp-elf-16.2.0_20261109-aarch64-apple-darwin.tar.xz`, 73 MB; its SHA-256 equals the one in the release's checksum file. Its compiler says "crosstool-NG esp-16.2.0_20261109 16.2.0". | [the release](https://github.com/espressif/crosstool-NG/releases/tag/esp-16.2.0_20261109) | `measured` 2026-12-15 |
+| ESP-IDF `master` names `esp-16.2.0_20261109` as its recommended Xtensa toolchain. No release does: `release/v6.2` and `v6.2-beta1` (2026-12-08) name `esp-16.1.0_20260609`, `v6.1.1` names 15.2.0, `release/v6.0` 15.3.0 and `release/v5.5` 14.4.0. | `tools/tools.json` of each ref of [espressif/esp-idf](https://github.com/espressif/esp-idf) | `source` 2026-12-15 |
+| ESP-IDF `master` compiles C++ with `-std=gnu++26`, and with `-fno-exceptions` and `-fno-rtti` unless a project turns them on. | `tools/cmake/compiler_options.cmake` of `master` | `source` 2026-12-15 |
+| The compiler builds our headers: the 10 page files and the 10 font files of `examples/watch` (the shell, nine screens, ten fonts) compile for the ESP32-S3 with `xtensa-esp32s3-elf-g++ -std=gnu++26 -freflection -Os -fno-exceptions -fno-rtti -mlongcalls -fcontract-evaluation-semantic=quick_enforce` and the definitions of the host build, each in 6 to 15 seconds, with no change to a header. | a compile on the owner's Mac, 2026-12-15 | `measured` 2026-12-15 |
+| Not checked: a link. LVGL was not compiled for Xtensa and no ESP-IDF was installed, so there is no size and nothing ran. The object files say nothing of the size: one screen's is 0.5 to 0.9 MB of text before the linker drops what is unused and shared, and the launcher's is 6.9 MB, which a link has to explain. | same compile | `measured` 2026-12-15 |
+
+What follows for CppReflectUI:
+
+- The core is Xtensa, not Arm, and our microcontroller build is the Cortex-M4 preset. Espressif's GCC 16.2.0 compiles our headers with reflection and contracts (the rows above). What is open is the link: which ESP-IDF (`master`, or 6.2 with its toolchain exchanged), and whether `-fno-declone-ctor-dtor` is needed as on Arm (GCC bug 128870; no file failed at `-Os` without it here, but the bug is random).
 - The board has no encoder. The owner decided on 2026-12-11: a finger drawn along the edge of the face is the bezel there.
 
