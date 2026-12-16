@@ -50,6 +50,17 @@ if(CPPREFLECTUI_HEAP)
   target_compile_definitions(lvgl PUBLIC LV_MEM_SIZE=${CPPREFLECTUI_HEAP})
 endif()
 
+# The program gives LVGL its heap (crui::lvgl_heap): LVGL's allocator asks our function for
+# its first pool and keeps no array of its own, and every C++ file sees the declaration, which
+# is how crui/application.hpp knows the option is on.
+if(CPPREFLECTUI_PROGRAM_HEAP)
+  set(CPPREFLECTUI_HEAP_DIR "${CMAKE_CURRENT_LIST_DIR}/../lib/program_heap")
+  target_sources(lvgl PRIVATE "${CPPREFLECTUI_HEAP_DIR}/crui_lvgl_heap.c")
+  target_include_directories(lvgl SYSTEM PUBLIC "$<BUILD_INTERFACE:${CPPREFLECTUI_HEAP_DIR}>")
+  target_compile_definitions(lvgl PUBLIC LV_MEM_POOL_INCLUDE="crui_lvgl_heap.h" LV_MEM_POOL_ALLOC=crui_lvgl_pool)
+  target_compile_options(lvgl PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include crui_lvgl_heap.h>")
+endif()
+
 # Fonts that the device draws from a TrueType file (crui::scaled_font). LVGL's TinyTTF
 # adds code and uses the heap, so a program asks for it.
 if(CPPREFLECTUI_TTF OR CPPREFLECTUI_BUILD_TESTS)

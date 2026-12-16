@@ -336,6 +336,13 @@ foreach(case shape one_theme more_themes_than_room fewer_themes_than_values more
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:theme_follow> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 endforeach()
+# Only a build in which the program gives LVGL its heap can run it (preset host-v96-program-heap).
+if(CPPREFLECTUI_PROGRAM_HEAP)
+  cppreflectui_test(program_heap)
+  add_test(NAME program_heap_violation_none
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:program_heap> -DCASE=none
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endif()
 # Only a build without LVGL's default theme can run it (preset host-v96-no-theme).
 if(CPPREFLECTUI_NO_DEFAULT_THEME)
   cppreflectui_test(no_default_theme)
@@ -774,6 +781,7 @@ cppreflectui_compile_fail(font_not_a_font "this is not a TrueType font file. Emb
 cppreflectui_compile_fail(font_no_outlines "this font has no TrueType outlines")
 cppreflectui_compile_fail(font_lacks_table "this font file lacks a table that CppReflectUI reads")
 cppreflectui_compile_fail(font_size_out_of_range "a font size is from 4 px to 255 px")
+cppreflectui_compile_fail(program_heap_off "LVGL keeps a heap of its own in this build")
 cppreflectui_compile_fail(font_no_glyph "the font file has no glyph for the character U\\+0416")
 cppreflectui_compile_fail(font_ascii_plus_no_glyph "the font file has no glyph for the character U\\+0416")
 cppreflectui_compile_fail_message(font_ascii_plus_not_utf8 constexpr "crui: crui::ascii_plus takes UTF-8 text, and byte 1 of it is not part of a UTF-8 character.")

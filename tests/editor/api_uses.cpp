@@ -496,6 +496,9 @@ static_assert(crui::pictures<320, 240, 2>::count == 2 && crui::pictures<320, 240
 crui::duration since_start() { return 0 * ms; }
 void wait(crui::duration) {}
 
+constinit crui::lvgl_heap program_heap;
+static_assert(sizeof program_heap.bytes != 0);  // .heap = program_heap needs a build with the option
+
 int use_application() {
   crui::application app{{.clock = &since_start, .idle = &wait}};
   app.advance(5 * ms);

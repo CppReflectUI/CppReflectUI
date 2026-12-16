@@ -88,6 +88,26 @@ The room holds two frames, which take turns: the panel may send one from a task 
 
 `app.heap()` says how much of LVGL's heap is in use. [Targets](targets.md) gives what a screen and a task take on a microcontroller.
 
+### Put LVGL's heap in a memory of your choosing
+
+A chip with external RAM can keep LVGL's heap there and leave the internal RAM to radios and audio. Configure with `-DCPPREFLECTUI_PROGRAM_HEAP=ON`, declare the heap and give it to the application:
+
+<!-- snippet: tests/program_heap.cpp heap -->
+```cpp
+// A board places it: [[gnu::section(".ext_ram.bss")]] on an ESP32-S3, a section of its linker script on an STM32.
+constinit crui::lvgl_heap heap;
+```
+
+<!-- snippet: tests/program_heap.cpp start -->
+```cpp
+  crui::application app{{.heap = heap}};
+```
+
+- Its size is the one LVGL was built with, `CPPREFLECTUI_LVGL_HEAP_BYTES`. LVGL keeps no heap of its own, so you pay for one.
+- It lives as long as the application: a variable of static storage.
+- The memory must be ready before `main` makes the application. An external RAM that the program starts itself is started first.
+- In such a build every program gives a heap: one that does not breaks a precondition of `crui::application`, and code that calls `lv_init` itself has none.
+
 ## What the compiler checks
 
 A frame needs a size:
