@@ -55,6 +55,7 @@ These files hold what has already been looked up for CppReflectUI, with sources.
 | [visibility.md](visibility.md) | Work that nobody sees: what LVGL does for hidden, scrolled, covered and off-screen widgets (measured on v9.6.0 and the v10 pin), what other toolkits pause, and a model for what CppReflectUI pauses and what must go on. |
 | [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | Why GCC 16 crashes on CppReflectUI with `-flto`: a structured binding pack (GCC bug 123970), not reflection. The three-line repro, trunk status, two workarounds, the slice with full LTO against C, and a comment to add to the bug. |
 | [gcc-constexpr-garbage.md](gcc-constexpr-garbage.md) | Why each font drawn in place adds 0.7 GB to the peak: garbage of constant evaluation that GCC collects only after a function definition. A reduced repro, the collection points in GCC's source, what it means for CppReflectUI, and a report the owner can file. |
+| [phone-link.md](phone-link.md) | The watch and the iPhone: what goes over Bluetooth, and our own service |
 
 ## How each claim is marked
 
