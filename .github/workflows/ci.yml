@@ -344,10 +344,16 @@ jobs:
           cmake --preset host-v96-coverage
           cmake --build --preset host-v96-coverage
           ctest --preset host-v96-coverage -LE compile-fail -j "$(nproc)"
+      # The code that only page memory compiles has no coverage in the build above.
+      - name: Build and test the pages with page memory and coverage
+        run: |
+          cmake --preset host-v96-page-memory-coverage
+          cmake --build --preset host-v96-page-memory-coverage --target shown shown_kept shown_transitions shown_direction shown_pictures printer_cost watch_page_memory
+          ctest --preset host-v96-page-memory-coverage -R '^(shown.*|printer_cost|watch_page_memory)$' -j "$(nproc)"
       - name: Compiler cache statistics
         run: ccache --show-stats --verbose
       - name: CRAP report
-        run: python3 tools/crap.py build/host-v96-coverage
+        run: python3 tools/crap.py build/host-v96-coverage build/host-v96-page-memory-coverage
 
   # The JSON reader is plain C++, so Clang's libFuzzer can fuzz it with coverage
   # feedback. One minute here, half an hour every night; ctest replays the corpus above.

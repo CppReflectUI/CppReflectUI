@@ -221,7 +221,7 @@ Every change must pass `host-v96` and `host-v10` locally. Run the tests side by 
 | Check | How | Limit |
 |---|---|---|
 | Complexity | `lizard`, through `tools/crap.py` | 8 for every function, also compile-time ones |
-| CRAP | `tools/crap.py build/host-v96-coverage` after the coverage preset | 8 for every function that runs at run time |
+| CRAP | `tools/crap.py build/host-v96-coverage build/host-v96-page-memory-coverage` after those two coverage presets (the second builds the page tests, for the code only page memory compiles) | 8 for every function that runs at run time |
 | Mutation | The full run of the changed lines is nightly: one shard for each changed header (`tools/mutation_plan.py`, the tests of each in `tools/mutation_tests.json`). Locally `tools/mutation.py <header> --tests '<ctest -R>' --since origin/main --sample 40` is enough for a quick look | Every survivor gets a test, or a reason in `tools/mutation_accepted.json` |
 | Fuzzing | `fuzz/json_reader.cpp` (libFuzzer, Clang); `fuzz/runtime_document.cpp`, `fuzz/mcp_message.cpp` and `fuzz/mcp_stream.cpp` (AFL++ with its GCC plugin: `fuzz/afl.sh`) | Every free input has a target; every crash becomes a corpus file |
 

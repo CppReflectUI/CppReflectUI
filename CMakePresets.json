@@ -84,6 +84,13 @@
       }
     },
     {
+      "name": "host-v96-page-memory-coverage",
+      "inherits": "host-v96-page-memory",
+      "cacheVariables": {
+        "CPPREFLECTUI_COVERAGE": "ON"
+      }
+    },
+    {
       "name": "arm-m4",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -124,6 +131,10 @@
     {
       "name": "host-v96-coverage",
       "configurePreset": "host-v96-coverage"
+    },
+    {
+      "name": "host-v96-page-memory-coverage",
+      "configurePreset": "host-v96-page-memory-coverage"
     },
     {
       "name": "arm-m4",
@@ -188,6 +199,13 @@
     {
       "name": "host-v96-coverage",
       "configurePreset": "host-v96-coverage",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "host-v96-page-memory-coverage",
+      "configurePreset": "host-v96-page-memory-coverage",
       "output": {
         "outputOnFailure": true
       }
