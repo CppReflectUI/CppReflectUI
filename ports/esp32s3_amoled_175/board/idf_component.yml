@@ -1,0 +1,6 @@
+# The drivers of the board, from Espressif's component registry. dependencies.lock of a project pins their hashes.
+dependencies:
+  idf: ">=6.0"
+  espressif/esp_lcd_co5300: "2.2.0"
+  waveshare/esp_lcd_touch_cst9217: "2.0.0"
+  espressif/esp_lcd_touch: "1.2.1"
