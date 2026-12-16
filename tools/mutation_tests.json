@@ -213,8 +213,8 @@
       "targets": "watchers app_loop"
     },
     "include/crui/display.hpp": {
-      "tests": "^app_loop$|^app_loop_violation_|^application$|^theme_follow$|^theme_follow_violation_|^theme_restyle$|^shown_pictures$|^fail_pictures_|^fail_display_band_panel_without_pixels$|^fail_display_frame_temporary_panel$|^fail_pointer_temporary_display$",
-      "targets": "app_loop application theme_follow theme_restyle shown_pictures"
+      "tests": "^app_loop$|^app_loop_violation_|^application$|^theme_follow$|^theme_follow_violation_|^theme_restyle$|^shown_pictures$|^whole_frames$|^fail_pictures_|^fail_kept_frames_|^fail_display_band_panel_without_pixels$|^fail_display_frame_temporary_panel$|^fail_pointer_temporary_display$",
+      "targets": "app_loop application theme_follow theme_restyle shown_pictures whole_frames"
     },
     "include/crui/dump.hpp": {
       "tests": "^runtime_ui$|^fail_dump_loaded_not_a_sink$|^fail_dump_not_a_sink$",

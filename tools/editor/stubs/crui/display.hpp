@@ -84,6 +84,44 @@ struct placed_picture {
 template <class P>
 concept picture_panel = std::is_class_v<P> && std::invocable<P&, std::span<const placed_picture>>;
 
+/// Memory for a display that hands its panel whole frames: display.keep_frames(room).
+template <std::int32_t Width, std::int32_t Height>
+struct kept_frames {
+  static_assert(Width > 0 && Height > 0, "crui::kept_frames<Width, Height>: both must be greater than 0");
+
+  static constexpr std::int32_t width = Width;
+  static constexpr std::int32_t height = Height;
+
+  std::byte memory[1];
+};
+
+/// The memory of a screen, which says how large the screen is: a crui::frame or a crui::band.
+template <class S>
+concept screen_memory = requires {
+  { S::width } -> std::convertible_to<std::int32_t>;
+  { S::height } -> std::convertible_to<std::int32_t>;
+  sizeof(S::memory);
+};
+
+/// The room for the whole frames of the screen that `Screen` is the memory of.
+template <screen_memory Screen>
+using kept_frames_for = kept_frames<Screen::width, Screen::height>;
+/// The room for the pictures of the screen that `Screen` is the memory of: two, for a slide.
+template <screen_memory Screen, std::size_t Count = 2>
+using pictures_for = pictures<Screen::width, Screen::height, Count>;
+
+/// The lines of a frame that changed: `count` whole lines from line `first` of `frame`, the whole screen.
+struct drawn_lines {
+  std::span<const std::byte> frame;
+  std::size_t stride = 0;
+  std::int32_t first = 0;
+  std::int32_t count = 0;
+};
+
+/// A panel that takes a frame in one piece: it is called once for each frame LVGL has drawn.
+template <class P>
+concept whole_frame_panel = std::is_class_v<P> && std::invocable<P&, drawn_lines>;
+
 /// An object that is told which part of a frame changed.
 template <class P>
 concept frame_panel = std::is_class_v<P> && std::invocable<P&, area>;
@@ -149,6 +187,9 @@ class display {
   /// Gives the display memory for pictures: pages of a crui::shown then slide as pictures, if the panel shows them.
   template <std::int32_t W, std::int32_t H, std::size_t N>
   void slide_with(pictures<W, H, N>& room) {}
+  /// Gives the display memory for whole frames: the panel then gets each frame in one piece, if it takes them.
+  template <std::int32_t W, std::int32_t H>
+  void keep_frames(kept_frames<W, H>& room) {}
   /// Asks the panel to hide or show itself; a panel that cannot only changes visible().
   void hide();
   void show();

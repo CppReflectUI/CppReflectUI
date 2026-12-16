@@ -45,6 +45,7 @@
 #include <cstddef>
 #include <meta>
 #include <cstdint>
+#include <cstring>
 #include <span>
 #include <type_traits>
 
@@ -148,6 +149,136 @@ struct picture_room {
   void* panel = nullptr;
   const void* user = nullptr;  // the node that slides pictures now, or null
   bool muted = false;          // while pictures are shown, what LVGL draws does not reach the panel
+};
+
+}  // namespace detail
+
+// Memory for a display that hands its panel whole frames: display.keep_frames(room). LVGL draws a frame in
+// bands, and a panel that is sent each band as it is drawn shows a frame over several of its scans, so that what
+// moves is seen torn. A display with this room puts the bands into a frame of its own and hands the panel the
+// lines that changed once the frame is drawn, if the panel is a crui::whole_frame_panel. Two frames take turns,
+// so that the panel may send one while the next is drawn. It has no initializer, so that a board can place it
+// in memory that is not loaded with the program.
+template <std::int32_t Width, std::int32_t Height>
+struct kept_frames {
+  static_assert(Width > 0 && Height > 0, "crui::kept_frames<Width, Height>: both must be greater than 0");
+
+  static constexpr std::int32_t width = Width;
+  static constexpr std::int32_t height = Height;
+
+  alignas(LV_DRAW_BUF_ALIGN) std::byte memory[2][detail::draw_bytes<Width, Height>];
+  bool drawn_whole[static_cast<std::size_t>(Height)];
+};
+
+// The memory of a screen, which says how large the screen is: a crui::frame or a crui::band.
+template <class S>
+concept screen_memory = requires {
+  { S::width } -> std::convertible_to<std::int32_t>;
+  { S::height } -> std::convertible_to<std::int32_t>;
+  sizeof(S::memory);
+};
+
+// The room for the whole frames, and for the pictures, of the screen that `Screen` is the memory of. The size
+// is written once, where the screen is declared:
+//
+//   using screen = crui::band<board::across, board::across, board::band_lines>;
+//   crui::kept_frames_for<screen> frames;
+//   crui::pictures_for<screen> pictures;   // two: the page that leaves and the one that enters
+template <screen_memory Screen>
+using kept_frames_for = kept_frames<Screen::width, Screen::height>;
+template <screen_memory Screen, std::size_t Count = 2>
+using pictures_for = pictures<Screen::width, Screen::height, Count>;
+
+// The lines of a frame that changed: `count` whole lines from line `first`. `frame` is the whole screen, lines
+// of `stride` bytes in the display's color format; the panel may read it until it is called again.
+struct drawn_lines {
+  std::span<const std::byte> frame;
+  std::size_t stride = 0;
+  std::int32_t first = 0;
+  std::int32_t count = 0;
+};
+
+// A panel that takes a frame in one piece: it is called once for each frame LVGL has drawn, and decides itself
+// when the lines go out, such as at the start of its next scan. It returns from a call only when it no longer
+// reads the frame of the call before.
+template <class P>
+concept whole_frame_panel = std::is_class_v<P> && std::invocable<P&, drawn_lines>;
+
+namespace detail {
+
+// Lines [from, to) of a screen: none when to <= from.
+struct line_range {
+  std::int32_t from = 0;
+  std::int32_t to = 0;
+  bool empty() const noexcept { return to <= from; }
+  void add(std::int32_t first, std::int32_t count) noexcept {
+    if (empty()) *this = {first, first + count};
+    else *this = {first < from ? first : from, first + count > to ? first + count : to};
+  }
+};
+
+// What a display has for whole frames: the two frames, and the panel that takes them. The frame drawn into
+// lacks what the frame before changed, its stale lines, until a band covers them over the whole width or they
+// are copied from the other frame: a frame that changes the whole screen copies nothing.
+struct frame_keeper {
+  std::byte* drawing = nullptr;  // null while the display has no room
+  std::byte* other = nullptr;
+  bool* drawn_whole = nullptr;   // for each line: a band of this frame covered it wholly
+  std::size_t stride = 0;
+  std::int32_t width = 0;
+  std::int32_t height = 0;
+  std::size_t pixel = 0;         // bytes of one pixel
+  line_range changed{};
+  line_range stale{};
+  void (*show)(void* panel, drawn_lines lines) = nullptr;
+  void* panel = nullptr;
+
+  bool keeps() const noexcept { return drawing != nullptr && show != nullptr; }
+
+  // The stale lines among [from, to) were drawn over their whole width. A line that is not stale gets no mark:
+  // repair() takes the marks off the stale lines only.
+  void cover(std::int32_t from, std::int32_t to) noexcept {
+    for (std::int32_t y = from < stale.from ? stale.from : from; y < to && y < stale.to; ++y) drawn_whole[y] = true;
+  }
+
+  void repair() noexcept {
+    for (std::int32_t y = stale.from; y < stale.to; ++y) {
+      const std::size_t at = static_cast<std::size_t>(y) * stride;
+      if (!drawn_whole[y]) std::memcpy(drawing + at, other + at, stride);
+      drawn_whole[y] = false;
+    }
+    stale = {};
+  }
+
+  // A band LVGL has drawn: `pixels` are its lines, `line` bytes apart.
+  void keep(area piece, const std::byte* pixels, std::size_t line) noexcept {
+    if (!stale.empty()) {
+      if (piece.x == 0 && piece.width == width)
+        cover(piece.y, piece.y + piece.height);
+      else
+        repair();
+    }
+    std::byte* to = drawing + static_cast<std::size_t>(piece.y) * stride + static_cast<std::size_t>(piece.x) * pixel;
+    const std::size_t bytes = static_cast<std::size_t>(piece.width) * pixel;
+    for (std::int32_t row = 0; row < piece.height; ++row)
+      std::memcpy(to + static_cast<std::size_t>(row) * stride, pixels + static_cast<std::size_t>(row) * line, bytes);
+    changed.add(piece.y, piece.height);
+  }
+
+  // The frame is drawn: the panel gets its changed lines, and the frames change places.
+  void hand_over() {
+    if (changed.empty()) return;
+    if (!stale.empty()) repair();
+    show(panel, {.frame = {drawing, stride * static_cast<std::size_t>(height)},
+                 .stride = stride,
+                 .first = changed.from,
+                 .count = changed.to - changed.from});
+    stale = changed;
+    changed = {};
+    std::byte* drawn = drawing;
+    drawing = other;
+    other = drawn;
+  }
 };
 
 }  // namespace detail
@@ -278,6 +409,27 @@ class display {
     room_.count = N;
   }
 
+  // Gives the display memory for whole frames. A display that draws in a band then hands its panel each frame
+  // in one piece, if the panel is a crui::whole_frame_panel: the panel gets no single band any more. The room
+  // must outlive the display, and is as large as the display.
+  template <std::int32_t W, std::int32_t H>
+  void keep_frames(kept_frames<W, H>& room)
+    pre(W == width() && H == height())
+  {
+    if (keeper_.show == nullptr) return;
+    std::memset(room.memory, 0, sizeof room.memory);
+    std::memset(room.drawn_whole, 0, sizeof room.drawn_whole);
+    keeper_.drawing = room.memory[0];
+    keeper_.other = room.memory[1];
+    keeper_.drawn_whole = room.drawn_whole;
+    keeper_.stride = lv_draw_buf_width_to_stride(static_cast<std::uint32_t>(W), lv_display_get_color_format(raw_));
+    keeper_.width = W;
+    keeper_.height = H;
+    keeper_.pixel = lv_color_format_get_size(lv_display_get_color_format(raw_));
+    [[maybe_unused]] const auto* hands = lv_display_add_event_cb(raw_, &frame_drawn, LV_EVENT_REFR_READY, this);
+    contract_assert(hands != nullptr);  // LVGL's heap is too small for a display
+  }
+
   // Asks the panel to hide or show itself. A panel that cannot only changes visible().
   void hide() { hide_ != nullptr ? hide_(object_) : set_visible(false); }
   void show() { show_ != nullptr ? show_(object_) : set_visible(true); }
@@ -340,6 +492,10 @@ class display {
       room_.show = &show_pictures<P>;
       room_.panel = &panel;
     }
+    if constexpr (whole_frame_panel<P>) {
+      keeper_.show = &show_lines<P>;
+      keeper_.panel = &panel;
+    }
     if constexpr (attached_panel<P>) {
       detach_ = &detach_panel<P>;
       panel.attach(*this);
@@ -375,6 +531,11 @@ class display {
   static void show_pictures(void* p, const placed_picture* pictures, std::size_t count) {
     (*static_cast<P*>(p))(std::span<const placed_picture>{pictures, count});
   }
+  template <class P>
+  static void show_lines(void* p, drawn_lines lines) {
+    (*static_cast<P*>(p))(lines);
+  }
+  static void frame_drawn(lv_event_t* e) { static_cast<display*>(lv_event_get_user_data(e))->keeper_.hand_over(); }
   static void frame_function(const display& self, area where, std::span<const std::byte>) {
     reinterpret_cast<void (*)(area)>(self.function_)(where);
   }
@@ -447,8 +608,12 @@ class display {
 
   // LVGL has drawn `where`. In a frame `pixels` is the frame; in a band it is the piece.
   static void drawn(lv_display_t* raw, const lv_area_t* where, std::uint8_t* pixels) {
-    const auto& self = *static_cast<const display*>(lv_display_get_driver_data(raw));
-    if (self.call_ != nullptr && !self.room_.muted) self.call_(self, self.area_of(*where), self.piece(*where, pixels));
+    auto& self = *static_cast<display*>(lv_display_get_driver_data(raw));
+    if (self.room_.muted) return lv_display_flush_ready(raw);
+    if (self.keeper_.keeps())
+      self.keeper_.keep(self.area_of(*where), reinterpret_cast<const std::byte*>(pixels), self.line_of(*where));
+    else if (self.call_ != nullptr)
+      self.call_(self, self.area_of(*where), self.piece(*where, pixels));
     lv_display_flush_ready(raw);
   }
 
@@ -456,12 +621,15 @@ class display {
     return {where.x1, where.y1, lv_area_get_width(&where), lv_area_get_height(&where)};
   }
 
+  // The bytes from one line of a drawn piece to the next.
+  std::size_t line_of(const lv_area_t& where) const {
+    return lv_draw_buf_width_to_stride(static_cast<std::uint32_t>(lv_area_get_width(&where)),
+                                       lv_display_get_color_format(raw_));
+  }
+
   std::span<const std::byte> piece(const lv_area_t& where, const std::uint8_t* pixels) const {
-    const std::uint32_t stride =
-        lv_draw_buf_width_to_stride(static_cast<std::uint32_t>(lv_area_get_width(&where)),
-                                    lv_display_get_color_format(raw_));
     return {reinterpret_cast<const std::byte*>(pixels),
-            static_cast<std::size_t>(stride) * static_cast<std::size_t>(lv_area_get_height(&where))};
+            line_of(where) * static_cast<std::size_t>(lv_area_get_height(&where))};
   }
 
   lv_display_t* raw_;
@@ -478,6 +646,7 @@ class display {
   void (*detach_)(void*, display&) = nullptr;
   bool visible_ = true;
   detail::picture_room room_{};
+  detail::frame_keeper keeper_{};
   detail::watch_list visible_watchers_;  // told when visible() changes; nothing is allocated
 };
 
