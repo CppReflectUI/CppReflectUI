@@ -587,6 +587,12 @@ add_test(NAME styles COMMAND styles A:${CMAKE_CURRENT_SOURCE_DIR}/ref/styled.png
 add_executable(ports_printer ports_printer.cpp)
 target_link_libraries(ports_printer PRIVATE printer_pages cppreflectui_warnings)
 add_test(NAME ports_printer COMMAND ports_printer A:${CMAKE_CURRENT_SOURCE_DIR}/ref/printer_)
+# With page memory, every screen of the watch fits the block the compiler gave its page.
+if(CPPREFLECTUI_PAGE_MEMORY)
+  add_executable(watch_page_memory watch_page_memory.cpp)
+  target_link_libraries(watch_page_memory PRIVATE watch_pages cppreflectui_warnings)
+  add_test(NAME watch_page_memory COMMAND watch_page_memory)
+endif()
 # What the port costs in heap and in widgets made and deleted while the queue changes.
 add_executable(printer_cost printer_cost.cpp)
 target_link_libraries(printer_cost PRIVATE printer_pages cppreflectui_warnings)
