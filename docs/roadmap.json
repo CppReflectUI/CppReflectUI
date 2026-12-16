@@ -44,19 +44,6 @@
       "source": "docs/design-tools.md"
     },
     {
-      "id": "real-board",
-      "title": "A real board",
-      "milestone": "1.0",
-      "size": "M",
-      "state": "planned",
-      "what": "The watch on a microcontroller board with a round display: a display driver whose transfer ends later, a hardware tick and a touch controller.",
-      "unblocks": [
-        "a product team's first prototype",
-        "numbers from hardware, not from an emulator"
-      ],
-      "gap": "real-board"
-    },
-    {
       "id": "watch",
       "title": "A watch: every screen",
       "milestone": "1.0",

@@ -1,0 +1,4 @@
+# Written by ESP-IDF at build time.
+managed_components/
+sdkconfig
+sdkconfig.old

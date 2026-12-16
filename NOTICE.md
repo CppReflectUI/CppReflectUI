@@ -11,6 +11,7 @@ CppReflectUI is under the MIT licence (see [LICENSE](LICENSE)). The parts below 
 | `examples/coffee/assets/*.png` | The four drink photos and the steam mask of the coffee machine, generated with AI for this repository (fal nano-banana-2; the photos cut out by background removal) | Free to use under the repository's licence (MIT) |
 | `include/crui/icons/Phosphor-Bold.ttf`, `include/crui/icons/phosphor.names` | [Phosphor Icons](https://github.com/phosphor-icons/web) 2.1.1, Copyright 2020-2021 Phosphor Icons: the Bold font, and the names and code points of its icons | MIT (`include/crui/icons/LICENSE-Phosphor.txt`) |
 | `tools/dtcg/2025.10/*.json` | The JSON Schemas of the [Design Tokens Community Group](https://github.com/design-tokens/community-group), unchanged | W3C Software and Document License, and W3C 3-clause BSD License (`tools/dtcg/LICENSE.md`) |
+| The pins, the panel's start-up commands and its column offset in `ports/esp32s3_amoled_175/board/amoled_175.cpp` | [Waveshare-ESP32-components](https://github.com/waveshareteam/Waveshare-ESP32-components), `bsp/esp32_s3_touch_amoled_1_75` | [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0) |
 | `design/signal` | See [design/signal/NOTICE.md](design/signal/NOTICE.md) | |
 
 A program that uses `crui::font` or `crui::typeface` is built with `coverage.hpp`. That code runs in the compiler only: none of it reaches the program. The font file you embed has its own licence, which says whether its glyphs may be put into a device.
