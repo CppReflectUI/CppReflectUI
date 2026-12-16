@@ -406,7 +406,8 @@ struct text_format {
 // A font property bound to a font that is drawn on the device: crui::bind(title).
 // See crui/scaled_font.hpp.
 struct font_binding {
-  const void* source;  // the crui::scaled_font
+  const void* source;  // the crui::scaled_font, or what a sized font of crui/font.hpp reads
+  detail::source_ops_fn ops{};  // of a sized font; a crui::scaled_font has none
 };
 
 // A text property bound to a state through a format: crui::bind(speed, "{} km/h").
@@ -458,7 +459,7 @@ inline constexpr const char* enum_tag = [] -> const char* {
 // choice of options with a state of an enum (see crui/options.hpp).
 // A number, because under a sanitizer GCC cannot tell at compile time that an address is
 // not null, nor that two functions differ.
-enum follow : unsigned char { follows_nothing, follows_state, follows_row_field, follows_choice };
+enum follow : unsigned char { follows_nothing, follows_state, follows_row_field, follows_choice, follows_font_size };
 
 // What a binding to a state of type T makes of a property whose first value is First: a state
 // of an enum that a whole number follows is the choice of options. A tag in the type, so that
@@ -742,7 +743,7 @@ struct arg {
     follows = detail::follows_row_field;
   }
 
-  constexpr arg(font_binding b) : set(true), follows(detail::follows_state), v{}, bound(b.source), bound_ops(nullptr), bound_format(nullptr) {
+  constexpr arg(font_binding b) : set(true), follows(b.ops != nullptr ? detail::follows_font_size : detail::follows_state), v{}, bound(b.source), bound_ops(b.ops), bound_format(nullptr) {
     static_assert(sizeof...(Ts) == 1 && (std::same_as<Ts, styled<const lv_font_t*>> && ...),
                   "crui: crui::bind(font) is for a font property of a style, such as .text_font.");
   }

@@ -33,11 +33,13 @@
 
 #include <crui/detail/embedded.hpp>
 #include <crui/detail/fixed_string.hpp>
+#include <crui/detail/source.hpp>
 #include <crui/detail/ttf.hpp>
 #include <crui/token_types.hpp>
 #include <crui/units.hpp>
 #include <crui/values.hpp>
 
+#include <algorithm>
 #include <array>
 #include <concepts>
 #include <cstddef>
@@ -405,8 +407,65 @@ consteval const lv_font_t* make_font(ttf::bytes file, std::int32_t px, std::stri
   return std::define_static_array(std::vector{font}).data();
 }
 
+// The fonts of a range of sizes, smallest first: what crui::font<ttf>.sizes gives.
+struct sized_font {
+  const lv_font_t* const* fonts;
+  std::int32_t from;
+  std::int32_t step;
+  std::int32_t count;
+
+  // The largest font that is no larger than `px`, or the smallest for a size below the range.
+  constexpr const lv_font_t* at(std::int32_t px) const {
+    return fonts[std::clamp((px - from) / step, std::int32_t{0}, count - 1)];
+  }
+};
+
+// One size of a range, in a constant evaluation of its own, as for `glyph`.
+template <font_source File, std::int32_t Px, const char* Characters, std::size_t Size>
+inline constexpr const lv_font_t* font_step = make_font({File.data, File.size}, Px, {Characters, Size});
+
+// What a style bound to a sized font follows: the fonts, and the state that says the size.
+struct sized_source {
+  const sized_font* font;
+  const void* source;
+  source_ops_fn ops;
+};
+
+// The state of the size, seen as a state of the font that fits it.
+inline const source_ops& sized_source_ops() {
+  static constexpr source_ops ops{
+      .subject = [](const void*) -> lv_subject_t* { return nullptr; },
+      .watchers = [](const void* s) -> watch_list& {
+        const auto& sized = *static_cast<const sized_source*>(s);
+        return sized.ops().watchers(sized.source);
+      },
+      .read = [](const void* s) {
+        const auto& sized = *static_cast<const sized_source*>(s);
+        return subject_value{.number = 0, .color = {}, .pointer = sized.font->at(sized.ops().number(sized.source))};
+      },
+      .number = [](const void*) -> std::int32_t { return 0; },
+      .write = nullptr,
+  };
+  return ops;
+}
+
 template <const auto& File>
 struct font_file {
+  // The fonts of every `step` from `from` to `to`, for a size that a state says:
+  // constexpr auto icons = crui::font<ttf>.sizes(tok.size.icon_s, tok.size.icon_l);
+  consteval sized_font sizes(length from, length to, std::string_view characters = {}, length step = 2 * units::px) const {
+    if (step.raw() <= 0 || to.raw() < from.raw())
+      fail("crui: a range of font sizes goes from the smallest size to the largest, in steps of at least 1 px.");
+    const auto text = std::define_static_string(characters);
+    std::vector<const lv_font_t*> fonts;
+    for (std::int32_t px = from.raw(); px <= to.raw(); px += step.raw())
+      fonts.push_back(std::meta::extract<const lv_font_t* const&>(std::meta::substitute(
+          ^^font_step, {std::meta::reflect_constant(font_source{File, sizeof File}), std::meta::reflect_constant(px),
+                        std::meta::reflect_constant(text), std::meta::reflect_constant(characters.size())})));
+    const auto stored = std::define_static_array(fonts);
+    return {stored.data(), from.raw(), step.raw(), static_cast<std::int32_t>(stored.size())};
+  }
+
   // The font at `size`, with `characters` (UTF-8), or with the space to the tilde.
   consteval const lv_font_t* operator()(length size, std::string_view characters = {}) const {
     return make_font(File, size.raw(), characters);
@@ -421,6 +480,17 @@ struct font_file {
 template <const auto& File>
   requires detail::embedded_bytes<decltype(File)>
 inline constexpr detail::font_file<File> font{};
+
+// Binds a font property of a style to a sized font, at the size a state or a computed of a length
+// says: .text_font = crui::bind(icons, size). A size between two fonts takes the smaller one.
+template <class T>
+  requires requires(const T& size) {
+    { bind(size) } -> std::same_as<binding<length>>;
+  }
+consteval font_binding bind(const detail::sized_font& font, const T& size) {
+  const binding<length> followed = bind(size);
+  return {std::define_static_object(detail::sized_source{&font, followed.source, followed.ops}), &detail::sized_source_ops};
+}
 
 // The characters from the space to the tilde and `Extra` on top of them, as the text for the characters of a
 // font: crui::ascii_plus<"€·"> for a price and a separator.

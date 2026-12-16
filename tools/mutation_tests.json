@@ -15,8 +15,8 @@
       "targets": "concepts handlers l1_views l2_tree set_violation"
     },
     "include/crui/computed.hpp": {
-      "tests": "^concepts$|^computed$|fail_computed|fail_effect|fail_part_dependency|^mode_look_checked$",
-      "targets": "concepts computed mode_look_checked"
+      "tests": "^concepts$|^computed$|fail_computed|fail_effect|fail_part_dependency|^mode_look_checked$|^sized_font$",
+      "targets": "concepts computed mode_look_checked sized_font"
     },
     "include/crui/tree.hpp": {
       "tests": "^concepts$|^handlers$|^l2_tree$|^call_form$|^mounted_storage$|^mount_gone$|mounted_storage_violation|fail_part_tree_node|fail_unknown_id|fail_duplicate_id|fail_mount|fail_place|fail_storage_kind|^look$|^start_style$|^options$|fail_options|^shown$|^shown_kept$|fail_shown_sibling|fail_children_",
@@ -237,8 +237,8 @@
       "targets": "handlers l1_views"
     },
     "include/crui/font.hpp": {
-      "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$",
-      "targets": "concepts font font_bytes look font_extra icons_font"
+      "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$|^sized_font$|^fail_font_sizes_backwards$",
+      "targets": "concepts font font_bytes look font_extra icons_font sized_font"
     },
     "include/crui/host.hpp": {
       "tests": "^application$|^app_loop$",
