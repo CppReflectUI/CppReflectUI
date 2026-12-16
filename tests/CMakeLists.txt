@@ -44,6 +44,9 @@ function(cppreflectui_compile_fail_message name form text)
   set_tests_properties(fail_${name} PROPERTIES CPPREFLECTUI_MESSAGE "${text}" CPPREFLECTUI_MESSAGE_FORM "${form}")
 endfunction()
 
+# The lists of LVGL's widget sizes that page memory sums a block from (CPPREFLECTUI_PAGE_MEMORY).
+add_test(NAME page_sizes_lists COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_page_sizes.py)
+cppreflectui_compile_fail_message(page_sizes_unlisted_widget constexpr "CPPREFLECTUI_PAGE_MEMORY: there is no size for the widget 'label'. Add it to widget_sizes in the lib/page_memory/page_sizes_*.cpp of your LVGL version.")
 cppreflectui_test(smoke)
 # LVGL with flex left out: CppReflectUI compiles, and crui::row says what it needs (docs/research/size-vs-c.md, change 8).
 # It is compiled with these settings and run, but builds nothing: the LVGL it links has flex.
