@@ -33,9 +33,8 @@ constexpr int across = tok.size.face->raw();
 constexpr int tile   = tok.size.target->raw();
 constexpr int pitch  = tok.layout.pitch->raw();
 
-// LVGL's number for a widget drawn at its own size, and the smallest a tile is drawn: 0.6 of it.
-constexpr int full_size = 256;
-constexpr int smallest  = full_size * 6 / 10;
+// The smallest a tile is drawn: 0.6 of its size.
+constexpr int smallest = tile * 6 / 10;
 
 // Where an application stands on the grid, in pixels from the first one. Every second row
 // stands half a tile aside, as bricks do, so that a tile has six neighbours at nearly one distance.
@@ -63,16 +62,40 @@ constinit crui::computed tile_y{
   [](crui::length pan) { return ((across - tile) / 2 + grid_y(At) - pan.raw()) * px; }, pan_y
 };
 
-// How large a tile is drawn: its own size at the centre, less with its distance from it.
+// How large a tile is: its own size at the centre, less with its distance from it. A whole number of pairs of
+// pixels, so that the tile stays in the middle of its target. The tile has this width and height itself: a tile
+// drawn at another scale is drawn twice, once at its own size and once scaled.
 template <int At>
-constinit crui::computed tile_size{
+constinit crui::computed tile_side{
   [](crui::length x, crui::length y) {
     const double far = std::hypot(grid_x(At) - x.raw(), grid_y(At) - y.raw());
-    const int size   = full_size - static_cast<int>(far * full_size / tok.layout.falloff->raw());
-    return crui::counter{size < smallest ? smallest : size};
+    const int side   = tile - static_cast<int>(far * tile / tok.layout.falloff->raw());
+    return (side < smallest ? smallest : side) / 2 * 2 * px;
   },
   pan_x,
   pan_y
+};
+
+// The icon of a tile is drawn in one of three sizes, the one nearest to its share of the tile: a glyph drawn at
+// any size would go through a layer, as a scaled tile did. A tile shows the middle icon below the side where
+// the large and the middle icon are equally far from that share, and the small one likewise.
+constexpr int icon_l       = tok.size.icon_l->raw();
+constexpr int icon_m       = tok.size.icon_m->raw();
+constexpr int icon_s       = tok.size.icon_s->raw();
+constexpr int middle_below = tile * (icon_l + icon_m) / (2 * icon_l);
+constexpr int small_below  = tile * (icon_m + icon_s) / (2 * icon_l);
+template <int At>
+constinit crui::computed no_large_icon{
+  [](crui::length side) { return side.raw() < middle_below; }, tile_side<At>
+};
+template <int At>
+constinit crui::computed no_middle_icon{
+  [](crui::length side) { return side.raw() >= middle_below || side.raw() < small_below; },
+  tile_side<At>
+};
+template <int At>
+constinit crui::computed no_small_icon{
+  [](crui::length side) { return side.raw() >= small_below; }, tile_side<At>
 };
 
 template <int At>
@@ -168,8 +191,8 @@ constexpr screen opened<dates> = screen::agenda;
 // A tile: the icon of an application, and its name while it is the choice. A finger on it makes
 // it the choice. One that opens nothing is drawn muted. What a finger uses is a target of full
 // size around the tile, which is drawn smaller the further it stands from the centre.
-template <int At>
-constexpr auto app(crui::tree_node auto icon, const char* name) {
+template <int At, crui::detail::fixed Icon>
+constexpr auto app(const char* name) {
   constexpr bool built = opened<At> != screen::applications;
   return crui::group(
     {
@@ -183,18 +206,19 @@ constexpr auto app(crui::tree_node auto icon, const char* name) {
       {
         .checked    = crui::bind(is_chosen<At>),
         .clickable  = false,
+        .height     = crui::bind(tile_side<At>),
         .scrollable = false,
-        .style      = (built ? crui::look<"app"> : crui::look<"app app-off">) |
-                 crui::style({.transform_scale = crui::bind(tile_size<At>)}),
+        .width      = crui::bind(tile_side<At>),
+        .style      = built ? crui::look<"app"> : crui::look<"app app-off">,
       },
-      icon,
+      crui::icon<Icon>({.hidden = crui::bind(no_large_icon<At>), .style = control_icons}),
+      crui::icon<Icon>({.hidden = crui::bind(no_middle_icon<At>), .style = app_icons_m}),
+      crui::icon<Icon>({.hidden = crui::bind(no_small_icon<At>), .style = app_icons_s}),
       crui::label({.hidden = crui::bind(is_aside<At>), .text = name, .style = label_text})
     )
   );
 }
 
-template <crui::detail::fixed Name>
-constexpr auto icon = crui::icon<Name>({.style = control_icons});
 //! [tile]
 
 // A press of the bezel, or a finger at the centre, opens the choice.
@@ -224,23 +248,19 @@ constexpr auto launcher = crui::group(
     .on_turned  = &turned,
   },
   crui::group(
-    {.id = "grid", .scroll_dir = "none"}, app<0>(icon<"phone">, "CALL"),
-    app<1>(icon<"envelope">, "MAIL"), app<2>(icon<"map-trifold">, "MAP"),
-    app<3>(icon<"credit-card">, "PAY"), app<4>(icon<"person-simple-run">, "RUN"),
-    app<5>(icon<"music-notes">, "MUSIC"), app<6>(icon<"clock">, "TIME"),
-    app<7>(icon<"house">, "HOME"), app<8>(icon<"calendar">, "AGENDA"), app<9>(icon<"gear">, "SET"),
-    app<10>(icon<"camera">, "PHOTO"), app<11>(icon<"moon">, "SLEEP"),
-    app<12>(icon<"heartbeat">, "PULSE"), app<13>(icon<"timer">, "TIMER"),
-    app<14>(icon<"alarm">, "ALARM"), app<15>(icon<"note-pencil">, "NOTES"),
-    app<16>(icon<"cloud-sun">, "SKY"), app<17>(icon<"magnifying-glass">, "FIND"),
-    app<18>(icon<"flashlight">, "TORCH"), app<19>(icon<"microphone">, "VOICE"),
-    app<20>(icon<"calculator">, "SUMS"), app<21>(icon<"key">, "KEYS"),
-    app<22>(icon<"newspaper">, "NEWS"), app<23>(icon<"airplane">, "TRIPS"),
-    app<24>(icon<"book-open">, "BOOKS"), app<25>(icon<"radio">, "RADIO"),
-    app<26>(icon<"bicycle">, "BIKE"), app<27>(icon<"waves">, "SWIM"),
-    app<28>(icon<"mountains">, "HIKE"), app<29>(icon<"lamp">, "LAMP"),
-    app<30>(icon<"door">, "DOOR"), app<31>(icon<"car">, "CAR"), app<32>(icon<"drop">, "WATER"),
-    app<33>(icon<"wind">, "BREATH"), app<34>(icon<"barbell">, "COACH"),
+    {.id = "grid", .scroll_dir = "none"}, app<0, "phone">("CALL"), app<1, "envelope">("MAIL"),
+    app<2, "map-trifold">("MAP"), app<3, "credit-card">("PAY"), app<4, "person-simple-run">("RUN"),
+    app<5, "music-notes">("MUSIC"), app<6, "clock">("TIME"), app<7, "house">("HOME"),
+    app<8, "calendar">("AGENDA"), app<9, "gear">("SET"), app<10, "camera">("PHOTO"),
+    app<11, "moon">("SLEEP"), app<12, "heartbeat">("PULSE"), app<13, "timer">("TIMER"),
+    app<14, "alarm">("ALARM"), app<15, "note-pencil">("NOTES"), app<16, "cloud-sun">("SKY"),
+    app<17, "magnifying-glass">("FIND"), app<18, "flashlight">("TORCH"),
+    app<19, "microphone">("VOICE"), app<20, "calculator">("SUMS"), app<21, "key">("KEYS"),
+    app<22, "newspaper">("NEWS"), app<23, "airplane">("TRIPS"), app<24, "book-open">("BOOKS"),
+    app<25, "radio">("RADIO"), app<26, "bicycle">("BIKE"), app<27, "waves">("SWIM"),
+    app<28, "mountains">("HIKE"), app<29, "lamp">("LAMP"), app<30, "door">("DOOR"),
+    app<31, "car">("CAR"), app<32, "drop">("WATER"), app<33, "wind">("BREATH"),
+    app<34, "barbell">("COACH"),
     crui::button({.id = "choice", .style = crui::look<"choice">, .on_clicked = &open_the_choice})
   ),
   crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_at_the_top}),

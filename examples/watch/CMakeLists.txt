@@ -7,7 +7,7 @@ set(pages shell.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.c
     design/font_text_numeral_xl.cpp design/font_text_numeral_l.cpp design/font_text_numeral.cpp
     design/font_text_unit.cpp design/font_text_title.cpp design/font_text_label.cpp
     design/font_text_caption.cpp design/font_icon_control.cpp design/font_icon_turn.cpp
-    design/font_icon_mark.cpp)
+    design/font_icon_mark.cpp design/font_icon_app_m.cpp design/font_icon_app_s.cpp)
 add_library(watch_pages OBJECT ${pages})
 target_link_libraries(watch_pages PUBLIC cppreflectui::cppreflectui cppreflectui_warnings)
 add_executable(watch main.cpp)
