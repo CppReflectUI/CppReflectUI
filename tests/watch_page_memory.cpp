@@ -21,6 +21,9 @@ namespace {
 using namespace crui::units;
 constinit crui::frame<watch::across, watch::across> frame;
 
+// A block may be at most half as large again as its page's peak: a larger one wastes the board's memory.
+constexpr std::size_t most_block_in_halves_of_peak = 3;
+
 constexpr int steps_to_settle = 100;  // one second at 10 ms: every transition and animation of a screen ends
 
 void settle(crui::application& app) {
@@ -49,6 +52,7 @@ void report(std::string_view screen) {
                 static_cast<int>(screen.size()), screen.data(), b.memory, b.size, b.use.peak,
                 b.size == 0 ? 0 : b.use.peak * 100 / b.size, b.use.spilled, b.use.live);
     check(b.use.spilled == 0);
+    check(b.use.peak == 0 || 2 * b.size <= most_block_in_halves_of_peak * b.use.peak);
   }
 }
 }  // namespace

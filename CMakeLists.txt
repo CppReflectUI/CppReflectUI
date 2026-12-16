@@ -58,6 +58,7 @@ if(CPPREFLECTUI_PAGE_MEMORY)
   configure_file(cmake/build_options.hpp.in ${CMAKE_BINARY_DIR}/cppreflectui/build_options.hpp @ONLY)
   target_compile_options(cppreflectui INTERFACE
     "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include \"${CMAKE_BINARY_DIR}/cppreflectui/build_options.hpp\">")
+  add_dependencies(cppreflectui cppreflectui_page_sizes)  # the header of sizes is there before a file reads it
 endif()
 
 # stdc++exp holds GCC's default contract violation handler.

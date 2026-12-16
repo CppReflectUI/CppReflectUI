@@ -59,8 +59,29 @@ if(CPPREFLECTUI_PAGE_MEMORY)
   set(page_memory_source "${CMAKE_CURRENT_LIST_DIR}/../lib/page_memory/page_memory.cpp")
   target_sources(lvgl PRIVATE "${page_memory_source}")
   set_source_files_properties("${page_memory_source}" TARGET_DIRECTORY lvgl PROPERTIES
-    COMPILE_OPTIONS "-std=c++26;-include;${CMAKE_BINARY_DIR}/cppreflectui/build_options.hpp"
+    COMPILE_OPTIONS "-std=c++26"
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/../include")
+
+  # The sizes of LVGL's widget structs, which page blocks are summed from: a probe holds them as a text in its
+  # object file, and a script writes them into a header of numbers. The lists of widgets are kept by hand.
+  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
+    set(page_sizes v9_6)
+  elseif(CPPREFLECTUI_LVGL_REF STREQUAL "53819fe4fd3f3a767420743cbfdb2816f3928931")
+    set(page_sizes v10)
+  else()
+    message(FATAL_ERROR "CPPREFLECTUI_PAGE_MEMORY: no list of widget sizes for LVGL ${CPPREFLECTUI_LVGL_REF}. "
+                        "Compare lib/page_memory/page_sizes_*.cpp with its widgets and add the ref in cmake/lvgl.cmake.")
+  endif()
+  add_library(cppreflectui_page_sizes_probe OBJECT "${CMAKE_CURRENT_LIST_DIR}/../lib/page_memory/page_sizes_${page_sizes}.cpp")
+  target_link_libraries(cppreflectui_page_sizes_probe PRIVATE lvgl)
+  target_compile_options(cppreflectui_page_sizes_probe PRIVATE -std=c++26 -fno-lto)  # LTO would keep the text from the object
+  set(page_sizes_header "${CMAKE_BINARY_DIR}/cppreflectui/page_sizes_values.hpp")
+  add_custom_command(OUTPUT "${page_sizes_header}"
+    COMMAND "${CMAKE_COMMAND}" "-DOBJECT=$<TARGET_OBJECTS:cppreflectui_page_sizes_probe>" "-DOUTPUT=${page_sizes_header}"
+            -P "${CMAKE_CURRENT_LIST_DIR}/page_sizes.cmake"
+    DEPENDS cppreflectui_page_sizes_probe "$<TARGET_OBJECTS:cppreflectui_page_sizes_probe>" "${CMAKE_CURRENT_LIST_DIR}/page_sizes.cmake"
+    VERBATIM)
+  add_custom_target(cppreflectui_page_sizes DEPENDS "${page_sizes_header}")
 endif()
 
 # Fonts that the device draws from a TrueType file (crui::scaled_font). LVGL's TinyTTF

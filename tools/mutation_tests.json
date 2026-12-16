@@ -112,6 +112,10 @@
       "tests": "^shown$|^state$|^style_add$",
       "targets": "shown state style_add"
     },
+    "include/crui/detail/page_sizes.hpp": {
+      "tests": "^shown$|^watch_page_memory$",
+      "targets": "shown"
+    },
     "include/crui/detail/style_add.hpp": {
       "tests": "^style_add$|^mounted_storage$|^start_style$",
       "targets": "style_add mounted_storage start_style"

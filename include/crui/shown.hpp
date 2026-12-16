@@ -35,6 +35,7 @@
 #include <crui/detail/deferred.hpp>
 #include <crui/detail/enumerators.hpp>
 #include <crui/detail/page_memory.hpp>
+#include <crui/detail/page_sizes.hpp>
 #include <crui/detail/watch.hpp>
 #include <crui/display.hpp>
 #include <crui/match.hpp>
@@ -409,28 +410,68 @@ consteval void (*page_hook_of())(shown_slot&) {
   }
 }
 
-// The block of a page with CPPREFLECTUI_PAGE_MEMORY: what LVGL allocates while the page is built.
-// Provisional: a fixed share for each widget, until the compiler adds up what each widget allocates.
-inline constexpr std::size_t provisional_block_of_a_widget = 2048;
-inline constexpr std::size_t provisional_widgets_of_a_kind = 16;  // a structural node: rows, a nested crui::shown
+// The block of a page with CPPREFLECTUI_PAGE_MEMORY: what LVGL allocates while the page is built, summed
+// from its tree. For each widget LVGL's struct and its list of children and events, and an allowance for
+// what hangs on it; for each property set, an allowance for the styles, handlers and watchers it brings.
+// The allowances are in pointers, so that they follow the target. Fitted to the peaks of the watch's
+// pages, 64-bit (2026-12-16): the sum is 1.06 to 1.32 times each page's peak. tests/watch_page_memory.cpp
+// holds every page between its peak and one and a half times it. A page that needs more spills into the
+// shared pool, which is slower to give back and counted, never wrong.
+inline constexpr std::size_t page_pointers_of_a_widget = 12;
+inline constexpr std::size_t page_pointers_of_a_property = 8;
+inline constexpr std::size_t page_pointers_of_a_structure = 48;  // crui::each and its like: a view, its watchers and handlers
 
+// The bytes LVGL takes to copy a constant text; 0 for a value that is no text, or that follows a state.
+template <class A>
+consteval std::size_t copied_bytes(const A& a) {
+  if constexpr (requires { static_cast<const char*>(a.v.v0); })
+    if (a.set) {
+      const char* text = static_cast<const char*>(a.v.v0);
+      if (text != nullptr) return page_block_bytes(std::string_view{text}.size() + 1);
+    }
+  return 0;
+}
+
+// The texts that LVGL copies for a widget: its text, and a dropdown's or a roller's options.
+template <class N>
+consteval std::size_t constant_text_bytes(const N& n) {
+  std::size_t bytes = 0;
+  if constexpr (requires { n.p.text; }) bytes += copied_bytes(n.p.text);
+  if constexpr (requires { n.p.options; }) bytes += copied_bytes(n.p.options);
+  return bytes;
+}
+
+// A structural node, such as crui::each or a crui::shown inside a page: its own few allocations. Its
+// rows and pages are not in this block: they are counted by the data, or have blocks of their own.
 template <class S>
   requires is_structural<S>
-consteval std::size_t widgets_in(const S&) {
-  return provisional_widgets_of_a_kind;
+consteval std::size_t page_block_of(const S&) {
+  return page_pointers_of_a_structure * sizeof(void*);
+}
+
+// The size of LVGL's struct of `widget`, from a list of them.
+consteval std::size_t struct_bytes_of(std::span<const widget_size> list, std::string_view widget) {
+  for (const widget_size& w : list)
+    if (w.name == widget && w.bytes != 0) return w.bytes;
+  fail("CPPREFLECTUI_PAGE_MEMORY: there is no size for the widget '" + str(widget) +
+       "'. Add it to widget_sizes in the lib/page_memory/page_sizes_*.cpp of your LVGL version.");
 }
 
 template <fixed W, class... Kids>
-consteval std::size_t widgets_in(const node<W, Kids...>& n) {
-  std::size_t count = 1;
-  template for (constexpr auto k : kid_members<kids<Kids...>>) count += widgets_in(n.kids.[:k:]);
-  return count;
+consteval std::size_t page_block_of(const node<W, Kids...>& n) {
+  const std::size_t struct_bytes = struct_bytes_of(
+    widget_sizes<std::conditional_t<sizeof...(Kids) == SIZE_MAX, void, override>>, W.sv());
+  std::size_t bytes = page_block_bytes(struct_bytes) + page_block_bytes(spec_attr_size<std::conditional_t<sizeof...(Kids) == SIZE_MAX, void, override>>) +
+                      (page_pointers_of_a_widget + set_members_of(n).size() * page_pointers_of_a_property) * sizeof(void*) +
+                      constant_text_bytes(n);
+  template for (constexpr auto k : kid_members<kids<Kids...>>) bytes += page_block_of(n.kids.[:k:]);
+  return bytes;
 }
 
 template <const auto& Tree>
 consteval std::size_t page_block_need() {
   if constexpr (built_with<>.page_memory)
-    return widgets_in(Tree) * provisional_block_of_a_widget;
+    return page_block_of(Tree);
   else
     return 0;
 }
@@ -792,7 +833,7 @@ inline void transition_done(lv_anim_t* a) {
 inline bool mount_in_block(shown_core& c, shown_slot& s, const page* p) {
   if constexpr (built_with<>.page_memory) {
     if (c.slot_block != 0) {
-      const bool opened = open_page_block(s.memory + c.slot_block, c.slot_size - c.slot_block);
+      const bool opened = open_page_block(s.memory + c.slot_block, p->block);
       const bool mounted = p->mount(s.memory, c.holder);
       if (opened) close_page_block();
       if (!mounted) release_page_block(s.memory + c.slot_block);

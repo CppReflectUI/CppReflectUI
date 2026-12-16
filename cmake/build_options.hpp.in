@@ -5,3 +5,4 @@
 
 template <>
 inline constexpr crui::detail::build_options crui::detail::built_with<crui::override>{.page_memory = true};
+#include "page_sizes_values.hpp"
