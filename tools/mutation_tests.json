@@ -108,16 +108,20 @@
       "tests": "^one_of_region$|^one_of$|one_of_violation",
       "targets": "one_of_region one_of"
     },
+    "include/crui/detail/page_memory.hpp": {
+      "tests": "^shown$|^state$|^style_add$",
+      "targets": "shown state style_add"
+    },
     "include/crui/detail/style_add.hpp": {
       "tests": "^style_add$|^mounted_storage$|^start_style$",
       "targets": "style_add mounted_storage start_style"
     },
     "include/crui/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^signal_gesture$|^pointer_parts|^scenario$",
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^signal_gesture$|^pointer_parts|^scenario$|^watch_page_memory$",
       "targets": "pointer window_app app_loop concepts gesture dragged signal_gesture pointer_parts scenario"
     },
     "include/crui/encoder.hpp": {
-      "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$",
+      "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$|^watch_page_memory$",
       "targets": "encoder encoder_internals"
     },
     "include/crui/detail/input_queue.hpp": {
@@ -285,7 +289,7 @@
       "targets": "signal signal_motion"
     },
     "include/crui/signal.hpp": {
-      "tests": "^signal$|^signal_lamps$|^signal_type$|^fail_signal_numerals_not_a_numeral$|^mode_look_checked$|^resolved_tokens$|^resolved_tokens_values$|^theme_follow$",
+      "tests": "^signal$|^signal_lamps$|^signal_type$|^fail_signal_numerals_not_a_numeral$|^mode_look_checked$|^resolved_tokens$|^resolved_tokens_values$|^theme_follow$|^watch_page_memory$",
       "targets": "signal signal_lamps signal_type mode_look_checked resolved_tokens resolved_tokens_values theme_follow"
     },
     "include/crui/signal_fonts.hpp": {

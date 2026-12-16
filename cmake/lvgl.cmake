@@ -50,6 +50,19 @@ if(CPPREFLECTUI_HEAP)
   target_compile_definitions(lvgl PUBLIC LV_MEM_SIZE=${CPPREFLECTUI_HEAP})
 endif()
 
+# Page memory: LVGL allocates what a page of crui::shown builds in a block that the page's slot holds,
+# and the rest in a shared pool of CPPREFLECTUI_LVGL_HEAP_BYTES (lib/page_memory/page_memory.cpp). The
+# allocator is LVGL's custom one, and the shared pool is LVGL's TLSF, which the custom setting leaves out.
+option(CPPREFLECTUI_PAGE_MEMORY "Pages of crui::shown get a block of memory of their own, sized by the compiler" OFF)
+if(CPPREFLECTUI_PAGE_MEMORY)
+  target_compile_definitions(lvgl PUBLIC LV_USE_STDLIB_MALLOC=LV_STDLIB_CUSTOM LV_USE_TLSF=1)
+  set(page_memory_source "${CMAKE_CURRENT_LIST_DIR}/../lib/page_memory/page_memory.cpp")
+  target_sources(lvgl PRIVATE "${page_memory_source}")
+  set_source_files_properties("${page_memory_source}" TARGET_DIRECTORY lvgl PROPERTIES
+    COMPILE_OPTIONS "-std=c++26;-include;${CMAKE_BINARY_DIR}/cppreflectui/build_options.hpp"
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/../include")
+endif()
+
 # Fonts that the device draws from a TrueType file (crui::scaled_font). LVGL's TinyTTF
 # adds code and uses the heap, so a program asks for it.
 if(CPPREFLECTUI_TTF OR CPPREFLECTUI_BUILD_TESTS)

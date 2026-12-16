@@ -117,6 +117,16 @@ struct config {
 
 struct override {};
 
+namespace detail {
+// What the options of CppReflectUI's CMake change in a type, read by the headers. The CMake writes a
+// header that specializes crui::detail::built_with<crui::override> and is included first into every file.
+struct build_options {
+  bool page_memory = false;  // CPPREFLECTUI_PAGE_MEMORY: a slot of crui::shown holds its page's block
+};
+template <class = override>
+inline constexpr build_options built_with{};
+}  // namespace detail
+
 // The text of a project's settings file, and the name the project gave it. Empty: no file.
 struct settings_text {
   const char* text;

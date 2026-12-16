@@ -1,0 +1,7 @@
+// Written by CppReflectUI's CMake from its options: change the option, not this file.
+// Every C++ file that links CppReflectUI is compiled with this header included first, so every file
+// of a program agrees on what the options change in a type.
+#include <crui/config.hpp>
+
+template <>
+inline constexpr crui::detail::build_options crui::detail::built_with<crui::override>{.page_memory = true};
