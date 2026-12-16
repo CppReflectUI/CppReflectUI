@@ -58,20 +58,61 @@ constexpr crui::point torch_tile{across / 2 - to_a_tile, across / 2 + to_a_tile}
 constexpr int swipe_reads    = 6;
 constexpr int reads_a_target = 4;
 
-// A swipe from `from`, to the side by `across_by` and down by `down_by` of a read.
+// A finger that moves fast takes one read of LVGL for each move; a slow one rests for a few reads
+// after each, so that it has no speed when it leaves.
+constexpr int fast = 1;
+constexpr int slow = 5;
+
+// A finger that goes down at `from`, moves to the side by `across_by` and down by `down_by` of a
+// read at each read, and is lifted. The way of one read is always the same; `moves` is how many reads
+// the finger moves, so fewer are a shorter way in a shorter time.
 void drag(
   crui::application& app, crui::pointer<>& finger, crui::point from, int across_by, int down_by,
-  int after = settled
+  int after = settled, int pace = fast, int moves = swipe_reads
 ) {
   const int read = sig.size.target->raw() / reads_a_target;
   finger.press(from);
   steps(app, 1);
-  for (int i = 1; i <= swipe_reads; ++i) {
+  for (int i = 1; i <= moves; ++i) {
     finger.move({from.x + across_by * i * read, from.y + down_by * i * read});
-    steps(app, 1);
+    steps(app, pace);
   }
   finger.release();
   steps(app, after);
+}
+
+// A flick of the launcher's grid: fast, and four reads long, which carries the grid two tiles on.
+constexpr int flick_reads = 4;
+void flick(crui::application& app, crui::pointer<>& finger, crui::point from, int across_by) {
+  drag(app, finger, from, across_by, 0, settled, fast, flick_reads);
+}
+
+// A finger that pulls the grid of the launcher and lets it go at rest.
+void pull(
+  crui::application& app, crui::pointer<>& finger, crui::point from, int across_by, int down_by
+) {
+  drag(app, finger, from, across_by, down_by, settled, slow);
+}
+
+// A pull of the agenda's list over two entries: as many reads as their way takes, rounded up.
+constexpr int long_pull_entries = 2;
+constexpr int long_pull_reads =
+  (long_pull_entries * (tok.size.target->raw() + sig.space._3->raw()) * reads_a_target +
+   sig.size.target->raw() - 1) /
+  sig.size.target->raw();
+
+// A finger that pulls the agenda's list two entries up or down, fast, and rests before it leaves.
+void pull_far(crui::application& app, crui::pointer<>& finger, crui::point from, int down_by) {
+  const int read = sig.size.target->raw() / reads_a_target;
+  finger.press(from);
+  steps(app, 1);
+  for (int i = 1; i <= long_pull_reads; ++i) {
+    finger.move({from.x, from.y + down_by * i * read});
+    steps(app, fast);
+  }
+  steps(app, settled);
+  finger.release();
+  steps(app, settled);
 }
 
 // A swipe to the side, left when `way` is negative.
@@ -164,22 +205,24 @@ constexpr int find  = 17;
 constexpr int mail  = 1;
 constexpr int map   = 2;
 constexpr int music = 5;
+constexpr int dates = 8;
 constexpr crui::point centre{across / 2, across / 2};
 // From the middle of a target to a point space-2 inside its edge.
 constexpr int near_the_edge = tok.size.target->raw() / 2 - sig.space._2->raw();
 constexpr crui::point at_the_top{across / 2, tok.layout.edge->raw() / 2};
 
-// A swipe to the left of the volume shows the launcher. A swipe down brings the tile above to the
-// centre, a turn of the bezel goes on in reading order, and a finger on a tile makes it the
-// choice. The picture is taken while the grid is on its way.
+// A swipe to the left of the volume shows the launcher. A finger drags the grid: pulled down and
+// to the left, it comes to rest with the tile above on the right at the centre. A turn of
+// the bezel goes on in reading order, and a finger on a tile makes it the choice. The picture is
+// taken while the grid is on its way.
 int move_the_launcher(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   swipe(app, finger, -1);
   if (current.get() != screen::applications || chosen_application() != find) return 21;
   if (!crui::write_png(screen, "watch_applications.png")) return 3;
-  swipe_down(app, finger);
-  if (chosen_application() != find - 7) return 22;
+  pull(app, finger, centre, -1, 1);
+  if (chosen_application() != find - 7 || current.get() != screen::applications) return 22;
   knob.turn(crui::counter{map + 1 - (find - 7)});
   steps(app, sliding);
   if (chosen_application() != map + 1) return 23;
@@ -189,11 +232,20 @@ int move_the_launcher(
   // it there, since a tile beside the centre is drawn smaller, and still the tile's to take.
   tap(app, finger, {across / 2 - pitch + near_the_edge, across / 2});
   if (chosen_application() != map) return 24;
-  // A swipe to the side that starts at the top edge moves the grid too, and one back.
+  // The top edge is no part of the grid: a finger that goes to the side there moves nothing.
   drag(app, finger, at_the_top, -1, 0);
-  if (chosen_application() != map + 1) return 42;
-  drag(app, finger, at_the_top, 1, 0);
-  return chosen_application() == map ? 0 : 43;
+  if (chosen_application() != map) return 42;
+  // A pull to the right brings the tile on the left, and one back the map again. Neither opens
+  // the choice, though both start on it.
+  pull(app, finger, centre, 1, 0);
+  if (chosen_application() != map - 1) return 43;
+  pull(app, finger, centre, -1, 0);
+  if (chosen_application() != map || current.get() != screen::applications) return 44;
+  // A flick is shorter than a pull and carries the grid further: two tiles, and two back.
+  flick(app, finger, centre, -1);
+  if (chosen_application() != map + 2) return 45;
+  flick(app, finger, centre, 1);
+  return chosen_application() == map && current.get() == screen::applications ? 0 : 46;
 }
 
 // A press of the bezel opens the application at the centre: the map is the navigation, where a
@@ -279,6 +331,54 @@ int play_the_music(
   return current.get() == screen::applications ? 0 : 35;
 }
 
+// Three steps on is the agenda. It opens on today with the entry that runs at the centre. A step
+// of the bezel is the next entry, and a finger that pulls the list up by more than an entry
+// leaves it on the one after. A swipe to the left is tomorrow, where a second one changes
+// nothing; two to the right are yesterday. The entry at the centre keeps its place in the day. A
+// swipe down from the top edge leaves, also while the day changes.
+constexpr int today = 1;
+int read_the_agenda(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  knob.turn(crui::counter{dates - music});
+  steps(app, settled);
+  tap(app, finger, centre);
+  if (current.get() != screen::agenda) return 50;
+  if (agenda_day() != today || agenda_entry() != 1) return 51;
+  if (!crui::write_png(screen, "watch_agenda.png")) return 3;
+  knob.turn(crui::counter{1});
+  steps(app, settled);
+  if (agenda_entry() != 2) return 52;
+  pull(app, finger, centre, 0, -1);
+  if (agenda_entry() != 3 || agenda_day() != today) return 53;
+  // A long, fast pull follows the finger to its end, two entries on: the page takes swipes to the
+  // side, and a pull that is dragged is none. The finger rests before it leaves, so nothing
+  // carries the list further, and the same pull back ends where it began.
+  pull_far(app, finger, centre, -1);
+  if (agenda_entry() != 3 + long_pull_entries) return 61;
+  pull_far(app, finger, centre, 1);
+  if (agenda_entry() != 3) return 62;
+  swipe(app, finger, -1);
+  if (agenda_day() != today + 1 || agenda_entry() != 3) return 54;
+  swipe(app, finger, -1);
+  if (agenda_day() != today + 1) return 55;
+  swipe(app, finger, 1);
+  swipe(app, finger, 1);
+  if (agenda_day() != today - 1 || current.get() != screen::agenda) return 56;
+  if (!crui::write_png(screen, "watch_agenda_yesterday.png")) return 3;
+  // A wearer who leaves while the day changes finds the next day when they come back.
+  drag(app, finger, centre, -1, 0, sliding);
+  drag(app, finger, at_the_top, 0, 1);
+  if (current.get() != screen::applications) return 57;
+  tap(app, finger, centre);
+  if (current.get() != screen::agenda || agenda_day() != today) return 58;
+  // And the day changes again: the change that ran while they were away has ended.
+  swipe(app, finger, 1);
+  if (agenda_day() != today - 1) return 60;
+  drag(app, finger, at_the_top, 0, 1);
+  return current.get() == screen::applications ? 0 : 59;
+}
+
 // A swipe down that starts at the top edge leaves the launcher for the face: the launcher goes to
 // the right as the face comes back, and the picture is taken while both are on the face. A swipe
 // to the right on the face changes nothing: it is the first screen.
@@ -317,5 +417,6 @@ int main() {
   if (const int wrong = watch::answer_the_message(app, knob, finger, display.screen()))
     return wrong;
   if (const int wrong = watch::play_the_music(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
   return watch::leave_the_launcher(app, finger, display.screen());
 }

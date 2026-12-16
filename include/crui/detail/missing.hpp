@@ -64,6 +64,7 @@ struct fallback {
 };
 inline constexpr fallback fallbacks[] = {
     {"list"sv, "crui/list.hpp"sv},           {"each"sv, "crui/list.hpp"sv},
+    {"each_visible"sv, "crui/list.hpp"sv},
     {"for_each"sv, "crui/repeat.hpp"sv},     {"for_each_field"sv, "crui/repeat.hpp"sv},
     {"theme"sv, "crui/theme.hpp"sv},         {"look"sv, "crui/look.hpp"sv},
     {"mode_look"sv, "crui/mode_look.hpp"sv},
@@ -74,6 +75,7 @@ inline constexpr fallback fallbacks[] = {
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"shown"sv, "crui/shown.hpp"sv},         {"when"sv, "crui/shown.hpp"sv},
     {"swiped"sv, "crui/gesture.hpp"sv},      {"hold"sv, "crui/gesture.hpp"sv},
+    {"dragged"sv, "crui/gesture.hpp"sv},
     {"encoder"sv, "crui/encoder.hpp"sv},     {"turned"sv, "crui/encoder.hpp"sv},
     {"most_encoder_samples"sv, "crui/encoder.hpp"sv},
     {"resolved_tokens"sv, "crui/resolver.hpp"sv},
@@ -114,6 +116,10 @@ template <class... A>
   requires detail::not_read<"crui/list.hpp", A...>
 void each(A&&...) = delete("crui::each is in <crui/list.hpp>: add #include <crui/list.hpp>");
 
+template <class... A>
+  requires detail::not_read<"crui/list.hpp", A...>
+void each_visible(A&&...) = delete("crui::each_visible is in <crui/list.hpp>: add #include <crui/list.hpp>");
+
 // crui/repeat.hpp
 template <class E, class... X, class... A>
   requires detail::not_read<"crui/repeat.hpp", A...>
@@ -140,6 +146,10 @@ void swiped(A&&...) = delete("crui::swiped is in <crui/gesture.hpp>: add #includ
 template <class... A>
   requires detail::not_read<"crui/gesture.hpp", A...>
 void hold(A&&...) = delete("crui::hold is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
+
+template <class... A>
+  requires detail::not_read<"crui/gesture.hpp", A...>
+void dragged(A&&...) = delete("crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
 
 // crui/encoder.hpp
 template <class... A>

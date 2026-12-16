@@ -22,6 +22,9 @@ crui::list<track, 4> tracks;
 // expected-error@+1 {{crui::each is in <crui/list.hpp>: add #include <crui/list.hpp>}}
 auto rows = crui::each(items, &track::id);
 
+// expected-error@+1 {{crui::each_visible is in <crui/list.hpp>: add #include <crui/list.hpp>}}
+auto window = crui::each_visible(items, 0, 0);
+
 // expected-error@+1 {{crui::for_each is in <crui/repeat.hpp>: add #include <crui/repeat.hpp>}}
 auto by_mode = crui::for_each<mode>([]<mode M> { return crui::label(); });
 
@@ -74,6 +77,8 @@ auto next_swipe = crui::swiped<crui::swipe::left>(crui::obj{nullptr});
 
 // expected-error@+1 {{crui::hold is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>}}
 auto next_hold = crui::hold(crui::obj{nullptr}, crui::duration{1000});
+// expected-error@+1 {{crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>}}
+auto next_drag = crui::dragged(crui::obj{nullptr});
 
 // expected-error@*:* {{crui::is<...>(tree) is an arm of crui::shown, in <crui/shown.hpp>: add #include <crui/shown.hpp>}}
 auto an_arm = crui::is<mode::a>(a);

@@ -150,8 +150,46 @@ The owner's board for the watch example (BET-1), named on 2026-12-11.
 | The vendor's examples are for Arduino with LVGL 8.4.0 and for ESP-IDF 5.3.1 or later. | [Arduino](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43/Arduino) and ESP-IDF pages of the same site | `summary` 2026-12-11 |
 | Espressif's toolchain release `esp-16.2.0_20261109` (published 2026-11-10, no prerelease) upgrades GCC to 16.2.0, binutils to 2.47.0 and picolibc to 1.8.12, and has `xtensa-esp-elf` archives for macOS on Arm and Intel, Linux and Windows. Named by the owner. | [espressif/crosstool-NG, esp-16.2.0_20261109](https://github.com/espressif/crosstool-NG/releases/tag/esp-16.2.0_20261109) | `source` 2026-12-11 |
 
-What follows for CppReflectUI, not yet checked:
+### The board that was ordered (2026-12-13)
 
-- The core is Xtensa, not Arm, and our microcontroller build is the Cortex-M4 preset. Espressif ships GCC 16.2.0 for it (the row below), so the first question of the board port is whether that compiler builds our headers (reflection, contracts) and which ESP-IDF links with it.
+The owner ordered the board with the 1.75 inch panel, not the 1.43 inch one of the rows above. The shop's page refused an automated read (HTTP 403); its title names an "ESP32-S3 1.75inch AMOLED round touch display development board" of 466 px, which is Waveshare's name for the board below. That the two are one product is `likely`, not confirmed.
+
+| Finding | Source | Mark |
+|---|---|---|
+| ESP32-S3-Touch-AMOLED-1.75: a 1.75 inch capacitive touch AMOLED of 466 x 466 pixels and 16.7 M colours, driver CO5300 on QSPI. The page gives no pins and no active area in millimetres. | [Waveshare, ESP32-S3-Touch-AMOLED-1.75](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75) | `summary` 2026-12-13 |
+| Touch is a CST9217 on I2C. The buttons are PWR and BOOT, on the side. No encoder is named. | same page | `summary` 2026-12-13 |
+| The chip is an ESP32-S3R8 (two Xtensa LX7 cores, 240 MHz, 512 KB SRAM) with 8 MB PSRAM and 16 MB flash. | same page | `summary` 2026-12-13 |
+| Also on the board: an IMU QMI8658, a real-time clock PCF85063, the power chip AXP2101, an I/O expander TCA9554, two microphones with an ES7210, an audio codec ES8311 with a speaker header, a TF card slot, a header for a 3.7 V cell; one version has a GPS module LC76G. | same page and its Arduino and ESP-IDF pages | `summary` 2026-12-13 |
+| The vendor's examples are for Arduino (esp32 package 3.1.0, LVGL 8.4.0) and for ESP-IDF 5.3.1 or later. The schematic and the examples are linked from the resources page. | [Arduino](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/Arduino), [ESP-IDF](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/ESP-IDF), [Resources](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75/Resources-And-Documents) | `summary` 2026-12-13 |
+
+- 466 px across a round panel of 1.75 inches (44.45 mm, taking the advertised 1.75 inches as the diameter: the vendor's page gives no active area) is 10.48 px a millimetre, where the 1.43 inch panel has 12.83. The owner decided on 2026-12-13 to size the watch for it: a target of 9 mm is 94 px (`design/watch/README.md`).
+- The display driver and the touch chip differ from the 1.43 inch board (SH8601, FT3168), so the pins and the drivers of the rows above do not apply. The pins are in the schematic, which is not read yet.
+
+### The board on the desk (2026-12-15)
+
+The board arrived and was read over its USB port with `esptool` 5.7.0. Nothing was written to it.
+
+| Finding | Source | Mark |
+|---|---|---|
+| The USB device is Espressif's "USB JTAG/serial debug unit", the chip's own USB. The factory firmware prints nothing on it, and `esptool` reaches the chip only after BOOT is held during a restart: neither its default reset nor its USB reset gets an answer. | `ioreg`, `esptool` on the owner's Mac | `measured` 2026-12-15 |
+| The chip is an ESP32-S3 (QFN56) of revision v0.2: two cores at 240 MHz, 8 MB of embedded PSRAM, a 40 MHz crystal. The flash is 16 MB with four data lines at 3.3 V (manufacturer 0x20, device 0x4018). This agrees with the vendor's page. | `esptool flash-id` | `measured` 2026-12-15 |
+| The whole flash reads in 67 seconds at 2 Mbit/s. A copy of the factory firmware is kept outside the repository. | `esptool read-flash` | `measured` 2026-12-15 |
+
+### Espressif's GCC 16.2.0 and our headers (2026-12-15)
+
+| Finding | Source | Mark |
+|---|---|---|
+| The macOS Arm archive of the release is `xtensa-esp-elf-16.2.0_20261109-aarch64-apple-darwin.tar.xz`, 73 MB; its SHA-256 equals the one in the release's checksum file. Its compiler says "crosstool-NG esp-16.2.0_20261109 16.2.0". | [the release](https://github.com/espressif/crosstool-NG/releases/tag/esp-16.2.0_20261109) | `measured` 2026-12-15 |
+| ESP-IDF `master` names `esp-16.2.0_20261109` as its recommended Xtensa toolchain. No release does: `release/v6.2` and `v6.2-beta1` (2026-12-08) name `esp-16.1.0_20260609`, `v6.1.1` names 15.2.0, `release/v6.0` 15.3.0 and `release/v5.5` 14.4.0. | `tools/tools.json` of each ref of [espressif/esp-idf](https://github.com/espressif/esp-idf) | `source` 2026-12-15 |
+| ESP-IDF `master` compiles C++ with `-std=gnu++26`, and with `-fno-exceptions` and `-fno-rtti` unless a project turns them on. | `tools/cmake/compiler_options.cmake` of `master` | `source` 2026-12-15 |
+| The compiler builds our headers: the 10 page files and the 10 font files of `examples/watch` (the shell, nine screens, ten fonts) compile for the ESP32-S3 with `xtensa-esp32s3-elf-g++ -std=gnu++26 -freflection -Os -fno-exceptions -fno-rtti -mlongcalls -fcontract-evaluation-semantic=quick_enforce` and the definitions of the host build, each in 6 to 15 seconds, with no change to a header. | a compile on the owner's Mac, 2026-12-15 | `measured` 2026-12-15 |
+| The watch links with ESP-IDF `master` at commit `5b795ce6` (2026-12-14), whose installer puts the same toolchain in place: a project with one component that adds CppReflectUI and LVGL v9.6.0 with `add_subdirectory` (with `ESP_PLATFORM` off around it, or LVGL's own CMake registers itself as a component), the pages, and a main that starts the shell on a band of 20 lines whose panel discards. No header and no CMake file of ours changed. | a build on the owner's Mac, scratch project outside the repository | `measured` 2026-12-15 |
+| The image is 12,604,256 bytes, where the default application partition holds 1.5 MB: `.flash.text` 388,653, `.flash.rodata` 12,151,796, `.dram0.data` 21,709, `.dram0.bss` 153,808 (of it 131,072 LVGL's heap and 18,644 the band). | `size -A` of the ELF | `measured` 2026-12-15 |
+| 11,994,276 bytes of the read-only data are the nine page trees, stored whole: 470,748 (navigation) to 940,776 (quick settings) each, and 6,819,436 for the launcher. 99.1 percent of the read-only data is zero bytes; deflated it is 83,287 bytes. The code refers to places inside a tree (309 relocations against the face's tree), so the linker keeps all of it. The host build stores the trees the same way, so this is no fault of Xtensa: the Arm slice has no such tree because nothing of its tree is referred to at run time. | `nm -S`, `objdump -r`, the section's bytes | `measured` 2026-12-15 |
+| Not checked: nothing was flashed and nothing ran. The size above must fall before the watch is a program for the board. |  | 2026-12-15 |
+
+What follows for CppReflectUI:
+
+- The core is Xtensa, not Arm, and our microcontroller build is the Cortex-M4 preset. Espressif's GCC 16.2.0 compiles our headers with reflection and contracts (the rows above). It links with ESP-IDF `master` too. What is open is the size of a stored tree (the rows above), and whether `-fno-declone-ctor-dtor` is needed as on Arm (GCC bug 128870; no file failed at `-Os` without it here, but the bug is random).
 - The board has no encoder. The owner decided on 2026-12-11: a finger drawn along the edge of the face is the bezel there.
 

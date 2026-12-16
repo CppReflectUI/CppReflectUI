@@ -109,6 +109,12 @@ struct each_node {
 template <class S, class T, class K, class... Row>
 inline constexpr bool is_structural<each_node<S, T, K, Row...>> = true;
 
+template <class S, class Row>
+struct visible_node {};
+
+template <class S, class Row>
+inline constexpr bool is_structural<visible_node<S, Row>> = true;
+
 }  // namespace detail
 
 /// Binds a property of a row template to a field of the row: .text = crui::bind(&track::title).
@@ -122,6 +128,22 @@ consteval detail::row_binding<typename detail::field_type<F>::type> bind(F C::*)
 template <class C, class F>
   requires(!std::is_function_v<F>)
 consteval detail::row_formatted_binding<F> bind(F C::*, text_format) {
+  return {};
+}
+
+/// What crui::each_visible takes after the list:
+/// {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}.
+struct visible_options {
+  binding<length> at{};  ///< how far the list has moved: a state of crui::length
+  length row_size{};     ///< from the start of one row to the start of the next, in pixels
+  int rows = 0;          ///< the rows that are kept: as many as the window shows at once
+};
+
+/// The rows of a list that a window shows, and no more. The list stands where a state says:
+///   crui::each_visible(entries, {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}, entry_row)
+template <class S, class R>
+  requires tree_node<R> && requires { typename S::value_type; }
+constexpr detail::visible_node<S, R> each_visible(const S& rows, visible_options options, const R& row) {
   return {};
 }
 

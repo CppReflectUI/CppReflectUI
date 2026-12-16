@@ -15,6 +15,7 @@ extern const crui::page navigation_page;
 extern const crui::page map_options_page;
 extern const crui::page notification_page;
 extern const crui::page media_page;
+extern const crui::page agenda_page;
 
 // The switches of the quick settings, for main's checks.
 bool torch_is_on();
@@ -24,6 +25,10 @@ bool tolls_are_avoided();
 bool music_plays();
 const char* track_title();
 
+// The day the agenda shows, counted from the first of its three, and the entry at its centre, for
+// main's checks.
+int agenda_day();
+int agenda_entry();
 // The application at the centre of the launcher, counted from the first, for main's checks.
 int chosen_application();
 

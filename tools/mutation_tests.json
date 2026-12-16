@@ -33,8 +33,8 @@
       "targets": "concepts state state_plain bind_layout"
     },
     "include/crui/list.hpp": {
-      "tests": "^lists$|^lists_selection$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$|^mount_gone$",
-      "targets": "lists lists_selection state_plain for_each mode_look mount_gone"
+      "tests": "^lists$|^lists_selection$|^each_visible$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$|^mount_gone$",
+      "targets": "lists lists_selection each_visible state_plain for_each mode_look mount_gone"
     },
     "include/crui/owned.hpp": {
       "tests": "^l1_views$|^l2_tree$|fail_weak|fail_owned",
@@ -113,8 +113,8 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/crui/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^signal_gesture$|^pointer_parts|^scenario$",
-      "targets": "pointer window_app app_loop concepts gesture signal_gesture pointer_parts scenario"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^signal_gesture$|^pointer_parts|^scenario$",
+      "targets": "pointer window_app app_loop concepts gesture dragged signal_gesture pointer_parts scenario"
     },
     "include/crui/encoder.hpp": {
       "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$",
@@ -341,8 +341,8 @@
       "targets": "icons icons_font icons_search"
     },
     "include/crui/gesture.hpp": {
-      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|fail_hold_|fail_swiped|fail_missing_header_swiped$|fail_missing_header_hold$|^signal_gesture$",
-      "targets": "gesture gesture_internals signal_gesture"
+      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|^dragged$|^dragged_internals$|^dragged_violation_|fail_hold_|fail_swiped|fail_dragged_|fail_missing_header_swiped$|fail_missing_header_hold$|fail_missing_header_dragged$|^signal_gesture$",
+      "targets": "gesture gesture_internals dragged dragged_internals signal_gesture"
     },
     "include/crui/signal_gesture.hpp": {
       "tests": "^signal_gesture$",

@@ -16,7 +16,7 @@
     {
       "id": "0.3",
       "title": "0.3",
-      "what": "The next release. The first eight screens of a watch on a round display, turned by an encoder, already work."
+      "what": "The next release. The first nine screens of a watch on a round display, turned by an encoder, already work."
     },
     {
       "id": "1.0",
@@ -62,7 +62,7 @@
       "milestone": "1.0",
       "size": "L",
       "state": "in-development",
-      "what": "The gallery of faces, the agenda, a game and an animated face, and a launcher that follows the finger. Eight screens already work: the face, quick settings, the volume ring, the launcher, navigation with its options, a notification and the media player. Each gap a screen meets is closed in the library first.",
+      "what": "The gallery of faces, a game and an animated face. Nine screens already work: the face, quick settings, the volume ring, the launcher, navigation with its options, a notification, the media player and the agenda. Each gap a screen meets is closed in the library first.",
       "unblocks": [
         "a whole application that a team can read before it starts its own"
       ]
@@ -126,7 +126,7 @@
       "milestone": "1.0",
       "size": "M",
       "state": "partial",
-      "what": "A list that keeps only the rows that fit and refills them as they scroll in, and views that sort or filter a list without copying a row.",
+      "what": "Views that sort or filter a list without copying a row, and a window on a list that scrolls under the finger. A window that keeps only the rows it shows already works: crui::each_visible, moved by a state.",
       "unblocks": [
         "lists of thousands of rows on a small device",
         "Qt's ListView over a large model"

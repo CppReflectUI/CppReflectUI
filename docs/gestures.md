@@ -1,4 +1,4 @@
-# Swipes and holds
+# Swipes, holds and drags
 
 A finger that moves across a page is a swipe; a finger that stays on a widget is a hold. A swipe gives its direction as a value, to a handler or to a task that waits for it. A hold gives its progress in a state.
 
@@ -56,6 +56,41 @@ crui::task<> hold_the_ring(crui::obj ring, crui::duration time) {
 
 `co_await crui::hold(ring, 1 * sec, progress)` gives `true` when the finger stayed on the widget for the whole time, and `false` when it was lifted before, or the drag became a scroll. While it stays, `progress` goes from 0 to 100; when it leaves, it goes back to 0. A bar or an arc follows the state through `crui::computed`. If the finger is down when the wait begins, the time runs from then. The state must outlive the wait.
 
+## Drag
+
+<!-- snippet: tests/dragged.cpp wait -->
+```cpp
+constexpr int pan_start = 100;
+constexpr int pan_last = 400;
+constexpr int level_last = 50;
+
+// How far the view has gone over the grid, sideways, and a level that the finger raises and lowers.
+constinit crui::state<crui::length> pan{pan_start * px};
+constinit crui::state<crui::counter> level{crui::counter{0}};
+
+int drags = 0;
+crui::drag_speed left_at{};
+crui::task<> follow_the_finger(crui::obj grid) {
+  left_at = co_await crui::dragged(grid, {.x = crui::against_finger(pan, 0 * px, pan_last * px),
+                                          .y = crui::with_finger(level, crui::counter{0}, crui::counter{level_last})});
+  ++drags;
+}
+```
+
+`co_await crui::dragged(grid, {.x = ..., .y = ...})` makes states follow the finger while it is down on the widget or on anything inside it, and ends when the finger is lifted. Each direction names one state and its two limits; a direction that is left out moves nothing.
+
+- `crui::with_finger(state, low, high)` moves the state as the finger moves: the place of a thing under the finger. `crui::against_finger(state, low, high)` moves it the other way: how far a view has gone over its content. The state stops at a limit while the finger goes on, and comes back as soon as the finger does.
+- The state is one whole number, as for `crui::animate`: a length, a `crui::counter`, a `crui::percent`, a named number. One pixel of the finger is one step of the state.
+- A press that stays within `.starts_after` (10 px, LVGL's limit for a scroll) in the directions that have a state is a tap: its widget is clicked as ever, and the wait goes on to the next press. Past it the drag begins with LVGL's next read, the states take the whole way of the finger, the pressed widget is no longer pressed, and it gets no click when the finger leaves.
+- The wait gives a `crui::drag_speed`: how fast each state moved when the finger left, as its number for one second (`left_at.x.value`), from the last reads of the pointer. A finger that rested before it left gives 0. With it the program lets the state run on or settles it with `crui::animate`, which takes over from where the state stands. A drag that begins takes its states back from such an animation: the animation's wait ends with `false`, and the finger goes on from where the state stands.
+- A press that LVGL takes as a scroll is no drag: the widget and what is in it do not scroll in a direction that is dragged (`.scroll_dir = "none"`, or `"ver"` for a drag sideways).
+- Every wait whose widget holds the pressed one follows the press: a list dragged up and down inside a page dragged sideways both go on, each with its own state. Two waits with a state in the same direction both move theirs.
+- A drag ends as a lifted finger does when the widget under the finger is deleted, or when LVGL takes the press away. A second pointer on the same widget neither moves the states nor ends the drag.
+- A press that is dragged is no swipe, as one that scrolls is none: a page with `.on_swiped` around a dragged list gets the swipes in the directions that nothing follows, and none once the drag has begun.
+- The release of a press that was dragged clicks nothing: no click, no single, double or triple click, also when the wait has ended before the finger left.
+- A length in percent is moved in percent, one for a pixel, and may go through zero: limits of `-10 * pct` and `10 * pct` are a range.
+- A wait sees the pointers that exist when it starts, so the pointer is declared before the task is spawned. The states must outlive the wait.
+
 ## The limits
 
 The thresholds belong to the pointer. The defaults are LVGL's:
@@ -83,6 +118,20 @@ The progress of a hold is a state of percents:
 error: use of deleted function 'void crui::hold(const V&, crui::duration, crui::state<T>&) [with V = crui::view<crui::detail::fixed<4>{"obj"}>; T = int]': crui: the progress of crui::hold is a crui::state<crui::percent>: crui::state<crui::percent> progress{crui::percent{0}}. It goes from 0 to 100 while the finger stays.
 ```
 
+A drag names what it moves:
+
+<!-- message: dragged_names_nothing -->
+```text
+error: use of deleted function 'void crui::dragged(const V&) [with V = view<detail::fixed<4>{"obj"}>]': crui: crui::dragged names the states that follow the finger: crui::dragged(widget, {.x = crui::against_finger(pan, first, last)}), with .y for the other direction.
+```
+
+and the state of a direction is one whole number:
+
+<!-- message: dragged_state_not_a_number -->
+```text
+error: use of deleted function 'crui::detail::drag_axis crui::with_finger(state<T, O>&, std::type_identity_t<_T1>, std::type_identity_t<_T1>) [with T = bool; O = override; std::type_identity_t<_T1> = bool]': crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number.
+```
+
 ## What it costs
 
 - No scan of LVGL's names: a wait is an event handler on the widget, and a hold is one animation while the finger stays. A hold allocates one animation of LVGL while it runs; a swipe allocates nothing.
@@ -90,5 +139,7 @@ error: use of deleted function 'void crui::hold(const V&, crui::duration, crui::
 
 ## Limits
 
-- The swipe is sent while the finger is down, once for each press. A page that follows the finger needs the drag itself, which is not built.
+- The swipe is sent while the finger is down, once for each press. A page of `crui::shown` does not follow the finger yet: a program drags its own states with `crui::dragged`.
+- A drag follows one finger. It begins one read of the pointer after the finger passed the limit, because LVGL decides on a scroll after it has told the widget of a read.
+- A drag allocates one event handler of LVGL for each pointer while it waits, and one on the pressed widget while a press is followed; what holds back the click of a release is one more until that click or the next press.
 - A wait or a handler on a page makes the page keep the swipes: a handler on the screen and one on a page inside it do not both fire; the page's does.
