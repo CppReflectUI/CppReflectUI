@@ -77,7 +77,7 @@ Numbers for the memory row come from `docs/research/memory.md`.
 - **A designer.** There is no visual editor. A design comes from tokens and a screenshot.
 - **Text resources and languages.** A text in the tree is the text you write. Translations have no counterpart yet.
 - **A scroll list over an update callback.** `crui::each` builds every row of a `crui::list`. A list that keeps a few rows and refills them as they scroll in is planned.
-- **A real board.** The microcontroller slice runs on a Cortex-M4 in an emulator. No real board has run it yet.
+- **Your board.** The microcontroller slice runs on a Cortex-M4 in an emulator, and the watch example on one ESP32-S3 board ([Targets](targets.md)). Another board needs its own display and touch code.
 
 ## Next
 
