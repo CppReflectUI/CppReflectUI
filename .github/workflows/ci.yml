@@ -172,6 +172,36 @@ jobs:
 
   # LVGL without its default theme (CPPREFLECTUI_NO_DEFAULT_THEME). The other tests need that
   # theme, so only the test written for this build runs.
+  # CPPREFLECTUI_PAGE_MEMORY, which every other job leaves off: the tests of pages, on both LVGL versions.
+  page-memory:
+    runs-on: ubuntu-latest
+    needs: image
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [host-v96-page-memory, host-v10-page-memory]
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: ${{ matrix.preset }}
+      - name: Build the tests of the pages
+        run: |
+          cmake --preset ${{ matrix.preset }}
+          cmake --build --preset ${{ matrix.preset }} --target shown shown_kept shown_transitions shown_direction shown_pictures printer_cost watch_page_memory include_only agent_kit angle_units
+      - name: Compiler cache statistics
+        run: ccache --show-stats --verbose
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }} -R '^(shown.*|printer_cost|watch_page_memory|page_sizes_lists|include_only|agent_kit|angle_units)$'
+
   no-default-theme:
     runs-on: ubuntu-latest
     needs: image
@@ -343,7 +373,7 @@ jobs:
   # Markdown alone is not left waiting for jobs that never start.
   ci-ok:
     if: always()
-    needs: [changes, image, host, compile-errors, tsan-threads, no-default-theme,
+    needs: [changes, image, host, compile-errors, tsan-threads, no-default-theme, page-memory,
             image-arm, set-stack, image-editor, editor, crap, fuzz-json]
     runs-on: ubuntu-latest
     permissions: {}

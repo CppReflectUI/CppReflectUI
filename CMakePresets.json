@@ -56,6 +56,20 @@
       }
     },
     {
+      "name": "host-v96-page-memory",
+      "inherits": "host-v96",
+      "cacheVariables": {
+        "CPPREFLECTUI_PAGE_MEMORY": "ON"
+      }
+    },
+    {
+      "name": "host-v10-page-memory",
+      "inherits": "host-v10",
+      "cacheVariables": {
+        "CPPREFLECTUI_PAGE_MEMORY": "ON"
+      }
+    },
+    {
       "name": "host-v96-analyze",
       "inherits": "host-v96",
       "cacheVariables": {
@@ -118,6 +132,14 @@
     {
       "name": "host-v96-no-theme",
       "configurePreset": "host-v96-no-theme"
+    },
+    {
+      "name": "host-v96-page-memory",
+      "configurePreset": "host-v96-page-memory"
+    },
+    {
+      "name": "host-v10-page-memory",
+      "configurePreset": "host-v10-page-memory"
     }
   ],
   "testPresets": [
@@ -173,6 +195,20 @@
     {
       "name": "host-v96-no-theme",
       "configurePreset": "host-v96-no-theme",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "host-v96-page-memory",
+      "configurePreset": "host-v96-page-memory",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "host-v10-page-memory",
+      "configurePreset": "host-v10-page-memory",
       "output": {
         "outputOnFailure": true
       }
