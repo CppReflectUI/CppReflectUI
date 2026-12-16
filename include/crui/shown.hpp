@@ -34,6 +34,7 @@
 #include <crui/easing.hpp>
 #include <crui/detail/deferred.hpp>
 #include <crui/detail/enumerators.hpp>
+#include <crui/detail/page_memory.hpp>
 #include <crui/detail/watch.hpp>
 #include <crui/display.hpp>
 #include <crui/match.hpp>
@@ -297,6 +298,7 @@ struct shown_slot;
 struct page {
   std::size_t size;
   std::size_t align;
+  std::size_t block;  // the bytes of its block with CPPREFLECTUI_PAGE_MEMORY (detail/page_memory.hpp), else 0
   const void* identity;                            // one address for each tree: what a handle checks
   bool (*mount)(void* memory, lv_obj_t* parent);  // false: LVGL had no memory; nothing is alive
   void (*end)(void* memory);                      // deletes its widgets
@@ -322,6 +324,7 @@ struct shown_core;
 
 struct shown_slot {
   std::byte* memory = nullptr;
+  std::byte* taken = nullptr;   // with page memory and pages of other files: its memory, from the shared pool
   const page* holds = nullptr;  // null: empty
   std::size_t arm = no_arm;
   slot_phase phase = slot_phase::empty;
@@ -406,10 +409,37 @@ consteval void (*page_hook_of())(shown_slot&) {
   }
 }
 
+// The block of a page with CPPREFLECTUI_PAGE_MEMORY: what LVGL allocates while the page is built.
+// Provisional: a fixed share for each widget, until the compiler adds up what each widget allocates.
+inline constexpr std::size_t provisional_block_of_a_widget = 2048;
+inline constexpr std::size_t provisional_widgets_of_a_kind = 16;  // a structural node: rows, a nested crui::shown
+
+template <class S>
+  requires is_structural<S>
+consteval std::size_t widgets_in(const S&) {
+  return provisional_widgets_of_a_kind;
+}
+
+template <fixed W, class... Kids>
+consteval std::size_t widgets_in(const node<W, Kids...>& n) {
+  std::size_t count = 1;
+  template for (constexpr auto k : kid_members<kids<Kids...>>) count += widgets_in(n.kids.[:k:]);
+  return count;
+}
+
+template <const auto& Tree>
+consteval std::size_t page_block_need() {
+  if constexpr (built_with<>.page_memory)
+    return widgets_in(Tree) * provisional_block_of_a_widget;
+  else
+    return 0;
+}
+
 template <const auto& Tree, page_options Hooks>
 consteval page page_for() {
   return {sizeof(mounted<Tree>),
           alignof(mounted<Tree>),
+          page_block_need<Tree>(),
           &page_identity<Tree>,
           &page_mount<Tree>,
           &page_end<Tree>,
@@ -510,6 +540,7 @@ struct shown_plan {
   std::size_t arms;
   std::size_t slot_size;   // 0: the pages are in other files, and the size is found at mount
   std::size_t slot_align;
+  std::size_t slot_block;  // where a slot's block starts, with CPPREFLECTUI_PAGE_MEMORY; 0 without
   const transition_spec* moves;  // four for each arm: enter, leave, enter back, leave back, the arm's own or the shown-wide
   bool moving;                   // some page enters or leaves with a transition
   std::size_t (*arm_now)(const void* source);  // the arm of the state's value
@@ -525,6 +556,7 @@ struct shown_core : watch_node, deferred_node {
   std::span<shown_slot> slots;  // .alive of them, in the storage
   std::byte* block = nullptr;   // the memory of the slots from LVGL's heap, for pages of other files
   std::size_t slot_size = 0;
+  std::size_t slot_block = 0;   // where the block of a slot starts in it; 0 without page memory
   std::size_t current = no_arm;  // the arm asked for last, also one that shows nothing
   std::uint32_t clock = 0;       // counts the pages that come to the front
   std::size_t rank = 0;          // where the value shown last stood among the enumerators
@@ -533,6 +565,15 @@ struct shown_core : watch_node, deferred_node {
   taken_picture taken[2]{};      // the pictures of that time
   picture_painter painter{};     // queued when a picture moved
 };
+
+// A slot of pages of `size` bytes and alignment `align`, each with a block of `block` bytes after it:
+// {its size, its alignment, where its block starts}.
+consteval std::array<std::size_t, 3> slot_layout(std::size_t size, std::size_t align, std::size_t block) {
+  if (block == 0) return {(size + align - 1) / align * align, align, 0};
+  const std::size_t a = std::max(align, alignof(void*));
+  const std::size_t at = (size + a - 1) / a * a;
+  return {(at + block + a - 1) / a * a, a, at};
+}
 
 // How many pages may stay built and hidden: the slots that the page in front and a leaving page
 // do not need.
@@ -623,6 +664,8 @@ inline void end_page(shown_slot& s) {
   forget_picture(s);
   stop_transition(s);
   s.holds->end(s.memory);
+  if constexpr (built_with<>.page_memory)
+    if (s.owner->slot_block != 0) release_page_block(s.memory + s.owner->slot_block);
   s.holds = nullptr;
   s.arm = no_arm;
   s.phase = slot_phase::empty;
@@ -643,10 +686,23 @@ inline void retire(shown_slot& s) {
   while (kept_count(c) > keep_room(c)) end_page(*oldest_kept(c));
 }
 
+// Whether the block of an empty slot cannot take a page yet: a switch that runs inside a display event
+// ends a page before LVGL has freed the last of it. Never true without page memory.
+inline bool block_held(const shown_core& c, const shown_slot& s) {
+  if constexpr (built_with<>.page_memory)
+    if (c.slot_block != 0) return page_block_use_of(s.memory + c.slot_block).live > 0;
+  return false;
+}
+
 // A slot for a new page: an empty one, or the one of the kept page at the front longest ago.
 inline shown_slot* free_slot(shown_core& c) {
-  for (auto& s : c.slots)
-    if (s.phase == slot_phase::empty) return &s;
+  shown_slot* held = nullptr;  // empty, but LVGL still holds some of its block
+  for (auto& s : c.slots) {
+    if (s.phase != slot_phase::empty) continue;
+    if (!block_held(c, s)) return &s;
+    held = &s;
+  }
+  if (held != nullptr) return held;  // its page is built in the shared pool
   shown_slot* oldest = oldest_kept(c);
   if (oldest != nullptr) end_page(*oldest);
   return oldest;
@@ -732,9 +788,23 @@ inline void transition_done(lv_anim_t* a) {
 }
 
 // Builds the page of arm `k` in the empty slot `s`. False when LVGL had no memory.
+// Mounts page `p` in slot `s`: with page memory, what LVGL allocates meanwhile comes from the slot's block.
+inline bool mount_in_block(shown_core& c, shown_slot& s, const page* p) {
+  if constexpr (built_with<>.page_memory) {
+    if (c.slot_block != 0) {
+      const bool opened = open_page_block(s.memory + c.slot_block, c.slot_size - c.slot_block);
+      const bool mounted = p->mount(s.memory, c.holder);
+      if (opened) close_page_block();
+      if (!mounted) release_page_block(s.memory + c.slot_block);
+      return mounted;
+    }
+  }
+  return p->mount(s.memory, c.holder);
+}
+
 inline bool build_page(shown_core& c, shown_slot& s, std::size_t k) {
   const page* p = c.plan->pages[k];
-  if (!p->mount(s.memory, c.holder)) return false;
+  if (!mount_in_block(c, s, p)) return false;
   s.holds = p;
   s.arm = k;
   s.owner = &c;
@@ -1073,10 +1143,40 @@ inline void shown_run(deferred_node& d) {
 
 // The memory of the slots: in the storage when the compiler knows every page's size, else one
 // block of LVGL's heap of two slots of the largest page. False when LVGL had none.
+// With page memory and pages of other files, each slot is one allocation of the shared pool: a block
+// stays until LVGL has freed the last of its page, which may be after the node ended.
+inline bool take_slots(shown_core& c) {
+  std::size_t size = 0;
+  std::size_t align = 1;
+  std::size_t block = 0;
+  for (std::size_t k = 0; k < c.plan->arms; ++k)
+    if (const page* p = c.plan->pages[k]; p != nullptr) {
+      size = std::max(size, p->size);
+      align = std::max(align, p->align);
+      block = std::max(block, p->block);
+    }
+  const std::size_t a = std::max(align, alignof(void*));
+  const std::size_t at = (size + a - 1) / a * a;
+  const std::size_t stride = at + (block + a - 1) / a * a;
+  const outside_pages_while lives_past_the_node;
+  for (auto& s : c.slots) {
+    s.taken = static_cast<std::byte*>(lv_malloc(stride + a));
+    if (s.taken == nullptr) return false;
+    const auto from = reinterpret_cast<std::uintptr_t>(s.taken);
+    s.memory = s.taken + (a - from % a) % a;
+    s.owner = &c;
+  }
+  c.slot_size = stride;
+  c.slot_block = at;
+  return true;
+}
+
 inline bool give_slots(shown_core& c, std::span<shown_slot> slots, std::byte* room) {
   c.slots = slots;
   std::size_t size = c.plan->slot_size;
   std::size_t align = c.plan->slot_align;
+  if constexpr (built_with<>.page_memory)
+    if (size == 0) return take_slots(c);
   if (size == 0) {
     for (std::size_t k = 0; k < c.plan->arms; ++k)
       if (const page* p = c.plan->pages[k]; p != nullptr) {
@@ -1094,6 +1194,7 @@ inline bool give_slots(shown_core& c, std::span<shown_slot> slots, std::byte* ro
     c.slots[i].owner = &c;
   }
   c.slot_size = size;
+  c.slot_block = c.plan->slot_block;
   return true;
 }
 
@@ -1137,6 +1238,12 @@ inline void stop_shown(shown_core& c) noexcept {
     s.holds->abandon(s.memory);
     s.holds = nullptr;
   }
+  if constexpr (built_with<>.page_memory)
+    if (c.slot_block != 0)
+      for (auto& s : c.slots) {
+        if (s.memory != nullptr) abandon_page_block(s.memory + c.slot_block, s.taken);
+        s.taken = nullptr;
+      }
   lv_free(c.block);
   c.block = nullptr;
 }
@@ -1267,19 +1374,21 @@ struct shown_node {
 
   // The largest page of this file, when every page with a tree is of this file; else 0.
   template <const auto& Tree, std::size_t... Path>
-  static consteval std::array<std::size_t, 2> slot_of() {
+  static consteval std::array<std::size_t, 3> slot_of() {
     std::size_t size = 0;
     std::size_t align = 1;
+    std::size_t block = 0;
     bool other_file = false;
     template for (constexpr auto k : indices<arm_count>) {
       if constexpr (has_page<k, Tree, Path...>()) other_file = true;
       if constexpr (has_tree<k, Tree, Path...>()) {
         size = std::max(size, page_of<*arm<k, Tree, Path...>().tree>.size);
         align = std::max(align, page_of<*arm<k, Tree, Path...>().tree>.align);
+        block = std::max(block, page_of<*arm<k, Tree, Path...>().tree>.block);
       }
     }
-    if (other_file) return {0, 1};
-    return {(size + align - 1) / align * align, align};
+    if (other_file) return {0, 1, 0};
+    return slot_layout(size, align, block);
   }
 
   template <auto... Values>
@@ -1366,6 +1475,7 @@ struct shown_node {
                                      arm_count,
                                      slot[0],
                                      slot[1],
+                                     slot[2],
                                      moves.data(),
                                      any_moves<Tree, Path...>(),
                                      &arm_now<Tree, Path...>,

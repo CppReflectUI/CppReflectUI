@@ -9,6 +9,8 @@
 // function returns one; otherwise it first makes sure that a list of the most styles LVGL allows
 // can be allocated, and adds nothing when it cannot.
 
+#include <crui/detail/page_memory.hpp>
+
 #include <lvgl/lvgl.h>
 
 #include <concepts>
@@ -31,7 +33,9 @@ inline constexpr std::size_t style_list_bound = most_styles_of_a_widget * style_
 
 // Whether lv_realloc can grow a widget's list of styles by one entry. A block of the bound is taken
 // and given back: with one thread on LVGL's heap, the realloc that follows then finds room.
+// With page memory the probe asks the shared pool: a page's block does not run out, it spills there.
 inline bool room_for_a_style() {
+  const outside_pages_while the_pool_can_run_out;
   void* probe = lv_malloc(style_list_bound);
   if (probe == nullptr) return false;
   lv_free(probe);

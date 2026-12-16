@@ -7,6 +7,7 @@
 
 #include "check.hpp"
 #include "full_heap.hpp"
+#include "page_memory_use.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -248,8 +249,14 @@ void deletes_before_it_builds(crui::obj screen) {
   const std::size_t one_page = std::max(with_a, with_b) - base;
   const std::size_t both_pages = (with_a - base) + (with_b - base);
   const std::size_t peak = std::max(heap_peak(), peak_before) - base;
-  check(heap_peak() <= std::max(peak_before, base + one_page + one_page / 4));
-  check(peak < both_pages);
+  if constexpr (crui::detail::built_with<>.page_memory) {
+    // Each page is in the block of its slot: nothing of either page spilled into the shared pool.
+    const page_memory_use use = page_memory_now();
+    check(use.used > 0 && use.spilled == 0 && use.outside == 0);
+  } else {
+    check(heap_peak() <= std::max(peak_before, base + one_page + one_page / 4));
+    check(peak < both_pages);
+  }
 
   kept_home = {};  // a handle must not outlive its tree
 }

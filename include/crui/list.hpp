@@ -62,6 +62,7 @@
 // views follows a change (from an .on_row function).
 
 #include <crui/detail/missing.hpp>
+#include <crui/detail/page_memory.hpp>
 #include <crui/computed.hpp>
 #include <crui/state.hpp>
 #include <crui/tree.hpp>
@@ -1169,6 +1170,7 @@ struct each_parts {
   static watcher_chain& watchers(const void* rows) { return list_access::watchers(*static_cast<const source*>(rows)); }
 
   static lv_obj_t* build_row(lv_obj_t* outlet, const void* row, const bool& ended) {
+    const outside_pages_while counted_by_the_data;
     std::array<lv_obj_t*, row_ids + 1> ids{};  // a row keeps no ids: see crui::row_view
     // The build reads the view's flag: it touches nothing once the list's widget is gone.
     build_state st{.next_id = ids.data(), .flag = &ended};
@@ -1565,6 +1567,7 @@ struct visible_parts {
   static watcher_chain& watchers(const void* rows) { return list_access::watchers(*static_cast<const source*>(rows)); }
 
   static lv_obj_t* build_row(lv_obj_t* outlet, const bool& ended) {
+    const outside_pages_while counted_by_the_data;
     std::array<lv_obj_t*, row_ids + 1> ids{};  // a row keeps no ids: see crui::row_view
     build_state st{.next_id = ids.data(), .flag = &ended};
     lv_obj_t* w = build<Tree, Path..., 0>(outlet, st);
