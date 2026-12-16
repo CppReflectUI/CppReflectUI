@@ -735,6 +735,13 @@ inline bool block_held(const shown_core& c, const shown_slot& s) {
   return false;
 }
 
+// Ends the kept page at the front longest ago and gives its slot, or null when no page is kept.
+inline shown_slot* slot_of_oldest_kept(shown_core& c) {
+  shown_slot* oldest = oldest_kept(c);
+  if (oldest != nullptr) end_page(*oldest);
+  return oldest;
+}
+
 // A slot for a new page: an empty one, or the one of the kept page at the front longest ago.
 inline shown_slot* free_slot(shown_core& c) {
   shown_slot* held = nullptr;  // empty, but LVGL still holds some of its block
@@ -744,9 +751,7 @@ inline shown_slot* free_slot(shown_core& c) {
     held = &s;
   }
   if (held != nullptr) return held;  // its page is built in the shared pool
-  shown_slot* oldest = oldest_kept(c);
-  if (oldest != nullptr) end_page(*oldest);
-  return oldest;
+  return slot_of_oldest_kept(c);
 }
 
 void transition_done(lv_anim_t* a);
