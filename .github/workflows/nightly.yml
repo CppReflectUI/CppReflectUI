@@ -476,7 +476,7 @@ jobs:
               rows.append(compile_cost.stack_row(pathlib.Path(report[0]).read_text(), probe))
           run = glob.glob("stack/**/arm-run.txt", recursive=True)
           if run:
-              rows += compile_cost.size_rows(pathlib.Path(run[0]).read_text(), compile_cost.load_probes())
+              rows += compile_cost.size_rows(pathlib.Path(run[0]).read_text(), compile_cost.load_probes(), "arm")
           json.dump(rows, open("rows.json", "w"))
           print(len(rows), "rows")
           PY
