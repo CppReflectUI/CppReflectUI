@@ -52,7 +52,8 @@ constexpr auto ui = crui::group(
     crui::is<screen::notification>(
       notification_page, {.enter = from_below, .leave_back = to_below}
     ),
-    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below})
+    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::agenda>(agenda_page, {.enter = from_below, .leave_back = to_below})
   )
 );
 //! [pages]

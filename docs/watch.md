@@ -1,6 +1,6 @@
 # A watch on a round display
 
-A whole application to read before you start your own: eight screens of a watch on a round display, turned by a bezel and moved by a finger.
+A whole application to read before you start your own: nine screens of a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
 Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>` and `<crui/icons.hpp>` in the code of this page.
@@ -24,9 +24,10 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notification | ![A message](media/watch-notification.png) | A turn moves the focus between the two answers |
 | Media player | ![The player](media/watch-media.png) | A turn is the next track, or the one before |
+| Agenda | ![Today's entries](media/watch-agenda.png) | A turn brings the next entry to the centre |
 
-The first four lie side by side: a swipe to the left or to the right changes the screen too.
-The other four are opened from the launcher, come up from below, and leave by a swipe down.
+The first four lie side by side: a swipe to the left or to the right changes the screen too, except on the launcher, where a finger drags the grid.
+The other five are opened from the launcher, come up from below, and leave by a swipe down.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played.
 
@@ -47,7 +48,8 @@ enum class screen {
   navigation,
   map_options,
   notification,
-  media
+  media,
+  agenda
 };
 
 inline constinit crui::state<screen> current{screen::face};
@@ -77,7 +79,7 @@ inline void swiped_down(crui::swipe way) {
 }
 ```
 
-[State and bindings](state.md) explains a state, and [Swipes, holds](gestures.md) the swipe that `swiped` takes.
+[State and bindings](state.md) explains a state, and [Swipes, holds and drags](gestures.md) the swipe that `swiped` takes.
 
 ## Pages that follow the state
 
@@ -124,7 +126,8 @@ constexpr auto ui = crui::group(
     crui::is<screen::notification>(
       notification_page, {.enter = from_below, .leave_back = to_below}
     ),
-    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below})
+    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::agenda>(agenda_page, {.enter = from_below, .leave_back = to_below})
   )
 );
 ```
@@ -209,7 +212,8 @@ inline void turn_volume(crui::counter steps) {
 
 Thirty-five applications stand like bricks on a grid larger than the face.
 The grid stands at one place, held by two states, and where a tile is and how large it is drawn are computed from them.
-An animation moves the two states to the choice, so a newer move takes over from where the grid stands.
+A finger drags the grid: the two states follow it (`crui::dragged`), and on release the grid comes to rest on the nearest tile.
+An animation moves the two states to the choice, so a newer move, or a finger, takes over from where the grid stands.
 
 ![The grid on its way to the next application](media/watch-launcher-moving.png)
 
@@ -237,28 +241,24 @@ void turned(crui::counter steps) {
   choose(to < 0 ? 0 : to > last ? last : to);
 }
 
-// A swipe moves the grid by one tile, and stops at its edges.
-void moved(crui::swipe way) {
-  const int at     = chosen.get().value;
-  const int column = at % columns;
-  if (way == crui::swipe::left && column < columns - 1) choose(at + 1);
-  if (way == crui::swipe::right && column > 0) choose(at - 1);
-  if (way == crui::swipe::up) choose(at + columns);
-  if (way == crui::swipe::down) choose(at - columns);
-}
-
-// A swipe down that starts at the top edge leaves the launcher for the face. Any other swipe
-// that starts there moves the grid, as one that starts lower does.
+// A swipe down that starts at the top edge leaves the launcher for the face.
 void swiped_at_the_top(crui::swipe way) {
-  if (way == crui::swipe::down)
-    current = screen::face;
-  else
-    moved(way);
+  if (way == crui::swipe::down) current = screen::face;
 }
 ```
 
 The tiles themselves are in [screens/launcher.cpp](../examples/watch/screens/launcher.cpp): `.x` and `.y` of a tile are bound to its computed place.
-[Animation](animation.md) explains an animation that moves a state.
+[Animation](animation.md) explains an animation that moves a state, and [Swipes, holds and drags](gestures.md) a drag.
+
+## The agenda: a long list through a window
+
+The agenda holds three days of entries and builds the widgets of six rows.
+`crui::each_visible` shows the rows that a window covers; the list stands where a state says, and a turn or a finger moves that state.
+A swipe to the left is the next day, and one to the right the day before.
+
+![Today's entries, the next one at the centre](media/watch-agenda.png)
+
+The screen is [screens/agenda.cpp](../examples/watch/screens/agenda.cpp), and [Lists](lists.md) explains the window.
 
 ## The design
 
@@ -283,8 +283,7 @@ The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` 
 
 ## What is not here yet
 
-- The grid of the launcher does not follow the finger: a swipe moves it by one tile.
-- Four screens of the mock-up are not built: the gallery of faces, the agenda, the game and the animated face.
+- Three screens of the mock-up are not built: the gallery of faces, the game and the animated face.
 - A reply to a message: REPLY puts the message away, as DISMISS does.
 - The browser page and a board with a round display.
 

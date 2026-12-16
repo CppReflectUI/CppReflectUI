@@ -128,6 +128,13 @@ add_test(NAME pointer_parts_violation_feed_of_nothing
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 cppreflectui_test(gesture)
 cppreflectui_test(gesture_internals)
+cppreflectui_test(dragged)
+cppreflectui_test(dragged_internals)
+foreach(case nothing_moves limits_out_of_order limit_in_percent)
+  add_test(NAME dragged_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:dragged> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # A wait on a widget that is none, and a wait armed by no task, end the program.
 foreach(case swipe_of_nothing hold_of_nothing swipe_without_task hold_without_task)
   add_test(NAME gesture_violation_${case}
@@ -247,6 +254,13 @@ cppreflectui_test(handlers)
 cppreflectui_test(lists)
 cppreflectui_test(lists_selection)
 target_link_libraries(lists_selection PRIVATE cppreflectui_test_data)
+cppreflectui_test(each_visible)
+# A handler of a row changes the list while the window sets its rows: the list's precondition.
+foreach(case adds_while_shown erases_while_shown)
+  add_test(NAME each_visible_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:each_visible> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # An index out of range, or a list changed while its views follow a change, ends the program.
 foreach(case index erase move move_from_end move_from_far move_to_end insert set telling)
   add_test(NAME lists_violation_${case}
@@ -1016,6 +1030,20 @@ if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
   set_tests_properties(example_lists_picture PROPERTIES FIXTURES_REQUIRED example_lists_picture)
 endif()
 
+# The window on a long list of docs/lists.md. Its picture is the one on the page.
+add_executable(example_long_list ${PROJECT_SOURCE_DIR}/examples/long_list/main.cpp)
+target_compile_options(example_long_list PRIVATE --embed-dir=${PROJECT_SOURCE_DIR}/examples/long_list)
+target_link_libraries(example_long_list PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out)
+add_test(NAME example_long_list COMMAND example_long_list WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out)
+set_tests_properties(example_long_list PROPERTIES FIXTURES_SETUP example_long_list_picture)
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+  add_test(NAME example_long_list_picture
+           COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out/long_list.png
+                   ${PROJECT_SOURCE_DIR}/docs/media/long_list.png)
+  set_tests_properties(example_long_list_picture PROPERTIES FIXTURES_REQUIRED example_long_list_picture)
+endif()
+
 # The example of docs/state.md: states, what follows them, and an effect.
 add_executable(example_follow ${PROJECT_SOURCE_DIR}/examples/follow/main.cpp)
 target_link_libraries(example_follow PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
@@ -1481,7 +1509,7 @@ set_source_files_properties(editor/api_uses.cpp ${PROJECT_SOURCE_DIR}/tools/edit
 # each one a line in compile_commands.json, which tools/editor/check.py takes its flags from.
 add_library(editor_clang_only OBJECT EXCLUDE_FROM_ALL
             editor/wrong_enumerator.cpp editor/unknown_member.cpp editor/wrong_widget.cpp editor/wrong_look.cpp
-            editor/missing_header.cpp
+            editor/missing_header.cpp editor/wrong_drag.cpp
             editor/tokens_by_bytes.cpp ${CMAKE_CURRENT_BINARY_DIR}/editor/names_declared.cpp)
 set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/editor/names_declared.cpp PROPERTIES GENERATED TRUE)
 target_compile_options(editor_clang_only PRIVATE --embed-dir=${CMAKE_CURRENT_BINARY_DIR}/editor)
@@ -1541,13 +1569,13 @@ if(Python3_FOUND)
     add_test(NAME editor_tokens_by_bytes
              COMMAND ${CPPREFLECTUI_EDITOR_CHECK} ${CMAKE_CURRENT_SOURCE_DIR}/editor/tokens_by_bytes.cpp)
     # Mistakes are marked on the line they are written on.
-    foreach(case wrong_enumerator unknown_member wrong_widget wrong_look missing_header)
+    foreach(case wrong_enumerator unknown_member wrong_widget wrong_look wrong_drag missing_header)
       add_test(NAME editor_${case}
                COMMAND ${CPPREFLECTUI_EDITOR_CHECK} --verify ${CMAKE_CURRENT_SOURCE_DIR}/editor/${case}.cpp)
     endforeach()
     set_tests_properties(editor_examples editor_api_uses editor_names_declared editor_tokens_by_bytes
                          editor_wrong_enumerator editor_unknown_member editor_wrong_widget editor_wrong_look
-                         editor_missing_header
+                         editor_missing_header editor_wrong_drag
                          PROPERTIES FIXTURES_REQUIRED editor_stubs)
     set_property(TEST editor_names_declared APPEND PROPERTY FIXTURES_REQUIRED editor_names)
   endif()
@@ -1641,6 +1669,7 @@ cppreflectui_compile_fail_message(look_ext_not_string constexpr "crui: design to
 # A name of an opt-in header used with crui/crui.hpp alone names its header (crui/detail/missing.hpp).
 cppreflectui_compile_fail(missing_header_list "crui::list is in <crui/list.hpp>: add #include <crui/list.hpp>")
 cppreflectui_compile_fail(missing_header_each "crui::each is in <crui/list.hpp>: add #include <crui/list.hpp>")
+cppreflectui_compile_fail(missing_header_each_visible "crui::each_visible is in <crui/list.hpp>: add #include <crui/list.hpp>")
 cppreflectui_compile_fail(missing_header_for_each "crui::for_each is in <crui/repeat.hpp>: add #include <crui/repeat.hpp>")
 cppreflectui_compile_fail(missing_header_for_each_items "crui::for_each is in <crui/repeat.hpp>: add #include <crui/repeat.hpp>")
 cppreflectui_compile_fail(missing_header_for_each_field "crui::for_each_field is in <crui/repeat.hpp>: add #include <crui/repeat.hpp>")
@@ -1658,6 +1687,7 @@ cppreflectui_compile_fail_message(mode_look_no_designs static_assert "crui: no d
 cppreflectui_compile_fail(missing_header_image_file "crui::image_file is in <crui/image.hpp>: add #include <crui/image.hpp>")
 cppreflectui_compile_fail(missing_header_swiped "crui::swiped is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>")
 cppreflectui_compile_fail(missing_header_hold "crui::hold is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>")
+cppreflectui_compile_fail(missing_header_dragged "crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>")
 cppreflectui_compile_fail(missing_header_mask_file "crui::mask_file is in <crui/image.hpp>: add #include <crui/image.hpp>")
 cppreflectui_compile_fail(missing_header_resolved_tokens "crui::resolved_tokens is in <crui/resolver.hpp>: add #include <crui/resolver.hpp>")
 cppreflectui_compile_fail(missing_header_image_of "crui::image_of is in <crui/image.hpp>: add #include <crui/image.hpp>")
@@ -1701,6 +1731,16 @@ cppreflectui_compile_fail_message(children_not_a_child static_assert "crui: afte
 cppreflectui_compile_fail_message(children_alone_not_a_child static_assert "crui: after the properties come the children, each a widget or a crui::each, crui::shown, crui::when or crui::for_each: crui::group({...}, crui::label({...}), crui::button({...})).")
 cppreflectui_compile_fail_message(each_row_not_a_tree static_assert "crui: the last argument of crui::each is its row template, one widget: crui::each(tracks, &track::id, {...}, track_row).")
 cppreflectui_compile_fail_message(each_row_then_more static_assert "crui: the last argument of crui::each is its row template, one widget: crui::each(tracks, &track::id, {...}, track_row).")
+cppreflectui_compile_fail_message(each_visible_row_storage static_assert "crui: a row of crui::each_visible cannot hold a node that keeps run-time storage yet: its rows are built outside the tree's storage. Put that node outside the row template.")
+cppreflectui_compile_fail_message(each_visible_row_aligned static_assert "crui: the window of crui::each_visible places its rows, from its top downward: the row template's own widget sets no .y and no .align. Put that widget in a crui::group and give the group to crui::each_visible.")
+cppreflectui_compile_fail_message(each_visible_row_placed static_assert "crui: the window of crui::each_visible places its rows, from its top downward: the row template's own widget sets no .y and no .align. Put that widget in a crui::group and give the group to crui::each_visible.")
+cppreflectui_compile_fail_message(each_visible_row_no_default static_assert "crui: a kept widget of crui::each_visible that shows no row shows an empty one, so the row type is made without arguments. Give its members default values.")
+cppreflectui_compile_fail_message(each_visible_no_place static_assert "crui: crui::each_visible needs the state its list's place follows: crui::each_visible(entries, {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}, row).")
+cppreflectui_compile_fail_message(each_visible_row_size static_assert "crui: .row_size of crui::each_visible is the way from one row to the next, in pixels and more than none: .row_size = 128 * crui::px.")
+cppreflectui_compile_fail_message(each_visible_no_rows static_assert "crui: .rows of crui::each_visible is how many rows are kept: as many as the window shows at once, the ones its edges cut too. Give it: .rows = 5.")
+cppreflectui_compile_fail_message(each_visible_place_wrong_type static_assert "crui: .at follows how far the list has moved, a length. Bind a state of one: `constinit crui::state pan{0 * crui::px};`, then .at = crui::bind(pan).")
+cppreflectui_compile_fail_message(each_visible_row_not_a_tree deleted "crui: crui::each_visible takes a crui::list, its options in braces and one row template, a widget: crui::each_visible(entries, {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}, entry_row).")
+cppreflectui_compile_fail_message(each_visible_no_options deleted "crui: crui::each_visible needs its options before the row template: where the list stands, how far one row is from the next, and how many rows are kept: crui::each_visible(entries, {.at = crui::bind(pan), .row_size = 128 * crui::px, .rows = 5}, entry_row).")
 cppreflectui_compile_fail_message(each_plain_row_not_a_tree static_assert "crui: crui::each takes the options in braces, then the row template: crui::each(tracks, &track::id, {...}, track_row).")
 cppreflectui_compile_fail_message(when_second_not_a_tree deleted "crui::when follows a crui::state or a crui::computed of a bool, and shows one tree: crui::when(online, online_ui).")
 cppreflectui_compile_fail(shown_arms_not_enum "crui::shown follows a crui::state or a crui::computed of an enum or a bool")
@@ -1716,4 +1756,7 @@ cppreflectui_compile_fail_message(icon_name_too_long constexpr "crui: there is n
 
 # Gestures (crui/gesture.hpp).
 cppreflectui_compile_fail_message(hold_progress_not_percent deleted "crui: the progress of crui::hold is a crui::state<crui::percent>: crui::state<crui::percent> progress{crui::percent{0}}. It goes from 0 to 100 while the finger stays.")
+cppreflectui_compile_fail_message(dragged_names_nothing deleted "crui: crui::dragged names the states that follow the finger: crui::dragged(widget, {.x = crui::against_finger(pan, first, last)}), with .y for the other direction.")
+cppreflectui_compile_fail_message(dragged_state_not_a_number deleted "crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number.")
+cppreflectui_compile_fail_message(dragged_state_against_not_a_number deleted "crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number.")
 cppreflectui_compile_fail(swiped_not_a_view "no matching function for call to 'swiped\\(int\\)'")

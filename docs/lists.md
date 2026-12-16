@@ -194,6 +194,86 @@ void start_card(crui::obj row, const job& j) {
 }
 ```
 
+### Show a long list in a window
+
+`crui::each` builds the widgets of every row. A list of hundreds of rows on a small display is shown with `crui::each_visible`: the widget that holds it is a window, and it keeps the widgets of the rows the window shows and of no other.
+
+![Days 200 to 204 of a year as dark rows; the top edge cuts day 200](media/long_list.png)
+
+The list has no key here, and where it stands is a state of a length:
+
+<!-- snippet: examples/long_list/main.cpp model -->
+```cpp
+struct day {
+  crui::counter number;
+  const char* weekday;
+};
+
+constexpr int days = 365;
+constinit crui::list<day, days> year;
+constinit crui::state pan{0 * px};  // how far the list has moved
+```
+
+The options say three things. `.at` is the state: row 0 starts that far above the window's top, so a larger number moves the list up. `.row_size` is the way from the start of one row to the start of the next, in pixels. `.rows` is how many rows are kept: as many as the window shows at once, with the one its edges cut while the list moves.
+
+<!-- snippet: examples/long_list/main.cpp window -->
+```cpp
+constexpr int row    = tok.size.row->raw();
+constexpr int window = tok.size.window->raw();
+// Five rows fit the window, and while the list moves its edges cut a sixth.
+constexpr int kept = window / row + 1;
+
+constexpr auto day_row = crui::group(
+  {
+    .size = {100 * pct, (row - tok.space.between->raw()) * px},
+    .style = {
+      .bg_color = tok.color.row,
+      .bg_opa   = tok.opacity.opaque,
+      .pad_all  = tok.space.edge,
+      .radius   = tok.radius.row,
+    },
+  },
+  crui::label({
+    .align = "left_mid",
+    .text  = crui::bind(&day::number, "Day {}"),
+    .style = {.text_color = tok.color.text},
+  }),
+  crui::label({
+    .align = "right_mid",
+    .text  = crui::bind(&day::weekday),
+    .style = {.text_color = tok.color.quiet},
+  })
+);
+
+constexpr auto ui = crui::group(
+  {
+    .size = {tok.size.across, tok.size.window},
+    .style =
+      {.bg_color = tok.color.screen, .bg_opa = tok.opacity.opaque, .pad_hor = tok.space.edge},
+  },
+  crui::each_visible(year, {.at = crui::bind(pan), .row_size = row * px, .rows = kept}, day_row)
+);
+```
+
+The kept rows are built once, at the mount. Setting the state moves them, and a row that comes into the window takes the widgets of the one that left: its bound fields are set, and nothing is built or deleted.
+
+<!-- snippet: examples/long_list/main.cpp move -->
+```cpp
+  // Day 200 a third of a row above the window's top: the widgets are the same six.
+  constexpr int first = 199;
+  pan                 = (first * row + row / 3) * px;
+```
+
+A move over time is an animation of the state, `co_await crui::animate(pan, to, 220 * ms)`, as for any state of one number: see [Animation](animation.md#a-state-that-moves). A turn of an encoder or a swipe that moves the list by one row is a handler that starts such a move.
+
+A change of the list reaches the window as it reaches `crui::each`: `update()` sets the widgets of that row again if the window shows it, and an insert, an erase or a move shows the rows that now stand in the window. Before the first row and after the last the window is empty.
+
+The rows stand from the window's top downward, each the row template's own size. The window places them itself, so a layout of the widget that holds them does not move them, and the window does not scroll: only the state moves the list.
+
+A handler of a row may move the list while the window sets the row: the window then shows the place the state has in the end. It must not change the list then, as under `crui::each`: that breaks the list's precondition.
+
+A label shows a text of its row where it lies, with no copy. A kept widget that shows no row any more shows an empty row, so a row that goes takes no text from under a widget.
+
 ## What the compiler checks
 
 A key must say what it is. A plain `int` is refused:
@@ -264,6 +344,15 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 - a `.selected` state of another type than the key (`each_selected_wrong_type`);
 - an id that the row template does not have (`row_view_unknown_id`).
 
+For a window on a list the compiler also refuses:
+
+- no state for the list's place, or a state that is no length (`each_visible_no_place`, `each_visible_place_wrong_type`);
+- a row size that is no number of pixels, or none (`each_visible_row_size`);
+- no number of kept rows (`each_visible_no_rows`);
+- a call with no options, or with a row template that is no widget (`each_visible_no_options`, `each_visible_row_not_a_tree`);
+- a row template whose own widget sets `.y` or `.align`, because the window places its rows (`each_visible_row_placed`, `each_visible_row_aligned`);
+- a row type that cannot be made without arguments: a kept widget that shows no row shows an empty one (`each_visible_row_no_default`).
+
 ## What it costs
 
 | Cost | What we know | Where it comes from |
@@ -287,9 +376,10 @@ These mistakes stop the build too, each with a test of its own in `tests/fail/`:
 
 ## Limits
 
-- A list holds at most N rows, and builds the widgets of every row, also of rows scrolled out of sight.
+- A list holds at most N rows. `crui::each` builds the widgets of every row, also of rows scrolled out of sight; `crui::each_visible` builds the kept rows only.
+- A window on a list moves from top to bottom, has rows of one size, follows a state and not the finger, and has no selected row and no `.on_row` yet.
 - A view cannot sort or filter a list: it shows the rows in the list's order.
-- A row template cannot hold a node that keeps run-time storage, such as a `crui::one_of` (`each_row_storage`).
+- A row template cannot hold a node that keeps run-time storage, such as a `crui::one_of` (`each_row_storage`, `each_visible_row_storage`).
 - The keys move the focus in the order the rows were built, which an insert or a move does not change.
 - A row template that follows `.selected` cannot set `.checked` from a field too (`each_selected_and_checked`).
 
@@ -297,4 +387,4 @@ What is planned for lists is on the [status page](https://cppreflectui.github.io
 
 ## Names
 
-`<crui/list.hpp>` declares `crui::list`, `crui::list_error`, `crui::each`, `crui::row_view` and the `crui::bind` of a field, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. The properties a row template can set, and the names in quotes they take, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<crui/list.hpp>` declares `crui::list`, `crui::list_error`, `crui::each`, `crui::each_visible` with its `crui::visible_options`, `crui::row_view` and the `crui::bind` of a field, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. The properties a row template can set, and the names in quotes they take, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
