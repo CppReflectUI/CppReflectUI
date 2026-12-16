@@ -11,6 +11,7 @@ updates:
       - /.github/ci-image
       - /.github/ci-image/arm
       - /.github/ci-image/editor
+      - /.github/ci-image/esp32s3
       - /.github/ci-image/toolchain
     schedule:
       interval: weekly
