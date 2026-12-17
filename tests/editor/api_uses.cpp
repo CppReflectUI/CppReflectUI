@@ -229,6 +229,8 @@ constexpr auto odd_font = crui::font<barlow_ttf>(12 * px, "0123456789");
 constexpr auto priced_font = crui::font<barlow_ttf>(12 * px, crui::ascii_plus<"€·">);
 constexpr auto sized_digits = crui::font<barlow_ttf>.sizes(12 * px, 16 * px, "0123456789");
 constinit crui::state digit_size{12 * px};
+extern const crui::sized_font shared_digits;  // drawn in another file
+constexpr auto shared_style = crui::style({.text_font = crui::bind(shared_digits, digit_size)});
 constexpr auto sized_style = crui::style({.text_font = crui::bind(sized_digits, digit_size)});
 constexpr std::string_view latin_text = crui::latin1_plus<"€">;
 constexpr std::string_view all_latin1 = crui::latin1;  // the set turns into its text

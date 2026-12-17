@@ -6,6 +6,7 @@
 #include "design.hpp"
 
 #include <crui/crui.hpp>
+#include <crui/font.hpp>
 #include <crui/look.hpp>
 
 namespace watch {
@@ -23,5 +24,10 @@ inline constexpr auto title_text =
   crui::style({.text_font = crui::font_of<"text.title">}) | tok.text.title;
 inline constexpr auto turn_icons = crui::style({.text_font = crui::font_of<"icon.turn">});
 inline constexpr auto mark_icons = crui::style({.text_font = crui::font_of<"icon.mark">});
+
+// The icons of the launcher's tiles, from the icon of the smallest tile to that of a whole one, every two pixels.
+constexpr int largest_icon  = tok.size.icon_l->raw();
+constexpr int smallest_icon = largest_icon * 6 / 10 / 2 * 2;
+extern const crui::sized_font tile_icons;
 
 }  // namespace watch
