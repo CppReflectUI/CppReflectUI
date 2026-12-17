@@ -34,6 +34,8 @@ constexpr std::uint32_t passkeys           = 1'000'000;
 constexpr std::size_t current_time_bytes   = 7;  // year (2), month, day, hour, minute, second
 
 std::atomic<bool> told{false};
+constexpr std::uint32_t no_code = passkeys;
+std::atomic<std::uint32_t> code{no_code};
 std::uint16_t time_handle = 0;
 
 void advertise();
@@ -88,6 +90,7 @@ int event(ble_gap_event* e, void*) {
       break;
     case BLE_GAP_EVENT_DISCONNECT:
       time_handle = 0;
+      code        = no_code;
       advertise();
       break;
     case BLE_GAP_EVENT_PASSKEY_ACTION:
@@ -95,11 +98,12 @@ int event(ble_gap_event* e, void*) {
         ble_sm_io io{};
         io.action  = BLE_SM_IOACT_DISP;
         io.passkey = esp_random() % passkeys;
-        ESP_LOGW(tag, "type this code on the iPhone: %06lu", static_cast<unsigned long>(io.passkey));
+        code = io.passkey;
         ble_sm_inject_io(e->passkey.conn_handle, &io);
       }
       break;
     case BLE_GAP_EVENT_ENC_CHANGE:
+      code = no_code;
       if (e->enc_change.status == 0)
         ble_gattc_disc_svc_by_uuid(e->enc_change.conn_handle, &time_service.u, found_service, nullptr);
       break;
@@ -146,6 +150,12 @@ void host(void*) {
 }  // namespace
 
 bool phone_told_the_time() { return told; }
+
+std::optional<std::uint32_t> phone_pairing_code() {
+  const std::uint32_t shown = code;
+  if (shown == no_code) return std::nullopt;
+  return shown;
+}
 
 void start_phone() {
   if (nvs_flash_init() != ESP_OK || nimble_port_init() != ESP_OK) {

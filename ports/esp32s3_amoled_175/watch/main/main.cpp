@@ -12,40 +12,63 @@
 #include <crui/task.hpp>
 #include <phone.hpp>
 
+#include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <optional>
 
 static_assert(watch::across == board::across, "the watch is drawn for the panel of this board");
 
 namespace {
 
-using crui::sec;
+using crui::ms;
 
-// Writes the clock and the date of the face from the system clock, once the iPhone has set it. It belongs to the
-// whole program: it has no owner.
-crui::task<> keep_time() {
+// How often the face asks the phone's link what is new: soon enough for a code to show as the phone asks for it.
+constexpr auto look_again = 250 * ms;
+
+void write_the_time() {
   static char shown_time[sizeof "00:00"];
   static char shown_date[sizeof "WED 00 SEP"];
+  const std::time_t now = std::time(nullptr);
+  std::tm local{};
+  gmtime_r(&now, &local);
+  char time_text[sizeof shown_time];
+  char date_text[sizeof shown_date];
+  std::strftime(time_text, sizeof time_text, "%H:%M", &local);
+  std::strftime(date_text, sizeof date_text, "%a %d %b", &local);
+  for (char& c : date_text)
+    if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+  if (std::strcmp(time_text, shown_time) != 0) {
+    std::strcpy(shown_time, time_text);
+    watch::clock = shown_time;
+  }
+  if (std::strcmp(date_text, shown_date) != 0) {
+    std::strcpy(shown_date, date_text);
+    watch::date = shown_date;
+  }
+}
+
+void write_the_pairing_code() {
+  static char shown[sizeof "000000"];
+  static std::optional<std::uint32_t> last;
+  const std::optional<std::uint32_t> code = board::phone_pairing_code();
+  if (code == last) return;
+  last = code;
+  if (!code) {
+    watch::pairing_code = "";
+    return;
+  }
+  std::snprintf(shown, sizeof shown, "%06u", static_cast<unsigned>(*code));
+  watch::pairing_code = shown;
+}
+
+// Writes what the phone's link says into the states of the watch. It belongs to the whole program: it has no
+// owner.
+crui::task<> follow_the_phone() {
   for (;;) {
-    co_await crui::sleep(1 * sec);
-    if (!board::phone_told_the_time()) continue;
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-    gmtime_r(&now, &local);
-    char time_text[sizeof shown_time];
-    char date_text[sizeof shown_date];
-    std::strftime(time_text, sizeof time_text, "%H:%M", &local);
-    std::strftime(date_text, sizeof date_text, "%a %d %b", &local);
-    for (char& c : date_text)
-      if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
-    if (std::strcmp(time_text, shown_time) != 0) {
-      std::strcpy(shown_time, time_text);
-      watch::clock = shown_time;
-    }
-    if (std::strcmp(date_text, shown_date) != 0) {
-      std::strcpy(shown_date, date_text);
-      watch::date = shown_date;
-    }
+    co_await crui::sleep(look_again);
+    write_the_pairing_code();
+    if (board::phone_told_the_time()) write_the_time();
   }
 }
 
@@ -62,6 +85,6 @@ extern "C" void app_main() {
   static crui::pointer finger{*display, panel};
   if (!watch::start(display->screen())) return;
   board::start_phone();
-  crui::spawn(keep_time());
+  crui::spawn(follow_the_phone());
   app.run();
 }
