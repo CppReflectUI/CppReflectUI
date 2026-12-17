@@ -20,6 +20,7 @@
 #include <crui/shown.hpp>
 
 #include <cmath>
+#include <cstdint>
 
 namespace watch {
 namespace {
@@ -43,16 +44,38 @@ constexpr int smallest = tile * 6 / 10;
 constexpr int grid_x(int at) { return (at % columns) * pitch + ((at / columns) % 2) * pitch / 2; }
 constexpr int grid_y(int at) { return (at / columns) * pitch; }
 
-// The application at the centre: the choice. It starts in the middle of the grid.
+// The point of the grid that stands at the centre of the face. A finger and an animation move it,
+// and every tile follows.
+constinit crui::state pan_x{grid_x(last / 2) * px};
+constinit crui::state pan_y{grid_y(last / 2) * px};
+
+// The tile that stands nearest to a point of the grid.
+constexpr int nearest(std::int64_t x, std::int64_t y) {
+  int best = 0;
+  for (int at = 1; at <= last; ++at) {
+    const auto far = [&](int tile_at) {  // in 64 bits: a flick may carry the point far off the grid
+      const std::int64_t dx = grid_x(tile_at) - x;
+      const std::int64_t dy = grid_y(tile_at) - y;
+      return dx * dx + dy * dy;
+    };
+    if (far(at) < far(best)) best = at;
+  }
+  return best;
+}
+
+// The application nearest to the centre is the choice, also while the grid moves: it is the
+// largest tile and shows its name, so an application is found by its icon and by its name.
 struct application {
   int value;
 };
-constinit crui::state chosen{application{last / 2}};
+constinit crui::computed chosen{
+  [](crui::length x, crui::length y) { return application{nearest(x.raw(), y.raw())}; },
+  pan_x,
+  pan_y
+};
 
-// The point of the grid that stands at the centre of the face. An animation moves it to the
-// choice, and every tile follows.
-constinit crui::state pan_x{grid_x(last / 2) * px};
-constinit crui::state pan_y{grid_y(last / 2) * px};
+// The application the grid is on its way to. It starts in the middle of the grid.
+constinit crui::state heading{application{last / 2}};
 
 // Where a tile stands on the face.
 template <int At>
@@ -118,14 +141,14 @@ crui::task<> rest_y(int to) {
 
 void choose(int at) {
   if (at < 0 || at > last) return;
-  chosen = application{at};
+  heading = application{at};
   crui::spawn(rest_x(grid_x(at)));
   crui::spawn(rest_y(grid_y(at)));
 }
 
 // A turn of the bezel goes to the next application, in reading order.
 void turned(crui::counter steps) {
-  const int to = chosen.get().value + steps.value;
+  const int to = heading.get().value + steps.value;
   choose(to < 0 ? 0 : to > last ? last : to);
 }
 
@@ -136,20 +159,6 @@ void swiped_at_the_top(crui::swipe way) {
 //! [move]
 
 //! [drag]
-// The tile that stands nearest to a point of the grid.
-constexpr int nearest(std::int64_t x, std::int64_t y) {
-  int best = 0;
-  for (int at = 1; at <= last; ++at) {
-    const auto far = [&](int tile_at) {  // in 64 bits: a flick may carry the point far off the grid
-      const std::int64_t dx = grid_x(tile_at) - x;
-      const std::int64_t dy = grid_y(tile_at) - y;
-      return dx * dx + dy * dy;
-    };
-    if (far(at) < far(best)) best = at;
-  }
-  return best;
-}
-
 // A finger on the grid moves it freely, between its first and its last tile; a finger that stays
 // within LVGL's limit of a scroll is a tap on its tile. When the finger leaves, the grid comes to
 // rest on the tile nearest to where its speed would carry it: a flick goes a few tiles further.
@@ -190,8 +199,8 @@ constexpr screen opened<music> = screen::media;
 template <>
 constexpr screen opened<dates> = screen::agenda;
 
-// A tile: the icon of an application, and its name while it is the choice. A finger on it makes
-// it the choice. One that opens nothing is drawn muted. What a finger uses is a target of full
+// A tile: the icon of an application, and its name while it is the choice. A finger on it brings
+// it to the centre. One that opens nothing is drawn muted. What a finger uses is a target of full
 // size around the tile, which is drawn smaller the further it stands from the centre.
 template <int At, crui::detail::fixed Icon>
 constexpr auto app(const char* name) {
@@ -280,5 +289,6 @@ void start(crui::held<launcher> page) {
 constinit const crui::page applications_page = crui::page_of<launcher, {.on_shown = &start}>;
 
 int chosen_application() { return chosen.get().value; }
+int heading_application() { return heading.get().value; }
 
 }  // namespace watch
