@@ -54,9 +54,23 @@ Text is UTF-8, cut by the app at a whole character. The watch keeps the last age
 
 The port with no radio has 147 KB of the chip's own RAM free (measured). Bluetooth sized for one phone took about 58 KB of it before any connection (measured, on a build with the same heap placement). Pairing and the four services will take more: not measured. The SD card player needs about 16 KB more (an estimate).
 
+## Pairing and a QR code
+
+Looked up on 2026-12-17. **verified** means the source text was read.
+
+**A QR code on the watch cannot start Bluetooth pairing by itself.** Neither CoreBluetooth nor AccessorySetupKit offers Out-of-Band pairing data (verified as an absence in [their documentation](https://developer.apple.com/documentation/accessorysetupkit)), and Apple's [Accessory Design Guidelines](https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf) cover Out-of-Band over a wired connection only (verified). No link opens Settings > Bluetooth ([an Apple engineer](https://developer.apple.com/forums/thread/833477), verified). The other watches whose QR code could be read ([Pebble](https://github.com/coredevices/PebbleOS), [Chronos](https://github.com/fbiego/chronos-watchy)) use it only to tell their app which watch it is (verified).
+
+**Without our app.** The QR code can only open a web page with the steps: Settings > Bluetooth, tap the watch, confirm six digits. Apple documents nowhere what makes an unknown watch appear in that list. ESP-IDF's [ble_ancs example](https://github.com/espressif/esp-idf/tree/master/examples/bluetooth/bluedroid/ble/ble_ancs) advertises as a HID device (verified); soliciting the ANCS service is reported to work by some and not by others (summary). The watch asks to pair only when a read is refused (guidelines 57.10, verified).
+
+**With our app.** The QR code holds a universal link with the watch's identifier. It opens the app (or the App Store), whose pairing sheet (AccessorySetupKit, iOS 18) looks for that identifier in the advertising data; then the app connects and requires ANCS (`CBConnectPeripheralOptionRequiresANCS`). Whether that option works on a watch added by the pairing sheet is unknown.
+
+**The experiment that settles it,** on the board and a real iPhone: change one thing of the advertisement at a time (plain, ANCS solicitation, HID), see what Settings lists, pair, check that the six digits appear, that ANCS and the time are found and that the bond survives a reconnect.
+
+LVGL draws QR codes (`LV_USE_QRCODE`, off by default).
+
 ## Order of work
 
-1. Pair, and show the time. It proves the link and the memory.
+1. Pair, and show the time, with no app of ours. It proves the link and the memory, and settles how the watch appears in Settings.
 2. Notifications (ANCS), then music (AMS).
 3. The app with `hello` and the agenda.
 4. Weather.
