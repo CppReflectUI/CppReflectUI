@@ -403,6 +403,23 @@ int pair_a_phone(crui::application& app, crui::obj screen) {
   pairing_code = "";
   return 0;
 }
+
+// A message that arrives is shown over the open screen, and putting it away goes back there. One that is longer
+// than the face wraps.
+int receive_a_message(crui::application& app, crui::obj screen) {
+  current = screen::face;
+  steps(app, settled);
+  message_kind  = "EMAIL";
+  message_title = "Zażółć gęślą jaźń i jeszcze raz";
+  message_text  = "Dzień dobry, spotkanie przesunięte na jutro na 9:30. Czy pasuje? Pozdrawiam...";
+  show_message();
+  steps(app, settled);
+  if (current.get() != screen::notification) return 61;
+  if (!crui::write_png(screen, "watch_message.png")) return 3;
+  put_message_away();
+  steps(app, settled);
+  return current.get() == screen::face ? 0 : 62;
+}
 //! [checks]
 
 }  // namespace watch
@@ -428,5 +445,6 @@ int main() {
   if (const int wrong = watch::play_the_music(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::leave_the_launcher(app, finger, display.screen())) return wrong;
-  return watch::pair_a_phone(app, display.screen());
+  if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
+  return watch::receive_a_message(app, display.screen());
 }

@@ -15,7 +15,10 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <iterator>
 #include <optional>
+#include <string_view>
+#include <utility>
 
 static_assert(watch::across == board::across, "the watch is drawn for the panel of this board");
 
@@ -62,12 +65,70 @@ void write_the_pairing_code() {
   watch::pairing_code = shown;
 }
 
+// The kinds of notification, in the order of Apple's categories.
+constexpr const char* kinds[] = {"OTHER",    "CALL",   "MISSED CALL", "VOICEMAIL", "SOCIAL",   "CALENDAR",
+                                 "EMAIL",    "NEWS",   "HEALTH",      "BUSINESS",  "LOCATION", "MEDIA"};
+
+// `from` as the watch's fonts can draw it, into `to`: ASCII and the Polish letters. Typographic quotes, dashes and
+// the ellipsis become their ASCII forms, a line break a space, and anything else is left out, as is a character
+// that the phone cut in two.
+void drawable(std::string_view from, char* to) {
+  static constexpr std::string_view polish = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ";
+  static constexpr std::pair<std::string_view, std::string_view> plain[] = {
+    {"\u2018", "'"}, {"\u2019", "'"}, {"\u201a", "'"}, {"\u201c", "\""}, {"\u201d", "\""}, {"\u201e", "\""},
+    {"\u2013", "-"}, {"\u2014", "-"}, {"\u2026", "..."}, {"\u00a0", " "}, {"\n", " "},
+  };
+  std::size_t out = 0;
+  for (std::size_t at = 0; at < from.size();) {
+    const auto lead          = static_cast<unsigned char>(from[at]);
+    const std::size_t length = lead < 0x80 ? 1 : lead < 0xe0 ? 2 : lead < 0xf0 ? 3 : 4;
+    const std::string_view one = from.substr(at, length);
+    at += length;
+    if (one.size() != length) break;
+    std::string_view keep;
+    if (lead >= 0x20 && lead < 0x7f) keep = one;
+    if (length == 2 && polish.find(one) != std::string_view::npos) keep = one;
+    for (const auto& [wide, narrow] : plain)
+      if (one == wide) keep = narrow;
+    if (out + keep.size() > board::phone_title_bytes + board::phone_text_bytes) break;
+    std::memcpy(to + out, keep.data(), keep.size());
+    out += keep.size();
+  }
+  to[out] = 0;
+}
+
+void write_the_message() {
+  constexpr std::size_t room = board::phone_title_bytes + board::phone_text_bytes + 1;
+  static char title[room];
+  static char text[room];
+  static std::uint32_t seen = 0;
+  const board::phone_message m = board::phone_newest_message();
+  if (m.sequence == seen) return;
+  seen = m.sequence;
+  if (!m.there) return watch::put_message_away();
+  drawable(m.title, title);
+  drawable(m.text, text);
+  watch::message_kind  = kinds[m.category < std::size(kinds) ? m.category : 0];
+  watch::message_title = title;
+  watch::message_text  = text;
+  watch::show_message();
+}
+
+void tell_of_dismissals() {
+  static int told = 0;
+  if (watch::dismissed.get().value == told) return;
+  told = watch::dismissed.get().value;
+  board::phone_dismiss_message();
+}
+
 // Writes what the phone's link says into the states of the watch. It belongs to the whole program: it has no
 // owner.
 crui::task<> follow_the_phone() {
   for (;;) {
     co_await crui::sleep(look_again);
     write_the_pairing_code();
+    write_the_message();
+    tell_of_dismissals();
     if (board::phone_told_the_time()) write_the_time();
   }
 }
