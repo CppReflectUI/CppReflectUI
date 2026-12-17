@@ -219,33 +219,33 @@ int move_the_launcher(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   swipe(app, finger, -1);
-  if (current.get() != screen::applications || chosen_application() != find) return 21;
+  if (current.get() != screen::applications || heading_application() != find) return 21;
   if (!crui::write_png(screen, "watch_applications.png")) return 3;
   pull(app, finger, centre, -1, 1);
-  if (chosen_application() != find - 7 || current.get() != screen::applications) return 22;
+  if (heading_application() != find - 7 || current.get() != screen::applications) return 22;
   knob.turn(crui::counter{map + 1 - (find - 7)});
   steps(app, sliding);
-  if (chosen_application() != map + 1) return 23;
+  if (heading_application() != map + 1) return 23;
   if (!crui::write_png(screen, "watch_launcher_moving.png")) return 3;
   steps(app, settled);
   // The tile on the left of the centre, near the edge of its target: outside what is drawn of
   // it there, since a tile beside the centre is drawn smaller, and still the tile's to take.
   tap(app, finger, {across / 2 - pitch + near_the_edge, across / 2});
-  if (chosen_application() != map) return 24;
+  if (heading_application() != map) return 24;
   // The top edge is no part of the grid: a finger that goes to the side there moves nothing.
   drag(app, finger, at_the_top, -1, 0);
-  if (chosen_application() != map) return 42;
+  if (heading_application() != map) return 42;
   // A pull to the right brings the tile on the left, and one back the map again. Neither opens
   // the choice, though both start on it.
   pull(app, finger, centre, 1, 0);
-  if (chosen_application() != map - 1) return 43;
+  if (heading_application() != map - 1) return 43;
   pull(app, finger, centre, -1, 0);
-  if (chosen_application() != map || current.get() != screen::applications) return 44;
+  if (heading_application() != map || current.get() != screen::applications) return 44;
   // A flick is shorter than a pull and carries the grid further: two tiles, and two back.
   flick(app, finger, centre, -1);
-  if (chosen_application() != map + 2) return 45;
+  if (heading_application() != map + 2) return 45;
   flick(app, finger, centre, 1);
-  return chosen_application() == map && current.get() == screen::applications ? 0 : 46;
+  return heading_application() == map && current.get() == screen::applications ? 0 : 46;
 }
 
 // A press of the bezel opens the application at the centre: the map is the navigation, where a

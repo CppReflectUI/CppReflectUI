@@ -230,14 +230,14 @@ crui::task<> rest_y(int to) {
 
 void choose(int at) {
   if (at < 0 || at > last) return;
-  chosen = application{at};
+  heading = application{at};
   crui::spawn(rest_x(grid_x(at)));
   crui::spawn(rest_y(grid_y(at)));
 }
 
 // A turn of the bezel goes to the next application, in reading order.
 void turned(crui::counter steps) {
-  const int to = chosen.get().value + steps.value;
+  const int to = heading.get().value + steps.value;
   choose(to < 0 ? 0 : to > last ? last : to);
 }
 
