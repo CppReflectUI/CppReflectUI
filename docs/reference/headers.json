@@ -11,7 +11,7 @@
   "crui/encoder.hpp": ["turned", "most_encoder_samples", "encoder", "encoder_feed", "encoder_feeder"],
   "crui/event.hpp": ["event"],
   "crui/events.hpp": ["event_ref"],
-  "crui/font.hpp": ["font", "ascii_plus", "latin1_plus", "latin1", "face_file", "typeface"],
+  "crui/font.hpp": ["font", "bind", "ascii_plus", "latin1_plus", "latin1", "face_file", "typeface"],
   "crui/gesture.hpp": ["swiped", "hold", "dragged", "per_second", "drag_speed", "drag_options", "with_finger", "against_finger"],
   "crui/icons.hpp": ["glyph", "glyphs", "icon"],
   "crui/image.hpp": ["image_file", "mask_file", "image_of", "decoded_image", "image_object"],

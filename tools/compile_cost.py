@@ -4,6 +4,7 @@
     python3 tools/compile_cost.py compile build/host-v96 smoke            # needs valgrind
     python3 tools/compile_cost.py run build/host-v96 visibility_hidden    # needs valgrind and the target visibility_probe
     python3 tools/compile_cost.py stack path/to/set_probe.cpp.su set_stack
+    python3 tools/compile_cost.py size esp32s3-run.txt esp32s3_flash
 
 The headline number is Valgrind's total instruction count (callgrind) of one cc1plus: the
 hosted runners have no hardware counter, and this count is the same on every run
@@ -31,6 +32,19 @@ CALLGRIND = ["valgrind", "--tool=callgrind", "--callgrind-out-file=/dev/null"]
 STATS_KEYS = ("decl_specializations", "type_specializations", "Type hash")
 # Simulated seconds of a run-time probe: its cost a second is the difference with a run of none.
 RUN_SECONDS = 2
+# What of the watch's program on the ESP32-S3 each size counts, by section of `xtensa-esp32s3-elf-size -A`.
+# Flash: what the application image holds. RAM: what the chip's own SRAM holds before the program allocates,
+# code included. PSRAM: what is placed in the extra RAM (LVGL's heap). The `dummy` sections reserve addresses
+# and hold nothing, so no size counts them.
+ESP32S3_SECTIONS = {
+    "esp32s3_flash": (".flash.text", ".flash.rodata", ".flash.appdesc", ".flash.tdata", ".iram0.vectors",
+                      ".iram0.text", ".iram0.data", ".dram0.data", ".rtc.text", ".rtc.force_fast", ".rtc.force_slow"),
+    "esp32s3_ram": (".iram0.vectors", ".iram0.text", ".iram0.text_end", ".iram0.data", ".iram0.bss",
+                    ".dram0.data", ".dram0.bss", ".noinit"),
+    "esp32s3_psram": (".ext_ram.data", ".ext_ram.bss", ".ext_ram.noinit"),
+}
+# A run without one of these is not the watch's program, or size prints it in another form.
+ESP32S3_REQUIRED = (".flash.text", ".flash.rodata", ".iram0.text", ".dram0.data", ".dram0.bss", ".ext_ram.bss")
 UNITS = {"": 1, "k": 1024, "M": 1024**2, "G": 1024**3}
 
 
@@ -134,17 +148,30 @@ def slice_sizes(log):
             "slice_heap_screen": ours["heap_screen"], "slice_heap_task": ours["heap_task"]}
 
 
+def watch_sizes(log):
+    """The bytes of each size probe of the watch on the ESP32-S3, from what tools/esp32s3-run.sh printed."""
+    sections = {name: int(size) for name, size in re.findall(r"^(\.\S+)[ \t]+(\d+)[ \t]+\d+[ \t]*$", log, re.M)}
+    missing = [name for name in ESP32S3_REQUIRED if name not in sections]
+    if missing:
+        raise CostError(f"the ESP32-S3 run has no section {', '.join(missing)}")
+    return {probe: sum(sections.get(name, 0) for name in names) for probe, names in ESP32S3_SECTIONS.items()}
+
+
+# The run a size probe is read from, its `from`, and how that run's text is read.
+SIZES_OF = {"arm": slice_sizes, "esp32s3": watch_sizes}
+
+
 def size_row(log, probe):
-    """One size of the Arm slice (kind size), in bytes."""
-    sizes = slice_sizes(log)
+    """One size of a program built for a device (kind size), in bytes."""
+    sizes = SIZES_OF[probe["from"]](log)
     if probe["id"] not in sizes:
-        raise CostError(f"the Arm run has no size {probe['id']}: it has {', '.join(sizes)}")
+        raise CostError(f"the {probe['from']} run has no size {probe['id']}: it has {', '.join(sizes)}")
     return {"probe": probe["id"], "kind": "size", "value": sizes[probe["id"]]}
 
 
-def size_rows(log, probes):
-    """A row for each probe of kind size."""
-    return [size_row(log, probe) for probe in probes.values() if probe["kind"] == "size"]
+def size_rows(log, probes, source):
+    """A row for each probe of kind size that is read from `source`."""
+    return [size_row(log, probe) for probe in probes.values() if probe["kind"] == "size" and probe["from"] == source]
 
 
 ROW_OF = {"compile": compile_row, "run": run_row,

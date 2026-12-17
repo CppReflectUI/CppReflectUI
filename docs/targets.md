@@ -83,6 +83,14 @@ idf.py -C ports/esp32s3_amoled_175/watch -B build/esp32s3-watch build flash moni
 
 LVGL's heap lies in the extra RAM, which keeps the chip's own RAM free for radios and audio; the pages slid no slower for it on the board (2026-12-16).
 
+The nightly run builds this port in an image with ESP-IDF at that commit, with the components that `dependencies.lock` pins, and fails when the build fails or changes the lock (`tools/esp32s3-run.sh`). It runs nothing, and a pull request does not build the port. It judges three sizes of the program in bytes (`tools/metrics/probes.json`, kind `size`):
+
+| Size | Fails the night above its baseline by |
+|---|---|
+| Flash: what the application image holds | 4,096 bytes |
+| The chip's own RAM, code included | 1,024 bytes |
+| The extra RAM, where LVGL's heap lies | 1,024 bytes |
+
 The port starts no radio, no audio and no sensor yet: the face, the pages and touch.
 
 ## A browser

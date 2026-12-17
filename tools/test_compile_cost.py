@@ -254,18 +254,25 @@ class Sizes(unittest.TestCase):
             "slice_heap_screen": 988, "slice_heap_task": 128})
 
     def test_a_row_is_the_bytes_of_its_probe(self):
-        self.assertEqual(cost.size_row(ARM_RUN, {"id": "slice_over_c", "kind": "size"}),
+        self.assertEqual(cost.size_row(ARM_RUN, {"id": "slice_over_c", "kind": "size", "from": "arm"}),
                          {"probe": "slice_over_c", "kind": "size", "value": 2528})
 
     def test_every_size_probe_of_the_file_has_a_row(self):
         probes = cost.load_probes()
-        rows = cost.size_rows(ARM_RUN, probes)
-        self.assertEqual({r["probe"] for r in rows}, {p for p, v in probes.items() if v["kind"] == "size"})
-        self.assertEqual(len(rows), 5)
+        for source, log, count in (("arm", ARM_RUN, 5), ("esp32s3", ESP32S3_RUN, 3)):
+            rows = cost.size_rows(log, probes, source)
+            self.assertEqual({r["probe"] for r in rows},
+                             {p for p, v in probes.items() if v["kind"] == "size" and v["from"] == source})
+            self.assertEqual(len(rows), count)
+
+    def test_every_size_probe_names_a_run_that_can_be_read(self):
+        for name, probe in cost.load_probes().items():
+            if probe["kind"] == "size":
+                self.assertIn(probe["from"], cost.SIZES_OF, name)
 
     def test_a_size_the_run_does_not_have_is_an_error(self):
         with self.assertRaisesRegex(cost.CostError, "slice_stack"):
-            cost.size_row(ARM_RUN, {"id": "slice_stack", "kind": "size"})
+            cost.size_row(ARM_RUN, {"id": "slice_stack", "kind": "size", "from": "arm"})
 
     def test_a_run_without_the_c_program_is_an_error(self):
         with self.assertRaisesRegex(cost.CostError, "slice_c.elf"):
@@ -329,6 +336,71 @@ class Sizes(unittest.TestCase):
             done = subprocess.run([sys.executable, str(pathlib.Path(cost.__file__)), "size", str(log), "slice_ram"],
                                   capture_output=True, text=True)
         self.assertEqual(json.loads(done.stdout), {"probe": "slice_ram", "kind": "size", "value": 73208})
+
+
+# What `xtensa-esp32s3-elf-size -A` printed for watch.elf (a local build of 2026-12-16).
+ESP32S3_RUN = """\
+watch.elf  :
+section                   size         addr
+.rtc.text                    0   1611653120
+.rtc.force_fast              0   1611653120
+.rtc_noinit                  0   1342177280
+.rtc.force_slow              4   1342177280
+.rtc_reserved               24   1611661288
+.iram0.vectors            1028   1077379072
+.iram0.text              64987   1077380100
+.dram0.dummy             66048   1070104576
+.dram0.data              23880   1070170624
+.noinit                      0   1070194504
+.dram0.bss               79032   1070194504
+.flash.text             585992   1107296288
+.flash_rodata_dummy     589824   1006632992
+.flash.appdesc             256   1007222816
+.flash.rodata           181628   1007223072
+.flash.tdata                16   1007404700
+.ext_ram.dummy          786400   1006632992
+.ext_ram.bss            110592   1007419392
+.iram0.text_end             33   1077445087
+.iram0.data                  0   1077445120
+.iram0.bss                   0   1077445120
+.dram0.heap_start            0   1070273536
+.noload                      4            0
+.debug_aranges           61176            0
+.debug_info           11003420            0
+.debug_abbrev           419130            0
+.debug_line            3724107            0
+.debug_frame            162288            0
+.debug_str             2516459            0
+.debug_loc             2385597            0
+.debug_ranges           362504            0
+.comment                    84            0
+.xtensa.info                56            0
+.xt.prop                475536            0
+.xt.lit                  11432            0
+Total                 23611537
+"""
+
+
+class WatchSizes(unittest.TestCase):
+    """The sizes of the watch on the ESP32-S3: sums of the sections that hold bytes."""
+
+    def test_the_sizes_are_sums_of_sections_without_the_dummies(self):
+        self.assertEqual(cost.watch_sizes(ESP32S3_RUN), {
+            "esp32s3_flash": 585992 + 181628 + 256 + 16 + 1028 + 64987 + 23880 + 4,
+            "esp32s3_ram": 1028 + 64987 + 33 + 23880 + 79032,
+            "esp32s3_psram": 110592})
+
+    def test_a_run_without_a_section_of_the_program_is_an_error(self):
+        with self.assertRaisesRegex(cost.CostError, ".flash.text"):
+            cost.watch_sizes(ESP32S3_RUN.replace(".flash.text", ".other"))
+
+    def test_the_command_reads_the_run_of_the_probe(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = pathlib.Path(d, "esp32s3-run.txt")
+            log.write_text("idf.py build: done\n" + ESP32S3_RUN)
+            done = subprocess.run([sys.executable, str(pathlib.Path(cost.__file__)), "size", str(log), "esp32s3_psram"],
+                                  capture_output=True, text=True)
+        self.assertEqual(json.loads(done.stdout), {"probe": "esp32s3_psram", "kind": "size", "value": 110592})
 
 
 class PullRequest(unittest.TestCase):
