@@ -12,8 +12,10 @@
 #include "../state.hpp"
 
 #include <crui/crui.hpp>
+#include <crui/font.hpp>
 #include <crui/gesture.hpp>
 #include <crui/icons.hpp>
+#include <crui/icons_font.hpp>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
 
@@ -76,26 +78,26 @@ constinit crui::computed tile_side{
   pan_y
 };
 
-// The icon of a tile is drawn in one of three sizes, the one nearest to its share of the tile: a glyph drawn at
-// any size would go through a layer, as a scaled tile did. A tile shows the middle icon below the side where
-// the large and the middle icon are equally far from that share, and the small one likewise.
-constexpr int icon_l       = tok.size.icon_l->raw();
-constexpr int icon_m       = tok.size.icon_m->raw();
-constexpr int icon_s       = tok.size.icon_s->raw();
-constexpr int middle_below = tile * (icon_l + icon_m) / (2 * icon_l);
-constexpr int small_below  = tile * (icon_m + icon_s) / (2 * icon_l);
+// The icon of a tile takes its share of the tile. The compiler draws a font for every two pixels from the
+// icon of the smallest tile to that of a whole one, and the tile's size picks one: a glyph drawn at any size
+// would go through a layer, as a scaled tile did.
+constexpr int icon_l        = tok.size.icon_l->raw();
+constexpr int icon_smallest = icon_l * smallest / tile / 2 * 2;
+
+// The applications' icons: the font draws only these.
+constexpr auto tile_icons = crui::font<crui::icons::phosphor_bold_ttf>.sizes(
+  icon_smallest * px, icon_l * px,
+  crui::glyphs<
+    "airplane", "alarm", "barbell", "bicycle", "book-open", "calculator", "calendar", "camera",
+    "car", "clock", "cloud-sun", "credit-card", "door", "drop", "envelope", "flashlight", "gear",
+    "heartbeat", "house", "key", "lamp", "magnifying-glass", "map-trifold", "microphone", "moon",
+    "mountains", "music-notes", "newspaper", "note-pencil", "person-simple-run", "phone", "radio",
+    "timer", "waves", "wind">
+);
+
 template <int At>
-constinit crui::computed no_large_icon{
-  [](crui::length side) { return side.raw() < middle_below; }, tile_side<At>
-};
-template <int At>
-constinit crui::computed no_middle_icon{
-  [](crui::length side) { return side.raw() >= middle_below || side.raw() < small_below; },
-  tile_side<At>
-};
-template <int At>
-constinit crui::computed no_small_icon{
-  [](crui::length side) { return side.raw() >= small_below; }, tile_side<At>
+constinit crui::computed icon_side{
+  [](crui::length side) { return side.raw() * icon_l / tile * px; }, tile_side<At>
 };
 
 template <int At>
@@ -211,9 +213,9 @@ constexpr auto app(const char* name) {
         .width      = crui::bind(tile_side<At>),
         .style      = built ? crui::look<"app"> : crui::look<"app app-off">,
       },
-      crui::icon<Icon>({.hidden = crui::bind(no_large_icon<At>), .style = control_icons}),
-      crui::icon<Icon>({.hidden = crui::bind(no_middle_icon<At>), .style = app_icons_m}),
-      crui::icon<Icon>({.hidden = crui::bind(no_small_icon<At>), .style = app_icons_s}),
+      crui::icon<Icon>(
+        {.style = crui::style({.text_font = crui::bind(tile_icons, icon_side<At>)})}
+      ),
       crui::label({.hidden = crui::bind(is_aside<At>), .text = name, .style = label_text})
     )
   );
