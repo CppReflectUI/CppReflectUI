@@ -236,7 +236,7 @@ cmake --preset host-v96 && cmake --build --preset host-v96 && ctest --preset hos
 
 ## On a microcontroller
 
-One UI framework, from a low-cost microcontroller up. The library builds with `-fno-exceptions -fno-rtti`. A slice of it runs on an Arm Cortex-M4 in QEMU every night. [Targets](docs/targets.md) says how to build it, and what it costs.
+One UI framework, from a low-cost microcontroller up. The library builds with `-fno-exceptions -fno-rtti`. A slice of it runs on an Arm Cortex-M4 in QEMU every night, and the watch example runs on an ESP32-S3 board with a round touch display. [Targets](docs/targets.md) says how to build it, and what it costs.
 
 ## With Claude Code
 

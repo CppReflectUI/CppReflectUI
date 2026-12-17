@@ -20,7 +20,7 @@ Two rules, both with numbers in tools/metrics/probes.json (a probe may name its 
   night before). The baseline moves when a probe is new, got cheaper by more than `warn_percent`, or a rise
   is accepted; it never creeps up by itself, so small rises add up until they cross `drift_percent`.
 
-A size (kind `size`: the flash, RAM and heap of the Arm slice) is judged in bytes, not in percent: its
+A size (kind `size`: the flash and RAM of the Arm slice and of the watch on the ESP32-S3) is judged in bytes, not in percent: its
 probe names `warn_bytes`, `block_bytes`, `drift_bytes` and `clear_bytes`, and the rules are the same. A
 build is deterministic, and a percent of 250 KB would let hundreds of bytes through.
 

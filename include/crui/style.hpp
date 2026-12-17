@@ -265,11 +265,11 @@ inline void check_holds_a_value(const void* bound) {
 template <class A, class Setter>
 void set_style_value(lv_obj_t* o, const A& a, Setter setter, lv_style_selector_t selector) {
   if constexpr (std::same_as<A, arg<styled<const lv_font_t*>>>) {
-    if (a.bound != nullptr) {
+    if (a.bound != nullptr && a.follows != follows_font_size) {
       return setter(o, static_cast<const font_resolver*>(a.bound)->resolve(a.bound), selector);
     }
   }
-  if constexpr (!std::same_as<A, arg<styled<const lv_font_t*>>>) check_holds_a_value(a.bound);
+  check_holds_a_value(a.bound);
   if constexpr (one_value<decltype(a.v)>) setter(o, lower(a.v.v0), selector);
   else call_with_values(o, a.v, setter, selector, std::make_index_sequence<value_members<decltype(a.v)>.size()>{});
 }
@@ -287,12 +287,12 @@ struct style_held<arg<X>> {
   using type = X;
 };
 
-// Whether a style member follows a state: it is bound, and to no font. A font that is bound
-// follows a crui::scaled_font, which is no state.
+// Whether a style member follows a state: it is bound, and to no crui::scaled_font, which is no
+// state. A sized font follows the state that says its size.
 template <class A>
 constexpr bool follows_a_state(const A& a) {
   if constexpr (std::same_as<A, arg<styled<const lv_font_t*>>>)
-    return false;
+    return a.follows == follows_font_size;
   else
     return a.follows != follows_nothing;
 }
