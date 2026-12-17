@@ -489,7 +489,7 @@ template <class T>
   }
 consteval font_binding bind(const detail::sized_font& font, const T& size) {
   const binding<length> followed = bind(size);
-  return {std::define_static_object(detail::sized_source{&font, followed.source, followed.ops}), &detail::sized_source_ops};
+  return {std::define_static_object(detail::sized_source{&font, followed.source, followed.ops}), &detail::sized_source_ops, true};
 }
 
 // The characters from the space to the tilde and `Extra` on top of them, as the text for the characters of a

@@ -408,6 +408,9 @@ struct text_format {
 struct font_binding {
   const void* source;  // the crui::scaled_font, or what a sized font of crui/font.hpp reads
   detail::source_ops_fn ops{};  // of a sized font; a crui::scaled_font has none
+  // Says which of the two it is: under a sanitizer GCC 16.2 does not compare a function's address
+  // with null in a constant expression.
+  bool sized{};
 };
 
 // A text property bound to a state through a format: crui::bind(speed, "{} km/h").
@@ -743,7 +746,7 @@ struct arg {
     follows = detail::follows_row_field;
   }
 
-  constexpr arg(font_binding b) : set(true), follows(b.ops != nullptr ? detail::follows_font_size : detail::follows_state), v{}, bound(b.source), bound_ops(b.ops), bound_format(nullptr) {
+  constexpr arg(font_binding b) : set(true), follows(b.sized ? detail::follows_font_size : detail::follows_state), v{}, bound(b.source), bound_ops(b.ops), bound_format(nullptr) {
     static_assert(sizeof...(Ts) == 1 && (std::same_as<Ts, styled<const lv_font_t*>> && ...),
                   "crui: crui::bind(font) is for a font property of a style, such as .text_font.");
   }
