@@ -15,10 +15,10 @@
 
 namespace crui {
 
-namespace detail {
-
 /// The fonts of a range of sizes: what crui::font<ttf>.sizes gives.
 struct sized_font {};
+
+namespace detail {
 
 template <const auto& File>
 struct font_file {
@@ -40,7 +40,7 @@ inline constexpr detail::font_file<File> font{};
 /// Binds a font of a style to a sized font, at the size a state or a computed of a length says.
 template <class T>
   requires requires(const T& size) { bind(size); }
-consteval font_binding bind(const detail::sized_font&, const T&) {
+consteval font_binding bind(const sized_font&, const T&) {
   return {};
 }
 

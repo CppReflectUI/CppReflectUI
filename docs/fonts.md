@@ -210,6 +210,15 @@ crui::label({.text = "12", .style = crui::style({.text_font = crui::bind(digits,
 - Each size is a font of its own in flash. Name only the characters you show.
 - It binds in the `.style` of a widget in a constexpr tree, as other bound values do.
 
+A range is the most expensive thing a file can draw, so draw it in a file of its own when it is large. A header declares it with `extern`, every other file names it and draws nothing, and the file that defines it sees the declaration too:
+
+<!-- snippet: tests/sized_font_file.cpp shared -->
+```cpp
+extern const crui::sized_font shared_digits;  // the header's line: without it, a const stays in its file
+
+constinit const crui::sized_font shared_digits = crui::font<barlow_ttf>.sizes(20 * px, 24 * px, "0123456789", 4 * px);
+```
+
 ## What a font costs
 
 Barlow Medium with its 95 characters, measured on <!-- number: measured.date -->2026-12-02<!-- /number --> with [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py): the instructions that a file pays on top of the core, and a size in flash from an earlier measurement.

@@ -276,6 +276,7 @@ cppreflectui_test(static_text)
 cppreflectui_test(setter_order)
 cppreflectui_test(bind_layout)
 cppreflectui_test(sized_font)
+target_sources(sized_font PRIVATE sized_font_file.cpp)
 target_link_libraries(sized_font PRIVATE cppreflectui_test_data)  # the Barlow file
 cppreflectui_test(options)
 add_executable(set_violation set_violation.cpp)

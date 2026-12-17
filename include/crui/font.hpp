@@ -407,7 +407,11 @@ consteval const lv_font_t* make_font(ttf::bytes file, std::int32_t px, std::stri
   return std::define_static_array(std::vector{font}).data();
 }
 
-// The fonts of a range of sizes, smallest first: what crui::font<ttf>.sizes gives.
+}  // namespace detail
+
+// The fonts of a range of sizes, smallest first: what crui::font<ttf>.sizes gives. A range that several files use
+// is drawn in one, as a font is: declare `extern const crui::sized_font icons;` in a header and define it in one
+// file that includes that header, `constinit const crui::sized_font icons = crui::font<ttf>.sizes(...);`.
 struct sized_font {
   const lv_font_t* const* fonts;
   std::int32_t from;
@@ -419,6 +423,8 @@ struct sized_font {
     return fonts[std::clamp((px - from) / step, std::int32_t{0}, count - 1)];
   }
 };
+
+namespace detail {
 
 // One size of a range, in a constant evaluation of its own, as for `glyph`.
 template <font_source File, std::int32_t Px, const char* Characters, std::size_t Size>
@@ -487,7 +493,7 @@ template <class T>
   requires requires(const T& size) {
     { bind(size) } -> std::same_as<binding<length>>;
   }
-consteval font_binding bind(const detail::sized_font& font, const T& size) {
+consteval font_binding bind(const sized_font& font, const T& size) {
   const binding<length> followed = bind(size);
   return {std::define_static_object(detail::sized_source{&font, followed.source, followed.ops}), &detail::sized_source_ops, true};
 }

@@ -12,10 +12,8 @@
 #include "../state.hpp"
 
 #include <crui/crui.hpp>
-#include <crui/font.hpp>
 #include <crui/gesture.hpp>
 #include <crui/icons.hpp>
-#include <crui/icons_font.hpp>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
 
@@ -104,23 +102,10 @@ constinit crui::computed tile_side{
 // The icon of a tile takes its share of the tile. The compiler draws a font for every two pixels from the
 // icon of the smallest tile to that of a whole one, and the tile's size picks one: a glyph drawn at any size
 // would go through a layer, as a scaled tile did.
-constexpr int icon_l        = tok.size.icon_l->raw();
-constexpr int icon_smallest = icon_l * smallest / tile / 2 * 2;
-
-// The applications' icons: the font draws only these.
-constexpr auto tile_icons = crui::font<crui::icons::phosphor_bold_ttf>.sizes(
-  icon_smallest * px, icon_l * px,
-  crui::glyphs<
-    "airplane", "alarm", "barbell", "bicycle", "book-open", "calculator", "calendar", "camera",
-    "car", "clock", "cloud-sun", "credit-card", "door", "drop", "envelope", "flashlight", "gear",
-    "heartbeat", "house", "key", "lamp", "magnifying-glass", "map-trifold", "microphone", "moon",
-    "mountains", "music-notes", "newspaper", "note-pencil", "person-simple-run", "phone", "radio",
-    "timer", "waves", "wind">
-);
 
 template <int At>
 constinit crui::computed icon_side{
-  [](crui::length side) { return side.raw() * icon_l / tile * px; }, tile_side<At>
+  [](crui::length side) { return side.raw() * largest_icon / tile * px; }, tile_side<At>
 };
 
 template <int At>
