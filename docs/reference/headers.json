@@ -1,6 +1,6 @@
 {
   "crui/animate.hpp": ["from_to", "animatable", "animatable_style", "animate", "view_in", "in"],
-  "crui/application.hpp": ["heap_use", "loop_source", "waiting_loop_source", "in_loop", "application"],
+  "crui/application.hpp": ["heap_use", "loop_source", "waiting_loop_source", "in_loop", "lvgl_heap", "application"],
   "crui/but.hpp": ["but"],
   "crui/computed.hpp": ["computed", "dependency", "bind", "effect"],
   "crui/config.hpp": ["described", "settings_unit", "pixel_count", "byte_count", "allow_settings", "rule_settings", "limit_settings", "config", "override", "settings_text", "settings_file", "cfg"],
