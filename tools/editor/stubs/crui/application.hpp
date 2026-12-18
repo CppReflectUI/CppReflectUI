@@ -27,6 +27,20 @@ concept waiting_loop_source = loop_source<S> && requires(S& s, duration due) { s
 
 /// LVGL starts when the application is made, and stops when it goes out of scope.
 /// Declare it first. There is one at a time.
+/// The memory of LVGL's heap, of the size LVGL was built with, in a build with CPPREFLECTUI_PROGRAM_HEAP:
+/// [[gnu::section(".ext_ram.bss")]] constinit crui::lvgl_heap heap;
+struct lvgl_heap {
+  unsigned char bytes[1]{};
+};
+
+namespace detail {
+struct given_heap {
+  given_heap() = default;
+  given_heap(lvgl_heap&) {}
+  given_heap(const lvgl_heap&&) = delete("crui: LVGL uses the heap as long as the application: give it a variable of static storage");
+};
+}  // namespace detail
+
 class application {
  public:
   /// Where the time comes from, and what the loop does while it waits.
@@ -35,6 +49,8 @@ class application {
     duration (*clock)() = nullptr;
     /// What run() does while nothing is due for the given time.
     void (*idle)(duration) = nullptr;
+    /// LVGL's heap, in a build with CPPREFLECTUI_PROGRAM_HEAP: .heap = heap.
+    detail::given_heap heap{};
   };
 
   /// No clock: the program says how much time passed, with advance().

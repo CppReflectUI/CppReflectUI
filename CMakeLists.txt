@@ -12,6 +12,7 @@ option(CPPREFLECTUI_BUILD_MCU_EXAMPLE "Build the slice for a microcontroller (pr
 option(CPPREFLECTUI_PNG "Build LVGL with its PNG decoder, for PNG files decoded on the device (crui::encoded_image)" OFF)
 option(CPPREFLECTUI_JPEG "Build LVGL with its JPEG decoder, for JPEG files decoded on the device (crui::encoded_image)" OFF)
 option(CPPREFLECTUI_TTF "Build LVGL with TinyTTF, for fonts drawn on the device (crui::scaled_font)" OFF)
+option(CPPREFLECTUI_PROGRAM_HEAP "LVGL takes its heap from the program: crui::application app{{.heap = heap}} with a crui::lvgl_heap, which a board places in external RAM. LVGL then keeps no heap of its own" OFF)
 option(CPPREFLECTUI_NO_DEFAULT_THEME "Build LVGL without its own themes (default, simple, mono): 2.5 KB less heap on a microcontroller. Give the display a theme of your own (crui::theme)" OFF)
 option(CPPREFLECTUI_SIGNAL_TYPE "Build cppreflectui::signal_type, Signal's fonts drawn once in a library (crui/signal_fonts.hpp)" OFF)
 option(CPPREFLECTUI_UNITS "Fetch mp-units and link it to CppReflectUI, for values with a unit" OFF)

@@ -7,6 +7,9 @@
 
 #include "check.hpp"
 
+// Drawn in tests/sized_font_file.cpp.
+extern const crui::sized_font shared_digits;
+
 namespace {
 
 using namespace crui::units;
@@ -72,6 +75,22 @@ void a_computed_says_the_size(crui::display& display) {
   check(crui::detail::first_node_of(display.screen().raw()) == nullptr);
 }
 
+constinit crui::state shared_size{20 * px};
+
+constexpr auto shared_tree = crui::group(
+  crui::label({.id = "sized", .text = "12", .style = crui::style({.text_font = crui::bind(shared_digits, shared_size)})})
+);
+
+void a_font_of_another_file_follows_too(crui::display& display) {
+  auto root = crui::mount<shared_tree>(display.screen());
+  if (!root) return check(false);
+  lv_obj_t* label = root->get<"sized">().raw();
+  check(shared_digits.count == 2);
+  check(lv_obj_get_style_text_font(label, LV_PART_MAIN) == shared_digits.fonts[0]);
+  shared_size = 24 * px;
+  check(lv_obj_get_style_text_font(label, LV_PART_MAIN) == shared_digits.fonts[1]);
+}
+
 }  // namespace
 
 int main() {
@@ -79,5 +98,6 @@ int main() {
   crui::display display{app, frame};
   the_font_follows_the_size(display);
   a_computed_says_the_size(display);
+  a_font_of_another_file_follows_too(display);
   return failures == 0 ? 0 : 1;
 }

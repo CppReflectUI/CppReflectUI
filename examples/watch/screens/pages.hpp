@@ -29,7 +29,9 @@ const char* track_title();
 // main's checks.
 int agenda_day();
 int agenda_entry();
-// The application at the centre of the launcher, counted from the first, for main's checks.
+// The application nearest to the centre of the launcher, counted from the first, and the one the
+// grid is on its way to, for main's checks and the scenarios.
 int chosen_application();
+int heading_application();
 
 }  // namespace watch

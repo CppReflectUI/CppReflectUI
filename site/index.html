@@ -514,6 +514,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <li><strong>Icons</strong>: Phosphor's names checked by the compiler, <code>crui::icon&lt;"gear"&gt;</code>, in a font of only the icons a program names</li>
         <li><strong>Signal's typefaces</strong>: a second header sets the theme's text in Barlow and makes a font of digits for a large reading</li>
         <li><strong>Signal's motion</strong>: a pressed button moves its background and its text to the new state together, in Signal's press duration and curve; <code>crui::signal::motion</code> names the durations and curves</li>
+        <li><strong>LVGL's heap where the program puts it</strong>: <code>crui::application app{{.heap = heap}}</code> gives LVGL a <code>crui::lvgl_heap</code>, which a board places in external RAM</li>
         <li><strong>Token-only styles</strong> in read-only memory</li>
         <li><strong>Selectors</strong>: a style for one part in one state, <code>crui::on("knob", "pressed", {...})</code>, in a node or a theme</li>
         <li><strong>Typed state and bindings</strong> with mp-units measures, shared with C code through <code>raw()</code></li>

@@ -188,8 +188,12 @@ What the turn changes is ordinary state:
 
 <!-- snippet: examples/watch/state.hpp state -->
 ```cpp
-// The time of day, as the watch shows it. The platform's clock writes it; here it stands still.
+// The time of day and the date, as the watch shows them. The platform's clock writes them; here they stand still.
 inline constinit crui::state<const char*> clock{"10:09"};
+inline constinit crui::state<const char*> date{"THU 10 DEC"};
+
+// The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
+inline constinit crui::state<const char*> pairing_code{""};
 
 // The volume, in percent of the loudest.
 inline constexpr crui::counter loudest{100};
@@ -230,14 +234,14 @@ crui::task<> rest_y(int to) {
 
 void choose(int at) {
   if (at < 0 || at > last) return;
-  chosen = application{at};
+  heading = application{at};
   crui::spawn(rest_x(grid_x(at)));
   crui::spawn(rest_y(grid_y(at)));
 }
 
 // A turn of the bezel goes to the next application, in reading order.
 void turned(crui::counter steps) {
-  const int to = chosen.get().value + steps.value;
+  const int to = heading.get().value + steps.value;
   choose(to < 0 ? 0 : to > last ? last : to);
 }
 
