@@ -418,6 +418,25 @@ bool something_else_scrolled(lv_obj_t* o) {                                     
   return false;
 }
 
+// A swipe to the quick settings and a swipe back, the second while the pages of the first still
+// slide, a little later each time: every swipe is taken, and the face is drawn as it was before.
+int swipe_there_and_back(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  constexpr int waits[] = {settled, 25, 20, 15, 10, sliding};
+  current               = screen::face;
+  steps(app, settled);
+  const auto before = crui::encode_png(screen);
+  if (!before) return 3;
+  for (const int wait : waits) {
+    drag(app, finger, {across / 2, across / 2}, -1, 0, wait);
+    if (current.get() != screen::quick_settings) return 70;
+    drag(app, finger, {across / 2, across / 2}, 1, 0, settled);
+    if (current.get() != screen::face) return 71;
+    const auto after = crui::encode_png(screen);
+    if (!after || *after != *before) return 72;
+  }
+  return 0;
+}
+
 int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   current = screen::face;
   steps(app, settled);
@@ -469,5 +488,6 @@ int main() {
   if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::leave_the_launcher(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
+  if (const int wrong = watch::swipe_there_and_back(app, finger, display.screen())) return wrong;
   return watch::receive_a_message(app, finger, display.screen());
 }
