@@ -9,6 +9,21 @@
   "date": "2026-11-27",
   "value": 46584717452
  },
+ "esp32s3_flash": {
+  "commit": "165bfc41e90beb739a2d45f7ebad5e92bde9b240",
+  "date": "2026-12-18",
+  "value": 971647
+ },
+ "esp32s3_psram": {
+  "commit": "165bfc41e90beb739a2d45f7ebad5e92bde9b240",
+  "date": "2026-12-18",
+  "value": 110592
+ },
+ "esp32s3_ram": {
+  "commit": "165bfc41e90beb739a2d45f7ebad5e92bde9b240",
+  "date": "2026-12-18",
+  "value": 174000
+ },
  "fonts_drawn": {
   "commit": "b8c1c5bf33c7636b8a3ebcd7ffa3a1f4e5a3a4e7",
   "date": "2026-11-27",
