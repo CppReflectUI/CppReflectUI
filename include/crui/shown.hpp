@@ -328,6 +328,7 @@ struct shown_slot {
   shown_core* owner = nullptr;
   lv_anim_exec_xcb_t moving = nullptr;  // the setter that a transition of the page runs
   std::int32_t at = 0;                 // where that transition stands
+  std::int32_t rest = 0;               // where that setter puts the page when it is at rest
   std::uint32_t in_front_at = 0;       // when it was last at the front: the kept page shown longest ago goes first
   unsigned char axis = 0;              // the axis of that transition: transition_spec::axis
 };
@@ -667,7 +668,10 @@ inline std::uint32_t part_of(const transition_spec& t, std::int32_t from) {
 inline void run_transition(shown_slot& s, const transition_spec& t, std::int32_t from) {
   lv_obj_t* root = s.holds->root(s.memory);
   stop_transition(s);
+  // A page that moved along another property comes to rest in it first: this transition leaves it alone.
+  if (s.moving != nullptr && s.moving != t.step) s.moving(root, s.rest);
   s.moving = t.step;
+  s.rest = s.phase == slot_phase::entering ? t.to : t.from;
   s.at = from;
   s.axis = t.axis;
   lv_anim_t a;
@@ -690,9 +694,10 @@ inline void run_transition(shown_slot& s, const transition_spec& t, std::int32_t
 }
 
 // Where a page that turns round starts: where it stands if the two transitions move the same
-// property, else at the start of the new one.
+// property and it stands within the range of the new one, else at the start of the new one.
 inline std::int32_t turning_from(const shown_slot& s, const transition_spec& next) {
-  return s.moving == next.step ? s.at : next.from;
+  const bool within = (std::int64_t{s.at} - next.from) * (std::int64_t{s.at} - next.to) <= 0;
+  return s.moving == next.step && within ? s.at : next.from;
 }
 
 inline void start_leave(shown_slot& s) {
@@ -1098,12 +1103,26 @@ inline bool give_slots(shown_core& c, std::span<shown_slot> slots, std::byte* ro
 }
 
 // A transparent widget that catches the clicks over a leaving page, and keeps an encoder's turns from it.
+// A swipe that begins on the glass belongs to the page at the front: the glass keeps the press from the
+// page that leaves, not the swipe from the one that comes.
+inline void glass_swiped_cb(lv_event_t* e) {
+  auto& c = *static_cast<shown_core*>(lv_event_get_user_data(e));
+  shown_slot* front = front_slot(c);
+  if (front == nullptr) return;
+  // As LVGL does for a press on the page itself: the first widget from its root up that keeps gestures.
+  lv_obj_t* taker = front->holds->root(front->memory);
+  while (taker != nullptr && lv_obj_is_gesture_bubble(taker)) taker = lv_obj_get_parent(taker);
+  if (taker != nullptr) lv_obj_send_event(taker, LV_EVENT_GESTURE, lv_event_get_param(e));
+}
+
 inline bool make_glass(shown_core& c) {
   if (!c.plan->moving) return true;
   c.glass = lv_obj_create(c.holder);
   if (c.glass == nullptr) return false;
   lv_obj_remove_style_all(c.glass);
   lv_obj_add_event_cb(c.glass, &turn_stop_cb, LV_EVENT_ROTARY, nullptr);
+  lv_obj_add_event_cb(c.glass, &glass_swiped_cb, LV_EVENT_GESTURE, &c);
+  lv_obj_set_gesture_bubble(c.glass, false);  // LVGL sends a swipe to a widget that keeps it
   lv_obj_set_size(c.glass, lv_pct(100), lv_pct(100));
   lv_obj_set_hidden(c.glass, true);
   return true;
@@ -1112,6 +1131,9 @@ inline bool make_glass(shown_core& c) {
 // Starts the node: its slots, its glass, the page of the state's value, and its watcher.
 inline bool start_shown(shown_core& c, std::span<shown_slot> slots, std::byte* room, watch_list& watchers) {
   if (!give_slots(c, slots, room) || !make_glass(c)) return false;
+  // A page that slides lies partly outside the holder, which LVGL takes for content to scroll to: a finger
+  // that moved then scrolled the holder, and LVGL sends no swipe once a scroll has started.
+  lv_obj_set_scrollable(c.holder, false);
   c.changed = &shown_changed;
   c.run = &shown_run;
   watchers.append(c);

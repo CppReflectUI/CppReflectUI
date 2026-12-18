@@ -255,6 +255,30 @@ void a_transition_at_run_time(int argc) {
   check(t.step != slide_in.step);  // y, not x
 }
 
+// A page that leaves along one axis and comes in along the other, kept in between: it comes in with the
+// position of the axis it does not move at rest, not where the leave stopped.
+constexpr auto lift_out = crui::transition({.y = {0 * px, -100 * px}}, 200 * ms);
+constexpr auto crossing = crui::group({.size = {width * px, 100 * px}})[
+    crui::shown(current, {.alive = 3, .enter = slide_in, .leave = slide_out})[
+        crui::is<sub::none, sub::c>(), crui::is<sub::a>(page_a, {.leave = lift_out}), crui::is<sub::b>(page_b)]];
+
+void a_page_that_changes_axis_rests_at_zero(crui::obj screen) {
+  current = sub::none;
+  auto w = crui::mount<crossing>(screen);
+  lv_obj_t* holder = w.root().raw();
+  current = sub::a;
+  crui::settle();
+  lv_test_wait(100);  // a enters along x and is cut half way
+  lv_obj_t* a = root_of(holder, "a");
+  current = sub::b;   // a leaves along y from there
+  crui::settle();
+  lv_test_wait(400);
+  current = sub::a;   // and comes back along x
+  crui::settle();
+  lv_test_wait(400);
+  check(root_of(holder, "a") == a && lv_obj_get_x(a) == 0 && lv_obj_get_y(a) == 0);
+}
+
 }  // namespace
 
 int main(int argc, char**) {
@@ -268,6 +292,7 @@ int main(int argc, char**) {
   comes_back_while_it_leaves(screen);
   a_third_page_cuts_the_leaving_one(screen);
   a_leaving_page_takes_no_clicks(screen);
+  a_page_that_changes_axis_rests_at_zero(screen);
   the_peak_holds_two_pages(screen);
   pages_of_other_files(screen);
   no_room_for_the_slots(screen);

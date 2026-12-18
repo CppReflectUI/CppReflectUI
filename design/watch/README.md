@@ -52,6 +52,7 @@ The first three are the first cut of the example. The others are built after it,
   | Text | Signal | The watch | Capitals | Angle at 300 mm |
   |---|---|---|---|---|
   | `caption` | 13 px | 18 px | 1.20 mm | 13.8 min |
+  | `message` (what a notification says) | 16 px | 26 px | 1.74 mm | 19.9 min |
   | `label`, `body` | 16 px | 22 px | 1.47 mm | 16.8 min |
   | `title`, a unit | 24 px | 26 px | 1.74 mm | 19.9 min |
   | `numeral-m` | 40 px | 40 px | 2.67 mm | 30.6 min |

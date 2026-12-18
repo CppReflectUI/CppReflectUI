@@ -10,8 +10,9 @@
 
 namespace {
 
-constexpr auto type =
-  crui::typeface({{"Phosphor", 700, crui::icons::phosphor_bold_ttf, crui::glyphs<"calendar">}});
+constexpr auto type = crui::typeface(
+  {{"Phosphor", 700, crui::icons::phosphor_bold_ttf, crui::glyphs<"bell", "calendar">}}
+);
 
 }  // namespace
 

@@ -6,7 +6,7 @@ set(pages shell.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.c
     screens/media.cpp screens/agenda.cpp
     design/font_text_numeral_xl.cpp design/font_text_numeral_l.cpp design/font_text_numeral.cpp
     design/font_text_unit.cpp design/font_text_title.cpp design/font_text_label.cpp
-    design/font_text_caption.cpp design/font_icon_control.cpp design/font_icon_turn.cpp
+    design/font_text_caption.cpp design/font_text_message.cpp design/font_icon_control.cpp design/font_icon_turn.cpp
     design/font_icon_mark.cpp design/font_icon_tile.cpp)
 add_library(watch_pages OBJECT ${pages})
 target_link_libraries(watch_pages PUBLIC cppreflectui::cppreflectui cppreflectui_warnings)
@@ -18,7 +18,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
   foreach(picture face quick_settings volume applications launcher_moving navigation map_options notification
-                  media agenda agenda_yesterday back pairing)
+                  media agenda agenda_yesterday back pairing message)
     string(REPLACE "_" "-" reference ${picture})
     add_test(NAME example_watch_${picture}_picture
              COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/watch_out/watch_${picture}.png

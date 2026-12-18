@@ -403,6 +403,65 @@ int pair_a_phone(crui::application& app, crui::obj screen) {
   pairing_code = "";
   return 0;
 }
+
+// A message that arrives is shown over the open screen, and putting it away goes back there. One that is longer
+// than the face wraps.
+// Whether a widget below `o` is scrolled that is not the message's own page: a drag that goes on past the
+// end of that page must not move the screen or a holder of pages.
+bool something_else_scrolled(lv_obj_t* o) {                                       // C API
+  const bool own   = lv_obj_get_scroll_dir(o) == LV_DIR_VER;                      // C API
+  const bool moved = lv_obj_get_scroll_x(o) != 0 || lv_obj_get_scroll_y(o) != 0;  // C API
+  if (moved && !own) return true;
+  const auto count = static_cast<int32_t>(lv_obj_get_child_count(o));  // C API
+  for (int32_t i = 0; i < count; ++i)
+    if (something_else_scrolled(lv_obj_get_child(o, i))) return true;  // C API
+  return false;
+}
+
+// A swipe to the quick settings and a swipe back, the second while the pages of the first still
+// slide, a little later each time: every swipe is taken, and the face is drawn as it was before.
+int swipe_there_and_back(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  constexpr int waits[] = {settled, 25, 20, 15, 10, sliding};
+  current               = screen::face;
+  steps(app, settled);
+  const auto before = crui::encode_png(screen);
+  if (!before) return 3;
+  for (const int wait : waits) {
+    drag(app, finger, {across / 2, across / 2}, -1, 0, wait);
+    if (current.get() != screen::quick_settings) return 70;
+    drag(app, finger, {across / 2, across / 2}, 1, 0, settled);
+    if (current.get() != screen::face) return 71;
+    const auto after = crui::encode_png(screen);
+    if (!after || *after != *before) return 72;
+  }
+  return 0;
+}
+
+int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  current = screen::face;
+  steps(app, settled);
+  message_kind  = "EMAIL";
+  message_title = "Zażółć gęślą jaźń i jeszcze raz";
+  message_text  = "Dzień dobry, spotkanie przesunięte na jutro na 9:30. Czy pasuje? Pozdrawiam...";
+  show_message();
+  steps(app, settled);
+  if (current.get() != screen::notification) return 61;
+  if (!crui::write_png(screen, "watch_message.png")) return 3;
+  put_message_away();
+  steps(app, settled);
+  if (current.get() != screen::face) return 62;
+  show_message();
+  steps(app, settled);
+  message_text =
+    "Dzień dobry, spotkanie przesunięte na jutro. Czy pasuje? Pozdrawiam i do zobaczenia.";
+  constexpr int toward[] = {
+    -1, 1, -1, 1, 1
+  };  // up past the end of the page, then down past its start
+  for (const int way : toward) drag(app, finger, {across / 2, across / 2}, 0, way * 3);
+  if (something_else_scrolled(screen.raw())) return 64;  // C API
+  drag(app, finger, at_the_top, 0, 1);
+  return current.get() == screen::face ? 0 : 63;
+}
 //! [checks]
 
 }  // namespace watch
@@ -428,5 +487,7 @@ int main() {
   if (const int wrong = watch::play_the_music(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::leave_the_launcher(app, finger, display.screen())) return wrong;
-  return watch::pair_a_phone(app, display.screen());
+  if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
+  if (const int wrong = watch::swipe_there_and_back(app, finger, display.screen())) return wrong;
+  return watch::receive_a_message(app, finger, display.screen());
 }
