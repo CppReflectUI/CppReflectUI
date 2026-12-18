@@ -42,6 +42,7 @@ constexpr std::uint8_t text_attribute   = 3;
 constexpr std::size_t source_bytes      = 8;                   // event, flags, category, count, id (4)
 constexpr std::size_t reply_head        = 5;                   // command, id (4)
 constexpr std::size_t attribute_head    = 3;                   // id, length (2)
+constexpr std::uint32_t app_wait_ms     = 1500;                // the phone does not name the app by now: show it without
 constexpr std::uint32_t quiet_ms        = 1000;                // no more old ones for this long: show the newest
 constexpr std::size_t reply_bytes =
   reply_head + 3 * attribute_head + phone_appid_bytes + phone_title_bytes + phone_text_bytes;
@@ -62,6 +63,7 @@ char app_id[phone_appid_bytes + 1];
 bool asking_for_app = false;
 wanted newest_old;       // the newest of those from before, until no more come
 ble_npl_callout settled;
+ble_npl_callout app_wait;
 bool callout_made = false;
 
 std::mutex lock;         // guards `shown`, which the watch's task reads
@@ -112,8 +114,23 @@ void publish(phone_message m) {
   shown      = m;
 }
 
+// The notification is shown when the phone has named its app, or without the name when it does not.
+void show_it(phone_message m) {
+  ble_npl_callout_stop(&app_wait);
+  asking_for_app = false;
+  reply_length   = 0;
+  ESP_LOGI(tag, "shown: category %u, app %zu, title %zu, text %zu bytes", static_cast<unsigned>(m.category),
+           std::strlen(m.app), std::strlen(m.title), std::strlen(m.text));
+  publish(m);
+}
+
+void app_not_named(ble_npl_event*) {
+  if (asking_for_app) show_it(partial);
+}
+
 // Asks the phone for the name of the app, whose identifier is in `app_id`: the notification is shown with it.
 void ask_for_app() {
+  if (*app_id == 0) return show_it(partial);
   std::uint8_t command[2 + phone_appid_bytes + 1 + 1];
   std::size_t length = 0;
   command[length++]  = get_app_attributes;
@@ -123,6 +140,7 @@ void ask_for_app() {
   reply_length      = 0;
   asking_for_app    = true;
   write_control(command, length);
+  ble_npl_callout_reset(&app_wait, ble_npl_time_ms_to_ticks32(app_wait_ms));
 }
 
 // The name of the app, from the reply to the question: the command, the identifier and its end, then the
@@ -132,9 +150,7 @@ void app_named() {
   while (at < reply_length && reply[at] != 0) ++at;
   ++at;
   if (!attribute(at, partial.app)) return;  // more is on its way
-  asking_for_app = false;
-  reply_length   = 0;
-  publish(partial);
+  show_it(partial);
 }
 
 void old_ones_are_in(ble_npl_event*) { ask(newest_old); }
@@ -222,6 +238,7 @@ namespace ancs {
 void start(std::uint16_t connection) {
   if (!callout_made) {
     ble_npl_callout_init(&settled, nimble_port_get_dflt_eventq(), old_ones_are_in, nullptr);
+    ble_npl_callout_init(&app_wait, nimble_port_get_dflt_eventq(), app_not_named, nullptr);
     callout_made = true;
   }
   stop();
@@ -239,6 +256,7 @@ void received(std::uint16_t handle, const os_mbuf* from) {
 
 void stop() {
   if (callout_made) ble_npl_callout_stop(&settled);
+  if (callout_made) ble_npl_callout_stop(&app_wait);
   source = control = data = end_of_service = 0;
   reply_length = 0;
 }
