@@ -328,6 +328,7 @@ struct shown_slot {
   shown_core* owner = nullptr;
   lv_anim_exec_xcb_t moving = nullptr;  // the setter that a transition of the page runs
   std::int32_t at = 0;                 // where that transition stands
+  std::int32_t rest = 0;               // where that setter puts the page when it is at rest
   std::uint32_t in_front_at = 0;       // when it was last at the front: the kept page shown longest ago goes first
   unsigned char axis = 0;              // the axis of that transition: transition_spec::axis
 };
@@ -667,7 +668,10 @@ inline std::uint32_t part_of(const transition_spec& t, std::int32_t from) {
 inline void run_transition(shown_slot& s, const transition_spec& t, std::int32_t from) {
   lv_obj_t* root = s.holds->root(s.memory);
   stop_transition(s);
+  // A page that moved along another property comes to rest in it first: this transition leaves it alone.
+  if (s.moving != nullptr && s.moving != t.step) s.moving(root, s.rest);
   s.moving = t.step;
+  s.rest = s.phase == slot_phase::entering ? t.to : t.from;
   s.at = from;
   s.axis = t.axis;
   lv_anim_t a;
