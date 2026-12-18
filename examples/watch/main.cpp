@@ -408,10 +408,12 @@ int pair_a_phone(crui::application& app, crui::obj screen) {
 // than the face wraps.
 // Whether a widget below `o` is scrolled that is not the message's own page: a drag that goes on past the
 // end of that page must not move the screen or a holder of pages.
-bool something_else_scrolled(lv_obj_t* o) {  // C API
-  if (lv_obj_get_scroll_dir(o) != LV_DIR_VER && (lv_obj_get_scroll_x(o) != 0 || lv_obj_get_scroll_y(o) != 0))
-    return true;  // C API
-  for (int32_t i = 0; i < static_cast<int32_t>(lv_obj_get_child_count(o)); ++i)  // C API
+bool something_else_scrolled(lv_obj_t* o) {                                       // C API
+  const bool own   = lv_obj_get_scroll_dir(o) == LV_DIR_VER;                      // C API
+  const bool moved = lv_obj_get_scroll_x(o) != 0 || lv_obj_get_scroll_y(o) != 0;  // C API
+  if (moved && !own) return true;
+  const auto count = static_cast<int32_t>(lv_obj_get_child_count(o));  // C API
+  for (int32_t i = 0; i < count; ++i)
     if (something_else_scrolled(lv_obj_get_child(o, i))) return true;  // C API
   return false;
 }
@@ -431,9 +433,12 @@ int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj
   if (current.get() != screen::face) return 62;
   show_message();
   steps(app, settled);
-  message_text = "Dzień dobry, spotkanie przesunięte na jutro na 9:30. Czy pasuje? Pozdrawiam serdecznie i do zobaczenia.";
-  for (const int toward : {-1, 1, -1, 1, 1})  // up past the end of the page, then down past its start
-    drag(app, finger, {across / 2, across / 2}, 0, toward * 3);
+  message_text =
+    "Dzień dobry, spotkanie przesunięte na jutro. Czy pasuje? Pozdrawiam i do zobaczenia.";
+  constexpr int toward[] = {
+    -1, 1, -1, 1, 1
+  };  // up past the end of the page, then down past its start
+  for (const int way : toward) drag(app, finger, {across / 2, across / 2}, 0, way * 3);
   if (something_else_scrolled(screen.raw())) return 64;  // C API
   drag(app, finger, at_the_top, 0, 1);
   return current.get() == screen::face ? 0 : 63;
