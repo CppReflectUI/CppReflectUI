@@ -196,6 +196,13 @@ jobs:
         run: ccache --show-stats --verbose
       - name: Test
         run: ctest --preset host-v96-no-theme -R '^no_default_theme$'
+      # LVGL with the heap of the program (CPPREFLECTUI_PROGRAM_HEAP): the other tests call
+      # lv_init themselves and give it none, so only the tests of this build run.
+      - name: Build and test with a heap the program gives
+        run: |
+          cmake --preset host-v96-program-heap
+          cmake --build --preset host-v96-program-heap --target program_heap
+          ctest --preset host-v96-program-heap -R '^program_heap'
 
   # The image with Clang, for the job below.
   # The stack of one run-time set on a Cortex-M4, on the change and on the base it merges into
