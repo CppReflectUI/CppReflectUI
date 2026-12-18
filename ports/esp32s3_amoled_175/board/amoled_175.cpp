@@ -186,21 +186,72 @@ void listen_to_the_console() {
   if (usb_serial_jtag_driver_install(&console) == ESP_OK) usb_serial_jtag_vfs_use_driver();
 }
 
-// The console asked for the screen: the copy starts, the screen is drawn whole into it, and it is printed
-// once that is done.
+// What the console may ask for, one line each: `s` for the screen, and `w x0 y0 x1 y1 ms` for a finger that
+// goes down at the first point, moves to the second in a straight line in that time, and lifts. The board
+// answers a swipe with the line TOUCH-END when the finger has lifted.
+constexpr std::size_t longest_line = 48;
+constinit char line_[longest_line]{};
+constinit std::size_t line_length = 0;
+
+// A finger the console moves. It is fed where the touch chip's reports are, so the application cannot tell.
+struct told_finger {
+  crui::point from{};
+  crui::point to{};
+  std::int64_t began_us = 0;
+  std::int64_t lasts_us = 0;
+  bool down             = false;
+};
+constinit told_finger told{};
+constexpr int swipe_numbers = 5;
+
+void ask_for_the_screen() {
+  if (shown_on == nullptr) return;
+  if (sent_copy == nullptr)
+    sent_copy = static_cast<std::byte*>(heap_caps_calloc(1, copy_bytes, MALLOC_CAP_SPIRAM));
+  if (sent_copy == nullptr) return;
+  lv_obj_invalidate(lv_display_get_screen_active(shown_on));
+  print_at_us = esp_timer_get_time() + drawn_in_us;
+}
+
+void obey(const char* line) {
+  int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
+  if (line[0] == screen_asked && line[1] == 0) return ask_for_the_screen();
+  if (std::sscanf(line, "w %d %d %d %d %d", &x0, &y0, &x1, &y1, &ms) != swipe_numbers || ms <= 0) return;
+  told = {
+    .from     = {std::clamp(x0, 0, across - 1), std::clamp(y0, 0, across - 1)},
+    .to       = {std::clamp(x1, 0, across - 1), std::clamp(y1, 0, across - 1)},
+    .began_us = esp_timer_get_time(),
+    .lasts_us = std::int64_t{ms} * us_a_ms,
+    .down     = true,
+  };
+}
+
+// Reads what the console sent, a line at a time, and prints the screen once it has been drawn whole.
 void answer_the_console() {
-  char asked = 0;
-  if (usb_serial_jtag_read_bytes(&asked, 1, 0) == 1 && asked == screen_asked && shown_on != nullptr) {
-    if (sent_copy == nullptr)
-      sent_copy = static_cast<std::byte*>(heap_caps_calloc(1, copy_bytes, MALLOC_CAP_SPIRAM));
-    if (sent_copy == nullptr) return;
-    lv_obj_invalidate(lv_display_get_screen_active(shown_on));
-    print_at_us = esp_timer_get_time() + drawn_in_us;
+  char next = 0;
+  while (usb_serial_jtag_read_bytes(&next, 1, 0) == 1) {
+    if (next == '\n' || next == '\r') {
+      line_[line_length] = 0;
+      if (line_length != 0) obey(line_);
+      line_length = 0;
+    } else if (line_length + 1 < longest_line) {
+      line_[line_length++] = next;
+    }
   }
   if (print_at_us != 0 && esp_timer_get_time() >= print_at_us) {
     print_at_us = 0;
     print_the_screen();
   }
+}
+
+// Where the told finger is now, and whether it has reached its end.
+crui::point told_at(std::int64_t now, bool& ended) {
+  const std::int64_t gone = std::min(now - told.began_us, told.lasts_us);
+  ended                   = gone == told.lasts_us;
+  const auto along        = [gone](int from, int to) {
+    return from + static_cast<int>((to - from) * gone / told.lasts_us);
+  };
+  return {along(told.from.x, told.to.x), along(told.from.y, told.to.y)};
 }
 
 // Gives a filled buffer to the panel, which says when it has gone.
@@ -522,6 +573,14 @@ void amoled_175::poll() {
   if (!started_) return;
   answer_the_console();
   if (!finger_) return;
+  if (told.down) {
+    bool ended           = false;
+    const crui::point at = told_at(esp_timer_get_time(), ended);
+    finger_(at, ended ? crui::released : crui::pressed);
+    told.down = !ended;
+    if (ended) std::printf("\nTOUCH-END\n");
+    return;
+  }
   const std::int64_t now = esp_timer_get_time();
   if (report_waits.exchange(false, std::memory_order_relaxed)) {
     reported_us_ = now;

@@ -49,6 +49,21 @@ class Decode(unittest.TestCase):
             board_screen.decode("I (12) boot: nothing\n")
 
 
+class Steps(unittest.TestCase):
+    def test_a_swipe_is_one_line_of_five_numbers(self):
+        self.assertEqual(board_screen.swipe_line("400,233,60,233,150"), b"w 400 233 60 233 150\n")
+
+    def test_a_swipe_with_no_time_is_refused(self):
+        with self.assertRaisesRegex(board_screen.BadScreen, "x0,y0,x1,y1,ms"):
+            board_screen.swipe_line("400,233,60,233")
+        with self.assertRaisesRegex(board_screen.BadScreen, "x0,y0,x1,y1,ms"):
+            board_screen.swipe_line("400,233,60,233,0")
+
+    def test_an_unknown_step_is_refused(self):
+        with self.assertRaisesRegex(board_screen.BadScreen, "a step is"):
+            board_screen.run(None, "tap:1,2")
+
+
 class Png(unittest.TestCase):
     def test_the_file_holds_the_pixels(self):
         png = board_screen.png_of(2, 1, bytes((255, 0, 0, 0, 0, 255)))
