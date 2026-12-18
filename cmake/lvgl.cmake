@@ -53,6 +53,11 @@ endif()
 # Page memory: LVGL allocates what a page of crui::shown builds in a block that the page's slot holds,
 # and the rest in a shared pool of CPPREFLECTUI_LVGL_HEAP_BYTES (lib/page_memory/page_memory.cpp). The
 # allocator is LVGL's custom one, and the shared pool is LVGL's TLSF, which the custom setting leaves out.
+# Both replace LVGL's allocator with a custom one, and only one allocator can be LVGL's.
+if(CPPREFLECTUI_PAGE_MEMORY AND CPPREFLECTUI_PROGRAM_HEAP)
+  message(FATAL_ERROR "CPPREFLECTUI_PAGE_MEMORY and CPPREFLECTUI_PROGRAM_HEAP cannot both be ON: each puts its own allocator in LVGL's place. "
+                      "Turn one of them off.")
+endif()
 option(CPPREFLECTUI_PAGE_MEMORY "Pages of crui::shown get a block of memory of their own, sized by the compiler" OFF)
 if(CPPREFLECTUI_PAGE_MEMORY)
   target_compile_definitions(lvgl PUBLIC LV_USE_STDLIB_MALLOC=LV_STDLIB_CUSTOM LV_USE_TLSF=1)

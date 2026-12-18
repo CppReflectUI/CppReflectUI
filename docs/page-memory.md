@@ -38,3 +38,4 @@ The sizes of LVGL's structs are read by the build from LVGL's private header, wi
 - The allowances are fitted on a 64-bit host. They are counted in pointers, and are not yet checked on a 32-bit board.
 - The allocator takes no lock: use it with `LV_USE_OS` off, LVGL's default.
 - `LV_MEM_ADR` and `LV_MEM_POOL_ALLOC` have no effect with page memory.
+- `CPPREFLECTUI_PROGRAM_HEAP` cannot be on with it: each puts its own allocator in LVGL's place, and the configure step stops with a message.
