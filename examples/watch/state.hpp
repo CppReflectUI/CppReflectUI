@@ -52,8 +52,9 @@ inline void swiped_down(crui::swipe way) {
 //! [screens]
 
 //! [state]
-// The time of day, as the watch shows it. The platform's clock writes it; here it stands still.
+// The time of day and the date, as the watch shows them. The platform's clock writes them; here they stand still.
 inline constinit crui::state<const char*> clock{"10:09"};
+inline constinit crui::state<const char*> date{"THU 10 DEC"};
 
 // The volume, in percent of the loudest.
 inline constexpr crui::counter loudest{100};
