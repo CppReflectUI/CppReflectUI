@@ -191,6 +191,32 @@ void a_change_half_way_turns_the_pictures_round(crui::application& app, crui::ob
   check(text_of_the_page(w.root().raw()) == "one");
 }
 
+// Changes that come at any moment of a slide, in any order, leave one page standing and LVGL drawing again.
+void changes_at_any_moment_leave_one_page_and_a_drawing_display(crui::application& app, crui::obj screen, recorder& panel) {
+  constexpr step values[] = {step::one, step::two, step::above};
+  current = step::one;
+  auto w = crui::mount<pages>(screen);
+  run(app, 3);
+  unsigned seed = 12345;
+  const auto next = [&seed](unsigned bound) {
+    seed = seed * 1103515245u + 12345u;
+    return (seed >> 16) % bound;
+  };
+  for (int round = 0; round < 200; ++round) {
+    for (int change = 0; change < 4; ++change) {
+      current = values[next(3)];
+      run(app, static_cast<int>(next(steps_past_a_slide / 2)) + 1);
+    }
+    run(app, steps_past_a_slide);
+    one_page_stands(w.root().raw());
+    const int drawn_before = panel.drawn;
+    lv_obj_invalidate(screen.raw());
+    run(app, 3);
+    check(panel.drawn > drawn_before);  // the display is LVGL's again: a frozen display draws nothing
+    if (failures != 0) return;
+  }
+}
+
 // A page that fades changes more than its place: LVGL draws the slide.
 void a_fade_is_drawn_by_lvgl(crui::application& app, crui::obj screen, recorder& panel) {
   current = step::one;
@@ -265,6 +291,7 @@ int main() {
   the_way_back_is_shown_from_the_left(app, screen, panel);
   a_slide_from_above(app, screen, panel);
   a_change_half_way_turns_the_pictures_round(app, screen, panel);
+  changes_at_any_moment_leave_one_page_and_a_drawing_display(app, screen, panel);
   a_fade_is_drawn_by_lvgl(app, screen, panel);
   a_screen_with_more_than_the_pages_is_drawn_by_lvgl(app, screen, panel);
   a_tree_that_ends_in_a_slide_gives_the_display_back(app, screen, panel);

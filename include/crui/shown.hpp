@@ -694,9 +694,10 @@ inline void run_transition(shown_slot& s, const transition_spec& t, std::int32_t
 }
 
 // Where a page that turns round starts: where it stands if the two transitions move the same
-// property, else at the start of the new one.
+// property and it stands within the range of the new one, else at the start of the new one.
 inline std::int32_t turning_from(const shown_slot& s, const transition_spec& next) {
-  return s.moving == next.step ? s.at : next.from;
+  const bool within = (std::int64_t{s.at} - next.from) * (std::int64_t{s.at} - next.to) <= 0;
+  return s.moving == next.step && within ? s.at : next.from;
 }
 
 inline void start_leave(shown_slot& s) {
