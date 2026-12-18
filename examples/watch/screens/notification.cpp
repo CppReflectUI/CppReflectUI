@@ -38,12 +38,12 @@ constexpr auto message = crui::group(
   crui::label(
     {.text  = crui::bind(message_title),
      .width = 100 * pct,
-     .style = title_text | crui::style({.text_align = "center"})}
+     .style = crui::look<"muted"> | title_text | crui::style({.text_align = "center"})}
   ),
   crui::label(
     {.text  = crui::bind(message_text),
      .width = 100 * pct,
-     .style = caption_text | crui::style({.text_align = "center"})}
+     .style = message_body | crui::style({.text_align = "center"})}
   )
 );
 
@@ -61,8 +61,9 @@ constexpr auto answers = crui::group(
 //! [message]
 
 constexpr auto notification = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_away}, now,
-  crui::group({.style = crui::look<"safe">}, message, answers)
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_away},
+  crui::group({.scroll_dir = "ver", .style = crui::look<"message-page">}, message, answers),
+  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_away}), now
 );
 
 }  // namespace

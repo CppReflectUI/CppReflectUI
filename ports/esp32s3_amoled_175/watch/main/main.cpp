@@ -97,8 +97,22 @@ void drawable(std::string_view from, char* to) {
   to[out] = 0;
 }
 
+// `text` in capitals, which is how the chip of a message is set: ASCII, and the Polish letters.
+void in_capitals(char* text) {
+  static constexpr std::pair<std::string_view, std::string_view> polish[] = {
+    {"ą", "Ą"}, {"ć", "Ć"}, {"ę", "Ę"}, {"ł", "Ł"}, {"ń", "Ń"}, {"ó", "Ó"}, {"ś", "Ś"}, {"ź", "Ź"}, {"ż", "Ż"},
+  };
+  for (char* c = text; *c != 0; ++c) {
+    if (*c >= 'a' && *c <= 'z') *c = static_cast<char>(*c - 'a' + 'A');
+    for (const auto& [small, capital] : polish)
+      if (std::string_view{c, 2} == small) std::memcpy(c, capital.data(), 2);
+    if (static_cast<unsigned char>(*c) >= 0x80) ++c;  // the second byte of a letter
+  }
+}
+
 void write_the_message() {
   constexpr std::size_t room = board::phone_title_bytes + board::phone_text_bytes + 1;
+  static char app[board::phone_app_bytes + 1];
   static char title[room];
   static char text[room];
   static std::uint32_t seen = 0;
@@ -106,9 +120,11 @@ void write_the_message() {
   if (m.sequence == seen) return;
   seen = m.sequence;
   if (!m.there) return watch::put_message_away();
+  drawable(m.app, app);
+  in_capitals(app);
   drawable(m.title, title);
   drawable(m.text, text);
-  watch::message_kind  = kinds[m.category < std::size(kinds) ? m.category : 0];
+  watch::message_kind  = *app != 0 ? app : kinds[m.category < std::size(kinds) ? m.category : 0];
   watch::message_title = title;
   watch::message_text  = text;
   watch::show_message();

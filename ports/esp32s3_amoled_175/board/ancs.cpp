@@ -32,6 +32,9 @@ constexpr ble_uuid128_t data_id    = uuid({0xfb, 0x7b, 0x7c, 0xce, 0x6a, 0xb3, 0
 enum : std::uint8_t { added = 0, removed = 2 };                // the events of the source
 constexpr std::uint8_t already_there    = 1 << 2;              // the flag of a notification from before we asked
 constexpr std::uint8_t get_attributes   = 0;                   // the commands of the control point
+constexpr std::uint8_t get_app_attributes = 1;
+constexpr std::uint8_t app_identifier   = 0;                   // the attribute of a notification; the name of an app is attribute 0 too
+constexpr std::uint8_t app_name         = 0;
 constexpr std::uint8_t perform_action   = 2;
 constexpr std::uint8_t negative_action  = 1;
 constexpr std::uint8_t title_attribute  = 1;
@@ -40,7 +43,8 @@ constexpr std::size_t source_bytes      = 8;                   // event, flags, 
 constexpr std::size_t reply_head        = 5;                   // command, id (4)
 constexpr std::size_t attribute_head    = 3;                   // id, length (2)
 constexpr std::uint32_t quiet_ms        = 1000;                // no more old ones for this long: show the newest
-constexpr std::size_t reply_bytes = reply_head + 2 * attribute_head + phone_title_bytes + phone_text_bytes;
+constexpr std::size_t reply_bytes =
+  reply_head + 3 * attribute_head + phone_appid_bytes + phone_title_bytes + phone_text_bytes;
 
 std::uint16_t connection_of = BLE_HS_CONN_HANDLE_NONE;
 std::uint16_t source = 0, control = 0, data = 0, end_of_service = 0;
@@ -53,6 +57,9 @@ struct wanted {
   std::uint8_t category = 0;
 };
 wanted asked;            // whose attributes are on their way
+phone_message partial;   // what the phone has told of it, until the app has a name
+char app_id[phone_appid_bytes + 1];
+bool asking_for_app = false;
 wanted newest_old;       // the newest of those from before, until no more come
 ble_npl_callout settled;
 bool callout_made = false;
@@ -76,13 +83,58 @@ void write_control(const std::uint8_t* command, std::size_t length) {
 }
 
 void ask(wanted about) {
-  asked        = about;
-  reply_length = 0;
-  std::uint8_t command[] = {get_attributes, 0, 0, 0, 0,
-                            title_attribute, phone_title_bytes, 0,
+  asked          = about;
+  reply_length   = 0;
+  asking_for_app = false;
+  std::uint8_t command[] = {get_attributes, 0, 0, 0, 0, app_identifier, title_attribute, phone_title_bytes, 0,
                             text_attribute, phone_text_bytes, 0};
   put_id(command + 1, about.id);
   write_control(command, sizeof command);
+}
+
+// The attribute at `at` into `to`, or false if the reply does not hold it whole yet.
+template <std::size_t Size>
+bool attribute(std::size_t& at, char (&to)[Size]) {
+  if (at + attribute_head > reply_length) return false;
+  const std::size_t length = reply[at + 1] | reply[at + 2] << 8;
+  at += attribute_head;
+  if (at + length > reply_length) return false;
+  const std::size_t kept = length < Size - 1 ? length : Size - 1;
+  std::memcpy(to, reply + at, kept);
+  to[kept] = 0;
+  at += length;
+  return true;
+}
+
+void publish(phone_message m) {
+  const std::lock_guard held{lock};
+  m.sequence = shown.sequence + 1;
+  shown      = m;
+}
+
+// Asks the phone for the name of the app, whose identifier is in `app_id`: the notification is shown with it.
+void ask_for_app() {
+  std::uint8_t command[2 + phone_appid_bytes + 1 + 1];
+  std::size_t length = 0;
+  command[length++]  = get_app_attributes;
+  for (const char* c = app_id; *c != 0; ++c) command[length++] = static_cast<std::uint8_t>(*c);
+  command[length++] = 0;
+  command[length++] = app_name;
+  reply_length      = 0;
+  asking_for_app    = true;
+  write_control(command, length);
+}
+
+// The name of the app, from the reply to the question: the command, the identifier and its end, then the
+// attribute (id, length, text).
+void app_named() {
+  std::size_t at = 1;
+  while (at < reply_length && reply[at] != 0) ++at;
+  ++at;
+  if (!attribute(at, partial.app)) return;  // more is on its way
+  asking_for_app = false;
+  reply_length   = 0;
+  publish(partial);
 }
 
 void old_ones_are_in(ble_npl_event*) { ask(newest_old); }
@@ -104,33 +156,18 @@ void source_told(const std::uint8_t* n) {
   ble_npl_callout_reset(&settled, ble_npl_time_ms_to_ticks32(quiet_ms));
 }
 
-// The attribute at `at` into `to`, or false if the reply does not hold it whole yet.
-template <std::size_t Size>
-bool attribute(std::size_t& at, char (&to)[Size]) {
-  if (at + attribute_head > reply_length) return false;
-  const std::size_t length = reply[at + 1] | reply[at + 2] << 8;
-  at += attribute_head;
-  if (at + length > reply_length) return false;
-  const std::size_t kept = length < Size - 1 ? length : Size - 1;
-  std::memcpy(to, reply + at, kept);
-  to[kept] = 0;
-  at += length;
-  return true;
-}
-
 void reply_told(const os_mbuf* from) {
   const std::size_t length = OS_MBUF_PKTLEN(from);
   if (reply_length + length > sizeof reply) return;
   os_mbuf_copydata(from, 0, static_cast<int>(length), reply + reply_length);
   reply_length += length;
+  if (asking_for_app) return app_named();
   if (reply_length < reply_head || reply[0] != get_attributes || id_at(reply + 1) != asked.id) return;
   phone_message m{.there = true, .id = asked.id, .category = asked.category};
   std::size_t at = reply_head;
-  if (!attribute(at, m.title) || !attribute(at, m.text)) return;  // more is on its way
-  reply_length = 0;
-  const std::lock_guard held{lock};
-  m.sequence = shown.sequence + 1;
-  shown      = m;
+  if (!attribute(at, app_id) || !attribute(at, m.title) || !attribute(at, m.text)) return;  // more is on its way
+  partial = m;
+  ask_for_app();
 }
 
 int subscribed(std::uint16_t, const ble_gatt_error* error, ble_gatt_attr*, void*) {

@@ -406,7 +406,7 @@ int pair_a_phone(crui::application& app, crui::obj screen) {
 
 // A message that arrives is shown over the open screen, and putting it away goes back there. One that is longer
 // than the face wraps.
-int receive_a_message(crui::application& app, crui::obj screen) {
+int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   current = screen::face;
   steps(app, settled);
   message_kind  = "EMAIL";
@@ -418,7 +418,11 @@ int receive_a_message(crui::application& app, crui::obj screen) {
   if (!crui::write_png(screen, "watch_message.png")) return 3;
   put_message_away();
   steps(app, settled);
-  return current.get() == screen::face ? 0 : 62;
+  if (current.get() != screen::face) return 62;
+  show_message();
+  steps(app, settled);
+  drag(app, finger, at_the_top, 0, 1);
+  return current.get() == screen::face ? 0 : 63;
 }
 //! [checks]
 
@@ -446,5 +450,5 @@ int main() {
   if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::leave_the_launcher(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
-  return watch::receive_a_message(app, display.screen());
+  return watch::receive_a_message(app, finger, display.screen());
 }
