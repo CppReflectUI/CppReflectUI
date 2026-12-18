@@ -56,6 +56,9 @@ inline void swiped_down(crui::swipe way) {
 inline constinit crui::state<const char*> clock{"10:09"};
 inline constinit crui::state<const char*> date{"THU 10 DEC"};
 
+// The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
+inline constinit crui::state<const char*> pairing_code{""};
+
 // The volume, in percent of the loudest.
 inline constexpr crui::counter loudest{100};
 inline constexpr crui::counter volume_step{5};

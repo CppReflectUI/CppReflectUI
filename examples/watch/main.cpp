@@ -394,6 +394,15 @@ int leave_the_launcher(crui::application& app, crui::pointer<>& finger, crui::ob
   swipe(app, finger, 1);
   return current.get() == screen::face ? 0 : 14;
 }
+
+// A phone that pairs shows its code over the open page, and the page is back when it is done.
+int pair_a_phone(crui::application& app, crui::obj screen) {
+  pairing_code = "123456";
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_pairing.png")) return 3;
+  pairing_code = "";
+  return 0;
+}
 //! [checks]
 
 }  // namespace watch
@@ -418,5 +427,6 @@ int main() {
     return wrong;
   if (const int wrong = watch::play_the_music(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
-  return watch::leave_the_launcher(app, finger, display.screen());
+  if (const int wrong = watch::leave_the_launcher(app, finger, display.screen())) return wrong;
+  return watch::pair_a_phone(app, display.screen());
 }
