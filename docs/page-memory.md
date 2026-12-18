@@ -27,7 +27,7 @@ The compiler adds up, for each widget, the size of LVGL's struct, an allowance f
 
 A slot of `crui::shown` holds its page and the page's block, so the node needs as many blocks as `.alive`. With pages of other files (`crui::page`), each slot is one allocation of the shared pool, made when the tree is mounted.
 
-With `.alive = 1` and no transition, a new page can be built while LVGL still holds a piece of the old one. It is then built in the shared pool.
+With `.alive = 1` and no transition, the new page is built in the block of the page it replaces, also when LVGL still holds a piece of the old one: LVGL frees some things late (the display's event for a label that has not been laid out yet, until the event that is being sent ends). Such a piece stays in the block among its free parts, and the new page is built around it. The block has room for that as long as it was sized with its allowance: only a page that does not fit takes the rest from the shared pool.
 
 ## LVGL's version
 

@@ -32,7 +32,7 @@ struct outside_pages_while {
 };
 
 // Opens a page's block over `bytes` bytes at `memory`, which the caller owns and keeps until
-// `release_page_block`. Blocks nest: the block opened last takes the allocations until it is
+// `abandon_page_block`. Blocks nest: the block opened last takes the allocations until it is
 // closed. False when no more blocks can be open at once.
 bool open_page_block(void* memory, std::size_t bytes);
 
@@ -58,8 +58,8 @@ struct page_block_report {
 };
 std::size_t page_blocks(page_block_report* out, std::size_t room);
 
-// How many pages were built in the shared pool because their block could not be opened: its last
-// page not yet freed by LVGL, or too many blocks at once.
+// How many pages were built in the shared pool because their block could not be opened: too many
+// blocks at once, or a block whose node has ended.
 std::size_t pages_built_outside_blocks();
 
 // Leaves the block at `memory` to the widgets of its page, which LVGL deletes after the node that held
@@ -67,11 +67,6 @@ std::size_t pages_built_outside_blocks();
 // is empty, `free_with` goes back to the shared pool (null: nothing to give back). A block that is
 // already empty goes at once.
 void abandon_page_block(const void* memory, void* free_with);
-
-// Gives the block at `memory` back after its page ended. LVGL may still free some of the page's
-// memory later (what the display keeps of a label until the first layout): the block is then not
-// opened again until the last of it is freed, and a page built meanwhile takes the shared pool.
-void release_page_block(const void* memory);
 
 // The bytes that a page's block needs for allocations of `payload` bytes each, headers and
 // rounding included: the compiler's sum of a page is made of these.

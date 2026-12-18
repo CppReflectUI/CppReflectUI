@@ -705,8 +705,6 @@ inline void end_page(shown_slot& s) {
   forget_picture(s);
   stop_transition(s);
   s.holds->end(s.memory);
-  if constexpr (built_with<>.page_memory)
-    if (s.owner->slot_block != 0) release_page_block(s.memory + s.owner->slot_block);
   s.holds = nullptr;
   s.arm = no_arm;
   s.phase = slot_phase::empty;
@@ -727,14 +725,6 @@ inline void retire(shown_slot& s) {
   while (kept_count(c) > keep_room(c)) end_page(*oldest_kept(c));
 }
 
-// Whether the block of an empty slot cannot take a page yet: a switch that runs inside a display event
-// ends a page before LVGL has freed the last of it. Never true without page memory.
-inline bool block_held(const shown_core& c, const shown_slot& s) {
-  if constexpr (built_with<>.page_memory)
-    if (c.slot_block != 0) return page_block_use_of(s.memory + c.slot_block).live > 0;
-  return false;
-}
-
 // Ends the kept page at the front longest ago and gives its slot, or null when no page is kept.
 inline shown_slot* slot_of_oldest_kept(shown_core& c) {
   shown_slot* oldest = oldest_kept(c);
@@ -744,13 +734,8 @@ inline shown_slot* slot_of_oldest_kept(shown_core& c) {
 
 // A slot for a new page: an empty one, or the one of the kept page at the front longest ago.
 inline shown_slot* free_slot(shown_core& c) {
-  shown_slot* held = nullptr;  // empty, but LVGL still holds some of its block
-  for (auto& s : c.slots) {
-    if (s.phase != slot_phase::empty) continue;
-    if (!block_held(c, s)) return &s;
-    held = &s;
-  }
-  if (held != nullptr) return held;  // its page is built in the shared pool
+  for (auto& s : c.slots)
+    if (s.phase == slot_phase::empty) return &s;
   return slot_of_oldest_kept(c);
 }
 
@@ -841,7 +826,6 @@ inline bool mount_in_block(shown_core& c, shown_slot& s, const page* p) {
       const bool opened = open_page_block(s.memory + c.slot_block, p->block);
       const bool mounted = p->mount(s.memory, c.holder);
       if (opened) close_page_block();
-      if (!mounted) release_page_block(s.memory + c.slot_block);
       return mounted;
     }
   }

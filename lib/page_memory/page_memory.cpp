@@ -276,6 +276,14 @@ void walk(void*, std::size_t size, int used, void* user) {
 
 namespace crui::detail {
 
+// The slot's next page may be larger or smaller than the last one: the block takes its size and starts its
+// count again. What LVGL still holds of the page before (live allocations among the holes) stays where it is.
+void reopen(block& b, std::size_t bytes) {
+  b.size = bytes < b.top ? b.top : bytes;
+  b.peak = b.top;
+  b.spilled = 0;
+}
+
 block* new_block(void* memory, std::size_t bytes) {
   for (block& free : blocks)
     if (free.base == nullptr) {
@@ -292,7 +300,10 @@ bool open_page_block(void* memory, std::size_t bytes) {
     ++unblocked;
     return false;
   }
-  if (b == nullptr) b = new_block(memory, bytes);
+  if (b == nullptr)
+    b = new_block(memory, bytes);
+  else
+    reopen(*b, bytes);
   if (b == nullptr) {
     ++unblocked;
     return false;
@@ -334,8 +345,6 @@ void abandon_page_block(const void* memory, void* free_with) {
   b->abandoned = true;
   if (b->live == 0) forget(*b);
 }
-
-void release_page_block(const void* memory) { abandon_page_block(memory, nullptr); }
 
 }  // namespace crui::detail
 

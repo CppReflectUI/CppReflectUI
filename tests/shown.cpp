@@ -360,6 +360,37 @@ void count_large(crui::held<big_b>) { ++large_shown; }
 constexpr auto sized_window = crui::group({.size = {240 * px, 160 * px}})[
     crui::shown(current_size)[crui::is<size_of_page::small>(small_page), crui::is<size_of_page::large>(big_b, {.on_shown = &count_large})]];
 
+// One slot, no transition: the new page replaces the old one in its block. A switch that LVGL starts from
+// a display event ends a page whose labels have not been laid out yet, so LVGL still holds a piece of its
+// block (the display's event for each label); the new page is built around that piece, in the same block.
+enum class lone { first, second, third };
+constinit crui::state<lone> current_lone{lone::first};
+int lone_shown = 0;
+constexpr int several[12] = {};
+constexpr auto lone_first = crui::column()[crui::for_each<several>([]<int I> { return crui::label({.text = "first"}); })];
+constexpr auto lone_second = crui::column()[crui::for_each<several>([]<int I> { return crui::label({.text = "second"}); })];
+void second_follows(crui::held<lone_first>) {
+  ++lone_shown;
+  current_lone = lone::second;  // while the display's event is sent: the first page ends before its labels are laid out
+}
+constexpr auto lone_window = crui::group({.size = {240 * px, 160 * px}})[
+    crui::shown(current_lone, {.alive = 1})[crui::is<lone::first>(lone_first, {.on_shown = &second_follows}),
+                                             crui::is<lone::second, lone::third>(lone_second)]];
+
+void a_page_replaces_one_that_lvgl_still_holds(crui::obj screen, lv_display_t* display) {
+  current_lone = lone::first;
+  lone_shown = 0;
+  auto w = crui::mount<lone_window>(screen);
+  lv_refr_now(display);
+  lv_refr_now(display);
+  check(lone_shown == 1 && lv_obj_get_child_count(lv_obj_get_child(w.root().raw(), 0)) == std::size(several));
+  if constexpr (crui::detail::built_with<>.page_memory) {
+    const page_memory_use use = page_memory_now();
+    check(use.spilled == 0 && use.outside == 0);
+  }
+  w.unmount();
+}
+
 void a_page_without_room_is_not_shown(crui::obj screen) {
   lv_log_register_print_cb([](lv_log_level_t, const char*) {});
   current_size = size_of_page::small;
@@ -469,6 +500,7 @@ int main() {
   focus_moves_to_the_new_page(screen);
   focus_moves_past_the_widgets_outside(screen);
   a_handle_sees_another_tree_in_its_slot(screen);
+  a_page_replaces_one_that_lvgl_still_holds(screen, display);
   a_page_without_room_is_not_shown(screen);
   a_page_lets_go_of_its_state(screen);
 
