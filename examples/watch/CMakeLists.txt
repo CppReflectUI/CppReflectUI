@@ -4,6 +4,8 @@
 set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.cpp
     screens/launcher.cpp screens/navigation.cpp screens/map_options.cpp screens/notification.cpp
     screens/media.cpp screens/agenda.cpp
+    screens/weather.cpp screens/timer.cpp screens/stopwatch.cpp screens/alarm.cpp screens/torch.cpp
+    screens/breath.cpp screens/water.cpp screens/dice.cpp screens/sums.cpp screens/about.cpp
     design/font_text_numeral_xl.cpp design/font_text_numeral_l.cpp design/font_text_numeral.cpp
     design/font_text_unit.cpp design/font_text_title.cpp design/font_text_label.cpp
     design/font_text_caption.cpp design/font_text_message.cpp design/font_icon_control.cpp design/font_icon_turn.cpp

@@ -24,7 +24,6 @@ using namespace crui::units;
 // What the wearer has switched on.
 constinit crui::state wifi{true};
 constinit crui::state silent{false};
-constinit crui::state torch{false};
 constinit crui::state flight{false};
 
 // A tile: the icon and the name of a switch. It is checked, and so filled, while the switch is on.
@@ -52,7 +51,7 @@ constexpr auto tiles = crui::group(
   ),
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
-    tile<torch>(crui::icon<"flashlight">({.style = control_icons}), "TORCH"),
+    tile<torch_on>(crui::icon<"flashlight">({.style = control_icons}), "TORCH"),
     tile<flight>(crui::icon<"airplane">({.style = control_icons}), "FLIGHT")
   )
 );
@@ -68,7 +67,7 @@ constexpr auto quick_settings = crui::group(
 
 }  // namespace
 
-bool torch_is_on() { return torch.get(); }
+bool torch_is_on() { return torch_on.get(); }
 
 constinit const crui::page quick_settings_page = crui::page_of<quick_settings>;
 
