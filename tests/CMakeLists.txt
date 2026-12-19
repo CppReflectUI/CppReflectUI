@@ -44,6 +44,9 @@ function(cppreflectui_compile_fail_message name form text)
   set_tests_properties(fail_${name} PROPERTIES CPPREFLECTUI_MESSAGE "${text}" CPPREFLECTUI_MESSAGE_FORM "${form}")
 endfunction()
 
+# The lists of LVGL's widget sizes that page memory sums a block from (CPPREFLECTUI_PAGE_MEMORY).
+add_test(NAME page_sizes_lists COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_page_sizes.py)
+cppreflectui_compile_fail_message(page_sizes_unlisted_widget constexpr "CPPREFLECTUI_PAGE_MEMORY: there is no size for the widget 'label'. Add it to widget_sizes in the lib/page_memory/page_sizes_*.cpp of your LVGL version.")
 cppreflectui_test(smoke)
 # LVGL with flex left out: CppReflectUI compiles, and crui::row says what it needs (docs/research/size-vs-c.md, change 8).
 # It is compiled with these settings and run, but builds nothing: the LVGL it links has flex.
@@ -307,7 +310,8 @@ cppreflectui_test(docs_examples)
 cppreflectui_test(animate_style_violation)
 # crui::animate on a part or a state with no widget, no property or two, too long a time, a curve LVGL cannot follow.
 foreach(case in_no_widget in_no_property in_two_properties in_too_long in_unusable_curve
-             state_mixed_scales state_too_long state_unusable_curve state_end_too_large state_way_too_long)
+             state_mixed_scales state_too_long state_unusable_curve state_end_too_large state_way_too_long
+             state_curve_too_far state_start_too_large state_overshoot_past_the_range)
   add_test(NAME animate_style_violation_${case}
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:animate_style_violation> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
@@ -570,6 +574,7 @@ add_executable(image image.cpp)
 target_link_libraries(image PRIVATE cppreflectui::cppreflectui cppreflectui_warnings cppreflectui_test_data)
 add_test(NAME image COMMAND image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/image.png)
 cppreflectui_test(image_alone)
+cppreflectui_test(pixels)
 # A picture made by the compiler is named by its file, not by its pixels: a name of a million characters
 # stops Apple's linker (tools/check_symbols.py). The object file of a large picture in the 32-bit form
 # is read by the test image_symbols.
@@ -597,6 +602,12 @@ add_test(NAME styles COMMAND styles A:${CMAKE_CURRENT_SOURCE_DIR}/ref/styled.png
 add_executable(ports_printer ports_printer.cpp)
 target_link_libraries(ports_printer PRIVATE printer_pages cppreflectui_warnings)
 add_test(NAME ports_printer COMMAND ports_printer A:${CMAKE_CURRENT_SOURCE_DIR}/ref/printer_)
+# With page memory, every screen of the watch fits the block the compiler gave its page.
+if(CPPREFLECTUI_PAGE_MEMORY)
+  add_executable(watch_page_memory watch_page_memory.cpp)
+  target_link_libraries(watch_page_memory PRIVATE watch_pages cppreflectui_warnings)
+  add_test(NAME watch_page_memory COMMAND watch_page_memory)
+endif()
 # What the port costs in heap and in widgets made and deleted while the queue changes.
 add_executable(printer_cost printer_cost.cpp)
 target_link_libraries(printer_cost PRIVATE printer_pages cppreflectui_warnings)
@@ -1705,6 +1716,7 @@ cppreflectui_compile_fail(missing_header_mask_file "crui::mask_file is in <crui/
 cppreflectui_compile_fail(missing_header_resolved_tokens "crui::resolved_tokens is in <crui/resolver.hpp>: add #include <crui/resolver.hpp>")
 cppreflectui_compile_fail(missing_header_image_of "crui::image_of is in <crui/image.hpp>: add #include <crui/image.hpp>")
 cppreflectui_compile_fail(missing_header_encoded_image "crui::encoded_image is in <crui/encoded_image.hpp>: add #include <crui/encoded_image.hpp>")
+cppreflectui_compile_fail(missing_header_pixels "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(missing_header_runtime "crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>")
 cppreflectui_compile_fail(missing_header_one_of "crui::one_of is in <crui/one_of.hpp>: add #include <crui/one_of.hpp>")
 cppreflectui_compile_fail(missing_header_pointer "crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>")

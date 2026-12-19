@@ -15,7 +15,10 @@ Rules (see CLAUDE.md):
 Usage:
   cmake --preset host-v96-coverage && cmake --build --preset host-v96-coverage
   ctest --preset host-v96-coverage
-  tools/crap.py build/host-v96-coverage
+  tools/crap.py build/host-v96-coverage [another coverage build ...]
+
+The lines that ran are added up over the builds, so that code which only one build option compiles,
+such as CPPREFLECTUI_PAGE_MEMORY, counts as run.
 """
 import collections
 import json
@@ -70,8 +73,16 @@ def crap(cc, coverage):
     return cc * cc * (1 - coverage) ** 3 + cc
 
 
-def main(build_dir, root="include/crui"):
-    counts = line_counts(build_dir, root=root)
+def merged_counts(build_dirs, root):
+    counts = collections.defaultdict(collections.Counter)
+    for build_dir in build_dirs:
+        for name, lines in line_counts(build_dir, root=root).items():
+            counts[name].update(lines)
+    return counts
+
+
+def main(*build_dirs, root="include/crui"):
+    counts = merged_counts(build_dirs, root)
     rows, failures = [], 0
     for path in sorted(pathlib.Path(root).rglob("*.hpp")):
         source = path.read_text().splitlines()
