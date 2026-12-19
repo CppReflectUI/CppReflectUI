@@ -40,6 +40,14 @@ constexpr std::uint32_t no_code = passkeys;
 std::atomic<std::uint32_t> code{no_code};
 std::uint16_t time_handle = 0;
 
+// Whether the link was paired with the code the watch showed, and its keys are kept. A phone that
+// pairs without the code ("just works") has an encrypted link too, and is no phone of the wearer's.
+bool paired_with_the_code(std::uint16_t connection) {
+  ble_gap_conn_desc link;
+  if (ble_gap_conn_find(connection, &link) != 0) return false;
+  return link.sec_state.encrypted && link.sec_state.authenticated && link.sec_state.bonded;
+}
+
 void advertise();
 
 void set_the_clock(const os_mbuf* from) {
@@ -110,8 +118,13 @@ int event(ble_gap_event* e, void*) {
       break;
     case BLE_GAP_EVENT_ENC_CHANGE:
       code = no_code;
-      if (e->enc_change.status == 0)
-        ble_gattc_disc_svc_by_uuid(e->enc_change.conn_handle, &time_service.u, found_service, nullptr);
+      if (e->enc_change.status != 0) break;
+      if (!paired_with_the_code(e->enc_change.conn_handle)) {
+        ESP_LOGW(tag, "a link that was not paired with the code: ended");
+        ble_gap_terminate(e->enc_change.conn_handle, BLE_ERR_AUTH_FAIL);
+        break;
+      }
+      ble_gattc_disc_svc_by_uuid(e->enc_change.conn_handle, &time_service.u, found_service, nullptr);
       break;
     case BLE_GAP_EVENT_NOTIFY_RX:
       if (e->notify_rx.attr_handle == time_handle)

@@ -9,7 +9,8 @@
 namespace board {
 
 // Starts advertising as "ReflectWatch". Once the iPhone is paired and connected, the system clock holds its
-// local time; a new pairing asks for a code, which phone_pairing_code() says.
+// local time; a new pairing asks for a code, which phone_pairing_code() says. A link that was
+// paired without the code is ended.
 void start_phone();
 
 // Whether the iPhone has said the time since the board started.
