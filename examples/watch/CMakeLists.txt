@@ -50,7 +50,9 @@ add_executable(board_place_text ${port}/board/tests/place_text.cpp ${port}/board
 target_include_directories(board_place_text PRIVATE ${port}/board/include)
 add_executable(board_forecast ${port}/watch/tests/forecast.cpp ${port}/watch/main/forecast.cpp)
 target_include_directories(board_forecast PRIVATE ${port}/watch/main)
-foreach(check board_place_text board_forecast)
+# The tile arithmetic of the map knows no screen either.
+add_executable(watch_tiles tests/tiles.cpp tiles.cpp)
+foreach(check board_place_text board_forecast watch_tiles)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()
