@@ -1,0 +1,5 @@
+# The pixels of the map's tiles are 1.2 MB of zeroed data: they lie in the external RAM.
+[mapping:watch_map]
+archive: libmain.a
+entries:
+    map (extram_bss)
