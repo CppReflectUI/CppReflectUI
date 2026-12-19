@@ -1,6 +1,6 @@
 # The board as an ESP-IDF component: it brings CppReflectUI and LVGL with it, so a program requires only `board`.
 idf_component_register(
-  SRCS amoled_175.cpp phone.cpp ancs.cpp sound.cpp
+  SRCS amoled_175.cpp phone.cpp ancs.cpp sound.cpp place.cpp place_text.cpp
   INCLUDE_DIRS include
   PRIV_REQUIRES esp_lcd esp_driver_spi esp_driver_i2c esp_driver_gpio esp_timer bt nvs_flash
                 esp_driver_usb_serial_jtag esp_driver_i2s)
