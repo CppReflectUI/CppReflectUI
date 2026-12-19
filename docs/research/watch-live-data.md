@@ -56,6 +56,14 @@ From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles
 - LVGL's own PNG decoder was not measured: it makes the whole picture with four bytes a pixel (262,144 bytes) in LVGL's heap, which is 110,592 bytes on this board.
 - So nine tiles decode in about 0.14 s, the network is the slow part, and a decoder that writes whole rows is the caller the picture's `row(y)` is for.
 
+## The first real tiles
+
+`measured` 2026-12-20 on the board, indoors with no fix, so the place was the observatory of Greenwich and not the wearer's.
+
+- The watch asked tile.openstreetmap.org for the nine tiles of zoom 15 around the place, as "ReflectWatch demo", over one connection, when the map was opened by hand. The owner's photo shows the nine tiles joined with no seam, the park and its street names readable, and the dot on the observatory.
+- The console's lines of that fetch were not read (nothing listened then), so the bytes of the answers and the time the nine took are `not measured`.
+- In ten minutes with Wi-Fi joined and no fetch, the link to the iPhone was not lost once. It has not been watched during a fetch.
+
 ## The card slot of the board
 
 From the [board's page at Waveshare](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75). `source` for the pins, read 2026-12-19; the rest of the page came as a `summary`.

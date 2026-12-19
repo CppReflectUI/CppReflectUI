@@ -159,12 +159,15 @@ void draw(std::size_t slot, const watch::placed_tile& placed) {
 
 bool follow_the_map() {
   guard = xSemaphoreCreateMutex();
-  return guard != nullptr && make_room() &&
-         xTaskCreateWithCaps(fetcher, "map", task_stack, nullptr, task_priority, nullptr, MALLOC_CAP_SPIRAM) == pdPASS;
+  const bool started = guard != nullptr && make_room() &&
+                       xTaskCreateWithCaps(fetcher, "map", task_stack, nullptr, task_priority, nullptr,
+                                           MALLOC_CAP_SPIRAM) == pdPASS;
+  if (!started) ESP_LOGW(tag, "the map's task did not start");
+  return started;
 }
 
 void show_the_map(bool open) {
-  map_is_open.store(open);
+  if (map_is_open.exchange(open) != open) ESP_LOGI(tag, "the map is %s", open ? "open" : "closed");
   if (guard == nullptr || xSemaphoreTake(guard, 0) != pdTRUE) return;
   if (ready_is_new) {
     for (std::size_t slot = 0; slot < ready.size(); ++slot) draw(slot, ready[slot]);
