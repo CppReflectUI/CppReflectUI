@@ -2,6 +2,7 @@
 // its panel and its finger. The board has no bezel: the knob is there for the pages' focus order.
 
 #include "messages.hpp"
+#include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
 
