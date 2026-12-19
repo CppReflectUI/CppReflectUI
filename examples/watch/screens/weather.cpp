@@ -24,7 +24,7 @@ constinit crui::state highest{crui::counter{14}};
 constinit crui::state lowest{crui::counter{6}};
 
 constexpr auto weather = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down}, now,
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &not_a_tap}, now,
   crui::group(
     {.style = crui::look<"safe">},
     crui::label({.text = crui::bind(sky_now), .style = crui::look<"muted"> | label_text}),

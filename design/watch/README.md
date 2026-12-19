@@ -11,7 +11,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | # | Screen | State | What it shows | What it waits for |
 |---|---|---|---|---|
 | 1 | Watch face | Final | The time, the date, three complications, the day's activity as the ring | Nothing |
-| 2 | Quick settings | Final | Four switches; the bezel moves the focus, a press switches | Nothing |
+| 2 | Quick settings | Built | Four tiles for the whole watch (the phone's link, pop-ups of notifications, the torch, brightness); they come down over any screen by a swipe from the top edge; the bezel moves the focus, a press presses | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
 | 4 | Launcher | Built, moved a tile at a time | Fourteen applications laid like bricks on a grid larger than the face, in rows of five, four and five, each of which opens a screen that works; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A page that follows the finger, for the drag: a swipe moves the grid by one tile until then |
 | 5 | Face gallery | Wireframe | Four faces of our own (Meridian with hands, Grid with the day's ring, Pulse with the heart's line, Orbit with three marks), one at a time, with the progress of its install | A page that follows the finger; a drawing surface |
@@ -59,7 +59,7 @@ The first three are the first cut of the example. The others are built after it,
   | `numeral-xl` | 104 px | 104 px | 6.95 mm | 79.6 min |
 
 - **Every text has contrast to spare.** The lowest pair is `muted` on `surface`, 8.5 to 1; `reading` on `ground` is 19.8 to 1 and `on-active` on `active` 17.1 to 1. WCAG asks 4.5 to 1.
-- **A swipe down from the top goes back.** A screen opened from the launcher may use a swipe to the side for itself, as the agenda does for the day, so the way out of every such screen is a swipe down from the top edge. The face, the quick settings and the volume lie side by side and are changed by a swipe to the side.
+- **The edges lead home.** A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge takes them away. A swipe up that starts at the bottom edge of an application shows the face, and on the face it brings the launcher; a swipe down from the top edge sends the launcher back. The notifications lie to the left of the face and the volume to its right. A screen may use a swipe to the side for itself, as the agenda does for the day.
 - **Square and solid.** Only the face and its rings are round.
 - **A touch target is 9 mm.** Signal's `target` is 48 px, and its rule is to raise it on a dense screen until it is 9 mm on the real panel. The board's panel is 466 px across 1.75 inches (44.45 mm), which is 10.48 px a millimetre, so `target` is 94 px here, in both directions. The agenda shows three entries and the edges of two more. Three targets fit side by side in the middle 70 %: the quick settings keep four switches in two rows and the media player one button for now, and six switches or three buttons are a choice that is not made yet.
 

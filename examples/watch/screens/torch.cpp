@@ -17,19 +17,12 @@ namespace {
 using namespace crui::units;
 
 //! [torch]
-void leave(crui::swipe way) {
-  if (way != crui::swipe::down) return;
-  torch_on = false;
-  current  = screen::applications;
-}
-
 constexpr auto torch = crui::group(
   {
     .checked    = crui::bind(torch_on),
     .scroll_dir = "none",
     .style      = crui::look<"torch">,
     .on_clicked = [] { torch_on = !torch_on.get(); },
-    .on_swiped  = &leave,
   },
   now,
   crui::label({

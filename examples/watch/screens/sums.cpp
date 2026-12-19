@@ -111,7 +111,7 @@ constexpr auto row(crui::tree_node auto... keys) {
 }
 
 constexpr auto sums = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down}, now,
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &not_a_tap}, now,
   crui::label({.text = crui::bind(shown), .style = crui::look<"sum"> | numeral_text}),
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"keys">},
@@ -119,8 +119,7 @@ constexpr auto sums = crui::group(
     row(digit_key<4>("4"), digit_key<5>("5"), digit_key<6>("6"), sign_key<'x'>("x")),
     row(digit_key<1>("1"), digit_key<2>("2"), digit_key<3>("3"), sign_key<'-'>("-")),
     row(key("C", &clear), digit_key<0>("0"), key("=", &equals), sign_key<'+'>("+"))
-  ),
-  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_down})
+  )
 );
 //! [sums]
 
