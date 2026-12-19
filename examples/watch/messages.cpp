@@ -48,7 +48,9 @@ void receive(const message& m, bool at_once) {
     if (messages.size() == most_messages) messages.erase(most_messages - 1);
     if (!messages.insert(0, m)) return;  // no memory for its row: the message is not shown
   }
-  if (at_once && popups_on.get()) show(m);
+  if (!at_once || !popups_on.get()) return;
+  chime_waits = true;
+  show(m);
 }
 
 void clear_message(message_id id) {

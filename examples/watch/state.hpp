@@ -112,6 +112,11 @@ inline constinit crui::state<const char*> pairing_code{""};
 inline constinit crui::state bluetooth_on{true};
 inline constinit crui::state popups_on{true};
 
+// The speaker is silent while this is on: no ring and no chime. A notification that is shown at
+// once asks for a chime, which the platform takes.
+inline constinit crui::state muted{false};
+inline constinit bool chime_waits = false;
+
 inline constexpr crui::counter brightest{3};
 inline constinit crui::state brightness{brightest};
 

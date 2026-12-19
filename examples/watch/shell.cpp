@@ -10,6 +10,8 @@
 
 #include <crui/computed.hpp>
 #include <crui/crui.hpp>
+
+#include <utility>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
 
@@ -117,5 +119,9 @@ bool start(crui::obj screen) {
   static auto over   = crui::mount<pairing>(screen);  // and the code over both
   return static_cast<bool>(frame) && static_cast<bool>(swipes) && static_cast<bool>(over);
 }
+
+bool rings_now() { return !muted.get() && (alarm_rings() || timer_is_up()); }
+
+bool take_a_chime() { return std::exchange(chime_waits, false) && !muted.get(); }
 
 }  // namespace watch

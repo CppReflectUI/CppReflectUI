@@ -144,8 +144,9 @@ bool leave_it(crui::application& app, crui::pointer<>& finger) {
   return current.get() == screen::applications;
 }
 
-// The tile of the pop-ups is the one above on the right.
-constexpr crui::point popups_tile{across / 2 + to_a_tile, across / 2 - to_a_tile};
+// The row above holds three tiles: the pop-ups in the middle and the mute on the right.
+constexpr crui::point popups_tile{across / 2, across / 2 - to_a_tile};
+constexpr crui::point mute_tile{across / 2 + 2 * to_a_tile, across / 2 - to_a_tile};
 
 // A swipe down from the top edge brings the quick settings over the face, and a swipe up from the
 // bottom edge takes them away again. A tap switches the pop-ups off and on.
@@ -513,14 +514,17 @@ int set_the_alarm(crui::application& app, crui::encoder<>& knob, crui::pointer<>
   return leave_it(app, finger) ? 0 : 96;
 }
 
+// Whether the alarm rings, on its screen and for the platform's speaker alike.
+bool rings(bool wanted) { return alarm_rings() == wanted && rings_now() == wanted; }
+
 int hear_the_alarm(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   clock = "07:55";
   steps(app, settled);
-  if (current.get() != screen::alarm || !alarm_rings()) return 97;
+  if (current.get() != screen::alarm || !rings(true)) return 97;
   if (!crui::write_png(screen, "watch_alarm.png")) return 3;
   tap(app, finger, middle);
   clock = "10:09";
-  if (alarm_rings() || !alarm_is_set()) return 98;
+  if (!rings(false) || !alarm_is_set()) return 98;
   return leave_it(app, finger) ? 0 : 99;
 }
 
@@ -728,6 +732,25 @@ int keep_the_messages(crui::application& app) {
   receive({message_id{99}, "NEWS", "THE NINTH", ""}, false);
   return messages.size() == most_messages && !place_of(oldest) ? 0 : 76;
 }
+
+// A notification that is shown at once asks for one chime. The mute's tile keeps the speaker
+// silent: no chime, and no ring while the timer is up.
+int mute_the_watch(crui::application& app, crui::pointer<>& finger) {
+  show_the_face();
+  receive({message_id{200}, "NEWS", "A CHIME", ""}, true);
+  if (!take_a_chime() || take_a_chime()) return 123;
+  put_message_away();
+  steps(app, settled);
+  pull_down(app, finger);
+  tap(app, finger, mute_tile);
+  if (!muted.get()) return 124;
+  receive({message_id{201}, "NEWS", "NO CHIME", ""}, true);
+  if (take_a_chime()) return 125;
+  put_message_away();
+  steps(app, settled);
+  muted = false;
+  return rings_now() ? 126 : 0;
+}
 //! [checks]
 
 }  // namespace watch
@@ -772,5 +795,6 @@ int main() {
   if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
   if (const int wrong = watch::swipe_there_and_back(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::receive_a_message(app, finger, display.screen())) return wrong;
-  return watch::keep_the_messages(app);
+  if (const int wrong = watch::keep_the_messages(app)) return wrong;
+  return watch::mute_the_watch(app, finger);
 }
