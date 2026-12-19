@@ -20,6 +20,7 @@
 #include <crui/pointer.hpp>
 #include <crui/signal.hpp>
 
+#include <initializer_list>
 #include <string_view>
 
 namespace {
@@ -209,6 +210,10 @@ constexpr crui::point at_the_top{across / 2, tok.layout.edge->raw() / 2};
 // finger drags the grid: pulled down and to the left, it comes to rest with the tile above on the
 // right at the centre, the music. A turn of the bezel goes on in reading order, and a finger on a
 // tile makes it the choice. The picture is taken while the grid is on its way.
+int turn_the_launcher(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+);
+
 int move_the_launcher(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
@@ -217,6 +222,12 @@ int move_the_launcher(
   if (!crui::write_png(screen, "watch_applications.png")) return 3;
   pull(app, finger, centre, -1, 1);
   if (heading_application() != music || current.get() != screen::applications) return 22;
+  return turn_the_launcher(app, knob, finger, screen);
+}
+
+int turn_the_launcher(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
   knob.turn(crui::counter{1});
   steps(app, sliding);
   if (heading_application() != dates) return 23;
@@ -427,15 +438,26 @@ int run_the_timer(
   tap(app, finger, less);
   if (timer_seconds() != 60) return 83;
   tap(app, finger, middle);
-  if (!leave_it(app, finger)) return 84;
+  return leave_it(app, finger) ? 0 : 84;
+}
+
+// Half a minute on, the timer has half of it left, give or take the two taps.
+bool half_is_left() { return timer_seconds() <= 30 && timer_seconds() >= 28 && !timer_is_up(); }
+bool time_is_up() {
+  return current.get() == screen::timer && timer_is_up() && timer_seconds() == 0;
+}
+
+int let_the_timer_run(crui::application& app, crui::pointer<>& finger) {
   steps(app, 30 * a_second);
-  if (timer_seconds() > 30 || timer_seconds() < 28 || timer_is_up()) return 85;
+  if (!half_is_left()) return 85;
   steps(app, 31 * a_second);
-  if (current.get() != screen::timer || !timer_is_up() || timer_seconds() != 0) return 86;
+  if (!time_is_up()) return 86;
   tap(app, finger, middle);
   if (timer_is_up() || timer_seconds() != 60) return 87;
   return leave_it(app, finger) ? 0 : 88;
 }
+
+constexpr bool ran_a_minute(int tenths) { return tenths >= 612 && tenths <= 616; }
 
 // The stopwatch runs from a tap to a tap, past the end of a minute, and stands after the second
 // tap. The other square sets it back.
@@ -448,7 +470,7 @@ int run_the_stopwatch(
   tap(app, finger, louder);
   const int ran = stopwatch_tenths();
   // Two taps of 41 steps each, and 61 seconds between them: 614 tenths, give or take a frame.
-  if (stopwatch_runs() || ran < 612 || ran > 616) return 90;
+  if (stopwatch_runs() || !ran_a_minute(ran)) return 90;
   steps(app, a_second);
   if (stopwatch_tenths() != ran) return 91;
   if (!crui::write_png(screen, "watch_stopwatch.png")) return 3;
@@ -465,16 +487,17 @@ constexpr crui::point alarm_time{across / 2, button_row - to_the_next};
 // The alarm stands at seven. A tap on the plus is an hour more; a tap on the time, and the minus
 // takes five minutes off. The switch sets it. When the clock shows its time, its screen comes to
 // the front, and the switch ends the ringing and leaves the alarm set.
-int set_the_alarm(
-  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
-) {
+int set_the_alarm(crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger) {
   if (!open_the_next(app, knob, finger, alarm)) return 94;
   tap(app, finger, more);
   tap(app, finger, alarm_time);
   tap(app, finger, less);
   tap(app, finger, middle);
   if (alarm_minutes() != 7 * 60 + 55 || !alarm_is_set() || alarm_rings()) return 95;
-  if (!leave_it(app, finger)) return 96;
+  return leave_it(app, finger) ? 0 : 96;
+}
+
+int hear_the_alarm(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   clock = "07:55";
   steps(app, settled);
   if (current.get() != screen::alarm || !alarm_rings()) return 97;
@@ -548,23 +571,30 @@ constexpr crui::point key_at(int column, int row) {
   };
 }
 
+// Taps the keys, and says whether the calculator then shows the result.
+bool gives(
+  crui::application& app, crui::pointer<>& finger, std::initializer_list<crui::point> keys,
+  std::string_view result
+) {
+  for (const crui::point key : keys) tap(app, finger, key);
+  return sums_result() == result;
+}
+
 // 12 x 3 = 36, divided by nothing is no number until C, and 7 - 9 = -2.
 int work_out_sums(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
-  using namespace std::string_view_literals;
   if (!open_the_next(app, knob, finger, sums)) return 113;
-  for (const crui::point key :
-       {key_at(0, 2), key_at(1, 2), key_at(3, 1), key_at(2, 2), key_at(2, 3)})
-    tap(app, finger, key);
-  if (sums_result() != "36"sv) return 114;
+  if (!gives(
+        app, finger, {key_at(0, 2), key_at(1, 2), key_at(3, 1), key_at(2, 2), key_at(2, 3)}, "36"
+      ))
+    return 114;
   if (!crui::write_png(screen, "watch_sums.png")) return 3;
-  for (const crui::point key : {key_at(3, 0), key_at(1, 3), key_at(2, 3)}) tap(app, finger, key);
-  if (sums_result() != "---"sv) return 115;
-  for (const crui::point key :
-       {key_at(0, 3), key_at(0, 0), key_at(3, 2), key_at(2, 0), key_at(2, 3)})
-    tap(app, finger, key);
-  if (sums_result() != "-2"sv) return 116;
+  if (!gives(app, finger, {key_at(3, 0), key_at(1, 3), key_at(2, 3)}, "---")) return 115;
+  if (!gives(
+        app, finger, {key_at(0, 3), key_at(0, 0), key_at(3, 2), key_at(2, 0), key_at(2, 3)}, "-2"
+      ))
+    return 116;
   return leave_it(app, finger) ? 0 : 117;
 }
 
@@ -716,8 +746,10 @@ int main() {
   if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::see_the_weather(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::run_the_timer(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::let_the_timer_run(app, finger)) return wrong;
   if (const int wrong = watch::run_the_stopwatch(app, knob, finger, display.screen())) return wrong;
-  if (const int wrong = watch::set_the_alarm(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::set_the_alarm(app, knob, finger)) return wrong;
+  if (const int wrong = watch::hear_the_alarm(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::light_the_torch(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::breathe(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::count_the_water(app, knob, finger, display.screen())) return wrong;
