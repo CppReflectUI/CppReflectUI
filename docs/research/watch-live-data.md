@@ -30,7 +30,15 @@ What was looked up for the watch on the ESP32-S3 board (`ports/esp32s3_amoled_17
 - Free for non-commercial use, 10,000 calls a day, data under CC BY 4.0; its logs with coordinates are kept 90 days. `summary`, 2026-12-19. The wording of the attribution it asks for is not confirmed: the page shows `OPEN-METEO.COM` until it is.
 - The sky is a code of table 4677 of the World Meteorological Organization: 0 clear, 1 to 3 partly cloudy to overcast, 45 and 48 fog, 51 to 67 drizzle and rain, 71 to 77 snow, 80 to 82 showers, 85 and 86 snow showers, 95 to 99 thunderstorm. `recalled`.
 
-## Map tiles: OpenStreetMap (nothing built yet)
+## Map tiles: OpenStreetMap (no request sent yet)
 
-- The tile usage policy asks for a User-Agent that names the application, no Referer from a native application, a cache of at least seven days, no bulk download, and a visible "(c) OpenStreetMap contributors". `summary`, 2026-12-19: read the policy itself before the first request.
-- At latitude 52 a pixel of zoom 15 is about 2.94 m and of zoom 16 about 1.47 m. `summary`, 2026-12-19.
+From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) of the OpenStreetMap Foundation. `source`, read 2026-12-19; the page shows no date or version.
+
+- The address is `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, over HTTPS only; it should not be hard-coded where it cannot be changed without new software.
+- The User-Agent names the application, distinct and stable; a contact address in it is optional. A library's default name is blocked, and so is the name of another application or of a browser. A native application sends no Referer.
+- Caching: the server's caching headers are honoured (Cache-Control, Expires, ETag), or each tile is kept at least 7 days; no `no-cache` request by default; an expired tile is asked for with `If-None-Match` or `If-Modified-Since`; a view shown again comes from the local cache.
+- Only tiles a person is viewing are fetched, with a modest look-ahead: no prefetch, no "download for offline", no background job, no archive of tiles. Offline use is not permitted on this server.
+- The attribution "(c) OpenStreetMap contributors" is shown clearly on the map, typically at the bottom right, never hidden beneath the interface or behind a switch.
+- No approval is needed, there is no guarantee, and access may be blocked without notice. No limit of connections or requests is stated; HTTP/2 is recommended.
+- So for the watch: the nine tiles around the place are a view and its look-ahead; tiles kept only in RAM are asked for again after every restart, which the caching rule does not allow for long: a store that survives a restart (SD card or flash) is needed before the map is used daily.
+- Tiles follow the "slippy map" arithmetic (Web Mercator, 256 pixels, 2^zoom tiles each way); at latitude 52 a pixel of zoom 15 is about 2.94 m and of zoom 16 about 1.47 m. `summary`, 2026-12-19; the arithmetic `measured` against the formulas in `examples/watch/tests/tiles.cpp`.
