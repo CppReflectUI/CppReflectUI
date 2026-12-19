@@ -67,7 +67,7 @@ void heard(void*, esp_event_base_t base, std::int32_t id, void*) {
   if (base != WIFI_EVENT) return;
   if (id == WIFI_EVENT_STA_DISCONNECTED) {
     if (has_address.exchange(false)) ESP_LOGI(tag, "offline");
-    else if (!said_not_joined.exchange(true)) ESP_LOGW(tag, "the network is not joined (not found, or a wrong password)");
+    else if (!said_not_joined.exchange(true)) ESP_LOGW(tag, "the network is not joined yet (not found, a wrong password, or only slow to answer)");
     if (joins) esp_wifi_connect();
   } else if (id == WIFI_EVENT_STA_START && joins) {
     esp_wifi_connect();
