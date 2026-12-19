@@ -85,6 +85,8 @@ bool start_net() {
   ESP_LOGI(tag, "the chip's own RAM before Wi-Fi: %u free, the largest piece %u",
            static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+  // Wi-Fi's own lines name the network it joins: only its warnings are let through.
+  esp_log_level_set("wifi", ESP_LOG_WARN);
   // Another part of the program may have made the loop of events already.
   const esp_err_t loop = esp_event_loop_create_default();
   if (esp_netif_init() != ESP_OK || (loop != ESP_OK && loop != ESP_ERR_INVALID_STATE)) {
