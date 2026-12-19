@@ -574,6 +574,7 @@ add_executable(image image.cpp)
 target_link_libraries(image PRIVATE cppreflectui::cppreflectui cppreflectui_warnings cppreflectui_test_data)
 add_test(NAME image COMMAND image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/image.png)
 cppreflectui_test(image_alone)
+cppreflectui_test(pixels)
 # A picture made by the compiler is named by its file, not by its pixels: a name of a million characters
 # stops Apple's linker (tools/check_symbols.py). The object file of a large picture in the 32-bit form
 # is read by the test image_symbols.
@@ -1715,6 +1716,7 @@ cppreflectui_compile_fail(missing_header_mask_file "crui::mask_file is in <crui/
 cppreflectui_compile_fail(missing_header_resolved_tokens "crui::resolved_tokens is in <crui/resolver.hpp>: add #include <crui/resolver.hpp>")
 cppreflectui_compile_fail(missing_header_image_of "crui::image_of is in <crui/image.hpp>: add #include <crui/image.hpp>")
 cppreflectui_compile_fail(missing_header_encoded_image "crui::encoded_image is in <crui/encoded_image.hpp>: add #include <crui/encoded_image.hpp>")
+cppreflectui_compile_fail(missing_header_pixels "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(missing_header_runtime "crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>")
 cppreflectui_compile_fail(missing_header_one_of "crui::one_of is in <crui/one_of.hpp>: add #include <crui/one_of.hpp>")
 cppreflectui_compile_fail(missing_header_pointer "crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>")

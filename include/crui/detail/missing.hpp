@@ -71,6 +71,7 @@ inline constexpr fallback fallbacks[] = {
     {"image_file"sv, "crui/image.hpp"sv},    {"mask_file"sv, "crui/image.hpp"sv},
     {"image_of"sv, "crui/image.hpp"sv},
     {"encoded_image"sv, "crui/encoded_image.hpp"sv},
+    {"pixels"sv, "crui/pixels.hpp"sv},       {"pixel_room"sv, "crui/pixels.hpp"sv},
     {"runtime"sv, "crui/runtime.hpp"sv},     {"one_of"sv, "crui/one_of.hpp"sv},
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"shown"sv, "crui/shown.hpp"sv},         {"when"sv, "crui/shown.hpp"sv},
@@ -257,6 +258,21 @@ class pointer {
  public:
   explicit pointer(display&);
   pointer(display&&) = delete("the pointer keeps a pointer to its display: declare the display first, then the pointer");
+};
+
+// crui/pixels.hpp
+namespace detail {
+// LVGL keeps the width and the height of a picture in 16 bits each.
+inline constexpr int most_pixels_a_side = 65'535;
+template <int Width, int Height>
+concept pixel_size = Width > 0 && Height > 0 && Width <= most_pixels_a_side && Height <= most_pixels_a_side;
+}  // namespace detail
+
+template <int Width, int Height>
+  requires detail::pixel_size<Width, Height>
+class pixels {
+  static_assert(detail::header_missing<std::integral_constant<int, Width>>,
+                "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>");
 };
 
 // crui/encoder.hpp
