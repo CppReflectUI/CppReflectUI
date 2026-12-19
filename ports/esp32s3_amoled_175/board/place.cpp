@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include <span>
 #include <string_view>
 #include <utility>
 #include <algorithm>
@@ -78,10 +79,23 @@ void take_a_line(const char* line) {
 }
 
 // Reads `bytes` of the receiver's text and hands each whole line to read_sentence.
-void read_text(std::size_t bytes) {
-  static std::array<std::uint8_t, most_text> text;
+void split_into_lines(std::span<const std::uint8_t> text) {
   static std::array<char, longest_sentence> line;
   static std::size_t line_length = 0;
+  for (const std::uint8_t byte : text) {
+    const char next = static_cast<char>(byte);
+    if (next == '\n' || next == '\r') {
+      line[line_length] = 0;
+      if (line_length != 0) take_a_line(line.data());
+      line_length = 0;
+    } else if (line_length + 1 < line.size()) {
+      line[line_length++] = next;
+    }
+  }
+}
+
+void read_text(std::size_t bytes) {
+  static std::array<std::uint8_t, most_text> text;
   std::array<std::uint8_t, sizeof give_the_text + length_bytes> command{};
   std::copy(std::begin(give_the_text), std::end(give_the_text), command.begin());
   for (std::size_t i = 0; i < length_bytes; ++i)
@@ -91,16 +105,26 @@ void read_text(std::size_t bytes) {
   if (i2c_master_transmit(asked, command.data(), command.size(), bus_wait_ms) != ESP_OK) return;
   vTaskDelay(settles);
   if (i2c_master_receive(answers, text.data(), bytes, bus_wait_ms) != ESP_OK) return;
-  for (std::size_t i = 0; i < bytes; ++i) {
-    const char next = static_cast<char>(text[i]);
-    if (next == '\n' || next == '\r') {
-      line[line_length] = 0;
-      if (line_length != 0) take_a_line(line.data());
-      line_length = 0;
-    } else if (line_length + 1 < line.size()) {
-      line[line_length++] = next;
-    }
+  split_into_lines(std::span{text}.first(bytes));
+}
+
+// The receiver keeps some nine kilobytes of text: a look reads until less than a full piece waits, so that
+// the place is the newest one and not the one of nine looks ago. Says how many bytes waited last.
+std::size_t read_what_waits() {
+  std::size_t bytes = 0;
+  for (int pieces = 0; pieces < most_pieces && (bytes = waiting()) != 0; ++pieces) {
+    read_text(bytes);
+    if (bytes < most_text) break;
   }
+  return bytes;
+}
+
+// The console says how many satellites, never where: the place is the wearer's.
+void say_a_change(int& told) {
+  const int now = where() ? satellites() : 0;
+  if (now == told) return;
+  ESP_LOGI(tag, "%s, %d satellites", now != 0 ? "a fix" : "no fix", satellites());
+  told = now;
 }
 
 // The receiver misses a question while it is busy, and was silent for the first half second of one start in
@@ -120,23 +144,13 @@ void receiver(void*) {
   int looks  = 0;
   int silent = 0;
   for (;;) {
-    // The receiver keeps some nine kilobytes of text: a look reads until less than a full piece waits, so
-    // that the place is the newest one and not the one of nine looks ago.
-    std::size_t bytes = 0;
-    for (int pieces = 0; pieces < most_pieces && (bytes = waiting()) != 0; ++pieces) {
-      read_text(bytes);
-      if (bytes < most_text) break;
-    }
-    silent = bytes == 0 ? silent + 1 : 0;
+    const std::size_t bytes = read_what_waits();
+    silent                  = bytes == 0 ? silent + 1 : 0;
     if (silent != 0 && silent % silent_looks == 0) wake();
     if (++looks == counts_looks)
       ESP_LOGI(tag, "in %d looks: %d sentences, %d of them with a place report; %u bytes waited last", looks,
                sentences, reports, static_cast<unsigned>(bytes));
-    // The console says how many satellites, never where: the place is the wearer's.
-    if (const int now = where() ? satellites() : 0; now != told) {
-      ESP_LOGI(tag, "%s, %d satellites", now != 0 ? "a fix" : "no fix", satellites());
-      told = now;
-    }
+    say_a_change(told);
     vTaskDelay(looks_again);
   }
 }
