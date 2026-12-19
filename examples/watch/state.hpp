@@ -19,6 +19,7 @@ enum class screen {
   applications,
   navigation,
   map_options,
+  messages,
   notification,
   media,
   agenda
@@ -58,29 +59,6 @@ inline constinit crui::state<const char*> date{"THU 10 DEC"};
 
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};
-
-// The newest message, as its screen shows it. The platform writes it; here it stands still.
-inline constinit crui::state<const char*> message_kind{"CALENDAR"};
-inline constinit crui::state<const char*> message_title{"REVIEW"};
-inline constinit crui::state<const char*> message_text{"Starts in 15 minutes, room 2."};
-
-// The screen a message was opened from, which putting it away goes back to.
-inline constinit screen before_message{screen::applications};
-
-inline void show_message() {
-  if (current.get() == screen::notification) return;
-  before_message = current.get();
-  current        = screen::notification;
-}
-
-inline void put_message_away() {
-  if (current.get() != screen::notification) return;
-  current        = before_message;
-  before_message = screen::applications;
-}
-
-// How many messages the wearer has dismissed: the platform tells the phone of each.
-inline constinit crui::state dismissed{crui::counter{0}};
 
 // The volume, in percent of the loudest.
 inline constexpr crui::counter loudest{100};

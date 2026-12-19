@@ -42,8 +42,8 @@ constexpr std::uint8_t text_attribute   = 3;
 constexpr std::size_t source_bytes      = 8;                   // event, flags, category, count, id (4)
 constexpr std::size_t reply_head        = 5;                   // command, id (4)
 constexpr std::size_t attribute_head    = 3;                   // id, length (2)
-constexpr std::uint32_t app_wait_ms     = 1500;                // the phone does not name the app by now: show it without
-constexpr std::uint32_t quiet_ms        = 1000;                // no more old ones for this long: show the newest
+constexpr std::uint32_t answer_wait_ms  = 1500;                // the phone does not answer by now: go on without
+constexpr std::uint32_t quiet_ms        = 1000;                // no more old ones for this long: ask for them
 constexpr std::size_t reply_bytes =
   reply_head + 3 * attribute_head + phone_appid_bytes + phone_title_bytes + phone_text_bytes;
 
@@ -56,18 +56,29 @@ std::size_t reply_length = 0;
 struct wanted {
   std::uint32_t id = 0;
   std::uint8_t category = 0;
+  bool at_once = false;  // shown over the open screen, not only listed
 };
 wanted asked;            // whose attributes are on their way
+bool asked_has_gone = false;  // the phone cleared it meanwhile: its answer is not told
+bool busy = false;       // a question is out, and the next one waits for its answer
 phone_message partial;   // what the phone has told of it, until the app has a name
 char app_id[phone_appid_bytes + 1];
 bool asking_for_app = false;
-wanted newest_old;       // the newest of those from before, until no more come
+
+// The notifications whose texts the watch has not asked for yet, oldest first. The phone answers one question at
+// a time, so they wait here.
+constexpr std::size_t most_waiting = 8;
+wanted waiting[most_waiting];
+std::size_t waiting_count = 0;
+bool old_ones_coming = false;  // those from before the watch connected: asked for once no more come
 ble_npl_callout settled;
-ble_npl_callout app_wait;
+ble_npl_callout answer_wait;
 bool callout_made = false;
 
-std::mutex lock;         // guards `shown`, which the watch's task reads
-phone_message shown;
+std::mutex lock;         // guards the events, which the watch's task takes
+phone_event events[phone_events_kept];
+std::size_t first_event = 0;
+std::size_t event_count = 0;
 
 std::uint32_t id_at(const std::uint8_t* from) {
   return static_cast<std::uint32_t>(from[0]) | static_cast<std::uint32_t>(from[1]) << 8 |
@@ -86,12 +97,34 @@ void write_control(const std::uint8_t* command, std::size_t length) {
 
 void ask(wanted about) {
   asked          = about;
+  asked_has_gone = false;
+  busy           = true;
   reply_length   = 0;
   asking_for_app = false;
   std::uint8_t command[] = {get_attributes, 0, 0, 0, 0, app_identifier, title_attribute, phone_title_bytes, 0,
                             text_attribute, phone_text_bytes, 0};
   put_id(command + 1, about.id);
   write_control(command, sizeof command);
+  ble_npl_callout_reset(&answer_wait, ble_npl_time_ms_to_ticks32(answer_wait_ms));
+}
+
+// Asks for the next one that waits, unless an answer is still on its way.
+void ask_the_next() {
+  if (busy || old_ones_coming || waiting_count == 0) return;
+  const wanted next = waiting[0];
+  --waiting_count;
+  std::memmove(waiting, waiting + 1, waiting_count * sizeof(wanted));
+  ask(next);
+}
+
+// One more to ask about. The newest are kept: with no room, the oldest that waits is left out.
+void want(wanted one) {
+  if (waiting_count == most_waiting) {
+    --waiting_count;
+    std::memmove(waiting, waiting + 1, waiting_count * sizeof(wanted));
+  }
+  waiting[waiting_count++] = one;
+  ask_the_next();
 }
 
 // The attribute at `at` into `to`, or false if the reply does not hold it whole yet.
@@ -108,24 +141,34 @@ bool attribute(std::size_t& at, char (&to)[Size]) {
   return true;
 }
 
-void publish(phone_message m) {
+// With no room the oldest event is lost: the watch has not asked for a long time.
+void publish(const phone_event& e) {
   const std::lock_guard held{lock};
-  m.sequence = shown.sequence + 1;
-  shown      = m;
+  if (event_count == phone_events_kept) {
+    first_event = (first_event + 1) % phone_events_kept;
+    --event_count;
+  }
+  events[(first_event + event_count++) % phone_events_kept] = e;
 }
 
-// The notification is shown when the phone has named its app, or without the name when it does not.
-void show_it(phone_message m) {
-  ble_npl_callout_stop(&app_wait);
+// The notification is told to the watch when the phone has named its app, or without the name when it does not.
+void show_it(const phone_message& m) {
+  ble_npl_callout_stop(&answer_wait);
   asking_for_app = false;
   reply_length   = 0;
-  ESP_LOGI(tag, "shown: category %u, app %zu, title %zu, text %zu bytes", static_cast<unsigned>(m.category),
+  busy           = false;
+  ESP_LOGI(tag, "told: category %u, app %zu, title %zu, text %zu bytes", static_cast<unsigned>(m.category),
            std::strlen(m.app), std::strlen(m.title), std::strlen(m.text));
-  publish(m);
+  if (!asked_has_gone) publish({asked.at_once ? phone_event::kind::arrived : phone_event::kind::there, m});
+  ask_the_next();
 }
 
-void app_not_named(ble_npl_event*) {
-  if (asking_for_app) show_it(partial);
+// The phone did not answer in time: a notification is told without the name of its app, and one whose texts did
+// not come is left out.
+void not_answered(ble_npl_event*) {
+  if (asking_for_app) return show_it(partial);
+  busy = false;
+  ask_the_next();
 }
 
 // Asks the phone for the name of the app, whose identifier is in `app_id`: the notification is shown with it.
@@ -140,7 +183,7 @@ void ask_for_app() {
   reply_length      = 0;
   asking_for_app    = true;
   write_control(command, length);
-  ble_npl_callout_reset(&app_wait, ble_npl_time_ms_to_ticks32(app_wait_ms));
+  ble_npl_callout_reset(&answer_wait, ble_npl_time_ms_to_ticks32(answer_wait_ms));
 }
 
 // The name of the app, from the reply to the question: the command, the identifier and its end, then the
@@ -153,13 +196,22 @@ void app_named() {
   show_it(partial);
 }
 
-void old_ones_are_in(ble_npl_event*) { ask(newest_old); }
+// No more of those from before come: the newest of them is the one to show at once.
+void old_ones_are_in(ble_npl_event*) {
+  old_ones_coming = false;
+  if (waiting_count != 0) waiting[waiting_count - 1].at_once = true;
+  ask_the_next();
+}
 
 void gone(std::uint32_t id) {
-  const std::lock_guard held{lock};
-  if (!shown.there || shown.id != id) return;
-  shown.there = false;
-  ++shown.sequence;
+  for (std::size_t at = 0; at < waiting_count; ++at) {
+    if (waiting[at].id != id) continue;
+    --waiting_count;
+    std::memmove(waiting + at, waiting + at + 1, (waiting_count - at) * sizeof(wanted));
+    return;  // the watch never heard of it
+  }
+  if (busy && asked.id == id) asked_has_gone = true;
+  publish({phone_event::kind::gone, {.id = id}});
 }
 
 void source_told(const std::uint8_t* n) {
@@ -167,9 +219,10 @@ void source_told(const std::uint8_t* n) {
   if (n[0] == removed) return gone(id);
   if (n[0] != added) return;
   ESP_LOGI(tag, "a notification, category %u", n[2]);
-  if ((n[1] & already_there) == 0) return ask({id, n[2]});
-  newest_old = {id, n[2]};
+  if ((n[1] & already_there) == 0) return want({id, n[2], true});
+  old_ones_coming = true;
   ble_npl_callout_reset(&settled, ble_npl_time_ms_to_ticks32(quiet_ms));
+  want({id, n[2], false});
 }
 
 void reply_told(const os_mbuf* from) {
@@ -179,7 +232,7 @@ void reply_told(const os_mbuf* from) {
   reply_length += length;
   if (asking_for_app) return app_named();
   if (reply_length < reply_head || reply[0] != get_attributes || id_at(reply + 1) != asked.id) return;
-  phone_message m{.there = true, .id = asked.id, .category = asked.category};
+  phone_message m{.id = asked.id, .category = asked.category};
   std::size_t at = reply_head;
   if (!attribute(at, app_id) || !attribute(at, m.title) || !attribute(at, m.text)) return;  // more is on its way
   partial = m;
@@ -238,7 +291,7 @@ namespace ancs {
 void start(std::uint16_t connection) {
   if (!callout_made) {
     ble_npl_callout_init(&settled, nimble_port_get_dflt_eventq(), old_ones_are_in, nullptr);
-    ble_npl_callout_init(&app_wait, nimble_port_get_dflt_eventq(), app_not_named, nullptr);
+    ble_npl_callout_init(&answer_wait, nimble_port_get_dflt_eventq(), not_answered, nullptr);
     callout_made = true;
   }
   stop();
@@ -256,25 +309,25 @@ void received(std::uint16_t handle, const os_mbuf* from) {
 
 void stop() {
   if (callout_made) ble_npl_callout_stop(&settled);
-  if (callout_made) ble_npl_callout_stop(&app_wait);
+  if (callout_made) ble_npl_callout_stop(&answer_wait);
   source = control = data = end_of_service = 0;
   reply_length = 0;
+  waiting_count = 0;
+  busy = old_ones_coming = false;
 }
 
 }  // namespace ancs
 
-phone_message phone_newest_message() {
+std::optional<phone_event> phone_next_event() {
   const std::lock_guard held{lock};
-  return shown;
+  if (event_count == 0) return std::nullopt;
+  const phone_event e = events[first_event];
+  first_event         = (first_event + 1) % phone_events_kept;
+  --event_count;
+  return e;
 }
 
-void phone_dismiss_message() {
-  std::uint32_t id;
-  {
-    const std::lock_guard held{lock};
-    if (!shown.there) return;
-    id = shown.id;
-  }
+void phone_dismiss_message(std::uint32_t id) {
   std::uint8_t command[] = {perform_action, 0, 0, 0, 0, negative_action};
   put_id(command + 1, id);
   write_control(command, sizeof command);

@@ -176,7 +176,7 @@ constexpr int dates = 8;
 template <int At>
 constexpr screen opened = screen::applications;
 template <>
-constexpr screen opened<mail> = screen::notification;
+constexpr screen opened<mail> = screen::messages;
 template <>
 constexpr screen opened<map> = screen::navigation;
 template <>

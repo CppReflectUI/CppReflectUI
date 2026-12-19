@@ -3,6 +3,7 @@
 // (cmake -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON).
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 
+#include "../messages.hpp"
 #include "../shell.hpp"
 
 #include <crui/crui.hpp>
@@ -26,5 +27,6 @@ int main() {
   crui::pointer mouse{display, window};
   crui::encoder wheel{display, window};  // before the widgets: they join its focus order
   if (!watch::start(display.screen())) return 2;
+  watch::receive_samples();
   return app.run();  // until the window is closed
 }
