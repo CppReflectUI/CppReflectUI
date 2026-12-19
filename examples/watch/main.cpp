@@ -147,9 +147,8 @@ bool leave_it(crui::application& app, crui::pointer<>& finger) {
 // The tile of the pop-ups is the one above on the right.
 constexpr crui::point popups_tile{across / 2 + to_a_tile, across / 2 - to_a_tile};
 
-// A swipe down from the top edge brings the quick settings over the face. A tap switches the
-// pop-ups off and on. The torch's tile opens the torch, lit; a swipe up from the bottom edge
-// leaves it for the face, and it goes out. A swipe up takes the quick settings away again.
+// A swipe down from the top edge brings the quick settings over the face, and a swipe up from the
+// bottom edge takes them away again. A tap switches the pop-ups off and on.
 int open_the_quick_settings(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   if (!crui::write_png(screen, "watch_face.png")) return 3;
   pull_down(app, finger);
@@ -159,13 +158,18 @@ int open_the_quick_settings(crui::application& app, crui::pointer<>& finger, cru
   tap(app, finger, popups_tile);
   if (!popups_on.get()) return 6;
   if (!crui::write_png(screen, "watch_quick_settings.png")) return 3;
+  pull_up(app, finger);
+  return current.get() == screen::home ? 0 : 16;
+}
+
+// The torch's tile opens the torch, lit; a swipe up from the bottom edge leaves it for the face,
+// and it goes out.
+int light_it_from_its_tile(crui::application& app, crui::pointer<>& finger) {
+  pull_down(app, finger);
   tap(app, finger, torch_tile);
   if (current.get() != screen::torch || !torch_is_on()) return 7;
   pull_up(app, finger);
-  if (current.get() != screen::home || torch_is_on()) return 15;
-  pull_down(app, finger);
-  pull_up(app, finger);
-  return current.get() == screen::home ? 0 : 16;
+  return current.get() == screen::home && !torch_is_on() ? 0 : 15;
 }
 
 // A turn of the bezel on the face is the volume at once, and shows its ring. Two steps of the bezel make it 10 % louder, one back 5 %
@@ -739,6 +743,7 @@ int main() {
   if (display.screen().get<"width">() != watch::across) return 2;
 
   if (const int wrong = watch::open_the_quick_settings(app, finger, display.screen())) return wrong;
+  if (const int wrong = watch::light_it_from_its_tile(app, finger)) return wrong;
   if (const int wrong = watch::turn_the_volume(app, knob, display.screen())) return wrong;
   if (const int wrong = watch::tap_the_volume(app, knob, finger)) return wrong;
   if (const int wrong = watch::go_beside(app, finger)) return wrong;
