@@ -3,6 +3,7 @@
 // vendor's (waveshareteam/Waveshare-ESP32-components, bsp/esp32_s3_touch_amoled_1_75, Apache License 2.0).
 
 #include "amoled_175.hpp"
+#include "sound.hpp"
 
 #include <algorithm>
 #include <array>
@@ -204,6 +205,11 @@ struct told_finger {
 constinit told_finger told{};
 constexpr int swipe_numbers = 5;
 
+// A tone the console asks for: its pitch in hertz, its time in milliseconds and how loud in percent.
+constexpr int tone_numbers    = 3;
+constexpr int longest_tone_ms = 2'000;
+constexpr int full_percent    = 100;
+
 void ask_for_the_screen() {
   if (shown_on == nullptr) return;
   if (sent_copy == nullptr)
@@ -216,6 +222,10 @@ void ask_for_the_screen() {
 void obey(const char* line) {
   int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
   if (line[0] == screen_asked && line[1] == 0) return ask_for_the_screen();
+  if (std::sscanf(line, "t %d %d %d", &x0, &ms, &y0) == tone_numbers && x0 > 0 && ms > 0) {
+    const note one{static_cast<std::uint16_t>(x0), std::chrono::milliseconds{std::min(ms, longest_tone_ms)}};
+    return play({&one, 1}, {static_cast<std::uint8_t>(std::clamp(y0, 0, full_percent))});
+  }
   if (std::sscanf(line, "w %d %d %d %d %d", &x0, &y0, &x1, &y1, &ms) != swipe_numbers || ms <= 0) return;
   told = {
     .from     = {std::clamp(x0, 0, across - 1), std::clamp(y0, 0, across - 1)},

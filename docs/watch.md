@@ -40,7 +40,8 @@ A rotary encoder is the bezel, and a pointer is the finger.
 The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next.
 A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge takes them away again.
 A swipe up that starts at the bottom edge of the face brings the launcher, and a swipe down from the top edge sends it back; in an application the same swipe up shows the face first.
-The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the torch, and how bright the panel is.
+The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
+The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -297,6 +298,11 @@ inline constinit crui::state<const char*> pairing_code{""};
 // phone, whether a new notification shows at once, and how bright the panel is.
 inline constinit crui::state bluetooth_on{true};
 inline constinit crui::state popups_on{true};
+
+// The speaker is silent while this is on: no ring and no chime. A notification that is shown at
+// once asks for a chime, which the platform takes.
+inline constinit crui::state muted{false};
+inline constinit bool chime_waits = false;
 
 inline constexpr crui::counter brightest{3};
 inline constinit crui::state brightness{brightest};

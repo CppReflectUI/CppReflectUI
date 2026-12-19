@@ -53,6 +53,12 @@ bool timer_is_up();
 int alarm_minutes();
 bool alarm_is_set();
 bool alarm_rings();
+
+// What the platform's speaker is asked for. The ring goes on while the alarm rings or the timer
+// is up; a chime is asked for once, by a notification that is shown at once. Neither while the
+// watch is muted.
+bool rings_now();
+bool take_a_chime();
 int breaths_taken();
 int glasses_drunk();
 int dice_face();
