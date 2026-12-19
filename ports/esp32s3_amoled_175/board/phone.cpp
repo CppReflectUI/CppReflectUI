@@ -40,6 +40,23 @@ constexpr std::uint32_t no_code = passkeys;
 std::atomic<std::uint32_t> code{no_code};
 std::uint16_t time_handle = 0;
 
+// Whether the link that stands showed a code, so that the console says which a link is: a new
+// pairing, or a phone that came back with the keys it has.
+bool code_shown = false;
+
+// The connection that stands, for phone_forget(), and none.
+std::atomic<std::uint16_t> linked{BLE_HS_CONN_HANDLE_NONE};
+
+// Whether the link was paired with the code the watch showed, and its keys are kept. A phone that
+// pairs without the code ("just works") has an encrypted link too, and is no phone of the wearer's.
+bool paired_with_the_code(std::uint16_t connection) {
+  ble_gap_conn_desc link;
+  if (ble_gap_conn_find(connection, &link) != 0) return false;
+  const auto& sec = link.sec_state;
+  ESP_LOGI(tag, "link: encrypted %d, authenticated %d, bonded %d", sec.encrypted, sec.authenticated, sec.bonded);
+  return sec.encrypted && sec.authenticated && sec.bonded;
+}
+
 void advertise();
 
 void set_the_clock(const os_mbuf* from) {
@@ -85,7 +102,6 @@ int found_service(std::uint16_t connection, const ble_gatt_error* error, const b
 }
 
 int event(ble_gap_event* e, void*) {
-  ble_gap_conn_desc connection;
   switch (e->type) {
     case BLE_GAP_EVENT_CONNECT:
       if (e->connect.status == 0)
@@ -94,6 +110,8 @@ int event(ble_gap_event* e, void*) {
         advertise();
       break;
     case BLE_GAP_EVENT_DISCONNECT:
+      linked      = BLE_HS_CONN_HANDLE_NONE;
+      code_shown  = false;
       time_handle = 0;
       ancs::stop();
       code        = no_code;
@@ -104,14 +122,25 @@ int event(ble_gap_event* e, void*) {
         ble_sm_io io{};
         io.action  = BLE_SM_IOACT_DISP;
         io.passkey = esp_random() % passkeys;
-        code = io.passkey;
+        code       = io.passkey;
+        code_shown = true;
         ble_sm_inject_io(e->passkey.conn_handle, &io);
       }
       break;
     case BLE_GAP_EVENT_ENC_CHANGE:
       code = no_code;
-      if (e->enc_change.status == 0)
-        ble_gattc_disc_svc_by_uuid(e->enc_change.conn_handle, &time_service.u, found_service, nullptr);
+      if (e->enc_change.status != 0) {
+        ESP_LOGW(tag, "no encryption, status %d", e->enc_change.status);
+        break;
+      }
+      if (!paired_with_the_code(e->enc_change.conn_handle)) {
+        ESP_LOGW(tag, "a link that was not paired with the code: ended");
+        ble_gap_terminate(e->enc_change.conn_handle, BLE_ERR_AUTH_FAIL);
+        break;
+      }
+      linked = e->enc_change.conn_handle;
+      ESP_LOGI(tag, "%s", code_shown ? "paired with the code" : "reconnected with kept keys");
+      ble_gattc_disc_svc_by_uuid(e->enc_change.conn_handle, &time_service.u, found_service, nullptr);
       break;
     case BLE_GAP_EVENT_NOTIFY_RX:
       if (e->notify_rx.attr_handle == time_handle)
@@ -120,9 +149,10 @@ int event(ble_gap_event* e, void*) {
         ancs::received(e->notify_rx.attr_handle, e->notify_rx.om);
       break;
     case BLE_GAP_EVENT_REPEAT_PAIRING:
-      if (ble_gap_conn_find(e->repeat_pairing.conn_handle, &connection) == 0)
-        ble_store_util_delete_peer(&connection.peer_id_addr);
-      return BLE_GAP_REPEAT_PAIRING_RETRY;
+      // The keys of a phone are given up only by the wearer, on the watch (phone_forget): a
+      // device that says it is that phone and asks to pair anew is refused.
+      ESP_LOGW(tag, "a paired phone asked to pair anew: refused");
+      return BLE_GAP_REPEAT_PAIRING_IGNORE;
     default:
       break;
   }
@@ -164,6 +194,13 @@ std::optional<std::uint32_t> phone_pairing_code() {
   const std::uint32_t shown = code;
   if (shown == no_code) return std::nullopt;
   return shown;
+}
+
+void phone_forget() {
+  const std::uint16_t connection = linked;
+  if (connection != BLE_HS_CONN_HANDLE_NONE) ble_gap_terminate(connection, BLE_ERR_REM_USER_CONN_TERM);
+  if (ble_store_clear() != 0) ESP_LOGE(tag, "could not forget the phone");
+  ESP_LOGI(tag, "the phone is forgotten");
 }
 
 void start_phone() {

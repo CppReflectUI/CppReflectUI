@@ -598,11 +598,20 @@ int work_out_sums(
   return leave_it(app, finger) ? 0 : 117;
 }
 
+// About the watch holds the one way to forget the paired phone: the first tap asks, the second
+// does it, once: more taps do nothing.
 int read_about(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   if (!open_the_next(app, knob, finger, about)) return 118;
   if (!crui::write_png(screen, "watch_about.png")) return 3;
+  tap(app, finger, middle);
+  if (take_a_forgetting()) return 120;
+  tap(app, finger, middle);
+  if (!take_a_forgetting() || take_a_forgetting()) return 121;
+  tap(app, finger, middle);
+  tap(app, finger, middle);
+  if (take_a_forgetting()) return 122;
   return leave_it(app, finger) ? 0 : 119;
 }
 

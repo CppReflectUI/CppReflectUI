@@ -2,6 +2,7 @@
 // its panel and its finger. The board has no bezel: the knob is there for the pages' focus order.
 
 #include "messages.hpp"
+#include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
 
@@ -146,6 +147,7 @@ crui::task<> follow_the_phone() {
     write_the_pairing_code();
     write_the_messages();
     tell_of_dismissals();
+    if (watch::take_a_forgetting()) board::phone_forget();
     if (board::phone_told_the_time()) write_the_time();
   }
 }
