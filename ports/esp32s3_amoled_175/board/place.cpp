@@ -20,6 +20,7 @@ constexpr const char* tag = "place";
 
 constexpr std::uint16_t asked_at        = 0x50;  // the receiver takes commands here
 constexpr std::uint16_t answers_at      = 0x54;  // and answers here
+constexpr std::uint16_t written_at      = 0x58;  // and takes a sentence for itself here
 constexpr std::uint32_t bus_hz          = 100'000;
 constexpr int bus_wait_ms               = 200;
 constexpr TickType_t settles            = pdMS_TO_TICKS(100);  // between a command and its answer
@@ -36,6 +37,7 @@ constexpr UBaseType_t task_priority     = 3;
 
 constinit i2c_master_dev_handle_t asked   = nullptr;
 constinit i2c_master_dev_handle_t answers = nullptr;
+constinit i2c_master_dev_handle_t written = nullptr;
 constinit i2c_master_bus_handle_t bus     = nullptr;
 
 std::size_t waiting() {
@@ -48,8 +50,22 @@ std::size_t waiting() {
   return std::min(all, most_text);
 }
 
+// The receiver stops sending once nobody read it in time, and a question for its text does not start it
+// again: a sentence written to it does. It is asked for its version, which changes nothing in it.
+constexpr char wake_sentence[]           = "$PQTMVERNO*58\r\n";
+constexpr std::size_t wake_length        = sizeof wake_sentence - 1;
+constexpr std::uint8_t take_a_sentence[] = {0x00, 0x10, 0x53, 0xAA, wake_length, 0x00, 0x00, 0x00};
+constexpr int silent_looks               = 3;  // with no text, before it is woken again
+
+void wake() {
+  vTaskDelay(between_commands);
+  if (i2c_master_transmit(asked, take_a_sentence, sizeof take_a_sentence, bus_wait_ms) != ESP_OK) return;
+  vTaskDelay(between_commands);
+  i2c_master_transmit(written, reinterpret_cast<const std::uint8_t*>(wake_sentence), wake_length, bus_wait_ms);
+}
+
 // What came in the first looks, said once: "no fix" alone could also mean that no sentence was ever read.
-constexpr int counts_looks = 5;
+constexpr int counts_looks = 10;
 constinit int sentences    = 0;
 constinit int reports      = 0;  // the sentences that carry the place (GGA)
 
@@ -99,8 +115,10 @@ void wait_for_the_receiver() {
 
 void receiver(void*) {
   wait_for_the_receiver();
-  int told  = -1;
-  int looks = 0;
+  wake();
+  int told   = -1;
+  int looks  = 0;
+  int silent = 0;
   for (;;) {
     // The receiver keeps some nine kilobytes of text: a look reads until less than a full piece waits, so
     // that the place is the newest one and not the one of nine looks ago.
@@ -109,6 +127,8 @@ void receiver(void*) {
       read_text(bytes);
       if (bytes < most_text) break;
     }
+    silent = bytes == 0 ? silent + 1 : 0;
+    if (silent != 0 && silent % silent_looks == 0) wake();
     if (++looks == counts_looks)
       ESP_LOGI(tag, "in %d looks: %d sentences, %d of them with a place report; %u bytes waited last", looks,
                sentences, reports, static_cast<unsigned>(bytes));
@@ -136,7 +156,8 @@ bool start_place() {
   if (i2c_master_get_bus_handle(I2C_NUM_0, &bus) != ESP_OK) return false;
   asked   = device(bus, asked_at);
   answers = device(bus, answers_at);
-  return asked != nullptr && answers != nullptr &&
+  written = device(bus, written_at);
+  return asked != nullptr && answers != nullptr && written != nullptr &&
          xTaskCreate(receiver, "place", task_stack, nullptr, task_priority, nullptr) == pdPASS;
 }
 
