@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 
@@ -22,5 +23,31 @@ bool online();
 // bytes came. Nothing when the board is not online, the server does not say 200, or the answer does not fit.
 // It waits for the answer: call it from a task that may wait.
 std::optional<std::size_t> fetch(const char* url, std::span<char> into);
+
+// Several fetches over HTTPS under a name the server is told (its User-Agent), over one connection while
+// the server keeps it. A fetch waits for its answer: use a session from a task that may wait.
+class session {
+ public:
+  explicit session(const char* agent) : agent_(agent) {}
+  ~session();
+  session(const session&)            = delete;
+  session& operator=(const session&) = delete;
+
+  // Fetches `url` into `into` and says how many bytes came. Nothing when the board is not online, the
+  // server does not say 200, or the answer does not fit.
+  std::optional<std::size_t> get(const char* url, std::span<std::uint8_t> into);
+
+  // For the client's events: takes a piece of the answer.
+  void take(const void* piece, std::size_t bytes);
+
+ private:
+  void forget();  // ends the connection
+
+  const char* agent_;
+  void* client_ = nullptr;
+  std::span<std::uint8_t> into_;
+  std::size_t came_ = 0;
+  bool fits_        = true;
+};
 
 }  // namespace board
