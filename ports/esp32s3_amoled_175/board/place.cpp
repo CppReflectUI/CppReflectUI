@@ -25,6 +25,7 @@ constexpr TickType_t looks_again        = pdMS_TO_TICKS(1'000);
 constexpr std::uint8_t how_much_waits[] = {0x08, 0x00, 0x51, 0xAA, 0x04, 0x00, 0x00, 0x00};
 constexpr std::uint8_t give_the_text[]  = {0x00, 0x20, 0x51, 0xAA};
 constexpr std::size_t length_bytes      = 4;
+constexpr int probe_tries               = 5;  // the receiver is busy at times and misses one
 constexpr std::size_t most_text         = 1'024;
 constexpr std::size_t longest_sentence  = 100;  // NMEA allows 82
 constexpr std::uint32_t task_stack      = 4'096;
@@ -94,7 +95,12 @@ i2c_master_dev_handle_t device(i2c_master_bus_handle_t bus, std::uint16_t addres
 bool start_place() {
   i2c_master_bus_handle_t bus = nullptr;
   if (i2c_master_get_bus_handle(I2C_NUM_0, &bus) != ESP_OK) return false;
-  if (i2c_master_probe(bus, asked_at, bus_wait_ms) != ESP_OK) {
+  bool answers_now = false;
+  for (int tries = 0; tries < probe_tries && !answers_now; ++tries) {
+    answers_now = i2c_master_probe(bus, asked_at, bus_wait_ms) == ESP_OK;
+    if (!answers_now) vTaskDelay(settles);
+  }
+  if (!answers_now) {
     ESP_LOGW(tag, "no receiver answers");
     return false;
   }

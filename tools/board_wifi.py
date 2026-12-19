@@ -17,7 +17,7 @@ import serial
 
 LISTEN_SECONDS = 20
 BAUD = 115200
-LONGEST_NAME = 32
+LONGEST_NAME = 31
 LONGEST_PASSWORD = 63
 
 
@@ -28,7 +28,7 @@ def main() -> int:
     name = input("Network name: ").strip()
     password = getpass.getpass("Password: ")
     if not name or len(name.encode()) > LONGEST_NAME or len(password.encode()) > LONGEST_PASSWORD:
-        print("The name must be 1 to 32 bytes and the password at most 63.")
+        print("The name must be 1 to 31 bytes and the password at most 63.")
         return 1
     if "\t" in name or "\t" in password:
         print("A tab cannot be sent.")

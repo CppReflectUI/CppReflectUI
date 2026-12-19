@@ -8,6 +8,7 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
+#include "nvs.h"
 
 #include <atomic>
 #include <cstring>
@@ -21,7 +22,40 @@ constexpr int ok_status    = 200;
 
 constinit std::atomic<bool> has_address{false};
 constinit bool started = false;
+
+// The network is kept here, in the board's NVS beside the phone's keys: Wi-Fi's own store does not fit in
+// that partition, and the partition stays as it is because it holds the pairing.
+constexpr const char* kept_in   = "net";
+constexpr const char* name_key  = "name";
+constexpr const char* word_key  = "word";
+
+bool keep(const wifi_config_t& network) {
+  nvs_handle_t store = 0;
+  if (nvs_open(kept_in, NVS_READWRITE, &store) != ESP_OK) return false;
+  const bool kept =
+    nvs_set_str(store, name_key, reinterpret_cast<const char*>(network.sta.ssid)) == ESP_OK &&
+    nvs_set_str(store, word_key, reinterpret_cast<const char*>(network.sta.password)) == ESP_OK &&
+    nvs_commit(store) == ESP_OK;
+  nvs_close(store);
+  return kept;
+}
+
+// The kept network, with an empty name when none is kept.
+wifi_config_t kept() {
+  wifi_config_t network{};
+  nvs_handle_t store = 0;
+  if (nvs_open(kept_in, NVS_READONLY, &store) != ESP_OK) return network;
+  std::size_t name_room = sizeof network.sta.ssid, word_room = sizeof network.sta.password;
+  if (nvs_get_str(store, name_key, reinterpret_cast<char*>(network.sta.ssid), &name_room) != ESP_OK ||
+      nvs_get_str(store, word_key, reinterpret_cast<char*>(network.sta.password), &word_room) != ESP_OK)
+    network = {};
+  nvs_close(store);
+  return network;
+}
+
+bool has_a_name(const wifi_config_t& network) { return network.sta.ssid[0] != 0; }
 constinit std::atomic<bool> said_not_joined{false};
+constinit std::atomic<bool> joins{false};  // whether a network is known, so that joining is tried
 
 void heard(void*, esp_event_base_t base, std::int32_t id, void*) {
   if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
@@ -33,8 +67,8 @@ void heard(void*, esp_event_base_t base, std::int32_t id, void*) {
   if (id == WIFI_EVENT_STA_DISCONNECTED) {
     if (has_address.exchange(false)) ESP_LOGI(tag, "offline");
     else if (!said_not_joined.exchange(true)) ESP_LOGW(tag, "the network is not joined (not found, or a wrong password)");
-    esp_wifi_connect();
-  } else if (id == WIFI_EVENT_STA_START) {
+    if (joins) esp_wifi_connect();
+  } else if (id == WIFI_EVENT_STA_START && joins) {
     esp_wifi_connect();
   }
 }
@@ -55,8 +89,11 @@ bool start_net() {
   }
   esp_netif_create_default_wifi_sta();
   const wifi_init_config_t radio = WIFI_INIT_CONFIG_DEFAULT();
-  started = esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK &&
-            esp_wifi_start() == ESP_OK;
+  wifi_config_t network = kept();
+  joins                 = has_a_name(network);
+  started = esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
+            esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK &&
+            (!joins || esp_wifi_set_config(WIFI_IF_STA, &network) == ESP_OK) && esp_wifi_start() == ESP_OK;
   ESP_LOGI(tag, "%s", started ? "Wi-Fi started" : "no Wi-Fi");
   return started;
 }
@@ -69,12 +106,16 @@ void join(const char* name, const char* password) {
   wifi_config_t network{};
   std::strncpy(reinterpret_cast<char*>(network.sta.ssid), name, sizeof network.sta.ssid);
   std::strncpy(reinterpret_cast<char*>(network.sta.password), password, sizeof network.sta.password);
+  // The longest name and password fill their arrays with no end: one byte less is kept.
+  network.sta.ssid[sizeof network.sta.ssid - 1]         = 0;
+  network.sta.password[sizeof network.sta.password - 1] = 0;
   esp_wifi_disconnect();
-  if (esp_wifi_set_config(WIFI_IF_STA, &network) != ESP_OK) {
+  if (!keep(network) || esp_wifi_set_config(WIFI_IF_STA, &network) != ESP_OK) {
     ESP_LOGE(tag, "the network was not kept");
     return;
   }
   said_not_joined = false;
+  joins = true;
   ESP_LOGI(tag, "a network is kept");
   esp_wifi_connect();
 }
