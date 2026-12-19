@@ -26,7 +26,6 @@ constexpr TickType_t looks_again        = pdMS_TO_TICKS(1'000);
 constexpr std::uint8_t how_much_waits[] = {0x08, 0x00, 0x51, 0xAA, 0x04, 0x00, 0x00, 0x00};
 constexpr std::uint8_t give_the_text[]  = {0x00, 0x20, 0x51, 0xAA};
 constexpr std::size_t length_bytes      = 4;
-constexpr int probe_tries               = 5;  // the receiver is busy at times and misses one
 constexpr std::size_t most_text         = 1'024;
 constexpr std::size_t longest_sentence  = 100;  // NMEA allows 82
 constexpr std::uint32_t task_stack      = 4'096;
@@ -34,6 +33,7 @@ constexpr UBaseType_t task_priority     = 3;
 
 constinit i2c_master_dev_handle_t asked   = nullptr;
 constinit i2c_master_dev_handle_t answers = nullptr;
+constinit i2c_master_bus_handle_t bus     = nullptr;
 
 std::size_t waiting() {
   std::array<std::uint8_t, length_bytes> length{};
@@ -69,7 +69,18 @@ void read_text(std::size_t bytes) {
   }
 }
 
+// The receiver misses a question while it is busy, and was silent for the first half second of one start in
+// several: it is asked until it answers, and a board without one is asked for good, once a second.
+void wait_for_the_receiver() {
+  bool said = false;
+  while (i2c_master_probe(bus, asked_at, bus_wait_ms) != ESP_OK) {
+    if (!std::exchange(said, true)) ESP_LOGW(tag, "no receiver answers yet");
+    vTaskDelay(looks_again);
+  }
+}
+
 void receiver(void*) {
+  wait_for_the_receiver();
   int told   = -1;
   bool talks = false;
   for (;;) {
@@ -87,29 +98,19 @@ void receiver(void*) {
   }
 }
 
-i2c_master_dev_handle_t device(i2c_master_bus_handle_t bus, std::uint16_t address) {
+i2c_master_dev_handle_t device(i2c_master_bus_handle_t on, std::uint16_t address) {
   i2c_device_config_t config{};
   config.dev_addr_length = I2C_ADDR_BIT_LEN_7;
   config.device_address  = address;
   config.scl_speed_hz    = bus_hz;
   i2c_master_dev_handle_t made = nullptr;
-  return i2c_master_bus_add_device(bus, &config, &made) == ESP_OK ? made : nullptr;
+  return i2c_master_bus_add_device(on, &config, &made) == ESP_OK ? made : nullptr;
 }
 
 }  // namespace
 
 bool start_place() {
-  i2c_master_bus_handle_t bus = nullptr;
   if (i2c_master_get_bus_handle(I2C_NUM_0, &bus) != ESP_OK) return false;
-  bool answers_now = false;
-  for (int tries = 0; tries < probe_tries && !answers_now; ++tries) {
-    answers_now = i2c_master_probe(bus, asked_at, bus_wait_ms) == ESP_OK;
-    if (!answers_now) vTaskDelay(settles);
-  }
-  if (!answers_now) {
-    ESP_LOGW(tag, "no receiver answers");
-    return false;
-  }
   asked   = device(bus, asked_at);
   answers = device(bus, answers_at);
   return asked != nullptr && answers != nullptr &&
