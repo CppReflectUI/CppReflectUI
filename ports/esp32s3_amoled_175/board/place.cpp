@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include <string_view>
 #include <utility>
 #include <algorithm>
 #include <array>
@@ -22,11 +23,13 @@ constexpr std::uint16_t answers_at      = 0x54;  // and answers here
 constexpr std::uint32_t bus_hz          = 100'000;
 constexpr int bus_wait_ms               = 200;
 constexpr TickType_t settles            = pdMS_TO_TICKS(100);  // between a command and its answer
+constexpr TickType_t between_commands   = pdMS_TO_TICKS(10);
 constexpr TickType_t looks_again        = pdMS_TO_TICKS(1'000);
 constexpr std::uint8_t how_much_waits[] = {0x08, 0x00, 0x51, 0xAA, 0x04, 0x00, 0x00, 0x00};
 constexpr std::uint8_t give_the_text[]  = {0x00, 0x20, 0x51, 0xAA};
 constexpr std::size_t length_bytes      = 4;
 constexpr std::size_t most_text         = 1'024;
+constexpr int most_pieces               = 12;  // of most_text, in one look
 constexpr std::size_t longest_sentence  = 100;  // NMEA allows 82
 constexpr std::uint32_t task_stack      = 4'096;
 constexpr UBaseType_t task_priority     = 3;
@@ -45,6 +48,19 @@ std::size_t waiting() {
   return std::min(all, most_text);
 }
 
+// What came in the first looks, said once: "no fix" alone could also mean that no sentence was ever read.
+constexpr int counts_looks = 5;
+constinit int sentences    = 0;
+constinit int reports      = 0;  // the sentences that carry the place (GGA)
+
+void take_a_line(const char* line) {
+  using namespace std::string_view_literals;
+  const std::string_view text{line};
+  sentences += text.starts_with('$');
+  reports   += text.starts_with('$') && text.substr(0, 6).ends_with("GGA"sv);
+  read_sentence(line);
+}
+
 // Reads `bytes` of the receiver's text and hands each whole line to read_sentence.
 void read_text(std::size_t bytes) {
   static std::array<std::uint8_t, most_text> text;
@@ -54,6 +70,8 @@ void read_text(std::size_t bytes) {
   std::copy(std::begin(give_the_text), std::end(give_the_text), command.begin());
   for (std::size_t i = 0; i < length_bytes; ++i)
     command[sizeof give_the_text + i] = static_cast<std::uint8_t>(bytes >> (8 * i));
+  // The receiver takes no command right after it gave the length: asked at once, it gave no text at all.
+  vTaskDelay(between_commands);
   if (i2c_master_transmit(asked, command.data(), command.size(), bus_wait_ms) != ESP_OK) return;
   vTaskDelay(settles);
   if (i2c_master_receive(answers, text.data(), bytes, bus_wait_ms) != ESP_OK) return;
@@ -61,7 +79,7 @@ void read_text(std::size_t bytes) {
     const char next = static_cast<char>(text[i]);
     if (next == '\n' || next == '\r') {
       line[line_length] = 0;
-      if (line_length != 0) read_sentence(line.data());
+      if (line_length != 0) take_a_line(line.data());
       line_length = 0;
     } else if (line_length + 1 < line.size()) {
       line[line_length++] = next;
@@ -81,14 +99,19 @@ void wait_for_the_receiver() {
 
 void receiver(void*) {
   wait_for_the_receiver();
-  int told   = -1;
-  bool talks = false;
+  int told  = -1;
+  int looks = 0;
   for (;;) {
-    if (const std::size_t bytes = waiting(); bytes != 0) {
+    // The receiver keeps some nine kilobytes of text: a look reads until less than a full piece waits, so
+    // that the place is the newest one and not the one of nine looks ago.
+    std::size_t bytes = 0;
+    for (int pieces = 0; pieces < most_pieces && (bytes = waiting()) != 0; ++pieces) {
       read_text(bytes);
-      // Said once: without it "no fix" could also mean that no text ever came.
-      if (!std::exchange(talks, true)) ESP_LOGI(tag, "the receiver talks: %u bytes of text", static_cast<unsigned>(bytes));
+      if (bytes < most_text) break;
     }
+    if (++looks == counts_looks)
+      ESP_LOGI(tag, "in %d looks: %d sentences, %d of them with a place report; %u bytes waited last", looks,
+               sentences, reports, static_cast<unsigned>(bytes));
     // The console says how many satellites, never where: the place is the wearer's.
     if (const int now = where() ? satellites() : 0; now != told) {
       ESP_LOGI(tag, "%s, %d satellites", now != 0 ? "a fix" : "no fix", satellites());
