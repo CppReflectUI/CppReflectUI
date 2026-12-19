@@ -1,5 +1,5 @@
 # The pages of examples/watch, unchanged, and a main for this board.
 set(watch ${CMAKE_CURRENT_LIST_DIR}/../../../../examples/watch)
-file(GLOB pages ${watch}/shell.cpp ${watch}/screens/*.cpp ${watch}/design/font_*.cpp)
+file(GLOB pages ${watch}/shell.cpp ${watch}/messages.cpp ${watch}/screens/*.cpp ${watch}/design/font_*.cpp)
 idf_component_register(SRCS main.cpp ${pages} INCLUDE_DIRS ${watch}
                        PRIV_REQUIRES board)

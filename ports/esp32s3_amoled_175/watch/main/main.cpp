@@ -1,6 +1,7 @@
 // The watch on the Waveshare ESP32-S3-Touch-AMOLED-1.75: the pages of examples/watch, and the board as
 // its panel and its finger. The board has no bezel: the knob is there for the pages' focus order.
 
+#include "messages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
 
@@ -110,31 +111,31 @@ void in_capitals(char* text) {
   }
 }
 
-void write_the_message() {
+// A notification of the phone as a message of the watch: its texts as the fonts draw them, and its app, or its
+// kind where the phone did not name the app, in capitals.
+watch::message as_message(const board::phone_message& m) {
   constexpr std::size_t room = board::phone_title_bytes + board::phone_text_bytes + 1;
-  static char app[board::phone_app_bytes + 1];
-  static char title[room];
-  static char text[room];
-  static std::uint32_t seen = 0;
-  const board::phone_message m = board::phone_newest_message();
-  if (m.sequence == seen) return;
-  seen = m.sequence;
-  if (!m.there) return watch::put_message_away();
-  drawable(m.app, app);
-  in_capitals(app);
-  drawable(m.title, title);
-  drawable(m.text, text);
-  watch::message_kind  = *app != 0 ? app : kinds[m.category < std::size(kinds) ? m.category : 0];
-  watch::message_title = title;
-  watch::message_text  = text;
-  watch::show_message();
+  static_assert(sizeof(watch::message::title) >= room && sizeof(watch::message::kind) > board::phone_app_bytes);
+  watch::message out{.id = {m.id}, .kind = {}, .title = {}, .text = {}};
+  drawable(m.app, out.kind);
+  in_capitals(out.kind);
+  if (*out.kind == 0) std::strcpy(out.kind, kinds[m.category < std::size(kinds) ? m.category : 0]);
+  drawable(m.title, out.title);
+  drawable(m.text, out.text);
+  return out;
+}
+
+void write_the_messages() {
+  using kind = board::phone_event::kind;
+  while (const auto event = board::phone_next_event()) {
+    const watch::message_id id{event->message.id};
+    if (event->what == kind::gone) watch::clear_message(id);
+    else watch::receive(as_message(event->message), event->what == kind::arrived);
+  }
 }
 
 void tell_of_dismissals() {
-  static int told = 0;
-  if (watch::dismissed.get().value == told) return;
-  told = watch::dismissed.get().value;
-  board::phone_dismiss_message();
+  while (const auto id = watch::take_a_dismissal()) board::phone_dismiss_message(id->value);
 }
 
 // Writes what the phone's link says into the states of the watch. It belongs to the whole program: it has no
@@ -143,7 +144,7 @@ crui::task<> follow_the_phone() {
   for (;;) {
     co_await crui::sleep(look_again);
     write_the_pairing_code();
-    write_the_message();
+    write_the_messages();
     tell_of_dismissals();
     if (board::phone_told_the_time()) write_the_time();
   }

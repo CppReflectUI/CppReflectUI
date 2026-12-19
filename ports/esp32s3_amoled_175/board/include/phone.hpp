@@ -24,21 +24,29 @@ inline constexpr std::size_t phone_text_bytes  = 200;
 inline constexpr std::size_t phone_app_bytes   = 24;  // the display name of the app that sent it
 inline constexpr std::size_t phone_appid_bytes = 64;  // its identifier, as the phone names it
 
-// The newest notification of the phone. `sequence` grows at each change, and `there` is false once the phone has
-// taken it away. The texts are as the phone wrote them, and may end inside a character.
+// A notification the phone has. The texts are as the phone wrote them, and may end inside a character.
 struct phone_message {
-  bool there                        = false;
-  std::uint32_t sequence            = 0;
   std::uint32_t id                  = 0;
   std::uint8_t category             = 0;
-  char app[phone_app_bytes + 1]     = {};  // empty until the phone has named the app
+  char app[phone_app_bytes + 1]     = {};  // empty when the phone did not name the app
   char title[phone_title_bytes + 1] = {};
   char text[phone_text_bytes + 1]   = {};
 };
 
-phone_message phone_newest_message();
+// What the phone said of its notifications, in the order it said it: one is there (`arrived` when it came just now
+// or is the newest of those from before the watch connected, which the watch shows at once), or it has gone.
+struct phone_event {
+  enum class kind : std::uint8_t { there, arrived, gone };
+  kind what = kind::gone;
+  phone_message message;  // of one that has gone, only the id
+};
 
-// Asks the phone to clear the newest notification. It does so only where the notification allows that.
-void phone_dismiss_message();
+// The next thing the phone said that the watch has not taken yet. The board keeps the newest
+// `phone_events_kept`; older ones are lost when the watch does not ask in time.
+inline constexpr std::size_t phone_events_kept = 12;
+std::optional<phone_event> phone_next_event();
+
+// Asks the phone to clear a notification. It does so only where the notification allows that.
+void phone_dismiss_message(std::uint32_t id);
 
 }  // namespace board

@@ -3,7 +3,7 @@
 A whole application to read before you start your own: nine screens of a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
-Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>` and `<crui/icons.hpp>` in the code of this page.
+Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>` and `<crui/icons.hpp>` in the code of this page.
 
 ![The watch face: the time, the date and three complications](media/watch-face.png)
 
@@ -22,6 +22,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
+| Messages | ![Three messages in a list](media/watch-messages.png) | A tap on a message opens it; DISMISS clears it on the phone too |
 | Notification | ![A message](media/watch-notification.png) | A turn moves the focus between the two answers |
 | Media player | ![The player](media/watch-media.png) | A turn is the next track, or the one before |
 | Agenda | ![Today's entries](media/watch-agenda.png) | A turn brings the next entry to the centre |
@@ -47,6 +48,7 @@ enum class screen {
   applications,
   navigation,
   map_options,
+  messages,
   notification,
   media,
   agenda
@@ -123,6 +125,7 @@ constexpr auto ui = crui::group(
     ),
     crui::is<screen::navigation>(navigation_page, {.enter = from_below, .leave_back = to_below}),
     crui::is<screen::map_options>(map_options_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::messages>(messages_page, {.enter = from_below, .leave_back = to_below}),
     crui::is<screen::notification>(
       notification_page, {.enter = from_below, .leave_back = to_below}
     ),
@@ -195,29 +198,6 @@ inline constinit crui::state<const char*> date{"THU 10 DEC"};
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};
 
-// The newest message, as its screen shows it. The platform writes it; here it stands still.
-inline constinit crui::state<const char*> message_kind{"CALENDAR"};
-inline constinit crui::state<const char*> message_title{"REVIEW"};
-inline constinit crui::state<const char*> message_text{"Starts in 15 minutes, room 2."};
-
-// The screen a message was opened from, which putting it away goes back to.
-inline constinit screen before_message{screen::applications};
-
-inline void show_message() {
-  if (current.get() == screen::notification) return;
-  before_message = current.get();
-  current        = screen::notification;
-}
-
-inline void put_message_away() {
-  if (current.get() != screen::notification) return;
-  current        = before_message;
-  before_message = screen::applications;
-}
-
-// How many messages the wearer has dismissed: the platform tells the phone of each.
-inline constinit crui::state dismissed{crui::counter{0}};
-
 // The volume, in percent of the loudest.
 inline constexpr crui::counter loudest{100};
 inline constexpr crui::counter volume_step{5};
@@ -287,6 +267,80 @@ A swipe to the left is the next day, and one to the right the day before.
 
 The screen is [screens/agenda.cpp](../examples/watch/screens/agenda.cpp), and [Lists](lists.md) explains the window.
 
+## The messages: a list the phone fills
+
+The messages the phone still has are a `crui::list` of eight rows, newest first. The platform adds a message when the phone tells of it and takes it away when the phone clears it; a ninth pushes the oldest out.
+
+<!-- snippet: examples/watch/messages.hpp messages -->
+```cpp
+// The phone's number of a message. No message has 0.
+struct message_id {
+  std::uint32_t value;
+};
+
+inline constexpr std::size_t message_kind_bytes = 25;
+inline constexpr std::size_t message_text_bytes = 241;
+
+struct message {
+  message_id id;  // names the row
+  char kind[message_kind_bytes];
+  char title[message_text_bytes];
+  char text[message_text_bytes];
+};
+
+// The watch keeps the newest eight: a ninth pushes the oldest out.
+inline constexpr std::size_t most_messages = 8;
+inline constinit crui::list<message, most_messages> messages;
+```
+
+The list's page shows a row for each message with `crui::each`. A row is a button, and a task that belongs to the row opens its message at each tap: `.on_row` starts it, and it ends when the row goes.
+
+<!-- snippet: examples/watch/screens/messages.cpp list -->
+```cpp
+constinit crui::computed has_messages{
+  [](crui::counter n) { return n.value > 0; }, messages.count()
+};
+
+// One message: which app sent it, and its title on one line.
+constexpr auto message_row = crui::button(
+  {.size = {100 * pct, crui::size_content}, .style = crui::look<"message-row">},
+  crui::label({.text = crui::bind(&message::kind), .style = crui::look<"advice"> | label_text}),
+  crui::label({
+    .long_mode = "dots",
+    .text      = crui::bind(&message::title),
+    .width     = 100 * pct,
+    .style     = title_text,
+  })
+);
+
+// A tap on a row opens its message, each time. The task ends with the row.
+crui::task<> open_on_tap(crui::obj row, message_id id) {
+  for (;;) {
+    co_await row.next().clicked;
+    open_message(id);
+  }
+}
+
+void start_row(crui::obj row, const message& m) { crui::spawn(open_on_tap(row, m.id), row); }
+
+constexpr auto list = crui::group(
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down},
+  crui::group(
+    {.scroll_dir = "ver", .style = crui::look<"message-page">},
+    crui::label({.text = "MESSAGES", .style = crui::look<"muted"> | label_text}),
+    crui::label({
+      .hidden = crui::bind(has_messages),
+      .text   = "Nothing waits on the phone.",
+      .style  = message_body,
+    }),
+    crui::each(messages, &message::id, {.on_row = &start_row}, message_row)
+  ),
+  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_down}), now
+);
+```
+
+A message that arrives is shown at once, over whatever screen is open, and stays in the list when it is closed. DISMISS takes it off the list and the platform tells the phone, which clears it there. The board's side of this is `ports/esp32s3_amoled_175`: Apple's notification service over Bluetooth LE.
+
 ## The design
 
 The watch has one token file, `design/tokens.json`, read over Signal's dark file: its looks name Signal's colours, so the file holds none of its own.
@@ -311,7 +365,7 @@ The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` 
 ## What is not here yet
 
 - Three screens of the mock-up are not built: the gallery of faces, the game and the animated face.
-- A reply to a message: REPLY puts the message away, as DISMISS does.
+- A reply to a message: it can be dismissed and closed, not answered.
 - The browser page and a board with a round display.
 
 The [status page](https://cppreflectui.github.io/status.html) lists what is planned, and the example's [readme](../examples/watch/README.md) what each missing screen waits for.

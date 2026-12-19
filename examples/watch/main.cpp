@@ -8,6 +8,7 @@
 // same watch in a window, with the mouse wheel as the bezel.
 
 #include "design/design.hpp"
+#include "messages.hpp"
 #include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
@@ -294,18 +295,29 @@ int choose_the_route(crui::application& app, crui::pointer<>& finger, crui::obj 
   return current.get() == screen::applications ? 0 : 28;
 }
 
-// One step back is the mail, which shows a message. Its two answers stand where the two buttons
-// of the volume do. DISMISS puts the message away.
+// One step back is the mail, which lists the messages the phone still has. The second of the three
+// stands at the middle of the face: a tap opens it. Its two answers stand where the two buttons of
+// the volume do. DISMISS takes it off the list, for the platform to tell the phone, and goes back to
+// the list; a swipe down from the top edge leaves the list.
 int answer_the_message(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
+  using namespace std::string_view_literals;
   knob.turn(crui::counter{mail - map});
   steps(app, settled);
   tap(app, finger, centre);
-  if (current.get() != screen::notification) return 29;
+  if (current.get() != screen::messages) return 29;
+  if (!crui::write_png(screen, "watch_messages.png")) return 3;
+  const message_id second = messages[1].id;
+  tap(app, finger, centre);
+  if (current.get() != screen::notification || message_title.get() != "REVIEW"sv) return 65;
   if (!crui::write_png(screen, "watch_notification.png")) return 3;
   tap(app, finger, quieter);
-  return current.get() == screen::applications ? 0 : 30;
+  if (current.get() != screen::messages || messages.size() != 2 || place_of(second)) return 30;
+  const auto told = take_a_dismissal();
+  if (!told || told->value != second.value || take_a_dismissal()) return 66;
+  drag(app, finger, at_the_top, 0, 1);
+  return current.get() == screen::applications ? 0 : 67;
 }
 
 // The player's one button is the lowest of its column, in the middle. A step of the bezel is the
@@ -438,22 +450,33 @@ int swipe_there_and_back(crui::application& app, crui::pointer<>& finger, crui::
 }
 
 int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  constexpr message_id mail_id{40};
   current = screen::face;
   steps(app, settled);
-  message_kind  = "EMAIL";
-  message_title = "Zażółć gęślą jaźń i jeszcze raz";
-  message_text  = "Dzień dobry, spotkanie przesunięte na jutro na 9:30. Czy pasuje? Pozdrawiam...";
-  show_message();
+  receive(
+    {mail_id,
+     "EMAIL",
+     "Zażółć gęślą jaźń i jeszcze raz",
+     "Dzień dobry, spotkanie przesunięte na jutro na 9:30. Czy pasuje? Pozdrawiam..."},
+    true
+  );
   steps(app, settled);
-  if (current.get() != screen::notification) return 61;
+  if (current.get() != screen::notification || messages[0].id.value != mail_id.value) return 61;
   if (!crui::write_png(screen, "watch_message.png")) return 3;
   put_message_away();
   steps(app, settled);
   if (current.get() != screen::face) return 62;
-  show_message();
+  // The phone writes the message anew: it is shown again, and stays one row of the list.
+  const std::size_t rows = messages.size();
+  receive(
+    {mail_id,
+     "EMAIL",
+     "Zażółć gęślą jaźń i jeszcze raz",
+     "Dzień dobry, spotkanie przesunięte na jutro. Czy pasuje? Pozdrawiam i do zobaczenia."},
+    true
+  );
   steps(app, settled);
-  message_text =
-    "Dzień dobry, spotkanie przesunięte na jutro. Czy pasuje? Pozdrawiam i do zobaczenia.";
+  if (messages.size() != rows) return 68;
   constexpr int toward[] = {
     -1, 1, -1, 1, 1
   };  // up past the end of the page, then down past its start
@@ -461,6 +484,24 @@ int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj
   if (something_else_scrolled(screen.raw())) return 64;  // C API
   drag(app, finger, at_the_top, 0, 1);
   return current.get() == screen::face ? 0 : 63;
+}
+
+// A message the phone clears while it is open leaves the screen and the list. The list keeps the
+// newest eight: a ninth pushes the oldest out, and one that only joins the list covers nothing.
+int keep_the_messages(crui::application& app) {
+  const message_id open = messages[0].id;
+  open_message(open);
+  steps(app, settled);
+  if (current.get() != screen::notification) return 73;
+  clear_message(open);
+  steps(app, settled);
+  if (current.get() != screen::face || place_of(open)) return 74;
+  const message_id oldest = messages[messages.size() - 1].id;
+  for (std::uint32_t id = 100; messages.size() < most_messages; ++id)
+    receive({message_id{id}, "NEWS", "ONE MORE", ""}, false);
+  if (!place_of(oldest) || current.get() != screen::face) return 75;
+  receive({message_id{99}, "NEWS", "THE NINTH", ""}, false);
+  return messages.size() == most_messages && !place_of(oldest) ? 0 : 76;
 }
 //! [checks]
 
@@ -472,6 +513,7 @@ int main() {
   crui::encoder knob{display};  // before the widgets: they join its focus order as they are made
   crui::pointer finger{display};
   if (!watch::start(display.screen())) return 1;
+  watch::receive_samples();
   watch::steps(app, 5);  // past the first refresh
   if (display.screen().get<"width">() != watch::across) return 2;
 
@@ -489,5 +531,6 @@ int main() {
   if (const int wrong = watch::leave_the_launcher(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
   if (const int wrong = watch::swipe_there_and_back(app, finger, display.screen())) return wrong;
-  return watch::receive_a_message(app, finger, display.screen());
+  if (const int wrong = watch::receive_a_message(app, finger, display.screen())) return wrong;
+  return watch::keep_the_messages(app);
 }

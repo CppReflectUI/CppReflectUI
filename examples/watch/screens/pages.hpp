@@ -13,6 +13,7 @@ extern const crui::page volume_page;
 extern const crui::page applications_page;
 extern const crui::page navigation_page;
 extern const crui::page map_options_page;
+extern const crui::page messages_page;
 extern const crui::page notification_page;
 extern const crui::page media_page;
 extern const crui::page agenda_page;

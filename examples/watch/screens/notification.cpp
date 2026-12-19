@@ -6,6 +6,7 @@
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
+#include "../messages.hpp"
 #include "../state.hpp"
 
 #include <crui/crui.hpp>
@@ -19,10 +20,7 @@ namespace {
 using namespace crui::units;
 
 //! [message]
-void dismiss() {
-  dismissed.update([](crui::counter n) { return crui::counter{n.value + 1}; });
-  put_message_away();
-}
+void dismiss() { dismiss_the_open_message(); }
 
 void swiped_away(crui::swipe way) {
   if (way == crui::swipe::down) put_message_away();
