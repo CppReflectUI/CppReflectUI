@@ -4,7 +4,7 @@ What was looked up for the watch on the ESP32-S3 board (`ports/esp32s3_amoled_17
 
 ## The board
 
-- The -G version carries a Quectel LC76G satellite receiver on the I2C bus the touch chip is on (SCL 14, SDA 15), at 0x50 for commands and 0x54 for answers, at 100 kHz. Its text is asked for in two steps: the bytes `08 00 51 AA 04 00 00 00`, a wait of 100 ms and four length bytes (low first); then `00 20 51 AA` with that length, a wait of 100 ms, and the NMEA text. `source`: Waveshare's board support package for the board, read 2026-12-19. `measured`: the receiver answered with 1,024 bytes of text one second after each start, 2026-12-19; a fix was not seen indoors.
+- The -G version carries a Quectel LC76G satellite receiver on the I2C bus the touch chip is on (SCL 14, SDA 15), at 0x50 for commands and 0x54 for answers, at 100 kHz. Its text is asked for in two steps: the bytes `08 00 51 AA 04 00 00 00`, a wait of 100 ms and four length bytes (low first); then `00 20 51 AA` with that length, a wait of 100 ms, and the NMEA text. `source`: Waveshare's board support package for the board, read 2026-12-19. `measured`, 2026-12-19: the receiver holds some nine kilobytes of text; asked for the text right after the length it gave none (0 sentences in five looks), and with 10 ms between the two it gave 118 sentences in five looks, 10 of them GGA. A fix was not seen indoors.
 - The receiver did not answer a probe in the first half second of one start in several. `measured`, 2026-12-19.
 - The codec is an ES8311 at 0x18 with I2S on MCLK 42, BCLK 9, WS 45, DOUT 8, DIN 10, and the amplifier is switched by GPIO 46, high for on. `source`: the same package. `measured`: tones were heard, 2026-12-19.
 - The ESP32-S3 has a 2.4 GHz radio only. `recalled`.
