@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include <charconv>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -65,20 +66,71 @@ void wake() {
   i2c_master_transmit(written, reinterpret_cast<const std::uint8_t*>(wake_sentence), wake_length, bus_wait_ms);
 }
 
-// What came in the first looks, said once: "no fix" alone could also mean that no sentence was ever read.
-constexpr int counts_looks = 10;
-constinit int sentences    = 0;
-constinit int reports      = 0;  // the sentences that carry the place (GGA)
+// What the receiver hears, said on the console every few looks while there is no fix: "no fix" alone does not
+// tell a receiver with no antenna from one under a roof. Counts and strengths only, never the place.
+constexpr int says_every = 10;  // looks
+constinit int sentences  = 0;
+constinit int reports    = 0;  // the sentences that carry the place (GGA)
+constinit int fixes      = 0;  // of them, the ones that say the receiver has a fix
+constinit int sky_lines  = 0;  // the sentences that list satellites (GSV)
+constinit int in_view    = 0;  // satellites the receiver expects in the sky, summed over the systems
+constinit int heard      = 0;  // of them, the ones with a signal
+constinit int strongest  = 0;  // in dB-Hz
+
+// The field `number` of a sentence, counted from 0 for its name; the checksum is cut off the last.
+std::string_view field(std::string_view sentence, int number) {
+  sentence = sentence.substr(0, sentence.find('*'));
+  for (; number > 0 && !sentence.empty(); --number) {
+    const std::size_t comma = sentence.find(',');
+    sentence                = comma == sentence.npos ? std::string_view{} : sentence.substr(comma + 1);
+  }
+  return sentence.substr(0, sentence.find(','));
+}
+
+int number_of(std::string_view text) {
+  int value = 0;
+  std::from_chars(text.data(), text.data() + text.size(), value);
+  return value;
+}
+
+// A GSV sentence names up to four satellites, four fields each, from field 4 on; the fourth is the signal.
+constexpr int first_satellite = 4, fields_a_satellite = 4, satellites_a_sentence = 4, signal_field = 3;
+
+void count_the_satellites(std::string_view sentence) {
+  if (number_of(field(sentence, 2)) == 1) in_view += number_of(field(sentence, 3));
+  for (int i = 0; i < satellites_a_sentence; ++i) {
+    const int signal = number_of(field(sentence, first_satellite + i * fields_a_satellite + signal_field));
+    heard     += signal > 0;
+    strongest  = std::max(strongest, signal);
+  }
+}
+
+constexpr int quality_field = 6;  // of a GGA sentence: 0 says no fix
 
 void take_a_line(const char* line) {
   using namespace std::string_view_literals;
   const std::string_view text{line};
-  sentences += text.starts_with('$');
-  reports   += text.starts_with('$') && text.substr(0, 6).ends_with("GGA"sv);
+  if (text.starts_with('$')) {
+    const std::string_view kind = text.substr(0, 6).substr(3);
+    ++sentences;
+    if (kind == "GGA"sv) {
+      ++reports;
+      fixes += number_of(field(text, quality_field)) > 0;
+    }
+    if (kind == "GSV"sv) {
+      ++sky_lines;
+      count_the_satellites(text);
+    }
+  }
   read_sentence(line);
 }
 
-// Reads `bytes` of the receiver's text and hands each whole line to read_sentence.
+void say_what_is_heard(int looks) {
+  ESP_LOGI(tag, "in %d looks: %d sentences, %d place reports, %d of them with a fix; %d satellite lists: %d "
+                "expected, %d heard, the strongest %d dB-Hz", looks, sentences, reports, fixes, sky_lines, in_view, heard, strongest);
+  sentences = reports = fixes = sky_lines = in_view = heard = strongest = 0;
+}
+
 void split_into_lines(std::span<const std::uint8_t> text) {
   static std::array<char, longest_sentence> line;
   static std::size_t line_length = 0;
@@ -133,6 +185,10 @@ void wait_for_the_receiver() {
   bool said = false;
   while (i2c_master_probe(bus, asked_at, bus_wait_ms) != ESP_OK) {
     if (!std::exchange(said, true)) ESP_LOGW(tag, "no receiver answers yet");
+    // A transfer that a restart of the chip cut off leaves the receiver waiting for its end: a byte read
+    // from it ends it.
+    std::uint8_t rest = 0;
+    i2c_master_receive(answers, &rest, 1, bus_wait_ms);
     vTaskDelay(looks_again);
   }
 }
@@ -147,9 +203,7 @@ void receiver(void*) {
     const std::size_t bytes = read_what_waits();
     silent                  = bytes == 0 ? silent + 1 : 0;
     if (silent != 0 && silent % silent_looks == 0) wake();
-    if (++looks == counts_looks)
-      ESP_LOGI(tag, "in %d looks: %d sentences, %d of them with a place report; %u bytes waited last", looks,
-               sentences, reports, static_cast<unsigned>(bytes));
+    if (++looks % says_every == 0 && !where()) say_what_is_heard(says_every);
     say_a_change(told);
     vTaskDelay(looks_again);
   }
