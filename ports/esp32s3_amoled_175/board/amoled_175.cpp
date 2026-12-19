@@ -52,7 +52,9 @@ constexpr int first_column            = 6;
 constexpr std::size_t cache_line      = 64;  // CONFIG_ESP32S3_DATA_CACHE_LINE_64B
 constexpr std::uint32_t look_every_ms = 10;
 // The most lines of one piece sent to the panel. A larger piece goes in parts.
-constexpr int most_lines         = 40;
+// Twenty lines a piece: the two buffers the pieces are sent from are the chip's own RAM, and forty lines
+// left Wi-Fi no room beside Bluetooth (its start failed with 33 KB free; it takes 31 KB of 70 KB now).
+constexpr int most_lines         = 20;
 constexpr std::size_t most_bytes = static_cast<std::size_t>(across) * most_lines * bytes_a_pixel;
 constexpr std::uint32_t touch_bus_hz = 400'000;
 // The panel's bus, as the driver sets it for four data lines.

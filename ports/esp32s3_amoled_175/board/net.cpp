@@ -4,6 +4,7 @@
 
 #include "esp_crt_bundle.h"
 #include "esp_event.h"
+#include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -81,6 +82,9 @@ bool listens() {
 }  // namespace
 
 bool start_net() {
+  ESP_LOGI(tag, "the chip's own RAM before Wi-Fi: %u free, the largest piece %u",
+           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+           static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
   // Another part of the program may have made the loop of events already.
   const esp_err_t loop = esp_event_loop_create_default();
   if (esp_netif_init() != ESP_OK || (loop != ESP_OK && loop != ESP_ERR_INVALID_STATE)) {
@@ -94,7 +98,8 @@ bool start_net() {
   started = esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
             esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK &&
             (!joins || esp_wifi_set_config(WIFI_IF_STA, &network) == ESP_OK) && esp_wifi_start() == ESP_OK;
-  ESP_LOGI(tag, "%s", started ? "Wi-Fi started" : "no Wi-Fi");
+  ESP_LOGI(tag, "%s; the chip's own RAM: %u free", started ? "Wi-Fi started" : "no Wi-Fi",
+           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
   return started;
 }
 
