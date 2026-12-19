@@ -56,3 +56,12 @@ From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles
 - LVGL's own PNG decoder was not measured: it makes the whole picture with four bytes a pixel (262,144 bytes) in LVGL's heap, which is 110,592 bytes on this board.
 - So nine tiles decode in about 0.14 s, the network is the slow part, and a decoder that writes whole rows is the caller the picture's `row(y)` is for.
 
+## The card slot of the board
+
+From the [board's page at Waveshare](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75). `source` for the pins, read 2026-12-19; the rest of the page came as a `summary`.
+
+- The pins, from the table of the example `07_LVGL_SD_Test`: CS on GPIO41, MOSI on GPIO1, MISO on GPIO3, SCK on GPIO2. The same example is said to drive the card with SDMMC, so the three lines may be the command, the data and the clock of a one-bit SDMMC bus: the schematic decides, and it has not been read.
+- An ESP-IDF example `04_SD_MMC` mounts the FAT file system of the card. The page states no limit of the card's size and says nothing of exFAT.
+- Nothing is stated about pins or a power switch shared with the I/O expander, the codec or the display; the summary has "power control initialization may also be required" for "specific chips" without naming one.
+- No card has been in this board with our code: `not measured`.
+
