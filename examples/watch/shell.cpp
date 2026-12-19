@@ -52,11 +52,22 @@ constexpr auto ui = crui::group(
     ),
     crui::is<screen::navigation>(navigation_page, {.enter = from_below, .leave_back = to_below}),
     crui::is<screen::map_options>(map_options_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::messages>(messages_page, {.enter = from_below, .leave_back = to_below}),
     crui::is<screen::notification>(
       notification_page, {.enter = from_below, .leave_back = to_below}
     ),
     crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::agenda>(agenda_page, {.enter = from_below, .leave_back = to_below})
+    crui::is<screen::agenda>(agenda_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::weather>(weather_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::timer>(timer_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::stopwatch>(stopwatch_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::alarm>(alarm_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::torch>(torch_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::breath>(breath_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::water>(water_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::dice>(dice_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::sums>(sums_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::about>(about_page, {.enter = from_below, .leave_back = to_below})
   )
 );
 //! [pages]

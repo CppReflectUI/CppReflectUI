@@ -104,3 +104,40 @@ Decided 2026-12-15, in an interview over the questions above.
 | 7 | Scenarios live beside their program, `examples/<name>/scenarios/`. |
 
 Slices: the recorder and steps on the host with the Markdown report (built: `include/crui/scenario.hpp`, `tools/scenario_report.py`); the board's trace, the serial runner, reset detection and frame budgets; the HTML report; the skill, the definition of done and the hook; the MCP tools.
+
+## (e) A picture of the screen from the board itself (2026-12-18)
+
+The question: a test on the ESP32-S3 AMOLED 1.75 board ends with a picture of what the panel shows, with nobody at the desk. A frame is 466 x 466 pixels of RGB565, 434,312 bytes.
+
+What the port already holds:
+
+- The display keeps two whole frames in the extra RAM (`display.keep_frames`, `detail::frame_keeper` in `include/crui/display.hpp`), and hands the panel the changed lines after each refresh. `source` 2026-12-18.
+- While pages slide the panel composes each frame itself from pictures (`amoled_175::operator()(std::span<const crui::placed_picture>)`, `compose_row`), and LVGL's drawing is muted. A kept frame is then not what the panel shows. `source` 2026-12-18.
+- Every byte the panel gets goes through one function of the board, `send(area, buffer)`. `source` 2026-12-18.
+
+| Route | What it captures | What it needs | Verdict |
+|---|---|---|---|
+| **A. A copy of what the board sends** (a tap in `send`, into a third frame in the extra RAM, read out on a command) | The bytes the panel was given, slides as pictures included | 434 KB of extra RAM in a test build; a way out (below) | The one to build: it is the only software route that sees a slide |
+| **B. The display's kept frame** | What LVGL drew last; not a slide | Nothing new on the board | Good for a screen at rest; wrong during a slide |
+| **C. LVGL's snapshot of the screen** (`lv_snapshot`, as `crui::encode_png` on the host) | The widgets drawn again, not what was sent | A buffer of one frame; draws a second time | Same limit as B, and it costs a draw |
+| **D. Espressif `esp_lcd_screenshot`** | A virtual `esp_lcd` panel that records what is drawn into it; saves a PNG to a file system or dumps base64 between `FRAMEBUFFER_BEGIN` and `FRAMEBUFFER_END` lines on a stream, with a pytest example | ESP-IDF 6.0 or newer; version 0.1.0 only; rotation, gap and inversion are not applied | Its framing over the console is the shape to copy. As a component it sits beside the real panel, so it would not see what `compose_row` makes. [registry](https://components.espressif.com/components/espressif/esp_lcd_screenshot) `summary` 2026-12-18 |
+| **E. Reading the panel's memory back** (MIPI DCS read, 2Eh) | What the panel really holds | A read phase on the QSPI bus | Not established for the CO5300: the search found the read command only in the data sheets of other controllers (a Chipone CH13620, Sitronix parts), and no driver that reads back. Read the [CO5300 data sheet](https://files.waveshare.com/wiki/common/Co5300_Datasheet.pdf) before spending time here. `summary` 2026-12-18 |
+| **F. A camera** | What the light shows, the only route that sees tearing and brightness | A rig, lighting, a way to match frames | Already option D of section (c); not needed for "is the page in its place" |
+| **G. Wokwi or QEMU** | A simulated panel | Our panel and touch chip in the simulator | Section (a): QEMU has no SPI display; Wokwi is unread for the CO5300 |
+
+The way out of the board, for route A or B:
+
+- **The console** (USB Serial/JTAG, the link the runner of decision 4 already reads). No measured rate was found for this peripheral; reports for the chip's other USB port, CDC over USB-OTG, range from 50 KiB/s to about 500 KB/s. [forum](https://esp32.com/viewtopic.php?p=100435), [issue](https://www.github.com/espressif/idf-extra-components/issues/311) `summary` 2026-12-18. A raw frame as base64 is 579 KB, so between 1 and 12 seconds a picture if those rates hold here. A watch screen is mostly one colour: run-length coding before base64 should shrink it several times. `recalled`: measure both on the board before choosing.
+- **The SD card** of the board: no limit of the link, but someone has to fetch the card, so it does not serve a run with nobody there.
+- **Bluetooth**: too slow for a frame (our own service sends 20 to 244 bytes a write).
+
+What follows for CppReflectUI:
+
+1. Build route A as a part of the board port's test build only: a tap in `send`, one more frame in the extra RAM, and a console command that prints the frame between two marker lines. The runner on the desk turns it into a PNG and compares it with the host's picture of the same scenario step.
+2. The scenario header gets a step for it (`SCREEN <name>`), so one scenario gives a picture on the host (`crui::encode_png`) and on the board, and `tools/scenario_report.py` shows both side by side.
+3. A host picture and a board picture differ where the panel composes (a slide) and may differ in the last bit of a colour: compare a screen at rest, with a small tolerance, and measure the tolerance first.
+4. Measure before building: the console's real rate with a 579 KB dump, and what run-length coding saves on the face.
+
+Built and measured on the board, 2026-12-18: route A, asked for with the byte `s` on the console and read by `tools/board_screen.py`. The face came as 80,875 characters in 2.2 s, of which 0.7 s is the wait for the screen to be drawn whole: runs of equal pixels make the 434,312 bytes of a frame about a fifth of that as text, so the console's rate is no obstacle. `measured`, one picture of the face. Two things the search did not say: the chip reads nothing from the console until the USB Serial/JTAG driver is installed (`usb_serial_jtag_driver_install`, then `usb_serial_jtag_vfs_use_driver`), and opening the port from macOS resets the chip, so the tool waits until the console has been quiet for 3 s before it asks. A test that needs the screen of a state it reached must therefore keep one port open for the whole run. Steps 2 and 3 above (the scenario step and the comparison with the host's picture) are not built.
+
+A finger from the console, 2026-12-18: the board obeys a line `w x0 y0 x1 y1 ms` (a finger down at the first point, moved in a straight line to the second in that time, lifted; fed where the touch chip's reports are) and answers `TOUCH-END`; `tools/board_screen.py` takes steps (`swipe:`, `wait:`, `screen:`) over one open port. Run on the board with the fix of the lost swipe: the face, a swipe to the quick settings (the picture shows them), a swipe back, then the swipe back 0.15 s and 0.05 s after the swipe there. The three pictures of the face after a swipe back are equal to the first, byte for byte. `measured`, one run. It was not run on a build without the fix, so it shows that the board is right now, not that this test catches the bug there.

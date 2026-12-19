@@ -13,12 +13,12 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 1 | Watch face | Final | The time, the date, three complications, the day's activity as the ring | Nothing |
 | 2 | Quick settings | Final | Four switches; the bezel moves the focus, a press switches | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
-| 4 | Launcher | Built, moved a tile at a time | Thirty-five applications laid like bricks on a grid larger than the face; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A page that follows the finger, for the drag: a swipe moves the grid by one tile until then |
+| 4 | Launcher | Built, moved a tile at a time | Fourteen applications laid like bricks on a grid larger than the face, in rows of five, four and five, each of which opens a screen that works; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A page that follows the finger, for the drag: a swipe moves the grid by one tile until then |
 | 5 | Face gallery | Wireframe | Four faces of our own (Meridian with hands, Grid with the day's ring, Pulse with the heart's line, Orbit with three marks), one at a time, with the progress of its install | A page that follows the finger; a drawing surface |
 | 6 | Agenda | Built | Three days of eight entries each. A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a turn or a finger moves the list, and a swipe to the side changes the day; today shows what is over and how far the running entry is | Nothing |
 | 7 | Navigation | Built, without the map | The distance to the next turn, the street, the way done as the ring | A drawing surface, for the map |
 | 8 | Map options | Built | Three choices over the route, as tiles | Nothing |
-| 9 | Notification | Built, one message | One message and what can be done about it | Text of several values; layout bound to a state, for a stack of messages |
+| 9 | Notification | Built, with a list the mock-up does not draw yet | A list of the messages the phone still has, newest first, and one message with what can be done about it | Nothing |
 | 10 | Media player | Built | The track, its progress, one control; the bezel is the next and the previous track | Nothing |
 | 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring; each catch makes the catcher shorter, a miss ends the run | A drawing surface that takes events |
 | 12 | Animated face | Wireframe | Sixty marks on the ring, filled by the seconds | A drawing surface, or a ring with marks |
@@ -52,6 +52,7 @@ The first three are the first cut of the example. The others are built after it,
   | Text | Signal | The watch | Capitals | Angle at 300 mm |
   |---|---|---|---|---|
   | `caption` | 13 px | 18 px | 1.20 mm | 13.8 min |
+  | `message` (what a notification says) | 16 px | 26 px | 1.74 mm | 19.9 min |
   | `label`, `body` | 16 px | 22 px | 1.47 mm | 16.8 min |
   | `title`, a unit | 24 px | 26 px | 1.74 mm | 19.9 min |
   | `numeral-m` | 40 px | 40 px | 2.67 mm | 30.6 min |

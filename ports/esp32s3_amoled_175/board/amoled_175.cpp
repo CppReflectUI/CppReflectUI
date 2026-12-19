@@ -8,11 +8,14 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
+#include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
 #include "esp_lcd_co5300.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
@@ -125,8 +128,135 @@ std::byte* free_buffer() {
   return buffer;
 }
 
+// A picture of the screen for a test with nobody at the desk: a copy of every piece the panel was sent, kept
+// from the first time the console asks for the screen, so a watch that is never asked pays nothing. It holds
+// what a slide of pictures showed too, which no frame of LVGL's does.
+constinit std::byte* sent_copy    = nullptr;
+constinit lv_display_t* shown_on  = nullptr;
+constinit std::int64_t print_at_us = 0;
+constexpr std::size_t copy_bytes  = static_cast<std::size_t>(across) * across * bytes_a_pixel;
+// The byte the console sends to ask for the screen, and how long the screen then has to be drawn whole.
+constexpr char screen_asked        = 's';
+constexpr std::int64_t drawn_in_us = 700'000;
+// A run of equal pixels is one record of eight hex digits, its length and the pixel; a line holds 16 of them.
+constexpr unsigned longest_run    = 0xFFFF;
+constexpr unsigned records_a_line = 16;
+
+void keep(crui::area piece, const std::byte* buffer) {
+  if (sent_copy == nullptr) return;
+  const std::size_t line = static_cast<std::size_t>(piece.width) * bytes_a_pixel;
+  for (int row = 0; row < piece.height; ++row)
+    std::memcpy(
+      sent_copy + (static_cast<std::size_t>(piece.y + row) * across + static_cast<std::size_t>(piece.x)) * bytes_a_pixel,
+      buffer + static_cast<std::size_t>(row) * line, line
+    );
+}
+
+unsigned pixel_at(std::size_t i) {
+  return std::to_integer<unsigned>(sent_copy[i * bytes_a_pixel]) << 8 |
+         std::to_integer<unsigned>(sent_copy[i * bytes_a_pixel + 1]);
+}
+
+// Prints the copy between two marker lines, as runs of equal pixels. tools/board_screen.py reads it.
+void print_the_screen() {
+  const std::size_t pixels = static_cast<std::size_t>(across) * across;
+  std::printf("\nSCREEN-BEGIN %d %d\n", across, across);
+  unsigned records = 0;
+  for (std::size_t i = 0; i < pixels;) {
+    const unsigned pixel = pixel_at(i);
+    unsigned run         = 1;
+    while (i + run < pixels && run < longest_run && pixel_at(i + run) == pixel) ++run;
+    std::printf("%04X%04X", run, pixel);
+    if (++records % records_a_line == 0) {
+      std::printf("\n");
+      vTaskDelay(1);  // the console drains, and the watchdog is fed
+    }
+    i += run;
+  }
+  std::printf("\nSCREEN-END %u\n", records);
+  std::fflush(stdout);
+}
+
+// The console's driver: without it the chip reads nothing from the console. Its buffers hold a line of runs.
+constexpr std::uint32_t console_bytes = 4096;
+void listen_to_the_console() {
+  usb_serial_jtag_driver_config_t console{};
+  console.tx_buffer_size = console_bytes;
+  console.rx_buffer_size = console_bytes;
+  if (usb_serial_jtag_driver_install(&console) == ESP_OK) usb_serial_jtag_vfs_use_driver();
+}
+
+// What the console may ask for, one line each: `s` for the screen, and `w x0 y0 x1 y1 ms` for a finger that
+// goes down at the first point, moves to the second in a straight line in that time, and lifts. The board
+// answers a swipe with the line TOUCH-END when the finger has lifted.
+constexpr std::size_t longest_line = 48;
+constinit char line_[longest_line]{};
+constinit std::size_t line_length = 0;
+
+// A finger the console moves. It is fed where the touch chip's reports are, so the application cannot tell.
+struct told_finger {
+  crui::point from{};
+  crui::point to{};
+  std::int64_t began_us = 0;
+  std::int64_t lasts_us = 0;
+  bool down             = false;
+};
+constinit told_finger told{};
+constexpr int swipe_numbers = 5;
+
+void ask_for_the_screen() {
+  if (shown_on == nullptr) return;
+  if (sent_copy == nullptr)
+    sent_copy = static_cast<std::byte*>(heap_caps_calloc(1, copy_bytes, MALLOC_CAP_SPIRAM));
+  if (sent_copy == nullptr) return;
+  lv_obj_invalidate(lv_display_get_screen_active(shown_on));
+  print_at_us = esp_timer_get_time() + drawn_in_us;
+}
+
+void obey(const char* line) {
+  int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
+  if (line[0] == screen_asked && line[1] == 0) return ask_for_the_screen();
+  if (std::sscanf(line, "w %d %d %d %d %d", &x0, &y0, &x1, &y1, &ms) != swipe_numbers || ms <= 0) return;
+  told = {
+    .from     = {std::clamp(x0, 0, across - 1), std::clamp(y0, 0, across - 1)},
+    .to       = {std::clamp(x1, 0, across - 1), std::clamp(y1, 0, across - 1)},
+    .began_us = esp_timer_get_time(),
+    .lasts_us = std::int64_t{ms} * us_a_ms,
+    .down     = true,
+  };
+}
+
+// Reads what the console sent, a line at a time, and prints the screen once it has been drawn whole.
+void answer_the_console() {
+  char next = 0;
+  while (usb_serial_jtag_read_bytes(&next, 1, 0) == 1) {
+    if (next == '\n' || next == '\r') {
+      line_[line_length] = 0;
+      if (line_length != 0) obey(line_);
+      line_length = 0;
+    } else if (line_length + 1 < longest_line) {
+      line_[line_length++] = next;
+    }
+  }
+  if (print_at_us != 0 && esp_timer_get_time() >= print_at_us) {
+    print_at_us = 0;
+    print_the_screen();
+  }
+}
+
+// Where the told finger is now, and whether it has reached its end.
+crui::point told_at(std::int64_t now, bool& ended) {
+  const std::int64_t gone = std::min(now - told.began_us, told.lasts_us);
+  ended                   = gone == told.lasts_us;
+  const auto along        = [gone](int from, int to) {
+    return from + static_cast<int>((to - from) * gone / told.lasts_us);
+  };
+  return {along(told.from.x, told.to.x), along(told.from.y, told.to.y)};
+}
+
 // Gives a filled buffer to the panel, which says when it has gone.
 void send(crui::area piece, const std::byte* buffer) {
+  keep(piece, buffer);
   if (esp_lcd_panel_draw_bitmap(
         panel, piece.x, piece.y, piece.x + piece.width, piece.y + piece.height, buffer
       ) != ESP_OK)
@@ -373,6 +503,8 @@ amoled_175::amoled_175(crui::application& app)
 void amoled_175::attach(crui::display& display) {
   // The panel wants a pixel's high byte first, so LVGL draws it that way.
   lv_display_set_color_format(display.raw(), LV_COLOR_FORMAT_RGB565_SWAPPED);
+  shown_on = display.raw();
+  listen_to_the_console();
   lv_display_add_event_cb(display.raw(), &to_pairs, LV_EVENT_INVALIDATE_AREA, nullptr);
   // LVGL looks every 10 ms whether there is something to draw or to move, not every 33 ms: the panel shows 60
   // frames a second, and a frame of pictures waits for the panel's scan itself. The pointer is still read at
@@ -438,7 +570,17 @@ void amoled_175::operator()(std::span<const crui::placed_picture> pictures) {
 }
 
 void amoled_175::poll() {
-  if (!started_ || !finger_) return;
+  if (!started_) return;
+  answer_the_console();
+  if (!finger_) return;
+  if (told.down) {
+    bool ended           = false;
+    const crui::point at = told_at(esp_timer_get_time(), ended);
+    finger_(at, ended ? crui::released : crui::pressed);
+    told.down = !ended;
+    if (ended) std::printf("\nTOUCH-END\n");
+    return;
+  }
   const std::int64_t now = esp_timer_get_time();
   if (report_waits.exchange(false, std::memory_order_relaxed)) {
     reported_us_ = now;

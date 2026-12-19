@@ -1457,6 +1457,7 @@ if(Python3_FOUND)
   add_test(NAME symbols_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_symbols.py)
   add_test(NAME icons_names_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_icons_names.py)
   add_test(NAME scenario_report_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_report.py)
+  add_test(NAME board_screen_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_board_screen.py)
   # The rewrite of token files from the forms before the Design Tokens Format 2025.10.
   add_test(NAME tokens_fix_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_dtcg_fix.py)
   # Every token file against the official Design Tokens Format schemas (needs the jsonschema package, which the CI image has).

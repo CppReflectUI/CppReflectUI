@@ -853,6 +853,12 @@ inline constexpr bool detail::is_structural<detail::each_node<S, T, K, Row...>> 
 
 namespace detail {
 
+// Gives an object the flag of the pass that runs on it, which its deletion sets. Not inlined, on purpose: when the
+// object was deleted the pass cannot take the pointer back, and GCC, which cannot know that the object is gone,
+// then reports the address of a local variable that outlives its function (-Wdangling-pointer at -O2, an error
+// in a build with -Werror such as ESP-IDF's).
+[[gnu::noinline]] inline void tell_of_the_end(bool*& slot, bool& flag) { slot = &flag; }
+
 class each_view;
 template <const auto& Tree, std::size_t... Path>
 struct each_parts;
@@ -930,7 +936,7 @@ class each_view : list_watcher {
     }
     kind.watchers(rows).link(self);
     bool ended = false;
-    self->ended_ = &ended;
+    tell_of_the_end(self->ended_, ended);
     const bool filled = self->follow_selection() && self->fill(ended);
     if (ended) return false;
     self->ended_ = nullptr;
@@ -964,7 +970,7 @@ class each_view : list_watcher {
       return true;
     }
     bool ended = false;
-    self->ended_ = &ended;
+    tell_of_the_end(self->ended_, ended);
     const bool followed = self->broken_ ? self->mend(c, ended) : self->follow_change(c, ended);
     if (ended) return true;  // the view is gone: nothing of it is left to undo
     self->ended_ = nullptr;
@@ -1396,7 +1402,7 @@ class visible_view : list_watcher {
     // The list and the state are followed once every kept row is built: a handler of a row
     // that changes the list while the rows are made must not reach a window half made.
     bool ended = false;
-    self->ended_ = &ended;
+    tell_of_the_end(self->ended_, ended);
     const bool built = self->build_rows(ended);
     if (ended) return false;  // a handler of a row deleted the outlet while its rows were made
     self->ended_ = nullptr;
@@ -1458,7 +1464,7 @@ class visible_view : list_watcher {
     if (ahead < 0 || ahead >= kind_->kept) return true;
     const std::int64_t slot = row % kind_->kept;
     bool ended = false;
-    ended_ = &ended;
+    tell_of_the_end(ended_, ended);
     showing_ = true;
     again_ = false;
     kind_->apply(lv_obj_get_child(outlet_, first_ + static_cast<std::int32_t>(slot)), value_at(row), ended);
@@ -1491,7 +1497,7 @@ class visible_view : list_watcher {
     again_ = true;
     if (showing_) return;
     bool ended = false;
-    ended_ = &ended;
+    tell_of_the_end(ended_, ended);
     showing_ = true;
     watcher_chain* const chain = rows_ != nullptr ? &kind_->watchers(rows_) : nullptr;
     const bool held_before = chain != nullptr && chain->hold();

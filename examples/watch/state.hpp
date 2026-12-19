@@ -19,9 +19,20 @@ enum class screen {
   applications,
   navigation,
   map_options,
+  messages,
   notification,
   media,
-  agenda
+  agenda,
+  weather,
+  timer,
+  stopwatch,
+  alarm,
+  torch,
+  breath,
+  water,
+  dice,
+  sums,
+  about
 };
 
 inline constinit crui::state<screen> current{screen::face};
@@ -58,6 +69,9 @@ inline constinit crui::state<const char*> date{"THU 10 DEC"};
 
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};
+
+// The torch: a switch of the quick settings, and an application that lights the whole face.
+inline constinit crui::state torch_on{false};
 
 // The volume, in percent of the loudest.
 inline constexpr crui::counter loudest{100};

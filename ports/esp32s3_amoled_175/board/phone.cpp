@@ -1,5 +1,7 @@
 #include "phone.hpp"
 
+#include "ancs.hpp"
+
 #include <esp_log.h>
 #include <esp_random.h>
 #include <host/ble_hs.h>
@@ -63,7 +65,10 @@ int time_read(std::uint16_t, const ble_gatt_error* error, ble_gatt_attr* attr, v
 }
 
 int found_time(std::uint16_t connection, const ble_gatt_error* error, const ble_gatt_chr* chr, void*) {
-  if (error->status != 0 || chr == nullptr) return 0;
+  if (error->status != 0 || chr == nullptr) {
+    ancs::start(connection);  // one discovery at a time: the notifications after the time
+    return 0;
+  }
   time_handle = chr->val_handle;
   ble_gattc_read(connection, time_handle, time_read, nullptr);
   // The iPhone tells a change of its time or zone. The descriptor that asks for it follows the value.
@@ -90,6 +95,7 @@ int event(ble_gap_event* e, void*) {
       break;
     case BLE_GAP_EVENT_DISCONNECT:
       time_handle = 0;
+      ancs::stop();
       code        = no_code;
       advertise();
       break;
@@ -108,7 +114,10 @@ int event(ble_gap_event* e, void*) {
         ble_gattc_disc_svc_by_uuid(e->enc_change.conn_handle, &time_service.u, found_service, nullptr);
       break;
     case BLE_GAP_EVENT_NOTIFY_RX:
-      if (e->notify_rx.attr_handle == time_handle) set_the_clock(e->notify_rx.om);
+      if (e->notify_rx.attr_handle == time_handle)
+        set_the_clock(e->notify_rx.om);
+      else
+        ancs::received(e->notify_rx.attr_handle, e->notify_rx.om);
       break;
     case BLE_GAP_EVENT_REPEAT_PAIRING:
       if (ble_gap_conn_find(e->repeat_pairing.conn_handle, &connection) == 0)
