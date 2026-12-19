@@ -73,6 +73,8 @@ void an_image_draws_the_pixels_that_were_put() {
 void a_row_is_the_display_form() {
   check(picture.row(0).size() == side * picture.pixel_bytes());
   check(picture.width() == side && picture.height() == side);
+  check(picture.rows().size() == side * picture.stride() && picture.rows().data() == picture.row(0).data());
+  check(picture.row(1).data() == picture.rows().data() + picture.stride());
   picture.put(1, 2, red);
   const auto row = picture.row(2);
   if (picture.pixel_bytes() == 2)
