@@ -139,7 +139,7 @@ int event(ble_gap_event* e, void*) {
         break;
       }
       linked = e->enc_change.conn_handle;
-      ESP_LOGI(tag, code_shown ? "paired with the code" : "reconnected with kept keys");
+      ESP_LOGI(tag, "%s", code_shown ? "paired with the code" : "reconnected with kept keys");
       ble_gattc_disc_svc_by_uuid(e->enc_change.conn_handle, &time_service.u, found_service, nullptr);
       break;
     case BLE_GAP_EVENT_NOTIFY_RX:
