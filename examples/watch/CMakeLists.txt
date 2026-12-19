@@ -1,4 +1,4 @@
-# The watch of design/watch: a face, quick settings, a volume ring, a launcher and four applications on a round
+# The watch of design/watch: a face, quick settings, a volume ring, a launcher and its fourteen applications on a round
 # display, turned by a bezel. `watch` checks the screens and writes their pictures; the pages are one library, so the
 # window does not compile them again.
 set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.cpp
@@ -20,7 +20,8 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
   foreach(picture face quick_settings volume applications launcher_moving navigation map_options messages notification
-                  media agenda agenda_yesterday back pairing message)
+                  media agenda agenda_yesterday back pairing message weather timer stopwatch alarm torch breath
+                  water dice sums about)
     string(REPLACE "_" "-" reference ${picture})
     add_test(NAME example_watch_${picture}_picture
              COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/watch_out/watch_${picture}.png

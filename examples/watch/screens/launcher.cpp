@@ -1,8 +1,9 @@
-// The launcher: thirty-five applications laid like bricks on a grid larger than the face. The
+// The launcher: fourteen applications laid like bricks on a grid larger than the face. The
 // grid stands at one place, a state; where each tile is and how large it is drawn follow that
 // place. A finger drags it freely, and an animation brings it to rest on the nearest tile. The
 // tile at the centre is the choice.
 
+#include "apps.hpp"
 #include "carry.hpp"
 #include "now.hpp"
 #include "pages.hpp"
@@ -26,26 +27,18 @@ namespace {
 using namespace crui::units;
 
 //! [grid]
-constexpr int columns = 7;
-constexpr int rows    = 5;
-constexpr int last    = columns * rows - 1;
+constexpr int last = last_app;
 
 constexpr int across = tok.size.face->raw();
 constexpr int tile   = tok.size.target->raw();
-constexpr int pitch  = tok.layout.pitch->raw();
 
 // The smallest a tile is drawn: 0.6 of its size.
 constexpr int smallest = tile * 6 / 10;
 
-// Where an application stands on the grid, in pixels from the first one. Every second row
-// stands half a tile aside, as bricks do, so that a tile has six neighbours at nearly one distance.
-constexpr int grid_x(int at) { return (at % columns) * pitch + ((at / columns) % 2) * pitch / 2; }
-constexpr int grid_y(int at) { return (at / columns) * pitch; }
-
 // The point of the grid that stands at the centre of the face. A finger and an animation move it,
 // and every tile follows.
-constinit crui::state pan_x{grid_x(last / 2) * px};
-constinit crui::state pan_y{grid_y(last / 2) * px};
+constinit crui::state pan_x{grid_x(first_choice) * px};
+constinit crui::state pan_y{grid_y(first_choice) * px};
 
 // The tile that stands nearest to a point of the grid.
 constexpr int nearest(std::int64_t x, std::int64_t y) {
@@ -72,8 +65,8 @@ constinit crui::computed chosen{
   pan_y
 };
 
-// The application the grid is on its way to. It starts in the middle of the grid.
-constinit crui::state heading{application{last / 2}};
+// The application the grid is on its way to.
+constinit crui::state heading{application{first_choice}};
 
 // Where a tile stands on the face.
 template <int At>
@@ -153,7 +146,7 @@ crui::task<> follow_the_finger(crui::obj grid) {
     const crui::drag_speed left_at = co_await crui::dragged(
       grid,
       {
-        .x = crui::against_finger(pan_x, 0 * px, grid_x(2 * columns - 1) * px),
+        .x = crui::against_finger(pan_x, 0 * px, grid_x(long_row - 1) * px),
         .y = crui::against_finger(pan_y, 0 * px, grid_y(last) * px),
       }
     );
@@ -166,30 +159,11 @@ crui::task<> follow_the_finger(crui::obj grid) {
 //! [drag]
 
 //! [tile]
-// The applications that are built, by their place in the grid.
-constexpr int mail  = 1;
-constexpr int map   = 2;
-constexpr int music = 5;
-constexpr int dates = 8;
-
-// What an application opens: a screen, or nothing while it is not built.
-template <int At>
-constexpr screen opened = screen::applications;
-template <>
-constexpr screen opened<mail> = screen::messages;
-template <>
-constexpr screen opened<map> = screen::navigation;
-template <>
-constexpr screen opened<music> = screen::media;
-template <>
-constexpr screen opened<dates> = screen::agenda;
-
 // A tile: the icon of an application, and its name while it is the choice. A finger on it brings
-// it to the centre. One that opens nothing is drawn muted. What a finger uses is a target of full
-// size around the tile, which is drawn smaller the further it stands from the centre.
+// it to the centre. What a finger uses is a target of full size around the tile, which is drawn
+// smaller the further it stands from the centre.
 template <int At, crui::detail::fixed Icon>
-constexpr auto app(const char* name) {
-  constexpr bool built = opened<At> != screen::applications;
+constexpr auto tile_of(const char* name) {
   return crui::group(
     {
       .scrollable = false,
@@ -205,7 +179,7 @@ constexpr auto app(const char* name) {
         .height     = crui::bind(tile_side<At>),
         .scrollable = false,
         .width      = crui::bind(tile_side<At>),
-        .style      = built ? crui::look<"app"> : crui::look<"app app-off">,
+        .style      = crui::look<"app">,
       },
       crui::icon<Icon>(
         {.style = crui::style({.text_font = crui::bind(tile_icons, icon_side<At>)})}
@@ -218,24 +192,7 @@ constexpr auto app(const char* name) {
 //! [tile]
 
 // A press of the bezel, or a finger at the centre, opens the choice.
-void open_the_choice() {
-  switch (chosen.get().value) {
-    case mail:
-      current = opened<mail>;
-      break;
-    case map:
-      current = opened<map>;
-      break;
-    case music:
-      current = opened<music>;
-      break;
-    case dates:
-      current = opened<dates>;
-      break;
-    default:
-      break;
-  }
-}
+void open_the_choice() { current = opens[static_cast<std::size_t>(chosen.get().value)]; }
 
 constexpr auto launcher = crui::group(
   {
@@ -244,19 +201,14 @@ constexpr auto launcher = crui::group(
     .on_turned  = &turned,
   },
   crui::group(
-    {.id = "grid", .scroll_dir = "none"}, app<0, "phone">("CALL"), app<1, "envelope">("MAIL"),
-    app<2, "map-trifold">("MAP"), app<3, "credit-card">("PAY"), app<4, "person-simple-run">("RUN"),
-    app<5, "music-notes">("MUSIC"), app<6, "clock">("TIME"), app<7, "house">("HOME"),
-    app<8, "calendar">("AGENDA"), app<9, "gear">("SET"), app<10, "camera">("PHOTO"),
-    app<11, "moon">("SLEEP"), app<12, "heartbeat">("PULSE"), app<13, "timer">("TIMER"),
-    app<14, "alarm">("ALARM"), app<15, "note-pencil">("NOTES"), app<16, "cloud-sun">("SKY"),
-    app<17, "magnifying-glass">("FIND"), app<18, "flashlight">("TORCH"),
-    app<19, "microphone">("VOICE"), app<20, "calculator">("SUMS"), app<21, "key">("KEYS"),
-    app<22, "newspaper">("NEWS"), app<23, "airplane">("TRIPS"), app<24, "book-open">("BOOKS"),
-    app<25, "radio">("RADIO"), app<26, "bicycle">("BIKE"), app<27, "waves">("SWIM"),
-    app<28, "mountains">("HIKE"), app<29, "lamp">("LAMP"), app<30, "door">("DOOR"),
-    app<31, "car">("CAR"), app<32, "drop">("WATER"), app<33, "wind">("BREATH"),
-    app<34, "barbell">("COACH"),
+    {.id = "grid", .scroll_dir = "none"}, tile_of<mail, "envelope">("MAIL"),
+    tile_of<map, "map-trifold">("MAP"), tile_of<music, "music-notes">("MUSIC"),
+    tile_of<dates, "calendar">("AGENDA"), tile_of<sky, "cloud-sun">("SKY"),
+    tile_of<timer, "hourglass">("TIMER"), tile_of<stopwatch, "timer">("STOP"),
+    tile_of<alarm, "alarm">("ALARM"), tile_of<torch, "flashlight">("TORCH"),
+    tile_of<breath, "wind">("BREATH"), tile_of<water, "drop">("WATER"),
+    tile_of<dice, "dice-five">("DICE"), tile_of<sums, "calculator">("SUMS"),
+    tile_of<about, "info">("ABOUT"),
     crui::button({.id = "choice", .style = crui::look<"choice">, .on_clicked = &open_the_choice})
   ),
   crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_at_the_top}),

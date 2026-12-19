@@ -19,11 +19,11 @@ The first four lie side by side: a swipe to the left or to the right changes the
 
 ## The launcher
 
-Thirty-five applications stand like bricks on a grid larger than the face. The one at the centre is the choice: it is filled and shows its name, and the others are drawn smaller the further they are from it. A turn of the bezel brings the next application to the centre, in reading order; a finger drags the grid freely, and when it leaves, the grid comes to rest on the nearest tile, a few tiles further after a flick; a finger on a tile makes it the choice. A press of the bezel, or a finger on the choice, opens it.
+Fourteen applications stand like bricks on a grid larger than the face. The one at the centre is the choice: it is filled and shows its name, and the others are drawn smaller the further they are from it. A turn of the bezel brings the next application to the centre, in reading order; a finger drags the grid freely, and when it leaves, the grid comes to rest on the nearest tile, a few tiles further after a flick; a finger on a tile makes it the choice. A press of the bezel, or a finger on the choice, opens it.
 
 ![The grid on its way to the next application](../../docs/media/watch-launcher-moving.png)
 
-Four applications are built: MAP is the navigation, MAIL lists the messages the phone still has, and a tap on one opens it, MUSIC is the player and AGENDA the days' entries. Each comes up from below, and a swipe down sends it back. A tap on the navigation shows the options of the route. The other thirty-one are drawn muted: they can be chosen, and a press opens nothing.
+Every application opens a screen that works: MAIL lists the messages the phone still has, and a tap on one opens it; MAP is the navigation, and a tap on it shows the options of the route; MUSIC is the player and AGENDA the days' entries; SKY is the weather, which stands still until a phone writes it; TIMER, STOP (the stopwatch) and ALARM keep time while another screen is open, and the timer and the alarm put their screen in front when their time comes; TORCH lights the whole face; BREATH counts breaths of four seconds in and four out; WATER counts glasses against eight; DICE rolls a die; SUMS is a calculator of whole numbers; ABOUT says what the watch is. Each comes up from below, and a swipe down from the top sends it back.
 
 The grid stands at one place, two states. Where a tile is and how large it is drawn follow them, a drag moves the states with the finger (`crui::dragged`), and an animation moves them to the choice, so a newer move, or a finger, takes over from where the grid stands ([screens/launcher.cpp](screens/launcher.cpp)).
 
