@@ -12,6 +12,7 @@
 #include <crui/signal.hpp>
 #include <crui/task.hpp>
 #include <phone.hpp>
+#include <sound.hpp>
 
 #include <cstdio>
 #include <cstring>
@@ -163,6 +164,7 @@ extern "C" void app_main() {
   static crui::pointer finger{*display, panel};
   if (!watch::start(display->screen())) return;
   board::start_phone();
+  board::start_sound();
   crui::spawn(follow_the_phone());
   app.run();
 }
