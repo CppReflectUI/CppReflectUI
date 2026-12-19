@@ -21,6 +21,7 @@ constexpr int ok_status    = 200;
 
 constinit std::atomic<bool> has_address{false};
 constinit bool started = false;
+constinit std::atomic<bool> said_not_joined{false};
 
 void heard(void*, esp_event_base_t base, std::int32_t id, void*) {
   if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
@@ -31,6 +32,7 @@ void heard(void*, esp_event_base_t base, std::int32_t id, void*) {
   if (base != WIFI_EVENT) return;
   if (id == WIFI_EVENT_STA_DISCONNECTED) {
     if (has_address.exchange(false)) ESP_LOGI(tag, "offline");
+    else if (!said_not_joined.exchange(true)) ESP_LOGW(tag, "the network is not joined (not found, or a wrong password)");
     esp_wifi_connect();
   } else if (id == WIFI_EVENT_STA_START) {
     esp_wifi_connect();
@@ -45,17 +47,25 @@ bool listens() {
 }  // namespace
 
 bool start_net() {
-  if (esp_netif_init() != ESP_OK || esp_event_loop_create_default() != ESP_OK) return false;
+  // Another part of the program may have made the loop of events already.
+  const esp_err_t loop = esp_event_loop_create_default();
+  if (esp_netif_init() != ESP_OK || (loop != ESP_OK && loop != ESP_ERR_INVALID_STATE)) {
+    ESP_LOGE(tag, "no network stack");
+    return false;
+  }
   esp_netif_create_default_wifi_sta();
   const wifi_init_config_t radio = WIFI_INIT_CONFIG_DEFAULT();
   started = esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK &&
             esp_wifi_start() == ESP_OK;
-  if (!started) ESP_LOGE(tag, "no Wi-Fi");
+  ESP_LOGI(tag, "%s", started ? "Wi-Fi started" : "no Wi-Fi");
   return started;
 }
 
 void join(const char* name, const char* password) {
-  if (!started) return;
+  if (!started) {
+    ESP_LOGE(tag, "Wi-Fi did not start: the network is not kept");
+    return;
+  }
   wifi_config_t network{};
   std::strncpy(reinterpret_cast<char*>(network.sta.ssid), name, sizeof network.sta.ssid);
   std::strncpy(reinterpret_cast<char*>(network.sta.password), password, sizeof network.sta.password);
@@ -64,6 +74,7 @@ void join(const char* name, const char* password) {
     ESP_LOGE(tag, "the network was not kept");
     return;
   }
+  said_not_joined = false;
   ESP_LOGI(tag, "a network is kept");
   esp_wifi_connect();
 }
