@@ -307,7 +307,8 @@ cppreflectui_test(docs_examples)
 cppreflectui_test(animate_style_violation)
 # crui::animate on a part or a state with no widget, no property or two, too long a time, a curve LVGL cannot follow.
 foreach(case in_no_widget in_no_property in_two_properties in_too_long in_unusable_curve
-             state_mixed_scales state_too_long state_unusable_curve state_end_too_large state_way_too_long)
+             state_mixed_scales state_too_long state_unusable_curve state_end_too_large state_way_too_long
+             state_curve_too_far state_start_too_large state_overshoot_past_the_range)
   add_test(NAME animate_style_violation_${case}
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:animate_style_violation> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
