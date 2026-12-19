@@ -3,6 +3,7 @@
 // vendor's (waveshareteam/Waveshare-ESP32-components, bsp/esp32_s3_touch_amoled_1_75, Apache License 2.0).
 
 #include "amoled_175.hpp"
+#include "net.hpp"
 #include "sound.hpp"
 
 #include <algorithm>
@@ -190,7 +191,7 @@ void listen_to_the_console() {
 // What the console may ask for, one line each: `s` for the screen, and `w x0 y0 x1 y1 ms` for a finger that
 // goes down at the first point, moves to the second in a straight line in that time, and lifts. The board
 // answers a swipe with the line TOUCH-END when the finger has lifted.
-constexpr std::size_t longest_line = 48;
+constexpr std::size_t longest_line = 128;  // a network's name of 32 and its password of 63, with a tab between
 constinit char line_[longest_line]{};
 constinit std::size_t line_length = 0;
 
@@ -219,7 +220,19 @@ void ask_for_the_screen() {
   print_at_us = esp_timer_get_time() + drawn_in_us;
 }
 
-void obey(const char* line) {
+// "n <name>\t<password>": the network to join. The line is not written back.
+constexpr char network_told = 'n';
+bool told_a_network(char* line) {
+  if (line[0] != network_told || line[1] != ' ') return false;
+  char* const tab = std::strchr(line + 2, '\t');
+  if (tab == nullptr) return false;
+  *tab = 0;
+  join(line + 2, tab + 1);
+  return true;
+}
+
+void obey(char* line) {
+  if (told_a_network(line)) return;
   int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
   if (line[0] == screen_asked && line[1] == 0) return ask_for_the_screen();
   if (std::sscanf(line, "t %d %d %d", &x0, &ms, &y0) == tone_numbers && x0 > 0 && ms > 0) {

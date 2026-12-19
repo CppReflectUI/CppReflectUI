@@ -12,6 +12,7 @@
 #include <crui/pointer.hpp>
 #include <crui/signal.hpp>
 #include <crui/task.hpp>
+#include <net.hpp>
 #include <phone.hpp>
 #include <place.hpp>
 #include <sound.hpp>
@@ -191,6 +192,7 @@ extern "C" void app_main() {
   board::start_phone();
   board::start_sound();
   board::start_place();
+  board::start_net();
   crui::spawn(follow_the_phone());
   app.run();
 }
