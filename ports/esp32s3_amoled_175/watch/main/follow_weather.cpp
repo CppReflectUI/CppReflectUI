@@ -1,0 +1,71 @@
+#include "follow_weather.hpp"
+
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
+
+#include <net.hpp>
+#include <place.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
+
+namespace {
+
+constexpr const char* tag = "weather";
+
+// Open-Meteo renews its current weather every quarter of an hour.
+constexpr TickType_t fetches_again = pdMS_TO_TICKS(15 * 60 * 1000);
+// Offline, with no place yet, or after an answer that was not read.
+constexpr TickType_t tries_again = pdMS_TO_TICKS(30 * 1000);
+// An answer is about 550 bytes, and the address about 220.
+constexpr std::size_t longest_answer  = 1024;
+constexpr std::size_t longest_address = 256;
+// The handshake of TLS runs on this task's stack, which lies in the external RAM: the chip's own is short.
+constexpr std::uint32_t task_stack    = 12 * 1024;
+constexpr UBaseType_t task_priority   = 2;
+
+constinit QueueHandle_t fetched = nullptr;  // room for one: a newer answer replaces an older one not yet taken
+
+bool fetch_once() {
+  const auto here = board::where();
+  if (!here || !board::online()) return false;
+  static char address[longest_address];
+  static char answer[longest_answer];
+  const board::place coarse = board::coarse(*here);
+  if (!forecast::address(coarse.latitude, coarse.longitude, address)) return false;
+  const auto came = board::fetch(address, answer);
+  const auto read = came ? forecast::read(std::string_view{answer, *came}) : std::nullopt;
+  // The answer repeats the place, so nothing of it is said here.
+  ESP_LOGI(tag, "%s", read ? "an answer was read" : "no answer was read");
+  if (read) xQueueOverwrite(fetched, &*read);
+  return read.has_value();
+}
+
+void fetcher(void*) {
+  for (;;) {
+    const bool read = fetch_once();
+    ESP_LOGI(tag, "stack never used: %u bytes; the chip's own RAM: %u free",
+             static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+    vTaskDelay(read ? fetches_again : tries_again);
+  }
+}
+
+}  // namespace
+
+bool follow_the_weather() {
+  fetched = xQueueCreate(1, sizeof(forecast::weather));
+  return fetched != nullptr && xTaskCreateWithCaps(fetcher, "weather", task_stack, nullptr, task_priority,
+                                                   nullptr, MALLOC_CAP_SPIRAM) == pdPASS;
+}
+
+std::optional<forecast::weather> take_the_weather() {
+  forecast::weather told{};
+  if (fetched == nullptr || xQueueReceive(fetched, &told, 0) != pdTRUE) return std::nullopt;
+  return told;
+}

@@ -20,6 +20,7 @@
 #include <crui/pointer.hpp>
 #include <crui/signal.hpp>
 
+#include <algorithm>
 #include <initializer_list>
 #include <string_view>
 
@@ -434,11 +435,37 @@ constexpr crui::point more{across / 2 + to_the_next, button_row};
 
 constexpr int a_second = 100;  // steps of 10 ms
 
+// Each group of sky codes has its word: one code of each is asked.
+bool names_the_skies() {
+  struct asked {
+    int code;
+    std::string_view word;
+  };
+  constexpr asked all[]{
+    {0, "CLEAR"},
+    {2, "CLOUDY"},
+    {3, "OVERCAST"},
+    {48, "FOG"},
+    {63, "RAIN"},
+    {75, "SNOW"},
+    {81, "SHOWERS"},
+    {86, "SNOW"},
+    {99, "STORM"},
+  };
+  return std::ranges::all_of(all, [](const asked& a) { return sky_of(a.code) == a.word; });
+}
+
+// The page shows what a platform fetched, and who it is from.
 int see_the_weather(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   if (!open_the_next(app, knob, finger, sky)) return 80;
   if (!crui::write_png(screen, "watch_weather.png")) return 3;
+  if (!names_the_skies()) return 127;
+  set_weather({.sky_code = 61, .now = -3, .highest = 2, .lowest = -7, .from = "INVENTED"});
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_weather_told.png")) return 3;
+  set_weather({.sky_code = 2, .now = 12, .highest = 14, .lowest = 6, .from = ""});
   return leave_it(app, finger) ? 0 : 81;
 }
 

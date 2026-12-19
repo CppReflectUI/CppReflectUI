@@ -1,6 +1,7 @@
 // The watch on the Waveshare ESP32-S3-Touch-AMOLED-1.75: the pages of examples/watch, and the board as
 // its panel and its finger. The board has no bezel: the knob is there for the pages' focus order.
 
+#include "follow_weather.hpp"
 #include "messages.hpp"
 #include "screens/pages.hpp"
 #include "shell.hpp"
@@ -12,7 +13,9 @@
 #include <crui/pointer.hpp>
 #include <crui/signal.hpp>
 #include <crui/task.hpp>
+#include <net.hpp>
 #include <phone.hpp>
+#include <place.hpp>
 #include <sound.hpp>
 
 #include <cstdio>
@@ -164,6 +167,16 @@ void sound_what_is_asked() {
   if (watch::take_a_chime()) board::play(chime, how_loud());
 }
 
+// The page says who the weather is from: Open-Meteo asks for that.
+void show_the_weather() {
+  if (const auto told = take_the_weather())
+    watch::set_weather({.sky_code = told->sky_code,
+                        .now      = told->now,
+                        .highest  = told->highest,
+                        .lowest   = told->lowest,
+                        .from     = "OPEN-METEO.COM"});
+}
+
 crui::task<> follow_the_phone() {
   for (;;) {
     co_await crui::sleep(look_again);
@@ -171,6 +184,7 @@ crui::task<> follow_the_phone() {
     write_the_messages();
     tell_of_dismissals();
     sound_what_is_asked();
+    show_the_weather();
     if (board::phone_told_the_time()) write_the_time();
   }
 }
@@ -189,6 +203,9 @@ extern "C" void app_main() {
   if (!watch::start(display->screen())) return;
   board::start_phone();
   board::start_sound();
+  board::start_net();
+  board::start_place();
+  follow_the_weather();
   crui::spawn(follow_the_phone());
   app.run();
 }
