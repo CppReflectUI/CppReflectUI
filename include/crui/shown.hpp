@@ -35,6 +35,7 @@
 #include <crui/detail/deferred.hpp>
 #include <crui/detail/enumerators.hpp>
 #include <crui/detail/watch.hpp>
+#include <crui/display.hpp>
 #include <crui/match.hpp>
 #include <crui/one_of.hpp>
 #include <crui/state.hpp>
@@ -109,6 +110,7 @@ struct transition_spec {
   std::int32_t to = 0;
   std::uint32_t ms = 0;
   easing how{};
+  unsigned char axis = 0;  // 1: it moves the page along x, 2: along y, 0: it changes something else
 };
 
 // The hooks of a page of another file: crui::page_of<ui, {.on_shown = &start, .on_front = &look}>.
@@ -295,7 +297,7 @@ struct shown_slot;
 struct page {
   std::size_t size;
   std::size_t align;
-  const void* tree;                                // the page's tree: what a handle checks
+  const void* identity;                            // one address for each tree: what a handle checks
   bool (*mount)(void* memory, lv_obj_t* parent);  // false: LVGL had no memory; nothing is alive
   void (*end)(void* memory);                      // deletes its widgets
   void (*abandon)(void* memory);                  // leaves its widgets to LVGL, which deletes them next
@@ -326,7 +328,28 @@ struct shown_slot {
   shown_core* owner = nullptr;
   lv_anim_exec_xcb_t moving = nullptr;  // the setter that a transition of the page runs
   std::int32_t at = 0;                 // where that transition stands
+  std::int32_t rest = 0;               // where that setter puts the page when it is at rest
   std::uint32_t in_front_at = 0;       // when it was last at the front: the kept page shown longest ago goes first
+  unsigned char axis = 0;              // the axis of that transition: transition_spec::axis
+};
+
+// What a page is known by: one byte for each tree. A page that kept the address of its tree made the linker store the
+// whole tree, most of it empty slots.
+template <const auto& Tree>
+inline constexpr char page_identity{};
+
+// A picture of a page, in the room of its display, while the pages slide as pictures.
+struct taken_picture {
+  const shown_slot* of = nullptr;  // null: free
+  std::int32_t width = 0;
+  std::int32_t height = 0;
+  std::int32_t margin = 0;  // what the picture has around the page on each side
+  std::size_t stride = 0;
+};
+
+// What shows the pictures before the next frame, once for all the pages that moved.
+struct picture_painter : deferred_node {
+  shown_core* core = nullptr;
 };
 
 template <const auto& Tree>
@@ -358,7 +381,7 @@ lv_obj_t* page_root(const void* memory) {
 template <const auto& Tree>
 mounted<Tree>* page_find(void* slot) {
   auto& s = *static_cast<shown_slot*>(slot);
-  if (s.holds == nullptr || s.holds->tree != static_cast<const void*>(&Tree)) return nullptr;
+  if (s.holds == nullptr || s.holds->identity != &page_identity<Tree>) return nullptr;
   auto* tree = reinterpret_cast<mounted<Tree>*>(s.memory);
   return tree->has_value() ? tree : nullptr;
 }
@@ -388,7 +411,7 @@ template <const auto& Tree, page_options Hooks>
 consteval page page_for() {
   return {sizeof(mounted<Tree>),
           alignof(mounted<Tree>),
-          &Tree,
+          &page_identity<Tree>,
           &page_mount<Tree>,
           &page_end<Tree>,
           &page_abandon<Tree>,
@@ -440,6 +463,13 @@ inline constexpr std::span<const std::meta::info> transition_setters =
 // by its style setter, and 0 when it is a setter of the widget.
 template <class D>
 inline constexpr std::span<const int> transition_styles = std::define_static_array(animatable_styles<D>("obj"));
+// The axis a setter moves a widget along: 1 for x (`.x`, `.translate_x`), 2 for y, else 0. A page that only moves
+// can be shown as a picture while it does. By the setter, which costs a comparison: the names would cost a scan.
+consteval unsigned char axis_of_setter(std::meta::info setter) {
+  if (setter == ^^lv_obj_set_x || setter == ^^lv_obj_set_style_translate_x) return 1;
+  if (setter == ^^lv_obj_set_y || setter == ^^lv_obj_set_style_translate_y) return 2;
+  return 0;
+}
 
 }  // namespace detail
 
@@ -458,6 +488,7 @@ constexpr detail::transition_spec transition(const detail::lazy_animatable<"obj"
         t.step = &detail::style_step<detail::transition_setters<D>[i], 0>;
       else
         t.step = &detail::animation_step<detail::transition_setters<D>[i]>;
+      t.axis = detail::axis_of_setter(detail::transition_setters<D>[i]);
       t.from = detail::number_as<std::int32_t>(detail::lower(ends.from()));
       t.to = detail::number_as<std::int32_t>(detail::lower(ends.to()));
     }
@@ -499,6 +530,9 @@ struct shown_core : watch_node, deferred_node {
   std::uint32_t clock = 0;       // counts the pages that come to the front
   std::size_t rank = 0;          // where the value shown last stood among the enumerators
   bool back = false;             // the change that runs goes to a value before the one shown
+  picture_room* room = nullptr;  // not null while the pages are shown as pictures
+  taken_picture taken[2]{};      // the pictures of that time
+  picture_painter painter{};     // queued when a picture moved
 };
 
 // How many pages may stay built and hidden: the slots that the page in front and a leaving page
@@ -559,10 +593,13 @@ inline void place_glass(shown_core& c) {
 }
 
 // Each step of a transition: the property of the page's root, and where it stands now.
+void picture_moved(shown_core& c);
+
 inline void transition_step(lv_anim_t* a, std::int32_t value) {
   auto& s = *static_cast<shown_slot*>(lv_anim_get_user_data(a));
   s.at = value;
   s.moving(s.holds->root(s.memory), value);
+  picture_moved(*s.owner);
 }
 
 // What names a transition of a page to LVGL: LVGL finds an animation by its widget and its plain
@@ -575,9 +612,16 @@ inline void stop_transition(shown_slot& s) {
   if (root != nullptr) lv_anim_delete(root, &transition_tag);
 }
 
+// The picture of a page that goes is free again.
+inline void forget_picture(shown_slot& s) {
+  for (auto& t : s.owner->taken)
+    if (t.of == &s) t.of = nullptr;
+}
+
 // Ends the page of a slot, deleting its widgets.
 inline void end_page(shown_slot& s) {
   if (s.holds == nullptr) return;
+  forget_picture(s);
   stop_transition(s);
   s.holds->end(s.memory);
   s.holds = nullptr;
@@ -593,6 +637,7 @@ inline void retire(shown_slot& s) {
     end_page(s);
     return;
   }
+  forget_picture(s);
   stop_transition(s);
   lv_obj_set_hidden(s.holds->root(s.memory), true);
   s.phase = slot_phase::kept;
@@ -623,8 +668,12 @@ inline std::uint32_t part_of(const transition_spec& t, std::int32_t from) {
 inline void run_transition(shown_slot& s, const transition_spec& t, std::int32_t from) {
   lv_obj_t* root = s.holds->root(s.memory);
   stop_transition(s);
+  // A page that moved along another property comes to rest in it first: this transition leaves it alone.
+  if (s.moving != nullptr && s.moving != t.step) s.moving(root, s.rest);
   s.moving = t.step;
+  s.rest = s.phase == slot_phase::entering ? t.to : t.from;
   s.at = from;
+  s.axis = t.axis;
   lv_anim_t a;
   lv_anim_init(&a);
   lv_anim_set_var(&a, root);
@@ -645,9 +694,10 @@ inline void run_transition(shown_slot& s, const transition_spec& t, std::int32_t
 }
 
 // Where a page that turns round starts: where it stands if the two transitions move the same
-// property, else at the start of the new one.
+// property and it stands within the range of the new one, else at the start of the new one.
 inline std::int32_t turning_from(const shown_slot& s, const transition_spec& next) {
-  return s.moving == next.step ? s.at : next.from;
+  const bool within = (std::int64_t{s.at} - next.from) * (std::int64_t{s.at} - next.to) <= 0;
+  return s.moving == next.step && within ? s.at : next.from;
 }
 
 inline void start_leave(shown_slot& s) {
@@ -664,20 +714,26 @@ inline void start_enter(shown_slot& s, bool backwards) {
   const transition_spec& enter = enter_of(*s.owner, s.arm);
   const std::int32_t from = backwards ? turning_from(s, enter) : enter.from;
   s.phase = slot_phase::entering;
-  if (enter.step != nullptr)
+  if (enter.step != nullptr) {
     run_transition(s, enter, from);
-  else
+  } else {
     s.phase = slot_phase::shown;
+    s.axis = 0;
+  }
 }
+
+void sync_pictures(shown_core& c, bool may_start);
 
 inline void transition_done(lv_anim_t* a) {
   auto& s = *static_cast<shown_slot*>(lv_anim_get_user_data(a));
+  shown_core& c = *s.owner;
   if (s.phase == slot_phase::entering) {
     s.phase = slot_phase::shown;
   } else if (s.phase == slot_phase::leaving) {
     retire(s);
-    place_glass(*s.owner);
+    place_glass(c);
   }
+  sync_pictures(c, false);
 }
 
 // Builds the page of arm `k` in the empty slot `s`. False when LVGL had no memory.
@@ -794,9 +850,230 @@ inline void shown_changed(watch_node& w) {
   if (c.plan->arm_now(c.plan->source) != c.current) defer(c, c.holder);
 }
 
+// ---- pages as pictures ------------------------------------------------------------------
+//
+// A page that slides is drawn again for each frame, the whole of it. A display that was given room for pictures
+// (display.slide_with) and whose panel shows pictures by itself (crui::picture_panel) gets, for the time of a
+// slide, a picture of each page and where it stands; LVGL draws nothing until the slide ends. It needs every
+// page that moves to move along x or y only, and the node to be all that the display shows.
+
+// Whether the holder is the only widget of its display: its layers are empty, and each widget from the holder
+// up to the screen that is shown is an only child.
+inline bool alone_on_its_display(lv_obj_t* holder) {
+  lv_display_t* d = lv_obj_get_display(holder);
+  if (lv_obj_get_child_count(lv_display_get_layer_top(d)) != 0 || lv_obj_get_child_count(lv_display_get_layer_sys(d)) != 0)
+    return false;
+  if (lv_obj_get_screen(holder) != lv_display_get_screen_active(d)) return false;
+  for (lv_obj_t* o = holder; lv_obj_get_parent(o) != nullptr; o = lv_obj_get_parent(o))
+    if (lv_obj_get_child_count(lv_obj_get_parent(o)) != 1) return false;
+  return true;
+}
+
+// Whether nothing but the holder's pages can be seen on its display.
+inline bool fills_its_display(lv_obj_t* holder) {
+  if (!alone_on_its_display(holder)) return false;
+  lv_display_t* d = lv_obj_get_display(holder);
+  lv_area_t where;
+  lv_obj_get_coords(holder, &where);
+  return where.x1 == 0 && where.y1 == 0 && lv_area_get_width(&where) == lv_display_get_horizontal_resolution(d) &&
+         lv_area_get_height(&where) == lv_display_get_vertical_resolution(d);
+}
+
+// The room of the holder's display, when the node may use it now.
+inline picture_room* room_for(shown_core& c) {
+  display* d = display_of_raw(lv_obj_get_display(c.holder));
+  if (d == nullptr) return nullptr;
+  picture_room& room = display_access::room(*d);
+  const bool usable = room.show != nullptr && room.memory != nullptr && (room.user == nullptr || room.user == &c);
+  return usable && fills_its_display(c.holder) ? &room : nullptr;
+}
+
+// A page that can be seen: shown, entering or leaving.
+inline bool in_sight(const shown_slot& s) {
+  return s.phase == slot_phase::shown || s.phase == slot_phase::entering || s.phase == slot_phase::leaving;
+}
+
+inline bool in_transition(const shown_slot& s) {
+  return s.phase == slot_phase::entering || s.phase == slot_phase::leaving;
+}
+
+inline taken_picture* picture_of(shown_core& c, const shown_slot& s) {
+  for (auto& t : c.taken)
+    if (t.of == &s) return &t;
+  return nullptr;
+}
+
+// Whether the pages in sight can be pictures now: one of them moves, each that moves moves along an axis, and
+// there are no more of them than pictures.
+inline bool pictures_fit(const shown_core& c) {
+  std::size_t seen = 0, moving = 0;
+  for (const auto& s : c.slots) {
+    if (!in_sight(s)) continue;
+    ++seen;
+    if (!in_transition(s)) continue;
+    if (s.axis == 0) return false;
+    ++moving;
+  }
+  return moving != 0 && seen <= std::size(c.taken);
+}
+
+// The format a picture is taken in for a display of `shows`, or unknown when LVGL takes none that fits.
+inline lv_color_format_t picture_format(lv_color_format_t shows) {
+  if (shows == LV_COLOR_FORMAT_RGB565_SWAPPED) return LV_COLOR_FORMAT_RGB565;
+  const bool taken = shows == LV_COLOR_FORMAT_RGB565 || shows == LV_COLOR_FORMAT_RGB888 || shows == LV_COLOR_FORMAT_XRGB8888 ||
+                     shows == LV_COLOR_FORMAT_ARGB8888;
+  return taken ? shows : LV_COLOR_FORMAT_UNKNOWN;
+}
+
+// Swaps the two bytes of each pixel of 16 bits. Byte by byte: on a chip that cannot load an unaligned word, a loop
+// over words is the slower one.
+inline void swap_pairs(std::byte* at, std::size_t bytes) {
+  for (std::size_t i = 0; i + 1 < bytes; i += 2) std::swap(at[i], at[i + 1]);
+}
+
+// Takes the picture of the page in `s` into picture `index` of the room. False when it does not fit.
+inline bool take_picture(shown_core& c, picture_room& room, const shown_slot& s, std::size_t index) {
+  lv_obj_t* root = s.holds->root(s.memory);
+  const lv_color_format_t shows = lv_display_get_color_format(lv_obj_get_display(root));
+  const lv_color_format_t format = picture_format(shows);
+  if (format == LV_COLOR_FORMAT_UNKNOWN) return false;
+  lv_obj_update_layout(root);
+  lv_draw_buf_t buffer;
+  const std::uint32_t stride = lv_draw_buf_width_to_stride(static_cast<std::uint32_t>(room.width), format);
+  if (lv_draw_buf_init(&buffer, static_cast<std::uint32_t>(room.width), static_cast<std::uint32_t>(room.height), format, stride,
+                       room.memory + index * room.each, static_cast<std::uint32_t>(room.each)) != LV_RESULT_OK)
+    return false;
+  if (lv_snapshot_take_to_draw_buf(root, format, &buffer) != LV_RESULT_OK) return false;
+  if (shows == LV_COLOR_FORMAT_RGB565_SWAPPED) {
+    // The display's bytes, so that a panel only copies them.
+    swap_pairs(room.memory + index * room.each, std::size_t{buffer.header.stride} * buffer.header.h);
+  }
+  c.taken[index] = {.of = &s,
+                    .width = static_cast<std::int32_t>(buffer.header.w),
+                    .height = static_cast<std::int32_t>(buffer.header.h),
+                    .margin = (static_cast<std::int32_t>(buffer.header.w) - lv_obj_get_width(root)) / 2,
+                    .stride = buffer.header.stride};
+  return true;
+}
+
+// Where the picture of a page stands on the screen: where its transition has moved it.
+inline area place_of(const shown_core& c, const taken_picture& t) {
+  const shown_slot& s = *t.of;
+  lv_area_t holder;
+  lv_obj_get_coords(c.holder, &holder);
+  return {holder.x1 - t.margin + (s.axis == 1 ? s.at : 0), holder.y1 - t.margin + (s.axis == 2 ? s.at : 0), t.width, t.height};
+}
+
+// Shows the pictures where their pages stand: a page that leaves under the others.
+inline void show_pictures(shown_core& c) {
+  placed_picture placed[std::size(c.taken)];
+  std::size_t n = 0;
+  for (const bool leaving : {true, false})
+    for (std::size_t i = 0; i < std::size(c.taken); ++i) {
+      const taken_picture& t = c.taken[i];
+      if (t.of == nullptr || (t.of->phase == slot_phase::leaving) != leaving) continue;
+      placed[n++] = {.pixels = {c.room->memory + i * c.room->each, t.stride * static_cast<std::size_t>(t.height)},
+                     .stride = t.stride,
+                     .where = place_of(c, t)};
+    }
+  c.room->show(c.room->panel, placed, n);
+}
+
+inline void paint_pictures(deferred_node& d) {
+  shown_core& c = *static_cast<picture_painter&>(d).core;
+  if (c.room != nullptr) show_pictures(c);
+}
+
+inline void picture_moved(shown_core& c) {
+  if (c.room != nullptr) defer(c.painter, c.holder);
+}
+
+// Gives the display back to LVGL. With `widgets` the pages are shown again where they stand; without, the
+// node ends and LVGL deletes them next.
+inline void end_pictures(shown_core& c, bool widgets) {
+  if (c.room == nullptr) return;
+  deferred().remove(c.painter);
+  if (widgets) show_pictures(c);
+  lv_display_t* d = lv_obj_get_display(c.holder);
+  c.room->muted = false;
+  c.room->user = nullptr;
+  c.room = nullptr;
+  lv_display_enable_invalidation(d, true);
+  lv_obj_invalidate(lv_display_get_screen_active(d));  // LVGL draws over the pictures
+  for (auto& t : c.taken) {
+    if (widgets && t.of != nullptr && t.of->holds != nullptr && in_sight(*t.of))
+      lv_obj_set_hidden(t.of->holds->root(t.of->memory), false);
+    t.of = nullptr;
+  }
+}
+
+// Takes a picture of each page in sight that has none. False when one does not fit.
+inline bool picture_the_pages(shown_core& c, picture_room& room, bool& took) {
+  for (auto& s : c.slots) {
+    if (!in_sight(s) || picture_of(c, s) != nullptr) continue;
+    std::size_t index = 0;
+    while (c.taken[index].of != nullptr) ++index;
+    if (!take_picture(c, room, s, index)) return false;
+    took = true;
+  }
+  return true;
+}
+
+// Taking a picture takes the time of several frames, which the transitions that have started would skip: each
+// starts again from where it stands.
+inline void start_again(shown_core& c) {
+  for (auto& s : c.slots) {
+    if (!in_transition(s)) continue;
+    const transition_spec& t = s.phase == slot_phase::entering ? enter_of(c, s.arm) : leave_of(c, s.arm);
+    if (t.step == s.moving) run_transition(s, t, s.at);
+  }
+}
+
+// The room the pages can be pictures in now, or null: the one in use, or with `may_start` the display's.
+inline picture_room* room_now(shown_core& c, bool may_start) {
+  if (!pictures_fit(c)) return nullptr;
+  if (c.room != nullptr) return c.room;
+  return may_start ? room_for(c) : nullptr;
+}
+
+// The pages are widgets again, and a picture taken before the room was in use is forgotten.
+inline void drop_pictures(shown_core& c) {
+  if (c.room == nullptr)
+    for (auto& t : c.taken) t.of = nullptr;
+  end_pictures(c, true);
+}
+
+// The node takes the display: LVGL draws nothing, and what it has drawn does not reach the panel.
+inline void begin_pictures(shown_core& c, picture_room& room) {
+  c.room = &room;
+  room.user = &c;
+  room.muted = true;
+  c.painter.core = &c;
+  c.painter.run = &paint_pictures;
+  lv_display_enable_invalidation(lv_obj_get_display(c.holder), false);
+}
+
+// After a change of the pages or the end of a transition: the pages are pictures while they slide and the
+// display has room, and widgets again when the last of them stands. Pictures start with a change of the pages
+// only: the end of one transition beside another that goes on takes no picture for what is left of it.
+inline void sync_pictures(shown_core& c, bool may_start) {
+  picture_room* room = room_now(c, may_start);
+  bool took = false;
+  if (room == nullptr || !picture_the_pages(c, *room, took)) {
+    drop_pictures(c);
+    return;
+  }
+  if (c.room == nullptr) begin_pictures(c, *room);
+  for (const auto& t : c.taken)
+    if (t.of != nullptr) lv_obj_set_hidden(t.of->holds->root(t.of->memory), true);
+  if (took) start_again(c);
+  picture_moved(c);
+}
+
 inline void shown_run(deferred_node& d) {
   auto& c = static_cast<shown_core&>(d);
   static_cast<void>(show_arm(c, c.plan->arm_now(c.plan->source)));
+  sync_pictures(c, true);
 }
 
 // The memory of the slots: in the storage when the compiler knows every page's size, else one
@@ -826,12 +1103,26 @@ inline bool give_slots(shown_core& c, std::span<shown_slot> slots, std::byte* ro
 }
 
 // A transparent widget that catches the clicks over a leaving page, and keeps an encoder's turns from it.
+// A swipe that begins on the glass belongs to the page at the front: the glass keeps the press from the
+// page that leaves, not the swipe from the one that comes.
+inline void glass_swiped_cb(lv_event_t* e) {
+  auto& c = *static_cast<shown_core*>(lv_event_get_user_data(e));
+  shown_slot* front = front_slot(c);
+  if (front == nullptr) return;
+  // As LVGL does for a press on the page itself: the first widget from its root up that keeps gestures.
+  lv_obj_t* taker = front->holds->root(front->memory);
+  while (taker != nullptr && lv_obj_is_gesture_bubble(taker)) taker = lv_obj_get_parent(taker);
+  if (taker != nullptr) lv_obj_send_event(taker, LV_EVENT_GESTURE, lv_event_get_param(e));
+}
+
 inline bool make_glass(shown_core& c) {
   if (!c.plan->moving) return true;
   c.glass = lv_obj_create(c.holder);
   if (c.glass == nullptr) return false;
   lv_obj_remove_style_all(c.glass);
   lv_obj_add_event_cb(c.glass, &turn_stop_cb, LV_EVENT_ROTARY, nullptr);
+  lv_obj_add_event_cb(c.glass, &glass_swiped_cb, LV_EVENT_GESTURE, &c);
+  lv_obj_set_gesture_bubble(c.glass, false);  // LVGL sends a swipe to a widget that keeps it
   lv_obj_set_size(c.glass, lv_pct(100), lv_pct(100));
   lv_obj_set_hidden(c.glass, true);
   return true;
@@ -840,6 +1131,9 @@ inline bool make_glass(shown_core& c) {
 // Starts the node: its slots, its glass, the page of the state's value, and its watcher.
 inline bool start_shown(shown_core& c, std::span<shown_slot> slots, std::byte* room, watch_list& watchers) {
   if (!give_slots(c, slots, room) || !make_glass(c)) return false;
+  // A page that slides lies partly outside the holder, which LVGL takes for content to scroll to: a finger
+  // that moved then scrolled the holder, and LVGL sends no swipe once a scroll has started.
+  lv_obj_set_scrollable(c.holder, false);
   c.changed = &shown_changed;
   c.run = &shown_run;
   watchers.append(c);
@@ -858,6 +1152,7 @@ inline bool start_shown(shown_core& c, std::span<shown_slot> slots, std::byte* r
 inline void stop_shown(shown_core& c) noexcept {
   watch_list::remove(c);
   deferred().remove(c);
+  end_pictures(c, false);
   for (auto& s : c.slots) {
     if (s.holds == nullptr) continue;
     stop_transition(s);

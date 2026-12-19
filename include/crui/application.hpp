@@ -39,6 +39,12 @@
 // polls the sources too, so the application's code is the same either way.
 //
 // There is one application at a time: LVGL's state is global.
+//
+// LVGL's heap. A board that wants it in a memory of its choosing, such as external RAM, builds with
+// CPPREFLECTUI_PROGRAM_HEAP=ON and gives the application one:
+//
+//   [[gnu::section(".ext_ram.bss")]] constinit crui::lvgl_heap heap;   // the section is the chip's
+//   crui::application app{{.heap = heap}};
 
 #include <crui/units.hpp>
 
@@ -64,6 +70,20 @@ namespace detail {
 inline constinit duration (*application_clock)() = nullptr;
 
 inline std::uint32_t application_time() { return application_clock().ms; }
+
+// Whether this build of LVGL takes its heap from the program: the declaration is included into
+// every file only then (CPPREFLECTUI_PROGRAM_HEAP, cmake/lvgl.cmake).
+template <class P>
+concept takes_a_heap = requires(P memory) { crui_give_lvgl_heap(memory); };
+
+// Hands `memory` to LVGL's allocator.
+template <class P>
+void give_heap(P memory) {
+  static_assert(takes_a_heap<P>,
+                "crui: LVGL keeps a heap of its own in this build. Configure with "
+                "-DCPPREFLECTUI_PROGRAM_HEAP=ON to give it one with .heap.");
+  if constexpr (takes_a_heap<P>) crui_give_lvgl_heap(memory);
+}
 
 // One source in the loop of an application: a node of its list, inside the source's object.
 struct loop_link {
@@ -136,6 +156,29 @@ concept waiting_loop_source = loop_source<S> && requires(S& s, duration due) { s
 template <class Source>
 class in_loop;
 
+// The memory of LVGL's heap, of the size LVGL was built with (CPPREFLECTUI_LVGL_HEAP_BYTES). The
+// program places it, with a section attribute where the chip has a memory of its own, and it must
+// live as long as the application: a variable of static storage.
+struct lvgl_heap {
+  alignas(std::max_align_t) std::byte bytes[LV_MEM_SIZE];
+};
+
+namespace detail {
+
+// What the application keeps of a heap: nothing when the program gives none.
+struct given_heap {
+  void (*give)(void*) = nullptr;
+  void* memory = nullptr;
+
+  given_heap() = default;
+  template <std::same_as<lvgl_heap> Heap>
+  given_heap(Heap& heap) : give(&give_heap<void*>), memory(heap.bytes) {}
+  template <std::same_as<lvgl_heap> Heap>
+  given_heap(const Heap&&) = delete("crui: LVGL uses the heap as long as the application: give it a variable of static storage");
+};
+
+}  // namespace detail
+
 class application {
  public:
   struct options {
@@ -143,13 +186,18 @@ class application {
     duration (*clock)() = nullptr;
     // What run() does while nothing is due for the given time.
     void (*idle)(duration) = nullptr;
+    // LVGL's heap, in a build with CPPREFLECTUI_PROGRAM_HEAP: .heap = heap.
+    detail::given_heap heap{};
   };
 
   application() : application(options{}) {}
 
   explicit application(options how)
     pre(!lv_is_initialized())
+    pre((!detail::takes_a_heap<void*> || how.heap.give != nullptr) &&
+        "a build with CPPREFLECTUI_PROGRAM_HEAP needs a heap: crui::application app{{.heap = heap}}")
       : idle_(how.idle) {
+    if (how.heap.give != nullptr) how.heap.give(how.heap.memory);
     lv_init();
     detail::application_clock = how.clock;
     if (how.clock != nullptr) lv_tick_set_cb(&detail::application_time);

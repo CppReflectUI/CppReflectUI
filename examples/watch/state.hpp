@@ -19,8 +19,20 @@ enum class screen {
   applications,
   navigation,
   map_options,
+  messages,
   notification,
-  media
+  media,
+  agenda,
+  weather,
+  timer,
+  stopwatch,
+  alarm,
+  torch,
+  breath,
+  water,
+  dice,
+  sums,
+  about
 };
 
 inline constinit crui::state<screen> current{screen::face};
@@ -51,8 +63,15 @@ inline void swiped_down(crui::swipe way) {
 //! [screens]
 
 //! [state]
-// The time of day, as the watch shows it. The platform's clock writes it; here it stands still.
+// The time of day and the date, as the watch shows them. The platform's clock writes them; here they stand still.
 inline constinit crui::state<const char*> clock{"10:09"};
+inline constinit crui::state<const char*> date{"THU 10 DEC"};
+
+// The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
+inline constinit crui::state<const char*> pairing_code{""};
+
+// The torch: a switch of the quick settings, and an application that lights the whole face.
+inline constinit crui::state torch_on{false};
 
 // The volume, in percent of the loudest.
 inline constexpr crui::counter loudest{100};

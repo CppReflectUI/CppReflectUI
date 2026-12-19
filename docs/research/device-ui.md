@@ -81,6 +81,16 @@ The thresholds are `recalled`: ISO 15008 is remembered as 12 minutes of arc mini
 
 Rule in Signal, for a screen read from an arm's length or more: nothing is smaller than 24 px. What is read in one glance is 40 px or larger.
 
+## Notifications on a watch
+
+Looked up 2026-12-18. **verified** means the page text was read.
+
+- Apple puts the title at the top and wants it brief on a watch. The long look shows the app's name and icon first, then the content, then up to four action buttons, with a system Dismiss at the bottom; it scrolls. [Apple, Notifications](https://developer.apple.com/design/human-interface-guidelines/notifications.md) (verified).
+- watchOS text: default 16 pt, minimum 12 pt; Body is 16 pt at the usual size. [Apple, Typography](https://developer.apple.com/design/human-interface-guidelines/typography.md) (verified for the table; the larger accessibility sizes are a summary only).
+- On this board a point is about 1.6 px (an Apple Watch has about 13 px a millimetre at 2 px a point, this panel 10.48 px a millimetre), so 16 pt is about 26 px and 12 pt about 20 px. `measured` as a calculation, 2026-12-18; the density of an Apple Watch is `recalled`.
+- Wear OS asks for a clear hierarchy and a succinct message, and gives no sizes on the notification page. [Google, Notifications on Wear OS](https://developer.android.com/design/ui/wear/guides/surfaces/notifications) (verified).
+- Our first notification screen set the message in `caption`, 18 px, below the 12 minutes of arc of the watch's own rule for text read at a glance; the message is now `text.message`, 26 px.
+
 ## Trends, for context
 
 - Physical buttons are giving way to touch with haptic feedback. `summary` 2026-11-15.

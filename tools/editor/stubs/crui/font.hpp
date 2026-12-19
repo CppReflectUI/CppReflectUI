@@ -15,10 +15,16 @@
 
 namespace crui {
 
+/// The fonts of a range of sizes: what crui::font<ttf>.sizes gives.
+struct sized_font {};
+
 namespace detail {
 
 template <const auto& File>
 struct font_file {
+  /// The fonts of every `step` from `from` to `to`, for a size that a state says.
+  consteval sized_font sizes(length, length, std::string_view = {}, length = {}) const { return {}; }
+
   /// The font at `size`, with `characters` (UTF-8), or with the space to the tilde.
   consteval const lv_font_t* operator()(length, std::string_view = {}) const { return nullptr; }
 };
@@ -30,6 +36,13 @@ struct font_file {
 template <const auto& File>
   requires detail::embedded_bytes<decltype(File)>
 inline constexpr detail::font_file<File> font{};
+
+/// Binds a font of a style to a sized font, at the size a state or a computed of a length says.
+template <class T>
+  requires requires(const T& size) { bind(size); }
+consteval font_binding bind(const sized_font&, const T&) {
+  return {};
+}
 
 /// The characters from the space to the tilde and `Extra` on top of them, for the characters of a font:
 /// crui::ascii_plus<"€·"> for a price and a separator.

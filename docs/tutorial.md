@@ -689,7 +689,7 @@ The test swipes with a finger, sample by sample, from points the tokens give, an
 
 ![Step 3: half way through the slide, the drinks page leaving to the left and the cup page coming in from the right](media/coffee-3.png)
 
-See [Where a tree lives](mounting.md) and [Swipes and holds](gestures.md).
+See [Where a tree lives](mounting.md) and [Swipes, holds and drags](gestures.md).
 
 ## 4. Time
 
@@ -725,7 +725,7 @@ The finished cup lands: it fades in, grows and drops into place, with `crui::ani
 
 ![Step 4: the finished cappuccino with steam over it, READY, its name, "180 mL · Medium · 3.10 €", "Back to the drinks in 10 s", and NEW DRINK](media/coffee-4-enjoy.png)
 
-See [Tasks](tasks.md), [Animation](animation.md) and [Swipes and holds](gestures.md).
+See [Tasks](tasks.md), [Animation](animation.md) and [Swipes, holds and drags](gestures.md).
 
 ## 5. A design system
 

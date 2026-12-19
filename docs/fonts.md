@@ -193,6 +193,32 @@ constexpr auto ui = crui::column(
 - The device pays for it: the whole font file in flash, TinyTTF's code, and heap for the glyphs it has drawn.
 - A theme cannot hold such a font, because a theme is a constant.
 
+## A size from a few drawn by the compiler
+
+Where the size changes within a range that you know, the compiler draws a font for each step of it, and the device only picks one:
+
+```cpp
+// 20, 22, ... 28 px, the digits only
+constexpr auto digits = crui::font<barlow_ttf>.sizes(20 * px, 28 * px, "0123456789");
+
+constinit crui::state size{20 * px};
+crui::label({.text = "12", .style = crui::style({.text_font = crui::bind(digits, size)})})
+```
+
+- The size comes from a `crui::state` or a `crui::computed` of a length. A size between two fonts takes the smaller one, so a text never grows past the room you computed for it.
+- The third value names the characters, and the fourth the step: `sizes(20 * px, 40 * px, "0123456789", 4 * px)`. The step is 2 px when you leave it out.
+- Each size is a font of its own in flash. Name only the characters you show.
+- It binds in the `.style` of a widget in a constexpr tree, as other bound values do.
+
+A range is the most expensive thing a file can draw, so draw it in a file of its own when it is large. A header declares it with `extern`, every other file names it and draws nothing, and the file that defines it sees the declaration too:
+
+<!-- snippet: tests/sized_font_file.cpp shared -->
+```cpp
+extern const crui::sized_font shared_digits;  // the header's line: without it, a const stays in its file
+
+constinit const crui::sized_font shared_digits = crui::font<barlow_ttf>.sizes(20 * px, 24 * px, "0123456789", 4 * px);
+```
+
 ## What a font costs
 
 Barlow Medium with its 95 characters, measured on <!-- number: measured.date -->2026-12-02<!-- /number --> with [docs_measure.py](https://github.com/CppReflectUI/CppReflectUI/blob/main/tools/docs_measure.py): the instructions that a file pays on top of the core, and a size in flash from an earlier measurement.

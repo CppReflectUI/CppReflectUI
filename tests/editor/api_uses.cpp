@@ -24,6 +24,7 @@
 #include <crui/repeat.hpp>
 #include <crui/resolver.hpp>
 #include <crui/runtime.hpp>
+#include <crui/scenario.hpp>
 #include <crui/scaled_font.hpp>
 #include <crui/shown.hpp>
 #include <crui/signal.hpp>
@@ -226,6 +227,11 @@ constexpr auto type = crui::typeface({{"Barlow", 500, barlow_ttf, "0123456789"}}
 constexpr auto label_font = type(tok.text.label);
 constexpr auto odd_font = crui::font<barlow_ttf>(12 * px, "0123456789");
 constexpr auto priced_font = crui::font<barlow_ttf>(12 * px, crui::ascii_plus<"€·">);
+constexpr auto sized_digits = crui::font<barlow_ttf>.sizes(12 * px, 16 * px, "0123456789");
+constinit crui::state digit_size{12 * px};
+extern const crui::sized_font shared_digits;  // drawn in another file
+constexpr auto shared_style = crui::style({.text_font = crui::bind(shared_digits, digit_size)});
+constexpr auto sized_style = crui::style({.text_font = crui::bind(sized_digits, digit_size)});
 constexpr std::string_view latin_text = crui::latin1_plus<"€">;
 constexpr std::string_view all_latin1 = crui::latin1;  // the set turns into its text
 static_assert(std::same_as<decltype(latin_text), const std::string_view>);  // C API
@@ -468,9 +474,35 @@ struct band_listener {
   void operator()(crui::area, std::span<const std::byte>) {}
 };
 static_assert(crui::frame_panel<frame_listener> && crui::band_panel<band_listener>);
+struct picture_listener {
+  void operator()(crui::area) {}
+  void operator()(std::span<const crui::placed_picture> all) {
+    for (const crui::placed_picture& one : all) static_cast<void>(one.pixels.size() + one.stride + static_cast<std::size_t>(one.where.width));
+  }
+};
+static_assert(crui::picture_panel<picture_listener> && !crui::picture_panel<frame_listener>);
+struct whole_frame_listener {
+  void operator()(crui::area, std::span<const std::byte>) {}
+  void operator()(crui::drawn_lines lines) {
+    static_cast<void>(lines.frame.size() + lines.stride + static_cast<std::size_t>(lines.first + lines.count));
+  }
+};
+static_assert(crui::whole_frame_panel<whole_frame_listener> && !crui::whole_frame_panel<band_listener>);
+crui::kept_frames<320, 240> frame_room;
+using small_screen = crui::band<320, 240, 24>;
+static_assert(crui::screen_memory<small_screen> && crui::screen_memory<crui::frame<320, 240>> && !crui::screen_memory<int>);
+static_assert(std::same_as<crui::kept_frames_for<small_screen>, crui::kept_frames<320, 240>>);
+static_assert(std::same_as<crui::pictures_for<small_screen>, crui::pictures<320, 240, 2>>);
+static_assert(std::same_as<crui::pictures_for<small_screen, 3>, crui::pictures<320, 240, 3>>);
+static_assert(crui::kept_frames<320, 240>::width == 320 && crui::kept_frames<320, 240>::height == 240);
+crui::pictures<320, 240, 2> picture_room;
+static_assert(crui::pictures<320, 240, 2>::count == 2 && crui::pictures<320, 240, 2>::width == 320 && crui::pictures<320, 240, 2>::height == 240);
 
 crui::duration since_start() { return 0 * ms; }
 void wait(crui::duration) {}
+
+constinit crui::lvgl_heap program_heap;
+static_assert(sizeof program_heap.bytes != 0);  // .heap = program_heap needs a build with the option
 
 int use_application() {
   crui::application app{{.clock = &since_start, .idle = &wait}};
@@ -489,6 +521,9 @@ int use_application() {
   crui::display object{app, frame, on_frame, look};
   crui::display banded{app, band, &send};
   crui::display banded_object{app, band, on_band, look};
+  picture_listener on_pictures;
+  crui::display sliding{app, frame, on_pictures};
+  sliding.slide_with(picture_room);
   static_cast<void>(plain.width() + plain.height());
   static_cast<void>(plain.raw());
   static_cast<void>(frame.bytes());
@@ -611,6 +646,22 @@ int use_application() {
   static_cast<void>(direct.root());
   crui::application::options none{};
   static_cast<void>(none.clock == crui::host.clock);
+  const crui::scenario_sink quiet = [](std::string_view) {};
+  crui::scenario told{"told", quiet};
+  told.step("Look at the screen");
+  crui::track seen{plain.screen()};
+  static_assert(std::same_as<decltype(seen), crui::track<crui::track_places>>);
+  static_assert(std::same_as<decltype(seen.moved()), crui::point>);
+  told.expect("It stands still", seen.still() && seen.one_way() && !seen.full() && seen.longest_step() == crui::point{});
+  if (seen.size() > 0 && (seen.first() != seen.last() || seen[0] != seen.first() || seen.moved() != crui::point{})) return 17;
+  static_cast<void>(crui::sighting{}.hidden);
+  static_cast<void>(crui::widget_at(plain, crui::point{}) == plain.screen());
+  static_assert(crui::longest_scenario_line > 0);
+  seen.restart();
+  told.measure("places", 1, "places");
+  told.done();
+  if (!told.finished() || told.passed() + told.failed() != 1) return 18;
+  static_cast<void>(told.succeeded() && crui::play(app, told, crui::duration{10}, 1));
   return app.run();
 }
 
@@ -644,6 +695,14 @@ static_assert(std::same_as<std::remove_const_t<decltype(playlist_inline)>,
                            decltype(crui::column[crui::each(tracks, &track::id)[crui::label({.text = crui::bind(&track::title)})]])>);
 static_assert(std::same_as<std::remove_const_t<decltype(playlist_plain)>,
                            decltype(crui::column[crui::each(tracks, &track::id)[track_row]])>);
+
+// A window on a list: the rows it shows, where a state says the list stands.
+constinit crui::state list_pan{0 * px};
+constexpr crui::visible_options window_options{.at = crui::bind(list_pan), .row_size = 40 * px, .rows = 5};
+constexpr auto window = crui::group(
+    crui::each_visible(tracks, {.at = crui::bind(list_pan), .row_size = 40 * px, .rows = 5}, track_row));
+constexpr auto window_named = crui::group(crui::each_visible(tracks, window_options, track_row));
+static_assert(std::same_as<decltype(window), decltype(window_named)>);
 
 static_assert(std::same_as<decltype(crui::bind(&track::title)), crui::detail::row_binding<const char*>>);
 static_assert(std::same_as<decltype(crui::bind(&track::plays, "{} plays")), crui::detail::row_formatted_binding<crui::counter>>);
@@ -682,6 +741,8 @@ static_assert(std::same_as<decltype(crui::animatable_style<>{}.arc_width), crui:
 
 static_assert(crui::gesture_settings<crui::gesture_limits>);
 crui::state<crui::percent> hold_progress{crui::percent{0}};
+crui::state<crui::length> drag_pan{0 * px};
+crui::state<crui::counter> drag_level{crui::counter{0}};
 void on_swipe(crui::swipe) {}
 constexpr auto swipe_page = crui::box({.id = "swipes", .on_swiped = &on_swipe});
 void on_turn(crui::counter) {}
@@ -696,6 +757,12 @@ crui::task<> count_clicks(crui::view<"button"> button, crui::view<"arc"> arc) {
   static_cast<void>(steps);
   const bool held = co_await crui::hold(button, 1 * sec, hold_progress);
   static_cast<void>(held);
+  const crui::drag_speed left_at = co_await crui::dragged(
+      button, crui::drag_options{.starts_after = 12 * px,
+                                 .x = crui::against_finger(drag_pan, 0 * px, 100 * px),
+                                 .y = crui::with_finger(drag_level, crui::counter{0}, crui::counter{9})});
+  const crui::per_second sideways = left_at.x;
+  static_cast<void>(sideways.value);
   co_await button.next().clicked;
   co_await button.next().value_changed;
   co_await crui::sleep(100 * ms);

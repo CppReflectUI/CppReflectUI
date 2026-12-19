@@ -79,7 +79,8 @@ def clang_command(clang: str, source: pathlib.Path, flags: list[str], stubs: pat
     command = [clang, "-fsyntax-only", *EDITOR_WARNINGS, "-ivfsoverlay", str(stubs / "overlay.yaml"),
                "-idirafter", str(stubs / "fallback"), *flags]
     if verify:
-        command += ["-Xclang", "-verify", "-Xclang", "-verify-ignore-unexpected=note,warning"]
+        # A file lists the errors it expects, however many: Clang stops at 20 otherwise.
+        command += ["-Xclang", "-verify", "-Xclang", "-verify-ignore-unexpected=note,warning", "-ferror-limit=0"]
     else:
         command.append("-Werror")  # a warning from the stubs would be a mark in the editor
     return command + [str(source)]

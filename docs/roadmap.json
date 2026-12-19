@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10",
+  "updated": "2026-12-14",
   "about": "What is planned for CppReflectUI, by milestone. tools/roadmap.py writes the roadmap of site/status.html and the list of docs/contributing.md from this file. A size is the work of one person: S up to a week, M two to four weeks, L five weeks or more; it is an estimate, not a price. An item links the gap of the status page it closes (gap) or the file that holds its design (source).",
   "sizes": {
     "S": "up to a week",
@@ -16,7 +16,7 @@
     {
       "id": "0.3",
       "title": "0.3",
-      "what": "The next release: the first screens of a watch on a round display, turned by an encoder."
+      "what": "The next release. The first nine screens of a watch on a round display, turned by an encoder, already work."
     },
     {
       "id": "1.0",
@@ -31,17 +31,6 @@
   ],
   "items": [
     {
-      "id": "watch-first-cut",
-      "title": "A watch: the first three screens",
-      "milestone": "0.3",
-      "size": "M",
-      "state": "planned",
-      "what": "A watch face with complications, quick settings and a volume ring turned by the bezel, on a round screen, from a mock-up in Signal.",
-      "unblocks": [
-        "an application of product grade to judge the framework by"
-      ]
-    },
-    {
       "id": "dtcg-fix-penpot",
       "title": "Clean a Penpot export",
       "milestone": "0.3",
@@ -55,25 +44,12 @@
       "source": "docs/design-tools.md"
     },
     {
-      "id": "real-board",
-      "title": "A real board",
-      "milestone": "1.0",
-      "size": "M",
-      "state": "planned",
-      "what": "The watch on a microcontroller board with a round display: a display driver whose transfer ends later, a hardware tick and a touch controller.",
-      "unblocks": [
-        "a product team's first prototype",
-        "numbers from hardware, not from an emulator"
-      ],
-      "gap": "real-board"
-    },
-    {
       "id": "watch",
       "title": "A watch: every screen",
       "milestone": "1.0",
       "size": "L",
-      "state": "planned",
-      "what": "The launcher that zooms, the gallery of faces, the agenda, navigation, cards, the media player and a game. Each gap a screen meets is closed in the library first.",
+      "state": "in-development",
+      "what": "The gallery of faces, a game and an animated face. Nine screens already work: the face, quick settings, the volume ring, the launcher, navigation with its options, a notification, the media player and the agenda. Each gap a screen meets is closed in the library first.",
       "unblocks": [
         "a whole application that a team can read before it starts its own"
       ]
@@ -137,7 +113,7 @@
       "milestone": "1.0",
       "size": "M",
       "state": "partial",
-      "what": "A list that keeps only the rows that fit and refills them as they scroll in, and views that sort or filter a list without copying a row.",
+      "what": "Views that sort or filter a list without copying a row, and a window on a list that scrolls under the finger. A window that keeps only the rows it shows already works: crui::each_visible, moved by a state.",
       "unblocks": [
         "lists of thousands of rows on a small device",
         "Qt's ListView over a large model"

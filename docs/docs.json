@@ -81,6 +81,12 @@
       ]
     },
     {
+      "title": "A whole application",
+      "pages": [
+        "watch.md"
+      ]
+    },
+    {
       "title": "Core ideas",
       "pages": [
         "tree.md",
@@ -125,6 +131,7 @@
         "input.md",
         "encoder.md",
         "gestures.md",
+        "scenarios.md",
         "settings.md",
         "targets.md"
       ]

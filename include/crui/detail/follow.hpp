@@ -65,11 +65,13 @@ T from_number(std::int32_t n, as<T>) {
     return T{};  // no state type converts to T, so no binding to it can exist
 }
 
-// A property that follows a state: the widget, and what to ask the state.
+// A property that follows a state: the widget, and what to ask the state. The nodes of one
+// widget are a chain, so that LVGL keeps one handler for all of them.
 struct bound_node : watch_node {
   lv_obj_t* widget = nullptr;
   const void* source = nullptr;
   source_ops_fn ops = nullptr;
+  bound_node* next_of_widget = nullptr;
 };
 
 // from_source(node, type): the value of the state that a node follows, as the type a setter
@@ -87,11 +89,35 @@ T from_source(const bound_node& n, as<T>) {
   return from_number(n.ops().number(n.source), as<T>{});
 }
 
-// The widget goes: the watcher goes with it.
-inline void drop_node(lv_event_t* e) {
-  auto* n = static_cast<bound_node*>(lv_event_get_user_data(e));
-  watch_list::remove(*n);
-  lv_free(n);
+// The widget goes: its watchers go with it. The event carries the first node of the widget's chain.
+inline void drop_nodes(lv_event_t* e) {
+  for (auto* n = static_cast<bound_node*>(lv_event_get_user_data(e)); n != nullptr;) {
+    bound_node* next = n->next_of_widget;
+    watch_list::remove(*n);
+    lv_free(n);
+    n = next;
+  }
+}
+
+// The first node of a widget's chain, which its one handler carries. Null if nothing of the
+// widget follows a state yet.
+inline bound_node* first_node_of(lv_obj_t* o) {
+  for (std::uint32_t i = 0, count = lv_obj_get_event_count(o); i < count; ++i) {
+    lv_event_dsc_t* handler = lv_obj_get_event_dsc(o, i);
+    if (lv_event_dsc_get_cb(handler) == &drop_nodes) return static_cast<bound_node*>(lv_event_dsc_get_user_data(handler));
+  }
+  return nullptr;
+}
+
+// Ties a node to its widget's end: behind the first node of the chain, or as the first with the
+// widget's handler. False if LVGL has no memory for the handler.
+inline bool tie_to_widget(lv_obj_t* o, bound_node& n) {
+  if (bound_node* first = first_node_of(o); first != nullptr) {
+    n.next_of_widget = first->next_of_widget;
+    first->next_of_widget = &n;
+    return true;
+  }
+  return lv_obj_add_event_cb(o, &drop_nodes, LV_EVENT_DELETE, &n) != nullptr;
 }
 
 // Makes the node of a binding, with `extra` bytes behind it. It is freed with the widget.
@@ -106,7 +132,7 @@ Node* make_node(lv_obj_t* o, const void* source, source_ops_fn ops, void (*chang
   n->source = source;
   n->ops = ops;
   n->changed = changed;
-  if (lv_obj_add_event_cb(o, &drop_node, LV_EVENT_DELETE, n) == nullptr) {
+  if (!tie_to_widget(o, *n)) {
     lv_free(n);
     return nullptr;
   }

@@ -99,7 +99,7 @@ constexpr auto ui = crui::row({.size = {320 * px, 240 * px}}, menu, content);
 - `crui::shown(current, arms...)` shows the tree of the current value of a state of an enum or a bool. A page that is not shown has no widgets.
 - `crui::when(offline, offline_banner)` shows a tree while a flag is true, and nothing while it is false.
 - Every value has one arm, and the compiler checks it. The arms are the patterns of [crui::match](match.md), and `crui::otherwise()` takes the values left.
-- With `{.enter = slide_in, .leave = slide_out}` the pages slide, through `crui::transition`. The new page is built before the old one leaves.
+- With `{.enter = slide_in, .leave = slide_out}` the pages slide, through `crui::transition`. The new page is built before the old one leaves. On a display with room for pictures they slide as pictures of themselves: [Slide pages as pictures](application.md#slide-pages-as-pictures).
 - A change to a value that comes before the one shown, in the order the enum declares them, goes back: `.enter_back` and `.leave_back` slide the new page in from the left and the old one out to the right. Left out, they are `.enter` and `.leave`. The direction is the order of the enumerators, whatever the distance, so `current = page::home;` from any later page slides back.
 - A page that moves in its own way takes `.enter` and `.leave` in its arm, `crui::is<page::about>(about, {.enter = from_top, .leave = to_top})`: they beat the ones of `crui::shown` whatever the direction, and the pages beside it keep theirs. `.enter_back` and `.leave_back` of an arm are for a page that comes in another way when the change goes back; left out they are the arm's `.enter` and `.leave`.
 - `.on_shown` runs each time a page is built. `.on_front` runs each time it comes to the front.
@@ -157,6 +157,8 @@ auto& in_region = crui::mount_in<dialog>(slice, display.screen());
 ## When the parent goes first
 
 The parent may delete the widgets first: its own `crui::mounted`, or C code through `raw()`. The `crui::mounted` notices, through one handler on the root widget. It lets go of what the nodes keep and is not mounted any more: `!root`, and `root()` is empty. Deleting a single widget of a mounted tree through the C API is not supported: a widget of a tree goes with its tree.
+
+This holds while the tree is still being mounted too. A handler of the program can run then: a text area that passes its events on tells a handler above it of its first text. When that handler deletes the tree or a widget above it, `mount(parent)` returns `crui::mount_error::not_mounted`, nothing of the tree is touched afterwards, and the object can be mounted again. Such a handler does not call `unmount()` on the tree that is being mounted: that breaks a precondition.
 
 ## Giving the widgets away
 

@@ -56,6 +56,13 @@
       }
     },
     {
+      "name": "host-v96-program-heap",
+      "inherits": "host-v96",
+      "cacheVariables": {
+        "CPPREFLECTUI_PROGRAM_HEAP": "ON"
+      }
+    },
+    {
       "name": "host-v96-analyze",
       "inherits": "host-v96",
       "cacheVariables": {
@@ -118,6 +125,10 @@
     {
       "name": "host-v96-no-theme",
       "configurePreset": "host-v96-no-theme"
+    },
+    {
+      "name": "host-v96-program-heap",
+      "configurePreset": "host-v96-program-heap"
     }
   ],
   "testPresets": [
@@ -173,6 +184,13 @@
     {
       "name": "host-v96-no-theme",
       "configurePreset": "host-v96-no-theme",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "host-v96-program-heap",
+      "configurePreset": "host-v96-program-heap",
       "output": {
         "outputOnFailure": true
       }

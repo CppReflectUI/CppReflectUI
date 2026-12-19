@@ -1,0 +1,98 @@
+#pragma once
+
+// Editor stub of crui/scenario.hpp: a test of a program as its user meets it.
+//
+//   crui::scenario s{"the grid follows", &print};
+//   s.step("Move the finger to the left");
+//   crui::track seen{tile};
+//   s.expect("The tile went left and never back", seen.moved().x < 0 && seen.one_way());
+//   s.done();
+
+#include <crui/application.hpp>
+#include <crui/display.hpp>
+#include <crui/units.hpp>
+#include <crui/view.hpp>
+
+#include <cstddef>
+#include <string_view>
+
+namespace crui {
+
+/// The longest line of a scenario's report, in characters: a longer one is cut.
+inline constexpr std::size_t longest_scenario_line = 160;
+
+/// Takes one line of a scenario's report, without a line break.
+using scenario_sink = void (*)(std::string_view line);
+
+/// A test as a task whose steps carry sentences. It says each in a line to `out`.
+class scenario {
+ public:
+  scenario(std::string_view, scenario_sink) {}
+  scenario(const scenario&) = delete;
+  scenario& operator=(const scenario&) = delete;
+
+  /// What the user does next, in a sentence.
+  void step(std::string_view) {}
+  /// What the user must see now, in a sentence. Returns `holds`.
+  bool expect(std::string_view, bool holds) { return holds; }
+  /// A number for the report, such as a delay or the bytes of a heap.
+  void measure(std::string_view, long long, std::string_view) {}
+  /// The end of the scenario: says the result.
+  void done() {}
+
+  bool finished() const { return false; }
+  int passed() const { return 0; }
+  int failed() const { return 0; }
+  /// Whether it ended and every expectation held.
+  bool succeeded() const { return false; }
+};
+
+/// Where a widget stood on the screen at a time.
+struct sighting {
+  duration at;
+  area where;
+  bool hidden = false;
+  friend constexpr bool operator==(const sighting&, const sighting&) = default;
+};
+
+/// The most sightings a track keeps unless it says another number.
+inline constexpr std::size_t track_places = 64;
+
+/// Follows a widget on the screen: a sighting each time LVGL has drawn and the widget changed its place, size or hidden.
+template <std::size_t Places = track_places>
+class track {
+  sighting none_{};
+
+ public:
+  explicit track(obj) {}
+  track(const track&) = delete;
+  track& operator=(const track&) = delete;
+
+  /// Forgets what it saw and starts from where the widget stands now.
+  void restart() {}
+  std::size_t size() const { return 0; }
+  const sighting& operator[](std::size_t) const { return none_; }
+  const sighting& first() const { return none_; }
+  const sighting& last() const { return none_; }
+  /// Whether there were more sightings than places.
+  bool full() const { return false; }
+  /// Whether the widget was seen in one place only.
+  bool still() const { return true; }
+  /// From the first sighting to the last.
+  point moved() const { return {}; }
+  /// The longest step between two sightings, along x and along y.
+  point longest_step() const { return {}; }
+  /// Whether the widget never turned round, along x and along y.
+  bool one_way() const { return true; }
+};
+
+template <detail::fixed W>
+track(view<W>) -> track<>;
+
+/// The widget that a press at `at` would reach on a display; false where nothing takes a press.
+inline obj widget_at(const display&, point) { return obj{}; }
+
+/// Runs an application whose clock the program moves until the scenario is done.
+inline bool play(application&, const scenario&, duration, int) { return false; }
+
+}  // namespace crui

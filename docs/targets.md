@@ -71,6 +71,28 @@ A program may link with `-flto`. GCC 16 cannot write a structured binding pack i
 
 CppReflectUI builds with LVGL's flex left out (`LV_USE_FLEX 0`, with LVGL's list and menu, which need it): only `crui::row` and `crui::column` need flex, and they say so at compile time. `tests/no_flex.cpp` is the check.
 
+## A real board
+
+`ports/esp32s3_amoled_175` runs the watch of `examples/watch`, its pages unchanged, on the [Waveshare ESP32-S3-Touch-AMOLED-1.75](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75): a round AMOLED of 466 by 466 pixels with a touch panel, 8 MB of extra RAM and 16 MB of flash. `board/` is an ESP-IDF component that holds all the code that knows the chip. `watch/` is the ESP-IDF project, whose `main` is a page long.
+
+It needs ESP-IDF 6 with GCC 16.2; it was built and run with ESP-IDF `master` at `5b795ce6` (2026-12-14). With ESP-IDF's environment loaded:
+
+```sh
+idf.py -C ports/esp32s3_amoled_175/watch -B build/esp32s3-watch build flash monitor
+```
+
+LVGL's heap lies in the extra RAM, which keeps the chip's own RAM free for radios and audio; the pages slid no slower for it on the board (2026-12-16).
+
+The nightly run builds this port in an image with ESP-IDF at that commit, with the components that `dependencies.lock` pins, and fails when the build fails or changes the lock (`tools/esp32s3-run.sh`). It runs nothing, and a pull request does not build the port. It judges three sizes of the program in bytes (`tools/metrics/probes.json`, kind `size`):
+
+| Size | Fails the night above its baseline by |
+|---|---|
+| Flash: what the application image holds | 4,096 bytes |
+| The chip's own RAM, code included | 1,024 bytes |
+| The extra RAM, where LVGL's heap lies | 1,024 bytes |
+
+The port starts no radio, no audio and no sensor yet: the face, the pages and touch.
+
 ## A browser
 
 `examples/wasm` is an interactive application built for WebAssembly every night, by GCC trunk with a third-party back end. It is an experiment, not a supported target.

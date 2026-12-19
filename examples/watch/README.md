@@ -1,6 +1,6 @@
 # The watch
 
-Eight screens of a watch on a round display of 466 px, built from the mock-up in [design/watch](../../design/watch/README.md). A rotary encoder is the bezel.
+Nine screens of a watch on a round display of 466 px, built from the mock-up in [design/watch](../../design/watch/README.md). A rotary encoder is the bezel.
 
 | Screen | Picture | What the bezel does |
 |---|---|---|
@@ -10,28 +10,40 @@ Eight screens of a watch on a round display of 466 px, built from the mock-up in
 | Launcher | ![The launcher](../../docs/media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Navigation | ![The navigation](../../docs/media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](../../docs/media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
+| Messages | ![Three messages in a list](../../docs/media/watch-messages.png) | A tap on a message opens it; DISMISS clears it on the phone too |
 | Notification | ![A message](../../docs/media/watch-notification.png) | A turn moves the focus between the two answers |
 | Media player | ![The player](../../docs/media/watch-media.png) | A turn is the next track, or the one before |
+| Agenda | ![Today's entries](../../docs/media/watch-agenda.png) | A turn brings the next entry to the centre |
 
-The first four lie side by side: a swipe to the left or to the right changes the screen too, except on the launcher, where a swipe moves the grid. A swipe down that starts at the top edge of the launcher leads back to the face.
+The first four lie side by side: a swipe to the left or to the right changes the screen too, except on the launcher, where a finger drags the grid. A swipe down that starts at the top edge of the launcher leads back to the face.
 
 ## The launcher
 
-Thirty-five applications stand like bricks on a grid larger than the face. The one at the centre is the choice: it is filled and shows its name, and the others are drawn smaller the further they are from it. A turn of the bezel brings the next application to the centre, in reading order; a swipe moves the grid by one tile; a finger on a tile makes it the choice. A press of the bezel, or a finger on the choice, opens it.
+Fourteen applications stand like bricks on a grid larger than the face. The one at the centre is the choice: it is filled and shows its name, and the others are drawn smaller the further they are from it. A turn of the bezel brings the next application to the centre, in reading order; a finger drags the grid freely, and when it leaves, the grid comes to rest on the nearest tile, a few tiles further after a flick; a finger on a tile makes it the choice. A press of the bezel, or a finger on the choice, opens it.
 
 ![The grid on its way to the next application](../../docs/media/watch-launcher-moving.png)
 
-Three applications are built: MAP is the navigation, MAIL shows a message and MUSIC is the player. Each comes up from below, and a swipe down sends it back. A tap on the navigation shows the options of the route. The other thirty-two are drawn muted: they can be chosen, and a press opens nothing.
+Every application opens a screen that works: MAIL lists the messages the phone still has, and a tap on one opens it; MAP is the navigation, and a tap on it shows the options of the route; MUSIC is the player and AGENDA the days' entries; SKY is the weather, which stands still until a phone writes it; TIMER, STOP (the stopwatch) and ALARM keep time while another screen is open, and the timer and the alarm put their screen in front when their time comes; TORCH lights the whole face; BREATH counts breaths of four seconds in and four out; WATER counts glasses against eight; DICE rolls a die; SUMS is a calculator of whole numbers; ABOUT says what the watch is. Each comes up from below, and a swipe down from the top sends it back.
 
-The grid stands at one place, two states. Where a tile is and how large it is drawn follow them, and an animation moves the states to the choice, so a newer move takes over from where the grid stands ([screens/launcher.cpp](screens/launcher.cpp)).
+The grid stands at one place, two states. Where a tile is and how large it is drawn follow them, a drag moves the states with the finger (`crui::dragged`), and an animation moves them to the choice, so a newer move, or a finger, takes over from where the grid stands ([screens/launcher.cpp](screens/launcher.cpp)).
+
+## The agenda
+
+Three days of eight entries each: yesterday, today and tomorrow. The entry at the centre is the choice, and the edge of the face cuts the earlier and the later ones, so there is always more to see. A turn of the bezel brings the next entry to the centre. A finger moves the list freely, and it comes to rest on the nearest entry. A swipe to the left is the next day and one to the right the day before; the day is written along the left edge. A swipe down that starts at the top edge leads back to the launcher.
+
+![Yesterday: every entry is over](../../docs/media/watch-agenda-yesterday.png)
+
+Today shows where the day stands: an entry that is over is an outline, and the one that runs has a strip along its foot, filled as far as it has passed.
+
+The list is a `crui::list` shown through a window (`crui::each_visible`): the window keeps the widgets of six rows, the ones the face shows and the two its edges cut, whatever the length of the day. The list stands at one place, a state; a drag moves the state with the finger (`crui::dragged`) and an animation moves it to the choice. A change of the day fills the same list again, and the same six rows show it.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played.
 
 Every screen that is no watch face shows the time of day at the top.
 
-The small text is larger than Signal's: 22 px and 26 px where Signal has 13 px and 16 px, so that it can be read on this dense panel (the mock-up's readme has the arithmetic).
+The small text is larger than Signal's: 18 px and 22 px where Signal has 13 px and 16 px, so that it can be read on this dense panel (the mock-up's readme has the arithmetic).
 
-Everything a finger uses is 116 px in both directions: 9 mm on the board's panel, the smallest touch target Signal allows. The token `size.target` of `design/tokens.json` holds it and says where the number comes from.
+Everything a finger uses is 94 px in both directions: 9 mm on the board's panel, the smallest touch target Signal allows. The token `size.target` of `design/tokens.json` holds it and says where the number comes from.
 
 ## The files
 
@@ -56,8 +68,7 @@ The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` 
 
 ## What is not here yet
 
-- The grid of the launcher does not follow the finger yet: a swipe moves it by one tile. A drag that the grid follows waits for the page that follows the finger.
-- The other four screens of the mock-up (face gallery, agenda, game, animated face): each waits for a feature of the framework that the mock-up's readme names.
-- A reply to a message: REPLY puts the message away, as DISMISS does.
-- The browser page and the board (Waveshare ESP32-S3-Touch-AMOLED-1.43), where a finger drawn along the edge of the face will be the bezel.
+- The other three screens of the mock-up (face gallery, game, animated face): each waits for a feature of the framework that the mock-up's readme names.
+- A reply to a message: it can be dismissed and closed, not answered.
+- The browser page and the board (an ESP32-S3 with a round AMOLED touch display of 466 px), where a finger drawn along the edge of the face will be the bezel.
 - The ring of the volume jumps to its value; in the mock-up it moves there in `duration-enter`.

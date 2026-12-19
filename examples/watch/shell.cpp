@@ -4,10 +4,13 @@
 #include "shell.hpp"
 
 #include "design/design.hpp"
+#include "design/fonts.hpp"
 #include "screens/pages.hpp"
 #include "state.hpp"
 
+#include <crui/computed.hpp>
 #include <crui/crui.hpp>
+#include <crui/look.hpp>
 #include <crui/shown.hpp>
 
 namespace watch {
@@ -49,13 +52,38 @@ constexpr auto ui = crui::group(
     ),
     crui::is<screen::navigation>(navigation_page, {.enter = from_below, .leave_back = to_below}),
     crui::is<screen::map_options>(map_options_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::messages>(messages_page, {.enter = from_below, .leave_back = to_below}),
     crui::is<screen::notification>(
       notification_page, {.enter = from_below, .leave_back = to_below}
     ),
-    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below})
+    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::agenda>(agenda_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::weather>(weather_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::timer>(timer_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::stopwatch>(stopwatch_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::alarm>(alarm_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::torch>(torch_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::breath>(breath_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::water>(water_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::dice>(dice_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::sums>(sums_page, {.enter = from_below, .leave_back = to_below}),
+    crui::is<screen::about>(about_page, {.enter = from_below, .leave_back = to_below})
   )
 );
 //! [pages]
+
+constinit crui::computed not_pairing{[](const char* code) { return *code == 0; }, pairing_code};
+
+// While a phone pairs, its code covers whatever page is open.
+constexpr auto pairing = crui::group(
+  {.hidden = crui::bind(not_pairing), .scroll_dir = "none", .style = crui::look<"page">},
+  crui::group(
+    {.style = crui::look<"safe">},
+    crui::label({.text = "PAIR WITH IPHONE", .style = crui::look<"muted"> | label_text}),
+    crui::label({.text = crui::bind(pairing_code), .style = distance_text}),
+    crui::label({.text = "TYPE IT ON THE PHONE", .style = crui::look<"muted"> | label_text})
+  )
+);
 
 }  // namespace
 
@@ -63,7 +91,8 @@ constexpr auto ui = crui::group(
 // them, since the shell cannot see their size.
 bool start(crui::obj screen) {
   static auto frame = crui::mount<ui>(screen);
-  return static_cast<bool>(frame);
+  static auto over  = crui::mount<pairing>(screen);  // after the frame: it lies over it
+  return static_cast<bool>(frame) && static_cast<bool>(over);
 }
 
 }  // namespace watch

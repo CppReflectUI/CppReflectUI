@@ -35,7 +35,7 @@ struct shown_slot {};
 struct page {
   std::size_t size;
   std::size_t align;
-  const void* tree;
+  const void* identity;
   bool (*mount)(void* memory, lv_obj_t* parent);
   void (*end)(void* memory);
   void (*abandon)(void* memory);

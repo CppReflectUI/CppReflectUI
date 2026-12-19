@@ -186,6 +186,8 @@ Slices 3 and 4 are sketches. They compiled with `-fsyntax-only` against the head
 
 Slice 3, the pull model: a count and a function that gives row i. A recycling view keeps the rows that fit.
 
+Built on 2026-12-13 in another shape than this sketch (`decided`, owner, 2026-12-13: the place of the list follows a state the program owns, LVGL's scrolling later): `crui::each_visible(list, {.at = crui::bind(pan), .row_size = 48 * px, .rows = 6}, row)` over a `crui::list`, with the number of kept rows written by the program (`tests/each_visible.cpp`, `measured`: a pass over 40 rows and back leaves LVGL's free heap unchanged). The pull model `crui::rows` and `.size_of` for rows of several sizes are not built.
+
 ```cpp
 const song& song_at(std::size_t i) { return catalog[i]; }
 constinit crui::rows<song> library{&song_at, 500};

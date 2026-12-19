@@ -1,7 +1,10 @@
-// The launcher: thirty-five applications laid like bricks on a grid larger than the face. The
+// The launcher: fourteen applications laid like bricks on a grid larger than the face. The
 // grid stands at one place, a state; where each tile is and how large it is drawn follow that
-// place, and an animation moves it to the next tile. The tile at the centre is the choice.
+// place. A finger drags it freely, and an animation brings it to rest on the nearest tile. The
+// tile at the centre is the choice.
 
+#include "apps.hpp"
+#include "carry.hpp"
 #include "now.hpp"
 #include "pages.hpp"
 
@@ -10,11 +13,13 @@
 #include "../state.hpp"
 
 #include <crui/crui.hpp>
+#include <crui/gesture.hpp>
 #include <crui/icons.hpp>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
 
 #include <cmath>
+#include <cstdint>
 
 namespace watch {
 namespace {
@@ -22,33 +27,46 @@ namespace {
 using namespace crui::units;
 
 //! [grid]
-constexpr int columns = 7;
-constexpr int rows    = 5;
-constexpr int last    = columns * rows - 1;
+constexpr int last = last_app;
 
 constexpr int across = tok.size.face->raw();
 constexpr int tile   = tok.size.target->raw();
-constexpr int pitch  = tok.layout.pitch->raw();
 
-// LVGL's number for a widget drawn at its own size, and the smallest a tile is drawn: 0.6 of it.
-constexpr int full_size = 256;
-constexpr int smallest  = full_size * 6 / 10;
+// The smallest a tile is drawn: 0.6 of its size.
+constexpr int smallest = tile * 6 / 10;
 
-// Where an application stands on the grid, in pixels from the first one. Every second row
-// stands half a tile aside, as bricks do, so that a tile has six neighbours at nearly one distance.
-constexpr int grid_x(int at) { return (at % columns) * pitch + ((at / columns) % 2) * pitch / 2; }
-constexpr int grid_y(int at) { return (at / columns) * pitch; }
+// The point of the grid that stands at the centre of the face. A finger and an animation move it,
+// and every tile follows.
+constinit crui::state pan_x{grid_x(first_choice) * px};
+constinit crui::state pan_y{grid_y(first_choice) * px};
 
-// The application at the centre: the choice. It starts in the middle of the grid.
+// The tile that stands nearest to a point of the grid.
+constexpr int nearest(std::int64_t x, std::int64_t y) {
+  int best = 0;
+  for (int at = 1; at <= last; ++at) {
+    const auto far = [&](int tile_at) {  // in 64 bits: a flick may carry the point far off the grid
+      const std::int64_t dx = grid_x(tile_at) - x;
+      const std::int64_t dy = grid_y(tile_at) - y;
+      return dx * dx + dy * dy;
+    };
+    if (far(at) < far(best)) best = at;
+  }
+  return best;
+}
+
+// The application nearest to the centre is the choice, also while the grid moves: it is the
+// largest tile and shows its name, so an application is found by its icon and by its name.
 struct application {
   int value;
 };
-constinit crui::state chosen{application{last / 2}};
+constinit crui::computed chosen{
+  [](crui::length x, crui::length y) { return application{nearest(x.raw(), y.raw())}; },
+  pan_x,
+  pan_y
+};
 
-// The point of the grid that stands at the centre of the face. An animation moves it to the
-// choice, and every tile follows.
-constinit crui::state pan_x{grid_x(last / 2) * px};
-constinit crui::state pan_y{grid_y(last / 2) * px};
+// The application the grid is on its way to.
+constinit crui::state heading{application{first_choice}};
 
 // Where a tile stands on the face.
 template <int At>
@@ -60,16 +78,27 @@ constinit crui::computed tile_y{
   [](crui::length pan) { return ((across - tile) / 2 + grid_y(At) - pan.raw()) * px; }, pan_y
 };
 
-// How large a tile is drawn: its own size at the centre, less with its distance from it.
+// How large a tile is: its own size at the centre, less with its distance from it. A whole number of pairs of
+// pixels, so that the tile stays in the middle of its target. The tile has this width and height itself: a tile
+// drawn at another scale is drawn twice, once at its own size and once scaled.
 template <int At>
-constinit crui::computed tile_size{
+constinit crui::computed tile_side{
   [](crui::length x, crui::length y) {
     const double far = std::hypot(grid_x(At) - x.raw(), grid_y(At) - y.raw());
-    const int size   = full_size - static_cast<int>(far * full_size / tok.layout.falloff->raw());
-    return crui::counter{size < smallest ? smallest : size};
+    const int side   = tile - static_cast<int>(far * tile / tok.layout.falloff->raw());
+    return (side < smallest ? smallest : side) / 2 * 2 * px;
   },
   pan_x,
   pan_y
+};
+
+// The icon of a tile takes its share of the tile. The compiler draws a font for every two pixels from the
+// icon of the smallest tile to that of a whole one, and the tile's size picks one: a glyph drawn at any size
+// would go through a layer, as a scaled tile did.
+
+template <int At>
+constinit crui::computed icon_side{
+  [](crui::length side) { return side.raw() * largest_icon / tile * px; }, tile_side<At>
 };
 
 template <int At>
@@ -90,59 +119,51 @@ crui::task<> rest_y(int to) {
 
 void choose(int at) {
   if (at < 0 || at > last) return;
-  chosen = application{at};
+  heading = application{at};
   crui::spawn(rest_x(grid_x(at)));
   crui::spawn(rest_y(grid_y(at)));
 }
 
 // A turn of the bezel goes to the next application, in reading order.
 void turned(crui::counter steps) {
-  const int to = chosen.get().value + steps.value;
+  const int to = heading.get().value + steps.value;
   choose(to < 0 ? 0 : to > last ? last : to);
 }
 
-// A swipe moves the grid by one tile, and stops at its edges.
-void moved(crui::swipe way) {
-  const int at     = chosen.get().value;
-  const int column = at % columns;
-  if (way == crui::swipe::left && column < columns - 1) choose(at + 1);
-  if (way == crui::swipe::right && column > 0) choose(at - 1);
-  if (way == crui::swipe::up) choose(at + columns);
-  if (way == crui::swipe::down) choose(at - columns);
-}
-
-// A swipe down that starts at the top edge leaves the launcher for the face. Any other swipe
-// that starts there moves the grid, as one that starts lower does.
+// A swipe down that starts at the top edge leaves the launcher for the face.
 void swiped_at_the_top(crui::swipe way) {
-  if (way == crui::swipe::down)
-    current = screen::face;
-  else
-    moved(way);
+  if (way == crui::swipe::down) current = screen::face;
 }
 //! [move]
 
+//! [drag]
+// A finger on the grid moves it freely, between its first and its last tile; a finger that stays
+// within LVGL's limit of a scroll is a tap on its tile. When the finger leaves, the grid comes to
+// rest on the tile nearest to where its speed would carry it: a flick goes a few tiles further.
+// The task belongs to the grid: it ends with the page.
+crui::task<> follow_the_finger(crui::obj grid) {
+  for (;;) {
+    const crui::drag_speed left_at = co_await crui::dragged(
+      grid,
+      {
+        .x = crui::against_finger(pan_x, 0 * px, grid_x(long_row - 1) * px),
+        .y = crui::against_finger(pan_y, 0 * px, grid_y(last) * px),
+      }
+    );
+    choose(nearest(
+      std::int64_t{pan_x.get().raw()} + carried(left_at.x),
+      std::int64_t{pan_y.get().raw()} + carried(left_at.y)
+    ));
+  }
+}
+//! [drag]
+
 //! [tile]
-// The applications that are built, by their place in the grid.
-constexpr int mail  = 1;
-constexpr int map   = 2;
-constexpr int music = 5;
-
-// What an application opens: a screen, or nothing while it is not built.
-template <int At>
-constexpr screen opened = screen::applications;
-template <>
-constexpr screen opened<mail> = screen::notification;
-template <>
-constexpr screen opened<map> = screen::navigation;
-template <>
-constexpr screen opened<music> = screen::media;
-
-// A tile: the icon of an application, and its name while it is the choice. A finger on it makes
-// it the choice. One that opens nothing is drawn muted. What a finger uses is a target of full
-// size around the tile, which is drawn smaller the further it stands from the centre.
-template <int At>
-constexpr auto app(crui::tree_node auto icon, const char* name) {
-  constexpr bool built = opened<At> != screen::applications;
+// A tile: the icon of an application, and its name while it is the choice. A finger on it brings
+// it to the centre. What a finger uses is a target of full size around the tile, which is drawn
+// smaller the further it stands from the centre.
+template <int At, crui::detail::fixed Icon>
+constexpr auto tile_of(const char* name) {
   return crui::group(
     {
       .scrollable = false,
@@ -155,69 +176,56 @@ constexpr auto app(crui::tree_node auto icon, const char* name) {
       {
         .checked    = crui::bind(is_chosen<At>),
         .clickable  = false,
+        .height     = crui::bind(tile_side<At>),
         .scrollable = false,
-        .style      = (built ? crui::look<"app"> : crui::look<"app app-off">) |
-                 crui::style({.transform_scale = crui::bind(tile_size<At>)}),
+        .width      = crui::bind(tile_side<At>),
+        .style      = crui::look<"app">,
       },
-      icon,
+      crui::icon<Icon>(
+        {.style = crui::style({.text_font = crui::bind(tile_icons, icon_side<At>)})}
+      ),
       crui::label({.hidden = crui::bind(is_aside<At>), .text = name, .style = label_text})
     )
   );
 }
 
-template <crui::detail::fixed Name>
-constexpr auto icon = crui::icon<Name>({.style = control_icons});
 //! [tile]
 
 // A press of the bezel, or a finger at the centre, opens the choice.
-void open_the_choice() {
-  switch (chosen.get().value) {
-    case mail:
-      current = opened<mail>;
-      break;
-    case map:
-      current = opened<map>;
-      break;
-    case music:
-      current = opened<music>;
-      break;
-    default:
-      break;
-  }
-}
+void open_the_choice() { current = opens[static_cast<std::size_t>(chosen.get().value)]; }
 
 constexpr auto launcher = crui::group(
   {
     .scroll_dir = "none",
     .style      = crui::look<"launcher">,
-    .on_swiped  = &moved,
     .on_turned  = &turned,
   },
-  app<0>(icon<"phone">, "CALL"), app<1>(icon<"envelope">, "MAIL"),
-  app<2>(icon<"map-trifold">, "MAP"), app<3>(icon<"credit-card">, "PAY"),
-  app<4>(icon<"person-simple-run">, "RUN"), app<5>(icon<"music-notes">, "MUSIC"),
-  app<6>(icon<"clock">, "TIME"), app<7>(icon<"house">, "HOME"), app<8>(icon<"calendar">, "AGENDA"),
-  app<9>(icon<"gear">, "SET"), app<10>(icon<"camera">, "PHOTO"), app<11>(icon<"moon">, "SLEEP"),
-  app<12>(icon<"heartbeat">, "PULSE"), app<13>(icon<"timer">, "TIMER"),
-  app<14>(icon<"alarm">, "ALARM"), app<15>(icon<"note-pencil">, "NOTES"),
-  app<16>(icon<"cloud-sun">, "SKY"), app<17>(icon<"magnifying-glass">, "FIND"),
-  app<18>(icon<"flashlight">, "TORCH"), app<19>(icon<"microphone">, "VOICE"),
-  app<20>(icon<"calculator">, "SUMS"), app<21>(icon<"key">, "KEYS"),
-  app<22>(icon<"newspaper">, "NEWS"), app<23>(icon<"airplane">, "TRIPS"),
-  app<24>(icon<"book-open">, "BOOKS"), app<25>(icon<"radio">, "RADIO"),
-  app<26>(icon<"bicycle">, "BIKE"), app<27>(icon<"waves">, "SWIM"),
-  app<28>(icon<"mountains">, "HIKE"), app<29>(icon<"lamp">, "LAMP"), app<30>(icon<"door">, "DOOR"),
-  app<31>(icon<"car">, "CAR"), app<32>(icon<"drop">, "WATER"), app<33>(icon<"wind">, "BREATH"),
-  app<34>(icon<"barbell">, "COACH"),
-  crui::button({.id = "choice", .style = crui::look<"choice">, .on_clicked = &open_the_choice}),
+  crui::group(
+    {.id = "grid", .scroll_dir = "none"}, tile_of<mail, "envelope">("MAIL"),
+    tile_of<map, "map-trifold">("MAP"), tile_of<music, "music-notes">("MUSIC"),
+    tile_of<dates, "calendar">("AGENDA"), tile_of<sky, "cloud-sun">("SKY"),
+    tile_of<timer, "hourglass">("TIMER"), tile_of<stopwatch, "timer">("STOP"),
+    tile_of<alarm, "alarm">("ALARM"), tile_of<torch, "flashlight">("TORCH"),
+    tile_of<breath, "wind">("BREATH"), tile_of<water, "drop">("WATER"),
+    tile_of<dice, "dice-five">("DICE"), tile_of<sums, "calculator">("SUMS"),
+    tile_of<about, "info">("ABOUT"),
+    crui::button({.id = "choice", .style = crui::look<"choice">, .on_clicked = &open_the_choice})
+  ),
   crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_at_the_top}),
   now
 );
 
 }  // namespace
 
-constinit const crui::page applications_page = crui::page_of<launcher>;
+// The finger is followed from the moment the page is built.
+void start(crui::held<launcher> page) {
+  const auto grid = page->get<"grid">();
+  crui::spawn(follow_the_finger(grid), grid);
+}
+
+constinit const crui::page applications_page = crui::page_of<launcher, {.on_shown = &start}>;
 
 int chosen_application() { return chosen.get().value; }
+int heading_application() { return heading.get().value; }
 
 }  // namespace watch

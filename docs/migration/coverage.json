@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11",
+  "updated": "2026-12-13",
   "about": "What CppReflectUI covers of the toolkits people migrate from. The status page is written from this file by tools/migration_matrix.py. A skill or a person reads it to see what a port can use and what is missing.",
   "statuses": {
     "works": "Works",
@@ -10,7 +10,7 @@
   },
   "gaps": [
     {"id": "components", "title": "Components", "what": "Reusable parts with their own state, parameters and slots, used several times in a tree.", "status": "planned", "design": "researched: docs/research/components.md; the design interview comes first", "unblocks": ["Qt Component", "Slint component and @children", "TouchGFX custom container"]},
-    {"id": "lists", "title": "Lists and repeaters from a model", "what": "A list, a repeater or a scroll list built from a model that changes, with a fixed capacity on small devices.", "status": "partial", "design": "built for a fixed capacity: docs/lists.md, docs/research/lists.md; recycling and sorted views are planned", "unblocks": ["Qt Repeater and ListView", "Slint for over a model", "TouchGFX scroll lists", "the printer queue"]},
+    {"id": "lists", "title": "Lists and repeaters from a model", "what": "A list, a repeater or a scroll list built from a model that changes, with a fixed capacity on small devices.", "status": "partial", "design": "built for a fixed capacity: docs/lists.md, docs/research/lists.md; a window that keeps only the rows it shows is built (crui::each_visible); sorted views and a window that scrolls under the finger are planned", "unblocks": ["Qt Repeater and ListView", "Slint for over a model", "TouchGFX scroll lists", "the printer queue"]},
     {"id": "translations", "title": "Translations and text resources", "what": "Text per language, plural forms and a switch of language at run time.", "status": "planned", "design": "researched: docs/research/less-boilerplate.md (a strings file that the compiler checks)", "unblocks": ["Qt qsTr", "Slint @tr", "TouchGFX text resources", "LVGL label_translation"]},
     {"id": "runtime-theming", "title": "A style that follows a state", "what": "A style property bound to a state, so a theme or a look can change in place instead of mounting the tree again. A display follows a state of an enum with its themes (display.follow), and a look follows the mode (crui::mode_look), in place and with no allocation; a style property bound to any state is missing.", "status": "partial", "design": "display.follow and crui::mode_look built; a style bound to a state not designed", "unblocks": ["Slint's four printer themes", "the three looks of the Qt treadmill"]},
     {"id": "gradients", "title": "More gradients", "what": "Diagonal gradients and gradients with several stops. Today a gradient is vertical or horizontal with two colors.", "status": "planned", "design": "not designed", "unblocks": ["the printer panel's tiles and color button", "designer-made backgrounds"]},
@@ -23,11 +23,10 @@
     {"id": "part-widgets", "title": "Parts that are widgets, and joins between widgets", "what": "Reach the list of a dropdown, join a keyboard to a text area by id, and align a widget to another one.", "status": "planned", "design": "not designed", "unblocks": ["dropdown_styling", "textarea_password", "spinbox_with_buttons"]},
     {"id": "svg-animated", "title": "SVG, Lottie and animated pictures", "what": "Vector pictures and pictures that move, decoded or made by the compiler.", "status": "planned", "design": "not designed", "unblocks": ["Qt Image with an SVG source", "Slint SVG images", "TouchGFX animated images"]},
     {"id": "canvas-events", "title": "Canvas drawing and draw events", "what": "Draw into a canvas and react to draw tasks without the C API.", "status": "planned", "design": "not designed", "unblocks": ["Qt Canvas", "Slint Path", "keyboard_custom_draw"]},
-    {"id": "input-vectors", "title": "Pointer input and drags", "what": "The movement of a pointer during a drag, as a typed value.", "status": "planned", "design": "researched for a page that follows the finger: docs/research/shown-direction.md", "unblocks": ["Qt MouseArea drag", "Slint TouchArea moved", "obj_draggable"]},
+    {"id": "input-vectors", "title": "Pointer input and drags", "what": "A page of crui::shown that moves with the finger and settles with its transitions. The drag itself works: crui::dragged moves states with the finger.", "status": "planned", "design": "researched for a page that follows the finger: docs/research/shown-direction.md", "unblocks": ["Qt SwipeView that follows the finger", "LVGL tileview"]},
     {"id": "live-preview", "title": "Live preview that reloads on save", "what": "A dev server that rebuilds on save and shows the screen in a browser, with a tree inspector and click to source. An SDL window second.", "status": "planned", "design": "decided: browser first, then an SDL window", "unblocks": ["Qt Design Studio", "TouchGFX Designer", "Slint live preview"]},
     {"id": "design-tools", "title": "Design tools through agents", "what": "Tokens and layouts from Figma, Penpot and Claude Design, written by an agent and checked by the compiler.", "status": "planned", "design": "decided: agent driven", "unblocks": ["a design file as the source of a port"]},
     {"id": "migration-skills", "title": "Migration skills and helpers", "what": "Claude skills for each source toolkit, with scripts that list screens, assets, fonts and colors and write the token file.", "status": "planned", "design": "decided: skills with deterministic helpers", "unblocks": ["a port of a whole app by an agent", "Qt for MCUs", "emWin, AppWizard, Embedded Wizard, Crank"]},
-    {"id": "real-board", "title": "A real board", "what": "The slice running on hardware, with a display driver, a hardware tick and a touch controller.", "status": "planned", "design": "not designed", "unblocks": ["every TouchGFX and Qt for MCUs user who asks for numbers"]},
     {"id": "memory-region", "title": "A fixed memory region for a screen", "what": "A screen that takes its memory from a region the program names, and says how large it must be.", "status": "planned", "design": "researched: docs/research/memory.md", "unblocks": ["TouchGFX's planned memory", "Qt for MCUs users"]},
     {"id": "visual-editor", "title": "A drag and drop editor", "what": "A visual editor that writes CppReflectUI trees. The live preview and the design tools take its place.", "status": "not-planned", "design": "not planned", "unblocks": []}
   ],
@@ -59,7 +58,7 @@
         {"concept": "Colors and sizes in one design file", "status": "works", "answer": "A W3C Design Tokens file, read at compile time"},
         {"concept": "A named look for a component", "status": "works", "answer": "crui::look<\"tile\">: a group of the token file as a constant style, with states and parts as layers"},
         {"concept": "Component, a reusable item with properties", "status": "planned", "answer": "A C++ function that returns a piece of tree", "gap": "components"},
-        {"concept": "Repeater, ListView, GridView over a model", "status": "works", "answer": "crui::each(model, &row::id)[delegate] over a crui::list of fixed capacity; a ListView that recycles rows is planned"},
+        {"concept": "Repeater, ListView, GridView over a model", "status": "works", "answer": "crui::each(model, &row::id)[delegate] over a crui::list of fixed capacity; crui::each_visible keeps only the rows a window shows, moved by a state; scrolling it under the finger is planned"},
         {"concept": "Repeater with a constant model", "status": "works", "answer": "crui::for_each<E>(part), crui::for_each_field<T>(part) or crui::for_each<items>(part): the compiler writes the delegates"},
         {"concept": "TableView", "status": "planned", "answer": "One cell can be set. A list of cells is missing", "gap": "table-cells"},
         {"concept": "qsTr and translations", "status": "planned", "answer": "Not built", "gap": "translations"},
@@ -100,7 +99,7 @@
         {"concept": "StandardTableView", "status": "planned", "answer": "One cell can be set. A list of cells is missing", "gap": "table-cells"},
         {"concept": "TabWidget, PopupWindow", "status": "planned", "answer": "Not built: they need children that a widget creates", "gap": "add-calls"},
         {"concept": "@tr and translations", "status": "planned", "answer": "Not built", "gap": "translations"},
-        {"concept": "TouchArea with a drag", "status": "planned", "answer": "Not built", "gap": "input-vectors"},
+        {"concept": "TouchArea with a drag", "status": "works", "answer": "crui::dragged: states follow the finger between two limits, and the wait gives the speed of the release"},
         {"concept": "The Slint viewer and live preview", "status": "planned", "answer": "A dev server that reloads on save", "gap": "live-preview"},
         {"concept": "A .slint compiler and generated code", "status": "works", "answer": "None needed: the C++ compiler checks the tree"}
       ]
@@ -128,7 +127,7 @@
         {"concept": "Graphs and charts", "status": "planned", "answer": "Not built", "gap": "charts"},
         {"concept": "Framebuffer strategy, partial buffers", "status": "works", "answer": "crui::frame and crui::band"},
         {"concept": "The HAL and the display driver", "status": "works", "answer": "A panel function: crui::display display{app, frame, &changed}"},
-        {"concept": "A real board", "status": "planned", "answer": "The slice runs on a Cortex-M4 in an emulator", "gap": "real-board"},
+        {"concept": "A real board", "status": "works", "answer": "ports/esp32s3_amoled_175 runs the watch on a round AMOLED with touch"},
         {"concept": "Planned memory", "status": "partial", "answer": "The heap of a screen is measured. What CppReflectUI keeps for a screen goes where the program says (crui::mount_in), and its size is a constant. LVGL's widgets stay on LVGL's heap", "gap": "memory-region"},
         {"concept": "TouchGFX Designer", "status": "planned", "answer": "A live preview and design tools through agents", "gap": "live-preview"}
       ]
