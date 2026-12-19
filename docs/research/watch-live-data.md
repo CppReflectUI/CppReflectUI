@@ -42,3 +42,17 @@ From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles
 - No approval is needed, there is no guarantee, and access may be blocked without notice. No limit of connections or requests is stated; HTTP/2 is recommended.
 - So for the watch: the nine tiles around the place are a view and its look-ahead; tiles kept only in RAM are asked for again after every restart, which the caching rule does not allow for long: a store that survives a restart (SD card or flash) is needed before the map is used daily.
 - Tiles follow the "slippy map" arithmetic (Web Mercator, 256 pixels, 2^zoom tiles each way); at latitude 52 a pixel of zoom 15 is about 2.94 m and of zoom 16 about 1.47 m. `summary`, 2026-12-19; the arithmetic `measured` against the formulas in `examples/watch/tests/tiles.cpp`.
+
+## Decoding a tile on the board
+
+`measured` 2026-12-19 on the ESP32-S3-Touch-AMOLED-1.75, five rounds, with Wi-Fi joined, Bluetooth on and the watch drawing.
+
+- The file: an invented street map of 256 x 256 pixels, 14,398 bytes, eight bits with a palette of 64 colours, two IDAT chunks, the five filters in turn. A real tile was not used: no request has gone to OpenStreetMap.
+- The decoder: the chunks are read in place, the inflate routine is `tinfl_decompress` of the chip's ROM (`esp_rom`, `miniz.h`), each row has its filter taken off and is written as RGB565 into the caller's rows.
+- Time: 15.1 to 16.0 ms for the picture, in a task of the lowest priority above idle.
+- Working memory: 44,360 bytes of external RAM while it runs (the window of 32 KB, the routine's state and two rows), all given back; 1,808 bytes of stack. The 131,072 bytes of pixels are the caller's.
+- Flash: 2,242 bytes of code (the image grew by 16,640 bytes, of which 14,398 are the test file).
+- The pixels equal the ones the script that made the file worked out (one sum over all bytes).
+- LVGL's own PNG decoder was not measured: it makes the whole picture with four bytes a pixel (262,144 bytes) in LVGL's heap, which is 110,592 bytes on this board.
+- So nine tiles decode in about 0.14 s, the network is the slow part, and a decoder that writes whole rows is the caller the picture's `row(y)` is for.
+
