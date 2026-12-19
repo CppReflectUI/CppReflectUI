@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include <utility>
 #include <algorithm>
 #include <array>
 
@@ -69,9 +70,14 @@ void read_text(std::size_t bytes) {
 }
 
 void receiver(void*) {
-  int told = -1;
+  int told   = -1;
+  bool talks = false;
   for (;;) {
-    if (const std::size_t bytes = waiting(); bytes != 0) read_text(bytes);
+    if (const std::size_t bytes = waiting(); bytes != 0) {
+      read_text(bytes);
+      // Said once: without it "no fix" could also mean that no text ever came.
+      if (!std::exchange(talks, true)) ESP_LOGI(tag, "the receiver talks: %u bytes of text", static_cast<unsigned>(bytes));
+    }
     // The console says how many satellites, never where: the place is the wearer's.
     if (const int now = where() ? satellites() : 0; now != told) {
       ESP_LOGI(tag, "%s, %d satellites", now != 0 ? "a fix" : "no fix", satellites());
