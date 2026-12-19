@@ -35,7 +35,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Water | ![Four glasses of eight](media/watch-water.png) | A turn is a glass more or less |
 | Dice | ![A die](media/watch-dice.png) | A turn rolls it |
 | Calculator | ![12 x 3](media/watch-sums.png) | Nothing |
-| About | ![About the watch](media/watch-about.png) | Nothing |
+| About | ![About the watch](media/watch-about.png) | Nothing; FORGET PHONE, tapped twice, gives up the paired phone |
 
 The first four lie side by side: a swipe to the left or to the right changes the screen too, except on the launcher, where a finger drags the grid.
 The others are opened from the launcher, come up from below, and leave by a swipe down.

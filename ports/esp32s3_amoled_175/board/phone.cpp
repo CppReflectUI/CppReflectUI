@@ -40,6 +40,9 @@ constexpr std::uint32_t no_code = passkeys;
 std::atomic<std::uint32_t> code{no_code};
 std::uint16_t time_handle = 0;
 
+// The connection that stands, for phone_forget(), and none.
+std::atomic<std::uint16_t> linked{BLE_HS_CONN_HANDLE_NONE};
+
 // Whether the link was paired with the code the watch showed, and its keys are kept. A phone that
 // pairs without the code ("just works") has an encrypted link too, and is no phone of the wearer's.
 bool paired_with_the_code(std::uint16_t connection) {
@@ -93,7 +96,6 @@ int found_service(std::uint16_t connection, const ble_gatt_error* error, const b
 }
 
 int event(ble_gap_event* e, void*) {
-  ble_gap_conn_desc connection;
   switch (e->type) {
     case BLE_GAP_EVENT_CONNECT:
       if (e->connect.status == 0)
@@ -102,6 +104,7 @@ int event(ble_gap_event* e, void*) {
         advertise();
       break;
     case BLE_GAP_EVENT_DISCONNECT:
+      linked      = BLE_HS_CONN_HANDLE_NONE;
       time_handle = 0;
       ancs::stop();
       code        = no_code;
@@ -124,6 +127,7 @@ int event(ble_gap_event* e, void*) {
         ble_gap_terminate(e->enc_change.conn_handle, BLE_ERR_AUTH_FAIL);
         break;
       }
+      linked = e->enc_change.conn_handle;
       ble_gattc_disc_svc_by_uuid(e->enc_change.conn_handle, &time_service.u, found_service, nullptr);
       break;
     case BLE_GAP_EVENT_NOTIFY_RX:
@@ -133,9 +137,10 @@ int event(ble_gap_event* e, void*) {
         ancs::received(e->notify_rx.attr_handle, e->notify_rx.om);
       break;
     case BLE_GAP_EVENT_REPEAT_PAIRING:
-      if (ble_gap_conn_find(e->repeat_pairing.conn_handle, &connection) == 0)
-        ble_store_util_delete_peer(&connection.peer_id_addr);
-      return BLE_GAP_REPEAT_PAIRING_RETRY;
+      // The keys of a phone are given up only by the wearer, on the watch (phone_forget): a
+      // device that says it is that phone and asks to pair anew is refused.
+      ESP_LOGW(tag, "a paired phone asked to pair anew: refused");
+      return BLE_GAP_REPEAT_PAIRING_IGNORE;
     default:
       break;
   }
@@ -177,6 +182,13 @@ std::optional<std::uint32_t> phone_pairing_code() {
   const std::uint32_t shown = code;
   if (shown == no_code) return std::nullopt;
   return shown;
+}
+
+void phone_forget() {
+  const std::uint16_t connection = linked;
+  if (connection != BLE_HS_CONN_HANDLE_NONE) ble_gap_terminate(connection, BLE_ERR_REM_USER_CONN_TERM);
+  if (ble_store_clear() != 0) ESP_LOGE(tag, "could not forget the phone");
+  ESP_LOGI(tag, "the phone is forgotten");
 }
 
 void start_phone() {
