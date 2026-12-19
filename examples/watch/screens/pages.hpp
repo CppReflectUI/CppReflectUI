@@ -54,6 +54,21 @@ int alarm_minutes();
 bool alarm_is_set();
 bool alarm_rings();
 
+// The weather a platform has fetched: how warm it is and the day's highest and lowest, in whole
+// degrees Celsius, the sky as the code of the World Meteorological Organization (table 4677, as
+// weather services give it), and who the data is from, which the page says.
+struct weather_told {
+  int sky_code;
+  int now;
+  int highest;
+  int lowest;
+  const char* from;
+};
+void set_weather(weather_told told);
+
+// The word the page shows for a sky code.
+const char* sky_of(int code);
+
 // What the platform's speaker is asked for. The ring goes on while the alarm rings or the timer
 // is up; a chime is asked for once, by a notification that is shown at once. Neither while the
 // watch is muted.
