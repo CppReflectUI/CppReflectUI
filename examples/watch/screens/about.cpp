@@ -20,16 +20,22 @@ using namespace crui::units;
 
 //! [about]
 // The wearer gives up the paired phone here, and nowhere else: the first tap asks, the second
-// does it. The platform takes the wish and forgets the phone's keys.
-constinit crui::state asked{false};
+// does it, and the button then says so and takes no more taps until the page is opened again.
+// The platform takes the wish and forgets the phone's keys.
+enum class forget_step { offered, asked, done };
+constinit crui::state step{forget_step::offered};
 constinit bool forgetting = false;
-constinit crui::computed forget_text{
-  [](bool sure) { return sure ? "TAP AGAIN" : "FORGET PHONE"; }, asked
-};
+
+const char* text_of(forget_step now) {
+  if (now == forget_step::asked) return "TAP AGAIN";
+  return now == forget_step::done ? "PHONE FORGOTTEN" : "FORGET PHONE";
+}
+constinit crui::computed forget_text{&text_of, step};
 
 void forget() {
-  if (asked.get()) forgetting = true;
-  asked = !asked.get();
+  if (step.get() == forget_step::done) return;
+  forgetting = step.get() == forget_step::asked;
+  step       = forgetting ? forget_step::done : forget_step::asked;
 }
 
 constexpr auto about = crui::group(
@@ -49,7 +55,7 @@ constexpr auto about = crui::group(
 //! [about]
 
 // The question is asked anew each time the page is opened.
-void begin(crui::held<about>) { asked = false; }
+void begin(crui::held<about>) { step = forget_step::offered; }
 
 }  // namespace
 
