@@ -9,6 +9,7 @@
 
 #include "design/design.hpp"
 #include "messages.hpp"
+#include "screens/apps.hpp"
 #include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
@@ -19,6 +20,7 @@
 #include <crui/pointer.hpp>
 #include <crui/signal.hpp>
 
+#include <initializer_list>
 #include <string_view>
 
 namespace {
@@ -199,52 +201,59 @@ int tap_the_volume(crui::application& app, crui::encoder<>& knob, crui::pointer<
   return volume.get().value == volume_step.value ? 0 : 20;
 }
 
-// The launcher's grid: from one tile to the next, and the tile at the centre at first (FIND, in
-// the middle of the grid) with the three applications that are built.
-constexpr int pitch = tok.layout.pitch->raw();
-constexpr int find  = 17;
-constexpr int mail  = 1;
-constexpr int map   = 2;
-constexpr int music = 5;
-constexpr int dates = 8;
 constexpr crui::point centre{across / 2, across / 2};
 // From the middle of a target to a point space-2 inside its edge.
 constexpr int near_the_edge = tok.size.target->raw() / 2 - sig.space._2->raw();
 constexpr crui::point at_the_top{across / 2, tok.layout.edge->raw() / 2};
 
-// A swipe to the left of the volume shows the launcher. A finger drags the grid: pulled down and
-// to the left, it comes to rest with the tile above on the right at the centre. A turn of
-// the bezel goes on in reading order, and a finger on a tile makes it the choice. The picture is
-// taken while the grid is on its way.
+// A swipe to the left of the volume shows the launcher, with the stopwatch at the centre. A
+// finger drags the grid: pulled down and to the left, it comes to rest with the tile above on the
+// right at the centre, the music. A turn of the bezel goes on in reading order, and a finger on a
+// tile makes it the choice. The picture is taken while the grid is on its way.
+int turn_the_launcher(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+);
+
 int move_the_launcher(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   swipe(app, finger, -1);
-  if (current.get() != screen::applications || heading_application() != find) return 21;
+  if (current.get() != screen::applications || heading_application() != first_choice) return 21;
   if (!crui::write_png(screen, "watch_applications.png")) return 3;
   pull(app, finger, centre, -1, 1);
-  if (heading_application() != find - 7 || current.get() != screen::applications) return 22;
-  knob.turn(crui::counter{map + 1 - (find - 7)});
+  if (heading_application() != music || current.get() != screen::applications) return 22;
+  return turn_the_launcher(app, knob, finger, screen);
+}
+
+int turn_the_launcher(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  knob.turn(crui::counter{1});
   steps(app, sliding);
-  if (heading_application() != map + 1) return 23;
+  if (heading_application() != dates) return 23;
   if (!crui::write_png(screen, "watch_launcher_moving.png")) return 3;
+  steps(app, settled);
+  knob.turn(crui::counter{-1});
   steps(app, settled);
   // The tile on the left of the centre, near the edge of its target: outside what is drawn of
   // it there, since a tile beside the centre is drawn smaller, and still the tile's to take.
   tap(app, finger, {across / 2 - pitch + near_the_edge, across / 2});
-  if (heading_application() != map) return 24;
-  // The top edge is no part of the grid: a finger that goes to the side there moves nothing.
+  return heading_application() == map ? 0 : 24;
+}
+
+// The top edge is no part of the grid: a finger that goes to the side there moves nothing. A pull
+// to the right brings the tile on the left, and one back the map again; neither opens the choice,
+// though both start on it. A flick is shorter than a pull and carries the grid further: two
+// tiles, and two back.
+int pull_the_launcher(crui::application& app, crui::pointer<>& finger) {
   drag(app, finger, at_the_top, -1, 0);
   if (heading_application() != map) return 42;
-  // A pull to the right brings the tile on the left, and one back the map again. Neither opens
-  // the choice, though both start on it.
   pull(app, finger, centre, 1, 0);
-  if (heading_application() != map - 1) return 43;
+  if (heading_application() != mail) return 43;
   pull(app, finger, centre, -1, 0);
   if (heading_application() != map || current.get() != screen::applications) return 44;
-  // A flick is shorter than a pull and carries the grid further: two tiles, and two back.
   flick(app, finger, centre, -1);
-  if (heading_application() != map + 2) return 45;
+  if (heading_application() != dates) return 45;
   flick(app, finger, centre, 1);
   return heading_application() == map && current.get() == screen::applications ? 0 : 46;
 }
@@ -263,15 +272,7 @@ int open_the_navigation(
   swipe(app, finger, -1);
   if (current.get() != screen::navigation) return 38;
   swipe_down(app, finger);
-  if (current.get() != screen::applications) return 39;
-  // An application that is not built can be chosen, and a press opens nothing.
-  knob.turn(crui::counter{1});
-  steps(app, settled);
-  tap(app, finger, centre);
-  if (current.get() != screen::applications) return 40;
-  knob.turn(crui::counter{-1});
-  steps(app, settled);
-  return 0;
+  return current.get() == screen::applications ? 0 : 39;
 }
 
 // The grid of the route's choices stands below its heading, so its upper row reaches from above
@@ -389,6 +390,220 @@ int read_the_agenda(
   if (agenda_day() != today - 1) return 60;
   drag(app, finger, at_the_top, 0, 1);
   return current.get() == screen::applications ? 0 : 59;
+}
+
+// One step of the bezel on, and a tap at the centre: the next application of the launcher opens.
+bool open_the_next(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, int which
+) {
+  knob.turn(crui::counter{1});
+  steps(app, settled);
+  tap(app, finger, centre);
+  return heading_application() == which && current.get() == opens[static_cast<std::size_t>(which)];
+}
+
+// Leaves an application by a swipe down from the top edge.
+bool leave_it(crui::application& app, crui::pointer<>& finger) {
+  drag(app, finger, at_the_top, 0, 1);
+  return current.get() == screen::applications;
+}
+
+// The three buttons of a row stand a tile and space-3 apart, the middle one in the middle of the
+// face; the row is the one the two buttons of the volume stand in.
+constexpr int to_the_next = tok.size.target->raw() + sig.space._3->raw();
+constexpr crui::point less{across / 2 - to_the_next, button_row};
+constexpr crui::point middle{across / 2, button_row};
+constexpr crui::point more{across / 2 + to_the_next, button_row};
+
+constexpr int a_second = 100;  // steps of 10 ms
+
+int see_the_weather(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, sky)) return 80;
+  if (!crui::write_png(screen, "watch_weather.png")) return 3;
+  return leave_it(app, finger) ? 0 : 81;
+}
+
+// The timer starts at five minutes. Four steps of the bezel back make it one, and a tap on the
+// minus changes nothing more. It runs on while the launcher is open, and its screen comes to the
+// front when the minute is over. A tap winds it up again.
+int run_the_timer(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, timer)) return 82;
+  if (!crui::write_png(screen, "watch_timer.png")) return 3;
+  knob.turn(crui::counter{-4});
+  steps(app, 2);
+  tap(app, finger, less);
+  if (timer_seconds() != 60) return 83;
+  tap(app, finger, middle);
+  return leave_it(app, finger) ? 0 : 84;
+}
+
+// Half a minute on, the timer has half of it left, give or take the two taps.
+bool half_is_left() { return timer_seconds() <= 30 && timer_seconds() >= 28 && !timer_is_up(); }
+bool time_is_up() {
+  return current.get() == screen::timer && timer_is_up() && timer_seconds() == 0;
+}
+
+int let_the_timer_run(crui::application& app, crui::pointer<>& finger) {
+  steps(app, 30 * a_second);
+  if (!half_is_left()) return 85;
+  steps(app, 31 * a_second);
+  if (!time_is_up()) return 86;
+  tap(app, finger, middle);
+  if (timer_is_up() || timer_seconds() != 60) return 87;
+  return leave_it(app, finger) ? 0 : 88;
+}
+
+constexpr bool ran_a_minute(int tenths) { return tenths >= 612 && tenths <= 616; }
+
+// The stopwatch runs from a tap to a tap, past the end of a minute, and stands after the second
+// tap. The other square sets it back.
+int run_the_stopwatch(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, stopwatch)) return 89;
+  tap(app, finger, louder);
+  steps(app, 61 * a_second);
+  tap(app, finger, louder);
+  const int ran = stopwatch_tenths();
+  // Two taps of 41 steps each, and 61 seconds between them: 614 tenths, give or take a frame.
+  if (stopwatch_runs() || !ran_a_minute(ran)) return 90;
+  steps(app, a_second);
+  if (stopwatch_tenths() != ran) return 91;
+  if (!crui::write_png(screen, "watch_stopwatch.png")) return 3;
+  tap(app, finger, quieter);
+  if (stopwatch_tenths() != 0) return 92;
+  return leave_it(app, finger) ? 0 : 93;
+}
+
+// The middle of the alarm's time, which a tap makes change its minutes: the column of the screen
+// is a label, the time, the row of buttons and a caption, and the time stands a target above the
+// middle of the row.
+constexpr crui::point alarm_time{across / 2, button_row - to_the_next};
+
+// The alarm stands at seven. A tap on the plus is an hour more; a tap on the time, and the minus
+// takes five minutes off. The switch sets it. When the clock shows its time, its screen comes to
+// the front, and the switch ends the ringing and leaves the alarm set.
+int set_the_alarm(crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger) {
+  if (!open_the_next(app, knob, finger, alarm)) return 94;
+  tap(app, finger, more);
+  tap(app, finger, alarm_time);
+  tap(app, finger, less);
+  tap(app, finger, middle);
+  if (alarm_minutes() != 7 * 60 + 55 || !alarm_is_set() || alarm_rings()) return 95;
+  return leave_it(app, finger) ? 0 : 96;
+}
+
+int hear_the_alarm(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  clock = "07:55";
+  steps(app, settled);
+  if (current.get() != screen::alarm || !alarm_rings()) return 97;
+  if (!crui::write_png(screen, "watch_alarm.png")) return 3;
+  tap(app, finger, middle);
+  clock = "10:09";
+  if (alarm_rings() || !alarm_is_set()) return 98;
+  return leave_it(app, finger) ? 0 : 99;
+}
+
+// Opening the torch lights it, a tap switches it off, and leaving it leaves it off.
+int light_the_torch(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, torch) || !torch_is_on()) return 100;
+  if (!crui::write_png(screen, "watch_torch.png")) return 3;
+  tap(app, finger, centre);
+  if (torch_is_on()) return 101;
+  tap(app, finger, centre);
+  return leave_it(app, finger) && !torch_is_on() ? 0 : 102;
+}
+
+// A breath is four seconds in and four out: after nine seconds one is taken.
+int breathe(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, breath)) return 103;
+  steps(app, 2 * a_second);
+  if (!crui::write_png(screen, "watch_breath.png")) return 3;
+  steps(app, 7 * a_second);
+  if (breaths_taken() != 1) return 104;
+  return leave_it(app, finger) ? 0 : 105;
+}
+
+int count_the_water(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, water)) return 106;
+  knob.turn(crui::counter{3});
+  steps(app, 2);
+  tap(app, finger, louder);
+  if (glasses_drunk() != 4) return 107;
+  if (!crui::write_png(screen, "watch_water.png")) return 3;
+  tap(app, finger, quieter);
+  knob.turn(crui::counter{-9});
+  steps(app, 2);
+  if (glasses_drunk() != 0) return 108;
+  return leave_it(app, finger) ? 0 : 109;
+}
+
+// A tap on ROLL tumbles the die and leaves it on one of its six faces.
+int roll_the_dice(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, dice)) return 110;
+  tap(app, finger, middle);
+  steps(app, settled);
+  if (dice_face() < 1 || dice_face() > 6) return 111;
+  if (!crui::write_png(screen, "watch_dice.png")) return 3;
+  return leave_it(app, finger) ? 0 : 112;
+}
+
+// A key of the calculator, by its column and row: four of each, around a point a little below
+// the middle of the face.
+constexpr crui::point key_at(int column, int row) {
+  const int a_key = tok.size.key->raw() + sig.space._1->raw();
+  const int first = -3 * a_key / 2;
+  return {
+    across / 2 + first + column * a_key,
+    across / 2 + tok.layout.keys_down->raw() + first + row * a_key
+  };
+}
+
+// Taps the keys, and says whether the calculator then shows the result.
+bool gives(
+  crui::application& app, crui::pointer<>& finger, std::initializer_list<crui::point> keys,
+  std::string_view result
+) {
+  for (const crui::point key : keys) tap(app, finger, key);
+  return sums_result() == result;
+}
+
+// 12 x 3 = 36, divided by nothing is no number until C, and 7 - 9 = -2.
+int work_out_sums(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, sums)) return 113;
+  if (!gives(
+        app, finger, {key_at(0, 2), key_at(1, 2), key_at(3, 1), key_at(2, 2), key_at(2, 3)}, "36"
+      ))
+    return 114;
+  if (!crui::write_png(screen, "watch_sums.png")) return 3;
+  if (!gives(app, finger, {key_at(3, 0), key_at(1, 3), key_at(2, 3)}, "---")) return 115;
+  if (!gives(
+        app, finger, {key_at(0, 3), key_at(0, 0), key_at(3, 2), key_at(2, 0), key_at(2, 3)}, "-2"
+      ))
+    return 116;
+  return leave_it(app, finger) ? 0 : 117;
+}
+
+int read_about(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (!open_the_next(app, knob, finger, about)) return 118;
+  if (!crui::write_png(screen, "watch_about.png")) return 3;
+  return leave_it(app, finger) ? 0 : 119;
 }
 
 // A swipe down that starts at the top edge leaves the launcher for the face: the launcher goes to
@@ -521,6 +736,7 @@ int main() {
   if (const int wrong = watch::turn_the_volume(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::tap_the_volume(app, knob, finger)) return wrong;
   if (const int wrong = watch::move_the_launcher(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::pull_the_launcher(app, finger)) return wrong;
   if (const int wrong = watch::open_the_navigation(app, knob, finger, display.screen()))
     return wrong;
   if (const int wrong = watch::choose_the_route(app, finger, display.screen())) return wrong;
@@ -528,6 +744,18 @@ int main() {
     return wrong;
   if (const int wrong = watch::play_the_music(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::read_the_agenda(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::see_the_weather(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::run_the_timer(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::let_the_timer_run(app, finger)) return wrong;
+  if (const int wrong = watch::run_the_stopwatch(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::set_the_alarm(app, knob, finger)) return wrong;
+  if (const int wrong = watch::hear_the_alarm(app, finger, display.screen())) return wrong;
+  if (const int wrong = watch::light_the_torch(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::breathe(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::count_the_water(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::roll_the_dice(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::work_out_sums(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::read_about(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::leave_the_launcher(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
   if (const int wrong = watch::swipe_there_and_back(app, finger, display.screen())) return wrong;

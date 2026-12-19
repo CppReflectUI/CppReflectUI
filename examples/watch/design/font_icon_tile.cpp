@@ -16,11 +16,8 @@ using namespace crui::units;
 constinit const crui::sized_font tile_icons = crui::font<crui::icons::phosphor_bold_ttf>.sizes(
   smallest_icon * px, largest_icon * px,
   crui::glyphs<
-    "airplane", "alarm", "barbell", "bicycle", "book-open", "calculator", "calendar", "camera",
-    "car", "clock", "cloud-sun", "credit-card", "door", "drop", "envelope", "flashlight", "gear",
-    "heartbeat", "house", "key", "lamp", "magnifying-glass", "map-trifold", "microphone", "moon",
-    "mountains", "music-notes", "newspaper", "note-pencil", "person-simple-run", "phone", "radio",
-    "timer", "waves", "wind">
+    "alarm", "calculator", "calendar", "cloud-sun", "dice-five", "drop", "envelope", "flashlight",
+    "hourglass", "info", "map-trifold", "music-notes", "timer", "wind">
 );
 
 }  // namespace watch
