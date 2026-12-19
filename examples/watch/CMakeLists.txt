@@ -12,6 +12,7 @@ set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/q
     design/font_icon_mark.cpp design/font_icon_tile.cpp)
 add_library(watch_pages OBJECT ${pages})
 target_link_libraries(watch_pages PUBLIC cppreflectui::cppreflectui cppreflectui_warnings)
+target_include_directories(watch_pages INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/..)  # <watch/state.hpp> for the tests
 add_executable(watch main.cpp)
 target_link_libraries(watch PRIVATE watch_pages)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/watch_out)

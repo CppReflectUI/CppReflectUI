@@ -32,6 +32,7 @@
 // watchers promises, for a watcher that changes the state or its neighbours.
 // Like all of LVGL, a state must only be touched from the UI thread.
 
+#include <crui/detail/page_memory.hpp>
 #include <crui/detail/settings.hpp>
 #include <crui/detail/source.hpp>
 #include <crui/detail/watch.hpp>
@@ -195,6 +196,7 @@ class watched {
 
  private:
   lv_subject_t* make_subject() const {
+    const outside_pages_while lives_with_the_state;
     lv_subject_t* s = lv_subject_create(subject_type<T>());
     if (s == nullptr) return nullptr;
     write_subject(s, value_);

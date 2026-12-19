@@ -4,6 +4,7 @@
 // change leaves behind. The numbers are printed for docs/port-slint-printer.md.
 
 #include "check.hpp"
+#include "page_memory_use.hpp"
 
 #include <crui/crui.hpp>
 #include <crui/shown.hpp>
@@ -84,7 +85,11 @@ void a_second(crui::application& app) {
 // The heap in use at the moment the settings page is complete: the peak of a switch to it. The
 // settings page of the port, with this probe as what runs when it is shown.
 std::size_t peak_of_switch = 0;
-void probe(crui::detail::shown_slot&) { peak_of_switch = used_bytes(); }
+std::size_t spilled_at_switch = 0;
+void probe(crui::detail::shown_slot&) {
+  peak_of_switch = used_bytes();
+  spilled_at_switch += page_memory_now().spilled;
+}
 constinit crui::page probed_settings{};
 
 enum class probe_page { home, settings };
@@ -170,7 +175,14 @@ int main() {
   std::printf("home and settings at once: peak heap %zu bytes, %zu above the empty host\n", peak_both,
               peak_both - before_both);
   check(left == 1);
-  check(peak_both - before_both > peak_switch - before_switch);
+  if constexpr (crui::detail::built_with<>.page_memory) {
+    // The pages of the switch are in the blocks of their slots, which the shared pool holds whole, so
+    // the pool's peak says nothing of them: each page must fit its own block.
+    check(spilled_at_switch == 0);
+    check(page_memory_now().outside == 0);
+  } else {
+    check(peak_both - before_both > peak_switch - before_switch);
+  }
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;
 }

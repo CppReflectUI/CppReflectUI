@@ -75,6 +75,15 @@ struct config {
 /// The tag of the settings: crui::cfg<crui::override>.
 struct override {};
 
+namespace detail {
+/// What the options of CppReflectUI's CMake change in a type: the build's header specializes built_with.
+struct build_options {
+  bool page_memory = false;
+};
+template <class = override>
+inline constexpr build_options built_with{};
+}  // namespace detail
+
 /// The text of a project's settings file, and the name the project gave it.
 struct settings_text {
   const char* text;

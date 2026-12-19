@@ -44,6 +44,9 @@ function(cppreflectui_compile_fail_message name form text)
   set_tests_properties(fail_${name} PROPERTIES CPPREFLECTUI_MESSAGE "${text}" CPPREFLECTUI_MESSAGE_FORM "${form}")
 endfunction()
 
+# The lists of LVGL's widget sizes that page memory sums a block from (CPPREFLECTUI_PAGE_MEMORY).
+add_test(NAME page_sizes_lists COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_page_sizes.py)
+cppreflectui_compile_fail_message(page_sizes_unlisted_widget constexpr "CPPREFLECTUI_PAGE_MEMORY: there is no size for the widget 'label'. Add it to widget_sizes in the lib/page_memory/page_sizes_*.cpp of your LVGL version.")
 cppreflectui_test(smoke)
 # LVGL with flex left out: CppReflectUI compiles, and crui::row says what it needs (docs/research/size-vs-c.md, change 8).
 # It is compiled with these settings and run, but builds nothing: the LVGL it links has flex.
@@ -598,6 +601,12 @@ add_test(NAME styles COMMAND styles A:${CMAKE_CURRENT_SOURCE_DIR}/ref/styled.png
 add_executable(ports_printer ports_printer.cpp)
 target_link_libraries(ports_printer PRIVATE printer_pages cppreflectui_warnings)
 add_test(NAME ports_printer COMMAND ports_printer A:${CMAKE_CURRENT_SOURCE_DIR}/ref/printer_)
+# With page memory, every screen of the watch fits the block the compiler gave its page.
+if(CPPREFLECTUI_PAGE_MEMORY)
+  add_executable(watch_page_memory watch_page_memory.cpp)
+  target_link_libraries(watch_page_memory PRIVATE watch_pages cppreflectui_warnings)
+  add_test(NAME watch_page_memory COMMAND watch_page_memory)
+endif()
 # What the port costs in heap and in widgets made and deleted while the queue changes.
 add_executable(printer_cost printer_cost.cpp)
 target_link_libraries(printer_cost PRIVATE printer_pages cppreflectui_warnings)
