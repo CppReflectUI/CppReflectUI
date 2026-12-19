@@ -2,7 +2,7 @@
 # display, turned by a bezel. `watch` checks the screens and writes their pictures; the pages are one library, so the
 # window does not compile them again.
 set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.cpp
-    screens/launcher.cpp screens/navigation.cpp screens/map_options.cpp screens/notification.cpp
+    screens/launcher.cpp screens/map.cpp tiles.cpp screens/navigation.cpp screens/map_options.cpp screens/notification.cpp
     screens/media.cpp screens/agenda.cpp
     screens/weather.cpp screens/timer.cpp screens/stopwatch.cpp screens/alarm.cpp screens/torch.cpp
     screens/breath.cpp screens/water.cpp screens/dice.cpp screens/sums.cpp screens/about.cpp

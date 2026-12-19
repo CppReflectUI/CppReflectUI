@@ -59,6 +59,7 @@ A turn, a swipe and a tap all write that state, and nothing else knows how a scr
 // from above, and a later one from below.
 enum class screen {
   quick_settings,
+  map,
   navigation,
   map_options,
   notification,
@@ -218,7 +219,7 @@ constexpr auto ui = crui::group(
   crui::shown(
     current,
     {.enter = from_below, .leave = to_above, .enter_back = from_above, .leave_back = to_below},
-    crui::is<screen::quick_settings>(quick_settings_page),
+    crui::is<screen::quick_settings>(quick_settings_page), crui::is<screen::map>(map_page),
     crui::is<screen::navigation>(navigation_page), crui::is<screen::map_options>(map_options_page),
     crui::is<screen::notification>(notification_page), crui::is<screen::media>(media_page),
     crui::is<screen::agenda>(agenda_page), crui::is<screen::weather>(weather_page),
@@ -360,7 +361,7 @@ enum app : int {
 
 inline constexpr std::array opens{
   screen::home,
-  screen::navigation,
+  screen::map,
   screen::media,
   screen::agenda,
   screen::weather,

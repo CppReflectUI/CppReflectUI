@@ -15,8 +15,11 @@ constexpr int middle = 4;  // of the nine, row by row
 // The observatory at Greenwich, at zoom 15: 221 pixels into tile 16383 from the west, 130 into 10900.
 int greenwich() {
   const auto view = watch::tiles_around(51'477'900, -1'500, 15, across);
-  if (view[middle] != placed_tile{{15, 16383, 10900}, across / 2 - 221, across / 2 - 130, true}) return 1;
-  if (view[0] != placed_tile{{15, 16382, 10899}, across / 2 - 221 - 256, across / 2 - 130 - 256, true}) return 2;
+  if (view[middle] != placed_tile{{15, 16383, 10900}, across / 2 - 221, across / 2 - 130, true})
+    return 1;
+  if (view[0] !=
+      placed_tile{{15, 16382, 10899}, across / 2 - 221 - 256, across / 2 - 130 - 256, true})
+    return 2;
   if (view[8].which != tile{15, 16384, 10901}) return 3;
   return 0;
 }
@@ -33,13 +36,20 @@ int the_world_goes_round() {
 
 // Wherever the place lies in its tile, the nine tiles cover the whole view.
 int the_view_is_covered() {
-  constexpr int places[][2]{{51'477'900, -1'500}, {-33'500'000, 18'500'000}, {40'000'000, 179'999'900},
-                            {0, 0},               {89'000'000, 10'000'000},  {-89'000'000, -179'999'999}};
+  constexpr int places[][2]{
+    {51'477'900, -1'500},
+    {-33'500'000, 18'500'000},
+    {40'000'000, 179'999'900},
+    {0, 0},
+    {89'000'000, 10'000'000},
+    {-89'000'000, -179'999'999}
+  };
   for (const auto& place : places)
     for (int zoom = 1; zoom <= 18; ++zoom) {
       const auto view = watch::tiles_around(place[0], place[1], zoom, across);
       if (view[0].left > 0 || view[0].top > 0) return 7;
-      if (view[8].left + watch::tile_pixels < across || view[8].top + watch::tile_pixels < across) return 8;
+      if (view[8].left + watch::tile_pixels < across || view[8].top + watch::tile_pixels < across)
+        return 8;
     }
   return 0;
 }

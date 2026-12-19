@@ -7,9 +7,9 @@
 namespace watch {
 namespace {
 
-constexpr double millionths     = 1'000'000.0;
-constexpr double half_a_turn    = 180.0;
-constexpr double whole_turn     = 360.0;
+constexpr double millionths  = 1'000'000.0;
+constexpr double half_a_turn = 180.0;
+constexpr double whole_turn  = 360.0;
 // Web Mercator ends where the world is a square: further north or south there is no tile.
 constexpr double furthest_north = 85.05112878;
 
@@ -34,8 +34,8 @@ std::int32_t wrapped(std::int32_t x, std::int32_t tiles) { return ((x % tiles) +
 }  // namespace
 
 tile_view tiles_around(std::int32_t latitude, std::int32_t longitude, int zoom, int across) {
-  const spot here            = spot_of(latitude, longitude, zoom);
-  const std::int32_t tiles   = std::int32_t{1} << zoom;
+  const spot here             = spot_of(latitude, longitude, zoom);
+  const std::int32_t tiles    = std::int32_t{1} << zoom;
   const std::int32_t middle_x = static_cast<std::int32_t>(std::floor(here.x));
   const std::int32_t middle_y = static_cast<std::int32_t>(std::floor(here.y));
   // Where the middle tile's corner lies when the place is the centre of the view.
@@ -44,7 +44,7 @@ tile_view tiles_around(std::int32_t latitude, std::int32_t longitude, int zoom, 
   tile_view view{};
   for (int row = 0; row < tiles_a_side; ++row)
     for (int column = 0; column < tiles_a_side; ++column) {
-      const std::int32_t y = middle_y + row - 1;
+      const std::int32_t y                                        = middle_y + row - 1;
       view[static_cast<std::size_t>(row * tiles_a_side + column)] = {
         .which  = {.zoom = zoom, .x = wrapped(middle_x + column - 1, tiles), .y = y},
         .left   = left + (column - 1) * tile_pixels,
