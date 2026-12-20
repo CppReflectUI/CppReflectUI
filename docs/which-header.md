@@ -26,6 +26,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<crui/look.hpp>` | `crui::design`, `crui::design_of`, `crui::draw`, `crui::drawn_font`, `crui::font_object`, `crui::font_of`, `crui::look`, `crui::look_of` |
 | `<crui/mode_look.hpp>` | `crui::mode_designs`, `crui::mode_designs_of`, `crui::mode_look` |
 | `<crui/one_of.hpp>` | `crui::held`, `crui::not_mounted`, `crui::one_of` |
+| `<crui/pixels.hpp>` | `crui::pixel_room`, `crui::pixels` |
 | `<crui/pointer.hpp>` | `crui::contact`, `crui::gesture_limits`, `crui::gesture_settings`, `crui::most_pointer_samples`, `crui::pointer`, `crui::pointer_feed`, `crui::pointer_feeder`, `crui::pointer_sample`, `crui::pressed`, `crui::released` |
 | `<crui/repeat.hpp>` | `crui::caption`, `crui::field`, `crui::for_each`, `crui::for_each_field`, `crui::like`, `crui::name_of`, `crui::repeat_part` |
 | `<crui/resolver.hpp>` | `crui::resolved_tokens` |

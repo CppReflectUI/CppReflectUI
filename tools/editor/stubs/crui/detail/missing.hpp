@@ -172,6 +172,25 @@ class pointer {
   explicit pointer(display&) {}
 };
 
+// crui/pixels.hpp
+namespace detail {
+inline constexpr int most_pixels_a_side = 65'535;
+template <int Width, int Height>
+concept pixel_size = Width > 0 && Height > 0 && Width <= most_pixels_a_side && Height <= most_pixels_a_side;
+}  // namespace detail
+
+template <int Width, int Height>
+  requires detail::pixel_size<Width, Height>
+struct pixel_room {
+  static_assert(detail::header_missing<decltype(Width)>, "crui::pixel_room is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>");
+};
+
+template <int Width, int Height>
+  requires detail::pixel_size<Width, Height>
+class pixels {
+  static_assert(detail::header_missing<decltype(Width)>, "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>");
+};
+
 // crui/encoder.hpp
 /// The largest queue of an encoder.
 inline constexpr std::size_t most_encoder_samples = 64;
