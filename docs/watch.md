@@ -624,16 +624,26 @@ crui::length within(std::int64_t pan) {
 // states.
 char zoom_reading[sizeof "ZOOM 00"];
 constinit crui::state<const char*> zoom_said{""};
+
+// The credit is written along the bottom of the face, 22 degrees to each side of the lowest point: the
+// width of its words at that radius and a letter of air at each end. An angle counts from the right, with
+// the clock.
+constexpr int lowest       = 90;
+constexpr int credit_half  = 22;
+constexpr auto credit_from = (lowest - credit_half) * crui::deg;
+constexpr auto credit_to   = (lowest + credit_half) * crui::deg;
+constexpr auto credit_size = (2 * credit_half) * crui::deg;
 constinit crui::state zoom_unsaid{true};
+constinit crui::state zoom_is_said{false};
 constinit int zooms_said = 0;
 
 crui::task<> say_the_zoom() {
   const int mine = ++zooms_said;
   std::snprintf(zoom_reading, sizeof zoom_reading, "ZOOM %d", home.zoom);
   zoom_said   = zoom_reading;
-  zoom_unsaid = false;
+  zoom_unsaid = false, zoom_is_said = true;
   co_await crui::sleep(*tok.duration.map_zoom);
-  if (mine == zooms_said) zoom_unsaid = true;
+  if (mine == zooms_said) zoom_unsaid = true, zoom_is_said = false;
 }
 
 void zoom_by(int asked) {
@@ -727,15 +737,30 @@ constexpr auto map = crui::group(
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place">,
   }),
-  now,
+  crui::label({
+    .hidden = crui::bind(zoom_is_said),
+    .text   = crui::bind(clock),
+    .style  = crui::look<"map-now"> | label_text,
+  }),
   crui::label({
     .hidden = crui::bind(zoom_unsaid),
     .text   = crui::bind(zoom_said),
     .style  = crui::look<"map-zoom"> | label_text,
   }),
-  crui::label(
-    {.text = "© OpenStreetMap contributors", .style = crui::look<"map-credit"> | caption_text}
-  )
+  crui::arc({
+    .bg_angles = {credit_from, credit_to},
+    .clickable = false,
+    .style     = crui::look<"map-rim"> | crui::style({.arc_rounded = false}),
+  }),
+  crui::widget<"arclabel">({
+    .angle_size            = credit_size,
+    .angle_start           = credit_from,
+    .dir                   = "counter_clockwise",
+    .radius                = tok.size.map_credit_radius->raw(),
+    .text                  = "© OpenStreetMap",
+    .text_horizontal_align = "center",
+    .style                 = crui::look<"map-credit"> | caption_text,
+  })
 );
 ```
 
