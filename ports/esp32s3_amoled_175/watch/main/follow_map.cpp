@@ -180,42 +180,133 @@ void fetcher(void*) {
   for (;;) vTaskDelay(look(osm) ? looks_again : after_a_miss);
 }
 
+// A few tiles as pixels. A tile of the view that is not kept is shown from kept tiles of the zooms beside
+// it until it has come: its part of a tile further out, enlarged, or its four quarters of the zoom nearer,
+// each at half its size. A change of the zoom so shows the map it had at once, coarse, and the tiles of the
+// new zoom take its place one by one.
+constexpr int side              = watch::tile_pixels;
+constexpr std::size_t tile_bytes = static_cast<std::size_t>(side) * side * sizeof(std::uint16_t);
+constexpr int furthest_out      = 2;  // a pixel of the stand-in is at most four pixels wide
+constexpr std::size_t opened_tiles = 6;  // the four quarters of one tile, and the next slot's first two
+struct opened {
+  watch::tile which{};
+  bool any              = false;
+  std::uint32_t used    = 0;
+  std::uint16_t* pixels = nullptr;
+};
+constinit std::array<opened, opened_tiles> open_tiles{};
+constinit std::uint32_t uses = 0;
+constinit bool may_decode    = false;  // a pass of the loop decodes one file: a decode takes the time of frames
+
 bool make_room() {
   arrived = static_cast<std::uint8_t*>(extra(largest_file));
-  return arrived != nullptr;
+  for (opened& o : open_tiles) o.pixels = static_cast<std::uint16_t*>(extra(tile_bytes));
+  return arrived != nullptr && std::ranges::all_of(open_tiles, [](const opened& o) { return o.pixels != nullptr; });
 }
 
-constinit std::array<watch::tile, std::tuple_size_v<watch::tile_view>> drawn{};
-constinit std::array<bool, std::tuple_size_v<watch::tile_view>> is_drawn{};
+// What each slot's picture shows now.
+struct showing {
+  watch::tile which{};
+  bool any   = false;
+  bool sharp = false;
+};
+constinit std::array<showing, std::tuple_size_v<watch::tile_view>> shows{};
 
-// Whether the slot lacks a tile that is kept.
-bool waits(std::size_t slot, const watch::placed_tile& placed) {
-  return placed.exists && !(is_drawn[slot] && drawn[slot] == placed.which) && kept_of(placed.which) != nullptr;
+bool shows_it(std::size_t slot, const watch::tile& which) { return shows[slot].any && shows[slot].which == which; }
+
+std::uint16_t* pixels_of(std::size_t slot) {
+  return reinterpret_cast<std::uint16_t*>(watch::map_tile(static_cast<int>(slot)).rows().data());
 }
 
-// Draws the tile of a slot from its kept file and tells the page.
-void draw(std::size_t slot, const watch::placed_tile& placed) {
-  const kept* held            = kept_of(placed.which);
-  watch::map_picture& picture = watch::map_tile(static_cast<int>(slot));
-  if (!png_rows::decode({held->file, held->bytes}, picture.rows())) ESP_LOGW(tag, "a tile was not read");
-  picture.changed();
-  drawn[slot] = placed.which, is_drawn[slot] = true;
-  watch::map_holds(static_cast<int>(slot), placed.which);
+void say_it_shows(std::size_t slot, const watch::tile& which, bool sharp) {
+  watch::map_tile(static_cast<int>(slot)).changed();
+  shows[slot] = {.which = which, .any = true, .sharp = sharp};
+  watch::map_holds(static_cast<int>(slot), which);
 }
 
-// Draws one tile of the view that is kept and not shown, so that a pass of the loop stays short.
-void draw_one(const watch::tile_view& view) {
-  for (std::size_t slot = 0; slot < view.size(); ++slot)
-    if (waits(slot, view[slot])) return draw(slot, view[slot]);
+// Decodes a kept file over the opened tile used longest ago.
+const opened* open_it(const kept& held, const watch::tile& which) {
+  opened& into = *std::ranges::min_element(open_tiles, {}, [](const opened& o) { return o.any ? o.used : 0; });
+  into.any     = png_rows::decode({held.file, held.bytes}, {reinterpret_cast<std::uint8_t*>(into.pixels), tile_bytes});
+  into.which = which, into.used = ++uses;
+  may_decode = false;
+  return into.any ? &into : nullptr;
 }
 
-// Under `guard`: gives the page its home, takes the centre it shows, and draws one kept tile of the view
+// A kept tile as pixels: one that is open, or, when this pass may still decode, opened now.
+const opened* pixels_of(const watch::tile& which) {
+  const auto found = std::ranges::find_if(open_tiles, [&](const opened& o) { return o.any && o.which == which; });
+  if (found != open_tiles.end()) return found->used = ++uses, &*found;
+  const kept* held = kept_of(which);
+  return held != nullptr && may_decode ? open_it(*held, which) : nullptr;
+}
+
+// The tile itself, from its kept file. True when the file is kept, drawn in this pass or in a later one.
+bool bring_sharp(std::size_t slot, const watch::tile& which) {
+  const kept* held = kept_of(which);
+  if (held == nullptr || !may_decode) return held != nullptr;
+  if (!png_rows::decode({held->file, held->bytes}, watch::map_tile(static_cast<int>(slot)).rows()))
+    ESP_LOGW(tag, "a tile was not read");
+  may_decode = false;
+  say_it_shows(slot, which, true);
+  return true;
+}
+
+// The tile as its part of a kept tile further out, each pixel of the part as a square.
+void enlarge(std::size_t slot, const watch::tile_part& part, const opened& from) {
+  std::uint16_t* to = pixels_of(slot);
+  const int grown   = side / part.side;
+  for (int y = 0; y < side; ++y) {
+    const std::uint16_t* row = from.pixels + (part.top + y / grown) * side + part.left;
+    for (int x = 0; x < side; ++x) *to++ = row[x / grown];
+  }
+}
+
+// True when a tile further out is kept: the slot shows its part of it now, or will once it is open.
+bool bring_from_further_out(std::size_t slot, const watch::tile& which) {
+  for (int steps = 1; steps <= furthest_out && steps <= which.zoom; ++steps) {
+    const watch::tile_part part = watch::part_of(which, steps);
+    if (kept_of(part.of) == nullptr) continue;
+    if (const opened* from = pixels_of(part.of)) enlarge(slot, part, *from), say_it_shows(slot, which, false);
+    return true;
+  }
+  return false;
+}
+
+// One quarter of the slot from a tile of the zoom nearer: every second pixel of every second row.
+void shrink(std::size_t slot, int along, int down, const opened& from) {
+  std::uint16_t* to = pixels_of(slot) + down * (side / 2) * side + along * (side / 2);
+  for (int y = 0; y < side / 2; ++y)
+    for (int x = 0; x < side / 2; ++x) to[y * side + x] = from.pixels[2 * y * side + 2 * x];
+}
+
+// The tile from its four quarters of the zoom nearer, when all four are kept and open.
+void bring_from_nearer(std::size_t slot, const watch::tile& which) {
+  std::array<const opened*, 4> from{};
+  for (int q = 0; q < 4; ++q)
+    if (kept_of(watch::quarter_of(which, q % 2, q / 2)) == nullptr) return;
+  for (int q = 0; q < 4; ++q) from[static_cast<std::size_t>(q)] = pixels_of(watch::quarter_of(which, q % 2, q / 2));
+  if (std::ranges::contains(from, nullptr)) return;
+  for (int q = 0; q < 4; ++q) shrink(slot, q % 2, q / 2, *from[static_cast<std::size_t>(q)]);
+  say_it_shows(slot, which, false);
+}
+
+// Brings one slot nearer to what the view wants there.
+void bring(std::size_t slot, const watch::placed_tile& placed) {
+  if (!placed.exists || (shows_it(slot, placed.which) && shows[slot].sharp)) return;
+  if (bring_sharp(slot, placed.which) || shows_it(slot, placed.which)) return;
+  if (!bring_from_further_out(slot, placed.which)) bring_from_nearer(slot, placed.which);
+}
+
+// Under `guard`: gives the page its home, takes the centre it shows, and draws what is kept for the view
 // as it is now: a tile that is kept shows while the finger still moves, with no wait for the map to rest.
 void hand_over() {
   if (home_is_new) watch::set_map_home(home), home_is_new = false, is_wanted = true;
   if (!is_wanted) return;
-  wanted = watch::map_centre();
-  draw_one(watch::tiles_at(wanted, watch::across));
+  wanted                      = watch::map_centre();
+  const watch::tile_view view = watch::tiles_at(wanted, watch::across);
+  may_decode                  = true;
+  for (std::size_t slot = 0; slot < view.size(); ++slot) bring(slot, view[slot]);
 }
 
 }  // namespace

@@ -109,6 +109,21 @@ static_assert(watch::at_zoom({15, 1000, -6}, 17) == watch::map_point{17, 4000, -
 static_assert(watch::at_zoom({17, 4001, -23}, 15) == watch::map_point{15, 1000, -6});
 static_assert(watch::at_zoom({15, 7, 9}, 15) == watch::map_point{15, 7, 9});
 
+// Tile 16383, 10900 of zoom 15 is the right lower quarter of tile 8191, 5450 of zoom 14, a square of 128
+// pixels, and a sixteenth of tile 4095, 2725 of zoom 13. A tile's quarter is a part of it again.
+static_assert(
+  watch::part_of({15, 16383, 10900}, 1) == watch::tile_part{{14, 8191, 5450}, 128, 0, 128}
+);
+static_assert(
+  watch::part_of({15, 16383, 10900}, 2) == watch::tile_part{{13, 4095, 2725}, 192, 0, 64}
+);
+static_assert(watch::part_of({15, 5, 7}, 0) == watch::tile_part{{15, 5, 7}, 0, 0, 256});
+static_assert(
+  watch::part_of(watch::quarter_of({14, 8191, 5450}, 1, 0), 1) ==
+  watch::tile_part{{14, 8191, 5450}, 128, 0, 128}
+);
+static_assert(watch::quarter_of({14, 3, 9}, 0, 1) == watch::tile{15, 6, 19});
+
 }  // namespace
 
 int main() {

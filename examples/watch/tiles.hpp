@@ -63,4 +63,30 @@ constexpr map_point at_zoom(map_point point, int zoom) {
   };
 }
 
+// Where a tile lies in the tile that shows the same ground `steps` zooms further out: that tile, and the
+// square of it, in pixels, that the tile is. A map shows that square enlarged until the tile has come.
+struct tile_part {
+  tile of;
+  int left;
+  int top;
+  int side;
+  friend constexpr bool operator==(const tile_part&, const tile_part&) = default;
+};
+constexpr tile_part part_of(tile which, int steps) {
+  const std::int32_t along = which.x & ((std::int32_t{1} << steps) - 1);
+  const std::int32_t down  = which.y & ((std::int32_t{1} << steps) - 1);
+  const int side           = tile_pixels >> steps;
+  return {
+    .of   = {.zoom = which.zoom - steps, .x = which.x >> steps, .y = which.y >> steps},
+    .left = along * side,
+    .top  = down * side,
+    .side = side,
+  };
+}
+
+// One of the four tiles a zoom nearer that show the ground of a tile: `along` and `down` are 0 or 1.
+constexpr tile quarter_of(tile which, int along, int down) {
+  return {.zoom = which.zoom + 1, .x = which.x * 2 + along, .y = which.y * 2 + down};
+}
+
 }  // namespace watch
