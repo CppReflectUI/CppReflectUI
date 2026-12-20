@@ -381,7 +381,9 @@ bool turn_the_zoom(crui::application& app, crui::encoder<>& knob, map_point home
 // The key on the right brings a moved map back to the place. A double tap brings the map a zoom nearer
 // with the same ground at the middle of the face, as far as the map goes. One tap on the map changes
 // nothing.
-int zoom_the_map(crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger) {
+int zoom_the_map(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
   const map_point home = map_centre();
   drag(app, finger, centre, -1, 0, settled, slow, map_reads);
   if (map_centre() == home) return 134;
@@ -391,6 +393,7 @@ int zoom_the_map(crui::application& app, crui::encoder<>& knob, crui::pointer<>&
   if (current.get() != screen::map || map_centre() != home) return 136;
   double_tap(app, finger, centre);
   if (map_centre() != at_zoom(home, home.zoom + 1)) return 137;
+  if (!crui::write_png(screen, "watch_map_zoom.png")) return 3;
   knob.turn(crui::counter{-1});
   steps(app, settled);
   if (map_centre() != home) return 138;
@@ -401,7 +404,7 @@ int use_the_map(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   if (const int wrong = move_the_map(app, finger, screen)) return wrong;
-  return zoom_the_map(app, knob, finger);
+  return zoom_the_map(app, knob, finger, screen);
 }
 
 // A press of the bezel opens the application at the centre: the map. It shows the tiles a platform

@@ -16,10 +16,12 @@
 #include <crui/look.hpp>
 #include <crui/pixels.hpp>
 #include <crui/shown.hpp>
+#include <crui/task.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 
 namespace watch {
 namespace {
@@ -120,6 +122,22 @@ crui::length within(std::int64_t pan) {
 }
 
 // The middle of the face stays on its ground while the zoom changes.
+// The zoom is said for a moment after it changed. The task belongs to the whole program: it only sets
+// states.
+char zoom_reading[sizeof "ZOOM 00"];
+constinit crui::state<const char*> zoom_said{""};
+constinit crui::state zoom_unsaid{true};
+constinit int zooms_said = 0;
+
+crui::task<> say_the_zoom() {
+  const int mine = ++zooms_said;
+  std::snprintf(zoom_reading, sizeof zoom_reading, "ZOOM %d", home.zoom);
+  zoom_said   = zoom_reading;
+  zoom_unsaid = false;
+  co_await crui::sleep(*tok.duration.map_zoom);
+  if (mine == zooms_said) zoom_unsaid = true;
+}
+
 void zoom_by(int asked) {
   const int steps = std::clamp(nearer + asked, farthest, nearest) - nearer;
   nearer += steps;
@@ -130,6 +148,7 @@ void zoom_by(int asked) {
   pan_x                = x;
   pan_y                = y;
   place();
+  if (steps != 0) crui::spawn(say_the_zoom());
 }
 
 void zoom_in() { zoom_by(1); }
@@ -196,6 +215,11 @@ constexpr auto map = crui::group(
     crui::icon<"crosshair">({.style = control_icons})
   ),
   now,
+  crui::label({
+    .hidden = crui::bind(zoom_unsaid),
+    .text   = crui::bind(zoom_said),
+    .style  = crui::look<"map-zoom"> | label_text,
+  }),
   crui::label(
     {.text = "© OpenStreetMap contributors", .style = crui::look<"map-credit"> | caption_text}
   )

@@ -44,7 +44,7 @@ A swipe up that starts at the bottom edge of the face brings the launcher, and a
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
-The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map, a double tap brings it a zoom nearer, the bezel changes the zoom both ways, and two keys on it open the navigation and bring it back to the wearer's place. The town in the picture here is invented and drawn by the example.
+The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map, a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), and two keys on it open the navigation and bring it back to the wearer's place. The town in the picture here is invented and drawn by the example.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -620,6 +620,22 @@ crui::length within(std::int64_t pan) {
 }
 
 // The middle of the face stays on its ground while the zoom changes.
+// The zoom is said for a moment after it changed. The task belongs to the whole program: it only sets
+// states.
+char zoom_reading[sizeof "ZOOM 00"];
+constinit crui::state<const char*> zoom_said{""};
+constinit crui::state zoom_unsaid{true};
+constinit int zooms_said = 0;
+
+crui::task<> say_the_zoom() {
+  const int mine = ++zooms_said;
+  std::snprintf(zoom_reading, sizeof zoom_reading, "ZOOM %d", home.zoom);
+  zoom_said   = zoom_reading;
+  zoom_unsaid = false;
+  co_await crui::sleep(*tok.duration.map_zoom);
+  if (mine == zooms_said) zoom_unsaid = true;
+}
+
 void zoom_by(int asked) {
   const int steps = std::clamp(nearer + asked, farthest, nearest) - nearer;
   nearer += steps;
@@ -630,6 +646,7 @@ void zoom_by(int asked) {
   pan_x                = x;
   pan_y                = y;
   place();
+  if (steps != 0) crui::spawn(say_the_zoom());
 }
 
 void zoom_in() { zoom_by(1); }
@@ -696,6 +713,11 @@ constexpr auto map = crui::group(
     crui::icon<"crosshair">({.style = control_icons})
   ),
   now,
+  crui::label({
+    .hidden = crui::bind(zoom_unsaid),
+    .text   = crui::bind(zoom_said),
+    .style  = crui::look<"map-zoom"> | label_text,
+  }),
   crui::label(
     {.text = "© OpenStreetMap contributors", .style = crui::look<"map-credit"> | caption_text}
   )
