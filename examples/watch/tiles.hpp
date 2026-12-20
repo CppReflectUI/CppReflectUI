@@ -75,12 +75,12 @@ struct tile_part {
 constexpr tile_part part_of(tile which, int steps) {
   const std::int32_t along = which.x & ((std::int32_t{1} << steps) - 1);
   const std::int32_t down  = which.y & ((std::int32_t{1} << steps) - 1);
-  const int side           = tile_pixels >> steps;
+  const int wide           = tile_pixels >> steps;
   return {
     .of   = {.zoom = which.zoom - steps, .x = which.x >> steps, .y = which.y >> steps},
-    .left = along * side,
-    .top  = down * side,
-    .side = side,
+    .left = along * wide,
+    .top  = down * wide,
+    .side = wide,
   };
 }
 
