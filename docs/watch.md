@@ -20,7 +20,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one |
 | Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
-| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, a double tap brings it nearer, one key opens the navigation and one brings the map back to the place |
+| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, a double tap brings it nearer, the bezel changes the zoom, one key opens the navigation and one brings the map back to the place |
 | Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
@@ -44,7 +44,7 @@ A swipe up that starts at the bottom edge of the face brings the launcher, and a
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
-The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map, a double tap brings it a zoom nearer (the third gives back the first zoom), and two keys on it open the navigation and bring it back to the wearer's place. The town in the picture here is invented and drawn by the example.
+The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map, a double tap brings it a zoom nearer, the bezel changes the zoom both ways, and two keys on it open the navigation and bring it back to the wearer's place. The town in the picture here is invented and drawn by the example.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -547,12 +547,15 @@ constinit map_picture tiles[tile_count]{
 
 // Where the wearer is, and how far from there the middle of the face lies: a finger moves the map, so the
 // centre goes the other way.
-constinit map_point home{};
+constinit map_point told{};  // the place as the platform told it, at the platform's zoom
+constinit map_point home{};  // the same place at the zoom shown
 constinit crui::state pan_x{crui::length{0 * px}};
 constinit crui::state pan_y{crui::length{0 * px}};
-// A double tap brings the map a zoom nearer, twice; the third brings back the zoom it began with.
-constexpr int nearest = 2;
-constinit int nearer  = 0;
+// How many zooms nearer than the platform's the map is: a step of the bezel is a zoom, and a double tap
+// one zoom nearer. From streets (15) that is from a whole town to single houses.
+constexpr int nearest  = 2;
+constexpr int farthest = -3;
+constinit int nearer   = 0;
 constexpr int furthest =
   8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
 
@@ -617,16 +620,20 @@ crui::length within(std::int64_t pan) {
 }
 
 // The middle of the face stays on its ground while the zoom changes.
-void zoom_in() {
-  const int steps = nearer == nearest ? -nearest : 1;
+void zoom_by(int asked) {
+  const int steps = std::clamp(nearer + asked, farthest, nearest) - nearer;
   nearer += steps;
-  home                 = at_zoom(home, home.zoom + steps);
+  home =
+    at_zoom(told, told.zoom + nearer);  // from what was told: a zoom further out forgets pixels
   const crui::length x = within(at_steps(pan_x.get().raw(), steps));
   const crui::length y = within(at_steps(pan_y.get().raw(), steps));
   pan_x                = x;
   pan_y                = y;
   place();
 }
+
+void zoom_in() { zoom_by(1); }
+void turned(crui::counter steps) { zoom_by(steps.value); }
 
 void back_to_the_place() {
   pan_x = crui::length{0 * px};
@@ -651,6 +658,7 @@ constexpr auto map = crui::group(
     .style             = crui::look<"page">,
     .on_double_clicked = &zoom_in,
     .on_swiped         = &not_a_tap,
+    .on_turned         = &turned,
   },
   crui::group(
     {

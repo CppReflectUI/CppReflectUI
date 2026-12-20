@@ -1,6 +1,6 @@
 // The map: nine tiles around the wearer as one sheet under the round face, a dot where the wearer is, and
 // whose map it is. The platform fetches the tiles and writes their pixels. A finger moves the map, a double
-// tap brings it nearer, and two keys open the navigation and bring the map back to the wearer.
+// tap brings it nearer, the bezel changes the zoom both ways, and two keys open the navigation and bring the map back to the wearer.
 
 #include "now.hpp"
 #include "pages.hpp"
@@ -47,12 +47,15 @@ constinit map_picture tiles[tile_count]{
 
 // Where the wearer is, and how far from there the middle of the face lies: a finger moves the map, so the
 // centre goes the other way.
-constinit map_point home{};
+constinit map_point told{};  // the place as the platform told it, at the platform's zoom
+constinit map_point home{};  // the same place at the zoom shown
 constinit crui::state pan_x{crui::length{0 * px}};
 constinit crui::state pan_y{crui::length{0 * px}};
-// A double tap brings the map a zoom nearer, twice; the third brings back the zoom it began with.
-constexpr int nearest = 2;
-constinit int nearer  = 0;
+// How many zooms nearer than the platform's the map is: a step of the bezel is a zoom, and a double tap
+// one zoom nearer. From streets (15) that is from a whole town to single houses.
+constexpr int nearest  = 2;
+constexpr int farthest = -3;
+constinit int nearer   = 0;
 constexpr int furthest =
   8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
 
@@ -117,16 +120,20 @@ crui::length within(std::int64_t pan) {
 }
 
 // The middle of the face stays on its ground while the zoom changes.
-void zoom_in() {
-  const int steps = nearer == nearest ? -nearest : 1;
+void zoom_by(int asked) {
+  const int steps = std::clamp(nearer + asked, farthest, nearest) - nearer;
   nearer += steps;
-  home                 = at_zoom(home, home.zoom + steps);
+  home =
+    at_zoom(told, told.zoom + nearer);  // from what was told: a zoom further out forgets pixels
   const crui::length x = within(at_steps(pan_x.get().raw(), steps));
   const crui::length y = within(at_steps(pan_y.get().raw(), steps));
   pan_x                = x;
   pan_y                = y;
   place();
 }
+
+void zoom_in() { zoom_by(1); }
+void turned(crui::counter steps) { zoom_by(steps.value); }
 
 void back_to_the_place() {
   pan_x = crui::length{0 * px};
@@ -151,6 +158,7 @@ constexpr auto map = crui::group(
     .style             = crui::look<"page">,
     .on_double_clicked = &zoom_in,
     .on_swiped         = &not_a_tap,
+    .on_turned         = &turned,
   },
   crui::group(
     {
@@ -220,7 +228,8 @@ constinit const crui::page map_page = crui::page_of<map, {.on_shown = &start}>;
 map_picture& map_tile(int slot) { return tiles[static_cast<std::size_t>(slot)]; }
 
 void set_map_home(map_point where) {
-  home = at_zoom(where, where.zoom + nearer);
+  told = where;
+  home = at_zoom(told, told.zoom + nearer);
   place();
 }
 

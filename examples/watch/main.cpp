@@ -362,10 +362,26 @@ void double_tap(crui::application& app, crui::pointer<>& finger, crui::point at)
   steps(app, settled);
 }
 
+// The bezel changes the zoom both ways, as far as the map goes, and back.
+constexpr int too_many_turns = 40;
+bool turn_the_zoom(crui::application& app, crui::encoder<>& knob, map_point home) {
+  const auto turn = [&](int by) {
+    knob.turn(crui::counter{by}), steps(app, settled);
+  };
+  turn(-1);
+  if (map_centre() != at_zoom(home, home.zoom - 1)) return false;
+  turn(-too_many_turns);
+  const int farthest = map_centre().zoom;
+  turn(too_many_turns);
+  const int nearest = map_centre().zoom;
+  turn(home.zoom - nearest);
+  return farthest < home.zoom - 1 && nearest > home.zoom && map_centre() == home;
+}
+
 // The key on the right brings a moved map back to the place. A double tap brings the map a zoom nearer
-// with the same ground at the middle of the face, and the third double tap gives back the first zoom. One
-// tap on the map changes nothing.
-int zoom_the_map(crui::application& app, crui::pointer<>& finger) {
+// with the same ground at the middle of the face, as far as the map goes. One tap on the map changes
+// nothing.
+int zoom_the_map(crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger) {
   const map_point home = map_centre();
   drag(app, finger, centre, -1, 0, settled, slow, map_reads);
   if (map_centre() == home) return 134;
@@ -375,14 +391,17 @@ int zoom_the_map(crui::application& app, crui::pointer<>& finger) {
   if (current.get() != screen::map || map_centre() != home) return 136;
   double_tap(app, finger, centre);
   if (map_centre() != at_zoom(home, home.zoom + 1)) return 137;
-  double_tap(app, finger, centre);
-  double_tap(app, finger, centre);
-  return map_centre() == home ? 0 : 138;
+  knob.turn(crui::counter{-1});
+  steps(app, settled);
+  if (map_centre() != home) return 138;
+  return turn_the_zoom(app, knob, home) ? 0 : 139;
 }
 
-int use_the_map(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+int use_the_map(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
   if (const int wrong = move_the_map(app, finger, screen)) return wrong;
-  return zoom_the_map(app, finger);
+  return zoom_the_map(app, knob, finger);
 }
 
 // A press of the bezel opens the application at the centre: the map. It shows the tiles a platform
@@ -400,7 +419,7 @@ int open_the_navigation(
   draw_the_town();
   steps(app, settled);
   if (!crui::write_png(screen, "watch_map.png")) return 3;
-  if (const int wrong = use_the_map(app, finger, screen)) return wrong;
+  if (const int wrong = use_the_map(app, knob, finger, screen)) return wrong;
   tap(app, finger, route_key);
   if (current.get() != screen::navigation) return 37;
   if (!crui::write_png(screen, "watch_navigation.png")) return 3;
