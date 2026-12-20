@@ -270,6 +270,13 @@ concept pixel_size = Width > 0 && Height > 0 && Width <= most_pixels_a_side && H
 
 template <int Width, int Height>
   requires detail::pixel_size<Width, Height>
+struct pixel_room {
+  static_assert(detail::header_missing<std::integral_constant<int, Width>>,
+                "crui::pixel_room is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>");
+};
+
+template <int Width, int Height>
+  requires detail::pixel_size<Width, Height>
 class pixels {
   static_assert(detail::header_missing<std::integral_constant<int, Width>>,
                 "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>");
