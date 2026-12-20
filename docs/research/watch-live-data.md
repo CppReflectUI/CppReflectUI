@@ -64,6 +64,21 @@ From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles
 - The console's lines of that fetch were not read (nothing listened then), so the bytes of the answers and the time the nine took are `not measured`.
 - In ten minutes with Wi-Fi joined and no fetch, the link to the iPhone was not lost once. It has not been watched during a fetch.
 
+## A map that turns and zooms: what the board draws
+
+`measured` 2026-12-20 on the board (ESP32-S3 at 240 MHz, panel of 466 x 466, the nine tiles of 256 px in external RAM), with a trial build that is in no branch. The frames are the whole frames the display handed its panel, counted over two seconds.
+
+| What the map does | How | Frames a second |
+|---|---|---|
+| Slides | the sheet's `.x` and `.y` follow a state | about 21 |
+| Zooms | each image's `.scale` follows a state, pivot at the sheet's centre | 5.6 to 7.3 |
+| Turns | each image's `.rotation` follows a state, same pivot | 3.5 to 5.0 |
+| Turns and zooms | both | 4.3 to 6.6 |
+
+- LVGL's own transform of an image is four to six times too slow here for a map that follows two fingers.
+- One frame of 466 x 466 composed straight from the nine tiles by a loop of our own (nearest pixel, fixed point of 16 bits, source and target in external RAM, nothing shown): 28.7 to 32.1 ms plain, 30.9 to 32.3 ms turned by 30 degrees, 25.9 to 26.5 ms at a scale of 1.5, 35.0 to 35.7 ms turned by 45 degrees at a scale of 0.78. Six runs each. That is the time of composing alone; handing the frame to the panel comes on top and was not measured with it.
+- The nine tiles of zoom 15 were fetched, decoded and placed 4.4 s after the map was opened (one run, the console's times of "the map is open" and "the map is placed").
+
 ## The card slot of the board
 
 From the [board's page at Waveshare](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75). `source` for the pins, read 2026-12-19; the rest of the page came as a `summary`.
