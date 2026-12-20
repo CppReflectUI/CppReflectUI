@@ -178,6 +178,15 @@ void show_the_weather() {
                         .from     = "OPEN-METEO.COM"});
 }
 
+// The map is looked at more often than the rest: a tile that has come shows within a frame or two.
+constexpr auto map_looks_again = 30 * ms;
+crui::task<> follow_the_map_page() {
+  for (;;) {
+    co_await crui::sleep(map_looks_again);
+    show_the_map(watch::current.get() == watch::screen::map);
+  }
+}
+
 crui::task<> follow_the_phone() {
   for (;;) {
     co_await crui::sleep(look_again);
@@ -186,7 +195,6 @@ crui::task<> follow_the_phone() {
     tell_of_dismissals();
     sound_what_is_asked();
     show_the_weather();
-    show_the_map(watch::current.get() == watch::screen::map);
     if (board::phone_told_the_time()) write_the_time();
   }
 }
@@ -210,5 +218,6 @@ extern "C" void app_main() {
   follow_the_weather();
   follow_the_map();
   crui::spawn(follow_the_phone());
+  crui::spawn(follow_the_map_page());  // belongs to the whole program
   app.run();
 }

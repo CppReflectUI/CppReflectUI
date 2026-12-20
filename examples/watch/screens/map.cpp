@@ -16,6 +16,7 @@
 #include <crui/shown.hpp>
 
 #include <cstddef>
+#include <cstdint>
 
 namespace watch {
 namespace {
@@ -60,6 +61,29 @@ struct written {
 };
 constinit written held[tile_count]{};
 
+// Where a tile has not come the map shows squares of two of its own colours, as maps do: one small
+// picture, repeated over the face, that moves with the map.
+constexpr int check  = tok.size.map_check->raw();
+constexpr int checks = 2 * check;  // the picture: two squares by two
+constinit crui::pixel_room<checks, checks> ground_room;
+constinit crui::pixels<checks, checks> ground{ground_room};
+constinit crui::state ground_x{crui::length{0 * px}};
+constinit crui::state ground_y{crui::length{0 * px}};
+
+void draw_the_ground() {
+  for (int y = 0; y < checks; ++y)
+    for (int x = 0; x < checks; ++x)
+      ground.put(
+        x, y, (x / check + y / check) % 2 == 0 ? tok.color.map_ground : tok.color.map_check
+      );
+  ground.changed();
+}
+
+// How far the repeated picture is shifted so that its squares stay on the map's ground.
+constexpr crui::length shift_of(std::int64_t at) {
+  return crui::length{static_cast<int>(-(((at % checks) + checks) % checks)) * px};
+}
+
 // The dot stays on the wearer's place while the map moves under the face.
 constinit crui::state dot_x{crui::length{0 * px}};
 constinit crui::state dot_y{crui::length{0 * px}};
@@ -75,8 +99,11 @@ void place() {
     tops[slot]    = crui::length{view[slot].top * px};
     empties[slot] = !(view[slot].exists && held[slot].any && held[slot].which == view[slot].which);
   }
-  dot_x = crui::length{-pan_x.get().raw() * px};
-  dot_y = crui::length{-pan_y.get().raw() * px};
+  const map_point centre = centre_now();
+  ground_x               = shift_of(centre.x - across / 2);
+  ground_y               = shift_of(centre.y - across / 2);
+  dot_x                  = crui::length{-pan_x.get().raw() * px};
+  dot_y                  = crui::length{-pan_y.get().raw() * px};
 }
 
 void moved(crui::length, crui::length) { place(); }
@@ -107,6 +134,13 @@ constexpr auto map = crui::group(
       .size          = {across * px, across * px},
       .style         = crui::look<"map-grid">,
     },
+    crui::image({
+      .inner_align = "tile",
+      .offset_x    = crui::bind(ground_x),
+      .offset_y    = crui::bind(ground_y),
+      .size        = {across * px, across * px},
+      .src         = crui::bind(ground),
+    }),
     tile_at<0>, tile_at<1>, tile_at<2>, tile_at<3>, tile_at<4>, tile_at<5>, tile_at<6>, tile_at<7>,
     tile_at<8>
   ),
@@ -137,6 +171,7 @@ crui::task<> follow_the_finger(crui::obj page) {
 }
 
 void start(crui::held<map> page) {
+  draw_the_ground();
   view_follows.start();
   const auto face = page->get<"map">();
   crui::spawn(follow_the_finger(face), face);
