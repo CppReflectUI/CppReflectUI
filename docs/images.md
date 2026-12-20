@@ -217,6 +217,7 @@ void draw() {
 - Write the pixels where the tree is changed, in the loop of the application. A task of another thread hands the bytes over first.
 - The picture is opaque. It has no alpha plane and no palette.
 - CppReflectUI allocates nothing for it.
+- It is written for LVGL's image cache turned off, which is LVGL's default. With the cache on, LVGL may keep drawing the pixels it remembered.
 
 ## Rules and limits
 
