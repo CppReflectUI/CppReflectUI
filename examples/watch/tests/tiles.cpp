@@ -98,7 +98,8 @@ int a_small_move_changes_no_tile() {
   point.x += 20, point.y -= 30;
   const auto after = watch::tiles_at(point, across);
   for (std::size_t slot = 0; slot < before.size(); ++slot)
-    if (after[slot] != placed_tile{before[slot].which, before[slot].left - 20, before[slot].top + 30, true})
+    if (after[slot] !=
+        placed_tile{before[slot].which, before[slot].left - 20, before[slot].top + 30, true})
       return 13;
   return 0;
 }
@@ -106,9 +107,14 @@ int a_small_move_changes_no_tile() {
 }  // namespace
 
 int main() {
-  for (const auto check : {&greenwich, &the_world_goes_round, &the_view_is_covered,
-                           &a_point_is_the_place_in_pixels, &a_tile_has_a_slot_of_its_own,
-                           &a_move_by_a_tile_changes_three_slots, &a_small_move_changes_no_tile})
+  for (const auto check :
+       {&greenwich,
+        &the_world_goes_round,
+        &the_view_is_covered,
+        &a_point_is_the_place_in_pixels,
+        &a_tile_has_a_slot_of_its_own,
+        &a_move_by_a_tile_changes_three_slots,
+        &a_small_move_changes_no_tile})
     if (const int failed = check(); failed != 0) return failed;
   std::puts("ok");
   return 0;

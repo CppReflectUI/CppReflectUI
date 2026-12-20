@@ -70,12 +70,16 @@ struct weather_told {
 };
 void set_weather(weather_told told);
 
-// The map: the nine tiles around the wearer, row by row from the upper left. A platform writes a tile's
-// pixels, says that they changed, and then says where the first tile's corner lies on the face
-// (tiles_around works both out). Until then the map is empty.
+// The map: nine pictures of one tile each, around the centre of the view. The page owns the centre: it
+// starts at the wearer's place, which a platform tells (`set_map_home`), and a finger moves it. A platform
+// asks where the centre is (`map_centre`), works out the tiles there (`tiles_at`, which gives each tile its
+// slot), writes a tile's pixels into the picture of its slot and says so (`map_holds`). A slot shows
+// nothing until it holds the tile the view wants there.
 using map_picture = crui::pixels<tile_pixels, tile_pixels>;
 map_picture& map_tile(int slot);
-void set_map(int left, int top);
+void set_map_home(map_point where);
+map_point map_centre();
+void map_holds(int slot, tile which);
 
 // The word the page shows for a sky code.
 const char* sky_of(int code);

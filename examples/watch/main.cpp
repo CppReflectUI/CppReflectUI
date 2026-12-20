@@ -286,28 +286,36 @@ int pull_the_launcher(crui::application& app, crui::pointer<>& finger) {
 }
 
 // An invented town for the map's picture: streets in a grid, blocks of two kinds between them, and
-// water in one tile.
+// water in one tile of five. What a tile shows follows from its number, so the town goes on wherever the
+// map is moved.
 constexpr int street_every   = 64;
 constexpr int street_wide    = 6;
 constexpr int block_side     = 32;
-constexpr int water_slot     = 2;
+constexpr int water_every    = 5;
 constexpr auto street_colour = crui::rgb(0xffffff);
 constexpr auto ground_colour = crui::rgb(0xf2efe9);
 constexpr auto block_colour  = crui::rgb(0xd9d0c9);
 constexpr auto water_colour  = crui::rgb(0xaad3df);
 
-auto town_at(int slot, int x, int y) {
+auto town_at(tile which, int x, int y) {
   if (x % street_every < street_wide || y % street_every < street_wide) return street_colour;
-  if (slot == water_slot) return water_colour;
-  return (x / block_side + y / block_side + slot) % 2 == 0 ? block_colour : ground_colour;
+  if ((which.x + 2 * which.y) % water_every == 0) return water_colour;
+  return (x / block_side + y / block_side + which.x + which.y) % 2 == 0 ? block_colour
+                                                                        : ground_colour;
 }
 
+void draw_a_tile(map_picture& picture, tile which) {
+  for (int y = 0; y < tile_pixels; ++y)
+    for (int x = 0; x < tile_pixels; ++x) picture.put(x, y, town_at(which, x, y));
+  picture.changed();
+}
+
+// What a platform does when the map rests: it writes the tiles the view wants into their slots.
 void draw_the_town() {
-  for (int slot = 0; slot < tiles_a_side * tiles_a_side; ++slot) {
-    map_picture& tile = map_tile(slot);
-    for (int y = 0; y < tile_pixels; ++y)
-      for (int x = 0; x < tile_pixels; ++x) tile.put(x, y, town_at(slot, x, y));
-    tile.changed();
+  const tile_view view = tiles_at(map_centre(), across);
+  for (std::size_t slot = 0; slot < view.size(); ++slot) {
+    draw_a_tile(map_tile(static_cast<int>(slot)), view[slot].which);
+    map_holds(static_cast<int>(slot), view[slot].which);
   }
 }
 
@@ -315,6 +323,28 @@ void draw_the_town() {
 constexpr std::int32_t shown_latitude  = 51'477'928;
 constexpr std::int32_t shown_longitude = -1'545;
 constexpr int shown_zoom               = 15;
+
+// A finger moves the map: the centre of the view goes the other way, by as much. A move past a tile leaves
+// the slots of the tiles that went out of the view empty until they are written again, and a move back
+// brings the centre home. A drag on the map changes no screen.
+constexpr int map_reads = 12;  // of one drag; two drags are more than a tile
+int move_the_map(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  const map_point home = map_centre();
+  const int read       = sig.size.target->raw() / reads_a_target;
+  for (int i = 0; i < 2; ++i) drag(app, finger, centre, -1, 0, settled, slow, map_reads);
+  if (current.get() != screen::map) return 130;
+  if (map_centre() != map_point{home.zoom, home.x + 2 * map_reads * read, home.y}) return 131;
+  if (2 * map_reads * read <= tile_pixels) return 133;
+  if (!crui::write_png(screen, "watch_map_moved_empty.png")) return 3;
+  draw_the_town();
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_map_moved.png")) return 3;
+  for (int i = 0; i < 2; ++i) drag(app, finger, centre, 1, 0, settled, slow, map_reads);
+  if (map_centre() != home) return 132;
+  draw_the_town();
+  steps(app, settled);
+  return 0;
+}
 
 // A press of the bezel opens the application at the centre: the map. It shows the tiles a platform
 // wrote, with the place at the middle of the face, and a tap on it opens the navigation, where a
@@ -327,11 +357,11 @@ int open_the_navigation(
   knob.release();
   steps(app, settled);
   if (current.get() != screen::map) return 128;
+  set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
   draw_the_town();
-  const tile_view view = tiles_around(shown_latitude, shown_longitude, shown_zoom, across);
-  set_map(view.front().left, view.front().top);
   steps(app, settled);
   if (!crui::write_png(screen, "watch_map.png")) return 3;
+  if (const int wrong = move_the_map(app, finger, screen)) return wrong;
   tap(app, finger, centre);
   if (current.get() != screen::navigation) return 37;
   if (!crui::write_png(screen, "watch_navigation.png")) return 3;

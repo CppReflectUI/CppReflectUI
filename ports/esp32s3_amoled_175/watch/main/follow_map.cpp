@@ -35,16 +35,18 @@ constexpr const char* our_name     = "ReflectWatch demo";
 constexpr std::size_t longest_address = 96;
 
 constexpr int zoom = 15;  // streets show, and a tile is about 800 m at latitude 52
-constexpr TickType_t looks_again  = pdMS_TO_TICKS(1000);
+constexpr TickType_t looks_again  = pdMS_TO_TICKS(500);
 constexpr TickType_t after_a_miss = pdMS_TO_TICKS(30 * 1000);
 // The handshake of TLS runs on this task's stack, which lies in the external RAM.
 constexpr std::uint32_t task_stack  = 12 * 1024;
 constexpr UBaseType_t task_priority = 2;
 
-// The files that were fetched, kept so that a tile is asked for once: twice what a view shows, so a walk
-// over a tile's edge and back asks for nothing. A tile of a town is 10 to 30 KB.
+// The files that were fetched, kept so that a tile is asked for once while the watch runs: each in memory of
+// its own size, up to a sum, so a map that is moved about and back asks for nothing. A tile of a town was 14
+// to 41 KB.
 constexpr std::size_t largest_file = 64 * 1024;
-constexpr std::size_t kept_files   = 2 * std::tuple_size_v<watch::tile_view>;
+constexpr std::size_t kept_files   = 96;
+constexpr std::size_t kept_bytes   = 2 * 1024 * 1024;
 
 struct kept {
   watch::tile which{};
@@ -56,8 +58,12 @@ struct kept {
 // Under `guard`: the fetching task writes, the drawing task reads.
 constinit SemaphoreHandle_t guard = nullptr;
 constinit std::array<kept, kept_files> files{};
-constinit watch::tile_view ready{};  // the view whose tiles are all kept
-constinit bool ready_is_new = false;
+// The wearer's place as the fetching task read it, for the page; and the centre of the page's view, for
+// the fetching task. The page is touched by the drawing task alone.
+constinit watch::map_point home{};
+constinit bool home_is_new = false;
+constinit watch::map_point wanted{};
+constinit bool is_wanted = false;
 
 constinit std::atomic<bool> map_is_open{false};
 constinit std::uint8_t* arrived = nullptr;  // room for the file that is being fetched
@@ -71,16 +77,44 @@ kept* kept_of(const watch::tile& which) {
   return found == files.end() ? nullptr : &*found;
 }
 
-// The kept file that was in a view longest ago: the one a new file replaces.
-kept& oldest() {
-  return *std::ranges::min_element(files, {}, [](const kept& k) { return k.bytes == 0 ? 0 : k.stamp; });
+void* extra(std::size_t bytes) { return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM); }
+
+constinit std::size_t kept_sum = 0;
+
+// Lets go of the kept file that was in a view longest ago. False when none is kept.
+bool drop_the_oldest() {
+  const auto held = [](const kept& k) { return k.bytes != 0; };
+  if (std::ranges::none_of(files, held)) return false;
+  kept& gone = *std::ranges::min_element(files, {}, [](const kept& k) { return k.bytes == 0 ? UINT32_MAX : k.stamp; });
+  heap_caps_free(gone.file);
+  kept_sum -= gone.bytes;
+  gone = {};
+  return true;
+}
+
+// Memory for one more file, made by letting older files go while the sum or the heap asks for it.
+std::uint8_t* room_for(std::size_t bytes) {
+  while (kept_sum + bytes > kept_bytes && drop_the_oldest()) {}
+  auto* room = static_cast<std::uint8_t*>(extra(bytes));
+  while (room == nullptr && drop_the_oldest()) room = static_cast<std::uint8_t*>(extra(bytes));
+  return room;
+}
+
+kept* a_free_place() {
+  auto free = std::ranges::find_if(files, [](const kept& k) { return k.bytes == 0; });
+  if (free == files.end() && drop_the_oldest()) free = std::ranges::find_if(files, [](const kept& k) { return k.bytes == 0; });
+  return free == files.end() ? nullptr : &*free;
 }
 
 void keep(const watch::tile& which, std::size_t bytes) {
   xSemaphoreTake(guard, portMAX_DELAY);
-  kept& into = oldest();
-  std::memcpy(into.file, arrived, bytes);
-  into.which = which, into.bytes = bytes, into.stamp = views;
+  kept* into          = a_free_place();
+  std::uint8_t* room = into == nullptr ? nullptr : room_for(bytes);
+  if (room != nullptr) {
+    std::memcpy(room, arrived, bytes);
+    *into = {.which = which, .bytes = bytes, .stamp = views, .file = room};
+    kept_sum += bytes;
+  }
   xSemaphoreGive(guard);
 }
 
@@ -111,21 +145,34 @@ bool fill(board::session& osm, const watch::tile_view& view) {
   return true;
 }
 
-void tell(const watch::tile_view& view) {
+// Hands the page the wearer's place, when the receiver has one and it is another than before.
+void say_where(const std::optional<board::place>& here) {
+  if (!here) return;
+  const watch::map_point at = watch::point_of(here->latitude, here->longitude, zoom);
   xSemaphoreTake(guard, portMAX_DELAY);
-  ready_is_new = ready_is_new || !(ready == view);
-  ready        = view;
+  home_is_new = home_is_new || !(at == home);
+  home        = at;
   xSemaphoreGive(guard);
+}
+
+// The centre the page shows, once it has stood still from one look to the next: tiles are asked for where
+// the map rests, never for what a finger only passes over.
+std::optional<watch::map_point> where_it_rests() {
+  static constinit watch::map_point before{};
+  xSemaphoreTake(guard, portMAX_DELAY);
+  const bool rests = is_wanted && wanted == before;
+  before           = wanted;
+  const auto at    = wanted;
+  xSemaphoreGive(guard);
+  return rests ? std::optional{at} : std::nullopt;
 }
 
 // One look: true when there was nothing to do or the view is whole.
 bool look(board::session& osm) {
-  const auto here = board::where();
-  if (!map_is_open.load() || !here || !board::online()) return true;
-  const watch::tile_view view = watch::tiles_around(here->latitude, here->longitude, zoom, watch::across);
-  if (!fill(osm, view)) return !map_is_open.load();
-  tell(view);
-  return true;
+  say_where(board::where());
+  const auto centre = where_it_rests();
+  if (!map_is_open.load() || !centre || !board::online()) return true;
+  return fill(osm, watch::tiles_at(*centre, watch::across)) || !map_is_open.load();
 }
 
 void fetcher(void*) {
@@ -133,26 +180,42 @@ void fetcher(void*) {
   for (;;) vTaskDelay(look(osm) ? looks_again : after_a_miss);
 }
 
-void* extra(std::size_t bytes) { return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM); }
-
 bool make_room() {
   arrived = static_cast<std::uint8_t*>(extra(largest_file));
-  for (kept& k : files) k.file = static_cast<std::uint8_t*>(extra(largest_file));
-  return arrived != nullptr && std::ranges::all_of(files, [](const kept& k) { return k.file != nullptr; });
+  return arrived != nullptr;
 }
 
 constinit std::array<watch::tile, std::tuple_size_v<watch::tile_view>> drawn{};
 constinit std::array<bool, std::tuple_size_v<watch::tile_view>> is_drawn{};
 
-// Draws the tile of a slot from its kept file, unless the slot shows it already.
+// Whether the slot lacks a tile that is kept.
+bool waits(std::size_t slot, const watch::placed_tile& placed) {
+  return placed.exists && !(is_drawn[slot] && drawn[slot] == placed.which) && kept_of(placed.which) != nullptr;
+}
+
+// Draws the tile of a slot from its kept file and tells the page.
 void draw(std::size_t slot, const watch::placed_tile& placed) {
-  if (!placed.exists || (is_drawn[slot] && drawn[slot] == placed.which)) return;
-  const kept* held = kept_of(placed.which);
-  if (held == nullptr) return;
+  const kept* held            = kept_of(placed.which);
   watch::map_picture& picture = watch::map_tile(static_cast<int>(slot));
   if (!png_rows::decode({held->file, held->bytes}, picture.rows())) ESP_LOGW(tag, "a tile was not read");
   picture.changed();
   drawn[slot] = placed.which, is_drawn[slot] = true;
+  watch::map_holds(static_cast<int>(slot), placed.which);
+}
+
+// Draws one tile of the view that is kept and not shown, so that a pass of the loop stays short.
+void draw_one(const watch::tile_view& view) {
+  for (std::size_t slot = 0; slot < view.size(); ++slot)
+    if (waits(slot, view[slot])) return draw(slot, view[slot]);
+}
+
+// Under `guard`: gives the page its home, takes the centre it shows, and draws one kept tile of the view
+// as it is now: a tile that is kept shows while the finger still moves, with no wait for the map to rest.
+void hand_over() {
+  if (home_is_new) watch::set_map_home(home), home_is_new = false, is_wanted = true;
+  if (!is_wanted) return;
+  wanted = watch::map_centre();
+  draw_one(watch::tiles_at(wanted, watch::across));
 }
 
 }  // namespace
@@ -169,11 +232,6 @@ bool follow_the_map() {
 void show_the_map(bool open) {
   if (map_is_open.exchange(open) != open) ESP_LOGI(tag, "the map is %s", open ? "open" : "closed");
   if (guard == nullptr || xSemaphoreTake(guard, 0) != pdTRUE) return;
-  if (ready_is_new) {
-    for (std::size_t slot = 0; slot < ready.size(); ++slot) draw(slot, ready[slot]);
-    watch::set_map(ready.front().left, ready.front().top);
-    ready_is_new = false;
-    ESP_LOGI(tag, "the map is placed");
-  }
+  hand_over();
   xSemaphoreGive(guard);
 }

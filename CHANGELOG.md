@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch`: a finger moves the map. The page owns the centre of the view, a tile keeps its picture while the view passes over it, and a platform fills the slots that came into view once the map rests
 - `examples/watch`: MAP opens a map, nine pictures of 256 px (`crui::pixels`) that a platform fills with the tiles around a place, with a dot at the place and the credit of the source; a tap opens the navigation. On the ESP32-S3 board the tiles come from OpenStreetMap over Wi-Fi and are decoded into external memory
 - `crui::pixels` (`<crui/pixels.hpp>`): a picture whose pixels arrive while the program runs, such as a map tile, a camera frame or a chart. `constinit crui::pixel_room<256, 256> room;` holds the bytes in the display's own form and `constinit crui::pixels tile{room};` is the picture over them; an image follows it with `.src = crui::bind(tile)`, the program writes with `put`, `fill`, `row` or `rows`, and `changed()` draws it again. Nothing is allocated. See [Images](docs/images.md)
 - `CPPREFLECTUI_PAGE_MEMORY` (off by default): each page of `crui::shown` is built in a block of its own, which the compiler sizes from the page's tree, so that pages that come and go leave no holes in LVGL's heap. No screen changes. See [Page memory](docs/page-memory.md)

@@ -20,7 +20,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one |
 | Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
-| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a tap opens the navigation |
+| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, a tap opens the navigation |
 | Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
@@ -44,7 +44,7 @@ A swipe up that starts at the bottom edge of the face brings the launcher, and a
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
-The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around a place (`map_tile`, `set_map`), a dot at the place, and the credit of the map's source. The town in the picture here is invented and drawn by the example.
+The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map. The town in the picture here is invented and drawn by the example.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -521,14 +521,14 @@ A message that arrives is shown at once, over whatever screen is open (unless PO
 ## The map: pictures the platform fills
 
 The map is nine pictures side by side, each a `crui::pixels` of one tile ([Images](images.md#a-picture-the-program-writes)).
-The page knows no network and no file format: a platform decodes a tile into a picture's rows, says that it changed, and tells the page where the sheet of nine lies so that the place is under the dot.
+The page knows no network and no file format, and it owns the centre of the view: a platform tells it where the wearer is, asks where the centre is now, decodes each tile there into the picture of its slot and says so.
 
 ![A map of an invented town, a dot at its centre, the time above and the credit below](media/watch-map.png)
 
 <!-- snippet: examples/watch/screens/map.cpp map -->
 ```cpp
 constexpr int tile_count = tiles_a_side * tiles_a_side;
-constexpr int sheet      = tiles_a_side * tile_pixels;
+constexpr int across     = tok.size.face->raw();
 
 // The pixels of the tiles are nothing but zeros until a tile is written, so a device keeps them where
 // its zeroed data lies.
@@ -545,19 +545,58 @@ constinit map_picture tiles[tile_count]{
   map_picture{rooms[8]},
 };
 
-// Where the sheet's corner lies on the face.
-constinit crui::state sheet_left{crui::length{0 * px}};
-constinit crui::state sheet_top{crui::length{0 * px}};
+// Where the wearer is, and how far from there the middle of the face lies: a finger moves the map, so the
+// centre goes the other way.
+constinit map_point home{};
+constinit crui::state pan_x{crui::length{0 * px}};
+constinit crui::state pan_y{crui::length{0 * px}};
+constexpr int furthest =
+  8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
+
+// Each picture shows one tile and lies where that tile is in the view; it is hidden until the platform
+// has written the tile that belongs there.
+constinit crui::state<crui::length> lefts[tile_count];
+constinit crui::state<crui::length> tops[tile_count];
+constinit crui::state<bool> empties[tile_count];
+struct written {
+  tile which;
+  bool any;
+};
+constinit written held[tile_count]{};
+
+// The dot stays on the wearer's place while the map moves under the face.
+constinit crui::state dot_x{crui::length{0 * px}};
+constinit crui::state dot_y{crui::length{0 * px}};
+
+map_point centre_now() {
+  return {.zoom = home.zoom, .x = home.x + pan_x.get().raw(), .y = home.y + pan_y.get().raw()};
+}
+
+void place() {
+  const tile_view view = tiles_at(centre_now(), across);
+  for (std::size_t slot = 0; slot < view.size(); ++slot) {
+    lefts[slot]   = crui::length{view[slot].left * px};
+    tops[slot]    = crui::length{view[slot].top * px};
+    empties[slot] = !(view[slot].exists && held[slot].any && held[slot].which == view[slot].which);
+  }
+  dot_x = crui::length{-pan_x.get().raw() * px};
+  dot_y = crui::length{-pan_y.get().raw() * px};
+}
+
+void moved(crui::length, crui::length) { place(); }
+constinit crui::effect view_follows{&moved, pan_x, pan_y};
 
 template <int Slot>
 constexpr auto tile_at = crui::image({
-  .src = crui::bind(tiles[Slot]),
-  .x   = (Slot % tiles_a_side) * tile_pixels * px,
-  .y   = (Slot / tiles_a_side) * tile_pixels * px,
+  .hidden = crui::bind(empties[Slot]),
+  .src    = crui::bind(tiles[Slot]),
+  .x      = crui::bind(lefts[Slot]),
+  .y      = crui::bind(tops[Slot]),
 });
 
 constexpr auto map = crui::group(
   {
+    .id         = "map",
     .scroll_dir = "none",
     .style      = crui::look<"page">,
     .on_clicked = [] { show(screen::navigation); },
@@ -565,26 +604,33 @@ constexpr auto map = crui::group(
   },
   crui::group(
     {
+      .id            = "sheet",
       .clickable     = false,
       .ignore_layout = true,
       .scrollable    = false,
-      .size          = {sheet * px, sheet * px},
-      .x             = crui::bind(sheet_left),
-      .y             = crui::bind(sheet_top),
+      .size          = {across * px, across * px},
       .style         = crui::look<"map-grid">,
     },
     tile_at<0>, tile_at<1>, tile_at<2>, tile_at<3>, tile_at<4>, tile_at<5>, tile_at<6>, tile_at<7>,
     tile_at<8>
   ),
-  crui::group({.clickable = false, .scrollable = false, .style = crui::look<"map-place">}), now,
+  crui::group({
+    .clickable  = false,
+    .scrollable = false,
+    .x          = crui::bind(dot_x),
+    .y          = crui::bind(dot_y),
+    .style      = crui::look<"map-place">,
+  }),
+  now,
   crui::label(
     {.text = "© OpenStreetMap contributors", .style = crui::look<"map-credit"> | caption_text}
   )
 );
 ```
 
-- The sheet's place follows two states, so moving the map sets two numbers and builds nothing.
-- Which tiles lie around a place is plain arithmetic in `tiles.hpp` (`tiles_around`), checked on the desk by `watch_tiles`.
+- A finger moves two states (`crui::dragged`), and each picture's place follows from them, so moving the map builds nothing.
+- A tile keeps its slot while the view passes over it (`tiles_at`): a move by one tile empties three slots, which show nothing until the platform has written them.
+- Which tiles lie around a point is plain arithmetic in `tiles.hpp`, checked on the desk by `watch_tiles`.
 - On the board the nine rooms lie in external memory, and the tiles come from OpenStreetMap over Wi-Fi, where the map shows its credit.
 
 ## The design
