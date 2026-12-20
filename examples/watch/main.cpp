@@ -17,7 +17,6 @@
 
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
-#include <crui/pixels.hpp>
 #include <crui/png.hpp>
 #include <crui/pointer.hpp>
 #include <crui/signal.hpp>
