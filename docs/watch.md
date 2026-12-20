@@ -3,7 +3,7 @@
 A whole application to read before you start your own: nine screens of a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
-Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>` and `<crui/pixels.hpp>` in the code of this page.
+Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>` and `<crui/pixels.hpp>` in the code of this page.
 
 ![The watch face: the time, the date and three complications](media/watch-face.png)
 
@@ -20,7 +20,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one |
 | Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
-| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, a double tap brings it nearer, the bezel changes the zoom, one key opens the navigation and one brings the map back to the place |
+| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, a double tap brings it nearer, the bezel changes the zoom, one tap brings the map back to the place, and a finger that stays still opens the navigation |
 | Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
@@ -44,7 +44,7 @@ A swipe up that starts at the bottom edge of the face brings the launcher, and a
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
-The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map, a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), and two keys on it open the navigation and bring it back to the wearer's place. The town in the picture here is invented and drawn by the example.
+The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map, a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), one tap brings it back to the wearer's place, and a finger that stays still for half a second opens the navigation.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -657,6 +657,29 @@ void back_to_the_place() {
   pan_y = crui::length{0 * px};
 }
 
+// One tap brings the map back to the place, once no second tap has made it a double tap. A double tap and
+// a long press are no tap. The task belongs to the whole program: it only sets states.
+constinit int taps = 0;
+crui::task<> tapped_once() {
+  const int mine = ++taps;
+  co_await crui::sleep(*tok.duration.map_tap);
+  if (mine == taps) back_to_the_place();
+}
+void tapped() { crui::spawn(tapped_once()); }
+void tapped_twice() {
+  ++taps;
+  zoom_in();
+}
+
+// A finger that stays still on the map opens the navigation; one that moves the map is no such finger. The
+// task belongs to the page.
+crui::task<> follow_a_hold(crui::obj page) {
+  while (!co_await crui::hold(page, *tok.duration.map_hold)) {
+  }
+  ++taps;
+  show(screen::navigation);
+}
+
 void moved(crui::length, crui::length) { place(); }
 constinit crui::effect view_follows{&moved, pan_x, pan_y};
 
@@ -673,7 +696,8 @@ constexpr auto map = crui::group(
     .id                = "map",
     .scroll_dir        = "none",
     .style             = crui::look<"page">,
-    .on_double_clicked = &zoom_in,
+    .on_double_clicked = &tapped_twice,
+    .on_single_clicked = &tapped,
     .on_swiped         = &not_a_tap,
     .on_turned         = &turned,
   },
@@ -703,15 +727,6 @@ constexpr auto map = crui::group(
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place">,
   }),
-  crui::button(
-    {.style      = crui::look<"square map-key map-key-left">,
-     .on_clicked = [] { show(screen::navigation); }},
-    crui::icon<"signpost">({.style = control_icons})
-  ),
-  crui::button(
-    {.style = crui::look<"square map-key map-key-right">, .on_clicked = &back_to_the_place},
-    crui::icon<"crosshair">({.style = control_icons})
-  ),
   now,
   crui::label({
     .hidden = crui::bind(zoom_unsaid),

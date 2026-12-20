@@ -1,6 +1,7 @@
 // The map: nine tiles around the wearer as one sheet under the round face, a dot where the wearer is, and
 // whose map it is. The platform fetches the tiles and writes their pixels. A finger moves the map, a double
-// tap brings it nearer, the bezel changes the zoom both ways, and two keys open the navigation and bring the map back to the wearer.
+// tap brings it nearer, the bezel changes the zoom both ways, one tap brings the map back to the wearer,
+// and a finger that stays still opens the navigation.
 
 #include "now.hpp"
 #include "pages.hpp"
@@ -12,7 +13,6 @@
 
 #include <crui/crui.hpp>
 #include <crui/gesture.hpp>
-#include <crui/icons.hpp>
 #include <crui/look.hpp>
 #include <crui/pixels.hpp>
 #include <crui/shown.hpp>
@@ -159,6 +159,29 @@ void back_to_the_place() {
   pan_y = crui::length{0 * px};
 }
 
+// One tap brings the map back to the place, once no second tap has made it a double tap. A double tap and
+// a long press are no tap. The task belongs to the whole program: it only sets states.
+constinit int taps = 0;
+crui::task<> tapped_once() {
+  const int mine = ++taps;
+  co_await crui::sleep(*tok.duration.map_tap);
+  if (mine == taps) back_to_the_place();
+}
+void tapped() { crui::spawn(tapped_once()); }
+void tapped_twice() {
+  ++taps;
+  zoom_in();
+}
+
+// A finger that stays still on the map opens the navigation; one that moves the map is no such finger. The
+// task belongs to the page.
+crui::task<> follow_a_hold(crui::obj page) {
+  while (!co_await crui::hold(page, *tok.duration.map_hold)) {
+  }
+  ++taps;
+  show(screen::navigation);
+}
+
 void moved(crui::length, crui::length) { place(); }
 constinit crui::effect view_follows{&moved, pan_x, pan_y};
 
@@ -175,7 +198,8 @@ constexpr auto map = crui::group(
     .id                = "map",
     .scroll_dir        = "none",
     .style             = crui::look<"page">,
-    .on_double_clicked = &zoom_in,
+    .on_double_clicked = &tapped_twice,
+    .on_single_clicked = &tapped,
     .on_swiped         = &not_a_tap,
     .on_turned         = &turned,
   },
@@ -205,15 +229,6 @@ constexpr auto map = crui::group(
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place">,
   }),
-  crui::button(
-    {.style      = crui::look<"square map-key map-key-left">,
-     .on_clicked = [] { show(screen::navigation); }},
-    crui::icon<"signpost">({.style = control_icons})
-  ),
-  crui::button(
-    {.style = crui::look<"square map-key map-key-right">, .on_clicked = &back_to_the_place},
-    crui::icon<"crosshair">({.style = control_icons})
-  ),
   now,
   crui::label({
     .hidden = crui::bind(zoom_unsaid),
@@ -243,6 +258,7 @@ void start(crui::held<map> page) {
   view_follows.start();
   const auto face = page->get<"map">();
   crui::spawn(follow_the_finger(face), face);
+  crui::spawn(follow_a_hold(face), face);
 }
 
 }  // namespace
