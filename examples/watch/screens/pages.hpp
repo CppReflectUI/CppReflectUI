@@ -71,7 +71,8 @@ struct weather_told {
 void set_weather(weather_told told);
 
 // The map: nine pictures of one tile each, around the centre of the view. The page owns the centre: it
-// starts at the wearer's place, which a platform tells (`set_map_home`), and a finger moves it. A platform
+// starts at the wearer's place, which a platform tells (`set_map_home`), a finger moves it and a double tap
+// changes its zoom. A platform
 // asks where the centre is (`map_centre`), works out the tiles there (`tiles_at`, which gives each tile its
 // slot), writes a tile's pixels into the picture of its slot and says so (`map_holds`). A slot shows
 // nothing until it holds the tile the view wants there.

@@ -20,7 +20,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one |
 | Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
-| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, a tap opens the navigation |
+| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, a double tap brings it nearer, one key opens the navigation and one brings the map back to the place |
 | Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
@@ -44,7 +44,7 @@ A swipe up that starts at the bottom edge of the face brings the launcher, and a
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
-The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map. The town in the picture here is invented and drawn by the example.
+The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map, a double tap brings it a zoom nearer (the third gives back the first zoom), and two keys on it open the navigation and bring it back to the wearer's place. The town in the picture here is invented and drawn by the example.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -550,6 +550,9 @@ constinit map_picture tiles[tile_count]{
 constinit map_point home{};
 constinit crui::state pan_x{crui::length{0 * px}};
 constinit crui::state pan_y{crui::length{0 * px}};
+// A double tap brings the map a zoom nearer, twice; the third brings back the zoom it began with.
+constexpr int nearest = 2;
+constinit int nearer  = 0;
 constexpr int furthest =
   8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
 
@@ -609,6 +612,27 @@ void place() {
   dot_y                  = crui::length{-pan_y.get().raw() * px};
 }
 
+crui::length within(std::int64_t pan) {
+  return crui::length{static_cast<int>(std::clamp<std::int64_t>(pan, -furthest, furthest)) * px};
+}
+
+// The middle of the face stays on its ground while the zoom changes.
+void zoom_in() {
+  const int steps = nearer == nearest ? -nearest : 1;
+  nearer += steps;
+  home                 = at_zoom(home, home.zoom + steps);
+  const crui::length x = within(at_steps(pan_x.get().raw(), steps));
+  const crui::length y = within(at_steps(pan_y.get().raw(), steps));
+  pan_x                = x;
+  pan_y                = y;
+  place();
+}
+
+void back_to_the_place() {
+  pan_x = crui::length{0 * px};
+  pan_y = crui::length{0 * px};
+}
+
 void moved(crui::length, crui::length) { place(); }
 constinit crui::effect view_follows{&moved, pan_x, pan_y};
 
@@ -622,11 +646,11 @@ constexpr auto tile_at = crui::image({
 
 constexpr auto map = crui::group(
   {
-    .id         = "map",
-    .scroll_dir = "none",
-    .style      = crui::look<"page">,
-    .on_clicked = [] { show(screen::navigation); },
-    .on_swiped  = &not_a_tap,
+    .id                = "map",
+    .scroll_dir        = "none",
+    .style             = crui::look<"page">,
+    .on_double_clicked = &zoom_in,
+    .on_swiped         = &not_a_tap,
   },
   crui::group(
     {
@@ -654,6 +678,15 @@ constexpr auto map = crui::group(
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place">,
   }),
+  crui::button(
+    {.style      = crui::look<"square map-key map-key-left">,
+     .on_clicked = [] { show(screen::navigation); }},
+    crui::icon<"signpost">({.style = control_icons})
+  ),
+  crui::button(
+    {.style = crui::look<"square map-key map-key-right">, .on_clicked = &back_to_the_place},
+    crui::icon<"crosshair">({.style = control_icons})
+  ),
   now,
   crui::label(
     {.text = "© OpenStreetMap contributors", .style = crui::look<"map-credit"> | caption_text}

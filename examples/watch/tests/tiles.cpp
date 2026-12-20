@@ -104,6 +104,11 @@ int a_small_move_changes_no_tile() {
   return 0;
 }
 
+// A zoom nearer doubles a point's pixels, and a zoom further halves them, also left of the first tile.
+static_assert(watch::at_zoom({15, 1000, -6}, 17) == watch::map_point{17, 4000, -24});
+static_assert(watch::at_zoom({17, 4001, -23}, 15) == watch::map_point{15, 1000, -6});
+static_assert(watch::at_zoom({15, 7, 9}, 15) == watch::map_point{15, 7, 9});
+
 }  // namespace
 
 int main() {

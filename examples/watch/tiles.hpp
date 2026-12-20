@@ -51,4 +51,16 @@ map_point point_of(std::int32_t latitude, std::int32_t longitude, int zoom);
 // view holds it, and a view that moves on by a tile changes three slots.
 tile_view tiles_at(map_point centre, int across);
 
+// The same point of the ground at another zoom: each zoom nearer doubles the pixels.
+constexpr std::int64_t at_steps(std::int64_t pixels, int nearer) {
+  return nearer >= 0 ? pixels * (std::int64_t{1} << nearer) : pixels >> -nearer;
+}
+constexpr map_point at_zoom(map_point point, int zoom) {
+  return {
+    .zoom = zoom,
+    .x    = at_steps(point.x, zoom - point.zoom),
+    .y    = at_steps(point.y, zoom - point.zoom)
+  };
+}
+
 }  // namespace watch

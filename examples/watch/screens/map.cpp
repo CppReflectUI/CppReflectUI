@@ -1,5 +1,6 @@
 // The map: nine tiles around the wearer as one sheet under the round face, a dot where the wearer is, and
-// whose map it is. The platform fetches the tiles and writes their pixels; a tap opens the navigation.
+// whose map it is. The platform fetches the tiles and writes their pixels. A finger moves the map, a double
+// tap brings it nearer, and two keys open the navigation and bring the map back to the wearer.
 
 #include "now.hpp"
 #include "pages.hpp"
@@ -11,10 +12,12 @@
 
 #include <crui/crui.hpp>
 #include <crui/gesture.hpp>
+#include <crui/icons.hpp>
 #include <crui/look.hpp>
 #include <crui/pixels.hpp>
 #include <crui/shown.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -47,6 +50,9 @@ constinit map_picture tiles[tile_count]{
 constinit map_point home{};
 constinit crui::state pan_x{crui::length{0 * px}};
 constinit crui::state pan_y{crui::length{0 * px}};
+// A double tap brings the map a zoom nearer, twice; the third brings back the zoom it began with.
+constexpr int nearest = 2;
+constinit int nearer  = 0;
 constexpr int furthest =
   8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
 
@@ -106,6 +112,27 @@ void place() {
   dot_y                  = crui::length{-pan_y.get().raw() * px};
 }
 
+crui::length within(std::int64_t pan) {
+  return crui::length{static_cast<int>(std::clamp<std::int64_t>(pan, -furthest, furthest)) * px};
+}
+
+// The middle of the face stays on its ground while the zoom changes.
+void zoom_in() {
+  const int steps = nearer == nearest ? -nearest : 1;
+  nearer += steps;
+  home                 = at_zoom(home, home.zoom + steps);
+  const crui::length x = within(at_steps(pan_x.get().raw(), steps));
+  const crui::length y = within(at_steps(pan_y.get().raw(), steps));
+  pan_x                = x;
+  pan_y                = y;
+  place();
+}
+
+void back_to_the_place() {
+  pan_x = crui::length{0 * px};
+  pan_y = crui::length{0 * px};
+}
+
 void moved(crui::length, crui::length) { place(); }
 constinit crui::effect view_follows{&moved, pan_x, pan_y};
 
@@ -119,11 +146,11 @@ constexpr auto tile_at = crui::image({
 
 constexpr auto map = crui::group(
   {
-    .id         = "map",
-    .scroll_dir = "none",
-    .style      = crui::look<"page">,
-    .on_clicked = [] { show(screen::navigation); },
-    .on_swiped  = &not_a_tap,
+    .id                = "map",
+    .scroll_dir        = "none",
+    .style             = crui::look<"page">,
+    .on_double_clicked = &zoom_in,
+    .on_swiped         = &not_a_tap,
   },
   crui::group(
     {
@@ -151,6 +178,15 @@ constexpr auto map = crui::group(
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place">,
   }),
+  crui::button(
+    {.style      = crui::look<"square map-key map-key-left">,
+     .on_clicked = [] { show(screen::navigation); }},
+    crui::icon<"signpost">({.style = control_icons})
+  ),
+  crui::button(
+    {.style = crui::look<"square map-key map-key-right">, .on_clicked = &back_to_the_place},
+    crui::icon<"crosshair">({.style = control_icons})
+  ),
   now,
   crui::label(
     {.text = "© OpenStreetMap contributors", .style = crui::look<"map-credit"> | caption_text}
@@ -184,7 +220,7 @@ constinit const crui::page map_page = crui::page_of<map, {.on_shown = &start}>;
 map_picture& map_tile(int slot) { return tiles[static_cast<std::size_t>(slot)]; }
 
 void set_map_home(map_point where) {
-  home = where;
+  home = at_zoom(where, where.zoom + nearer);
   place();
 }
 
