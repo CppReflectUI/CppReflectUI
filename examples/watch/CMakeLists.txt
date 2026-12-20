@@ -57,6 +57,7 @@ target_compile_options(board_png_rows PRIVATE --embed-dir=${port}/watch/tests)
 target_compile_features(board_png_rows PRIVATE cxx_std_26)
 # The tile arithmetic of the map knows no screen either.
 add_executable(watch_tiles tests/tiles.cpp tiles.cpp)
+target_compile_features(watch_tiles PRIVATE cxx_std_26)  # the editor check reads the file with these flags
 foreach(check board_place_text board_forecast board_png_rows watch_tiles)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
