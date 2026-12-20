@@ -54,10 +54,61 @@ int the_view_is_covered() {
   return 0;
 }
 
+// The same place as a point: 16383 tiles and 221 pixels from the west, 10900 tiles and 130 from the north.
+int a_point_is_the_place_in_pixels() {
+  const auto point = watch::point_of(51'477'900, -1'500, 15);
+  if (point != watch::map_point{15, 16383 * 256 + 221, 10900 * 256 + 130}) return 9;
+  return 0;
+}
+
+// The tiles of a point are the tiles of its place, each in the slot of its column and row in threes.
+int a_tile_has_a_slot_of_its_own() {
+  const auto point  = watch::point_of(51'477'900, -1'500, 15);
+  const auto around = watch::tiles_around(51'477'900, -1'500, 15, across);
+  const auto view   = watch::tiles_at(point, across);
+  for (const placed_tile& one : around) {
+    const auto slot = static_cast<std::size_t>(one.which.y % 3 * 3 + one.which.x % 3);
+    if (view[slot] != one) return 10;
+  }
+  return 0;
+}
+
+// A view that moves one tile to the east keeps six tiles where they were and changes three slots.
+int a_move_by_a_tile_changes_three_slots() {
+  auto point        = watch::point_of(51'477'900, -1'500, 15);
+  const auto before = watch::tiles_at(point, across);
+  point.x += watch::tile_pixels;
+  const auto after = watch::tiles_at(point, across);
+  int kept = 0, changed = 0;
+  for (std::size_t slot = 0; slot < before.size(); ++slot) {
+    if (after[slot].which == before[slot].which) {
+      if (after[slot].left != before[slot].left - watch::tile_pixels) return 11;
+      ++kept;
+    } else {
+      ++changed;
+    }
+  }
+  return kept == 6 && changed == 3 ? 0 : 12;
+}
+
+// A view that moves a few pixels moves every tile by as much and changes none.
+int a_small_move_changes_no_tile() {
+  auto point        = watch::point_of(51'477'900, -1'500, 15);
+  const auto before = watch::tiles_at(point, across);
+  point.x += 20, point.y -= 30;
+  const auto after = watch::tiles_at(point, across);
+  for (std::size_t slot = 0; slot < before.size(); ++slot)
+    if (after[slot] != placed_tile{before[slot].which, before[slot].left - 20, before[slot].top + 30, true})
+      return 13;
+  return 0;
+}
+
 }  // namespace
 
 int main() {
-  for (const auto check : {&greenwich, &the_world_goes_round, &the_view_is_covered})
+  for (const auto check : {&greenwich, &the_world_goes_round, &the_view_is_covered,
+                           &a_point_is_the_place_in_pixels, &a_tile_has_a_slot_of_its_own,
+                           &a_move_by_a_tile_changes_three_slots, &a_small_move_changes_no_tile})
     if (const int failed = check(); failed != 0) return failed;
   std::puts("ok");
   return 0;

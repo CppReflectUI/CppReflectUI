@@ -35,4 +35,20 @@ using tile_view = std::array<placed_tile, tiles_a_side * tiles_a_side>;
 // view of `across` pixels each way. The place is in millionths of a degree.
 tile_view tiles_around(std::int32_t latitude, std::int32_t longitude, int zoom, int across);
 
+// A point of the map at one zoom, in pixels from the north west corner of the world.
+struct map_point {
+  int zoom;
+  std::int64_t x;
+  std::int64_t y;
+  friend constexpr bool operator==(const map_point&, const map_point&) = default;
+};
+
+// The point of a place, which is in millionths of a degree.
+map_point point_of(std::int32_t latitude, std::int32_t longitude, int zoom);
+
+// The nine tiles around a point, placed so that the point is the centre of a view of `across` pixels each
+// way. A tile's slot is its column and its row counted in threes, so a tile keeps its slot while a moving
+// view holds it, and a view that moves on by a tile changes three slots.
+tile_view tiles_at(map_point centre, int across);
+
 }  // namespace watch

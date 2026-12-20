@@ -55,4 +55,43 @@ tile_view tiles_around(std::int32_t latitude, std::int32_t longitude, int zoom, 
   return view;
 }
 
+map_point point_of(std::int32_t latitude, std::int32_t longitude, int zoom) {
+  const spot here = spot_of(latitude, longitude, zoom);
+  return {
+    .zoom = zoom,
+    .x    = std::llround(here.x * tile_pixels),
+    .y    = std::llround(here.y * tile_pixels),
+  };
+}
+
+namespace {
+
+// The whole part of `a / b` towards the lower number, and what is left, which is never negative.
+constexpr std::int64_t floored(std::int64_t a, std::int64_t b) { return a / b - (a % b < 0 ? 1 : 0); }
+constexpr int left_over(std::int64_t a, std::int64_t b) { return static_cast<int>(a - floored(a, b) * b); }
+
+}  // namespace
+
+tile_view tiles_at(map_point centre, int across) {
+  const std::int32_t tiles     = std::int32_t{1} << centre.zoom;
+  const std::int64_t middle_x  = floored(centre.x, tile_pixels);
+  const std::int64_t middle_y  = floored(centre.y, tile_pixels);
+  const int left               = across / 2 - left_over(centre.x, tile_pixels);
+  const int top                = across / 2 - left_over(centre.y, tile_pixels);
+  tile_view view{};
+  for (int down = -1; down <= 1; ++down)
+    for (int along = -1; along <= 1; ++along) {
+      const std::int64_t x = middle_x + along, y = middle_y + down;
+      const int slot       = left_over(y, tiles_a_side) * tiles_a_side + left_over(x, tiles_a_side);
+      view[static_cast<std::size_t>(slot)] = {
+        .which  = {.zoom = centre.zoom, .x = wrapped(static_cast<std::int32_t>(x % tiles), tiles),
+                   .y = static_cast<std::int32_t>(y)},
+        .left   = left + along * tile_pixels,
+        .top    = top + down * tile_pixels,
+        .exists = y >= 0 && y < tiles,
+      };
+    }
+  return view;
+}
+
 }  // namespace watch
