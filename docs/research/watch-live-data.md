@@ -88,3 +88,15 @@ From the [board's page at Waveshare](https://www.waveshare.com/wiki/ESP32-S3-Tou
 - Nothing is stated about pins or a power switch shared with the I/O expander, the codec or the display; the summary has "power control initialization may also be required" for "specific chips" without naming one.
 - No card has been in this board with our code: `not measured`.
 
+
+### Two fingers on the board's touch chip
+
+Measured on the board, 2026-12-20, with a local trial build; mark: measured.
+
+- The vendor's driver of the CST9217 (`waveshare/esp_lcd_touch_cst9217`, the version the port pins) keeps one point: `CST9217_MAX_TOUCH_POINTS` is 1, it reads 10 bytes of the report and cuts the count to 1. `esp_lcd_touch_get_data` asked for two points gave one in each of about 27 touches.
+- The chip itself reports two. Read raw from register 0xD000 with room for two points (15 bytes: five bytes of the first point, the count in byte 5, the acknowledge 0xAB in byte 6, the second point from byte 7 in the layout of the first), the count was 2 while two fingers were down (25 changes between 1 and 2 in 90 s, never 3), and the second point had the status of a touch (6).
+- The two points follow the fingers: in a pinch the distance went from about 175 px to about 350 px and back, several times, in steps of a few pixels between reports; in a twist the line between them turned from lying flat (-264, 7) to standing (-5, -277).
+- The order of the two points is not fixed between touches: the same pair came as (-220, 64) and as (221, -70), so a gesture is worked out from the pair, not from "the first finger".
+- Not measured: how near two fingers may be before the chip joins them, and the rate of the reports with two fingers.
+
+What follows: two fingers on this board need the report read by the port itself, or a driver that keeps two points; the vendor's driver as pinned cannot give them.
