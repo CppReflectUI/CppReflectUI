@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch`: the bezel changes the map's zoom both ways. On the ESP32-S3 board a finger that slides along the rim of the round face turns the bezel, for every page that takes turns
 - `examples/watch`: a double tap brings the map a zoom nearer, and two keys on it open the navigation and bring it back to the wearer's place; one tap on the map no longer opens the navigation
 - `examples/watch`: a finger moves the map. The page owns the centre of the view, a tile keeps its picture while the view passes over it, and a platform fills the slots that came into view once the map rests
 - `examples/watch`: MAP opens a map, nine pictures of 256 px (`crui::pixels`) that a platform fills with the tiles around a place, with a dot at the place and the credit of the source; a tap opens the navigation. On the ESP32-S3 board the tiles come from OpenStreetMap over Wi-Fi and are decoded into external memory
