@@ -69,8 +69,8 @@ constexpr void write_pixel(std::uint8_t* to, lv_color_t colour) {
 namespace crui {
 
 template <int Width, int Height>
-  requires detail::pixel_size<Width, Height>
-struct pixel_room {
+  requires detail::pixel_size<Width, Height> && detail::included<"crui/pixels.hpp">
+struct pixel_room<Width, Height> {
   alignas(LV_DRAW_BUF_ALIGN) std::uint8_t memory[detail::row_bytes(Width) * Height];
 };
 

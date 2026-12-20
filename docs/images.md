@@ -2,7 +2,7 @@
 
 The compiler decodes a PNG file and stores its pixels in read-only memory, in the form the display draws fastest. The device needs no decoder and no heap.
 
-Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes.
+Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>` for a picture the program writes.
 
 A picture decoded by the compiler is in `#include <crui/image.hpp>`, and one decoded on the device in `#include <crui/encoded_image.hpp>` (see [Which header](which-header.md)).
 
@@ -154,6 +154,70 @@ crui::image({.src = crui::encoded_image<photo_jpg>})
 - LVGL decodes a PNG into four bytes for each pixel on its heap, and a JPEG in small blocks.
 - Without LVGL's image cache, a picture is decoded again each time it is drawn.
 - A progressive JPEG is refused with a message: LVGL's decoder reads baseline files only.
+
+## A picture the program writes
+
+Some pictures do not exist when the program is built: a map tile that arrives over a network, a camera frame, a chart of measured values. `crui::pixels` is a picture whose pixels the program writes while it runs, in memory the program gives it:
+
+![A dark chart with a grid and a yellow saw-tooth line, and a line of text below](media/pixels.png)
+
+<!-- snippet: examples/pixels/main.cpp picture -->
+```cpp
+constexpr int wide = 240;
+constexpr int high = 96;
+
+constinit crui::pixel_room<wide, high> room;  // the bytes, all zeros until they are written
+constinit crui::pixels chart{room};           // the picture over them
+```
+
+An image follows the picture as it follows a state:
+
+<!-- snippet: examples/pixels/main.cpp tree -->
+```cpp
+constexpr auto ui = crui::box(
+  {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = crui::bind(chart)}),
+  crui::label({.align = "bottom_mid", .text = "Drawn by the program, pixel by pixel"})
+);
+```
+
+The program writes the pixels and then says that they changed:
+
+<!-- snippet: examples/pixels/main.cpp draw -->
+```cpp
+constexpr auto ground = crui::rgb(0x10202c);
+constexpr auto grid   = crui::rgb(0x2c4858);
+constexpr auto trace  = crui::rgb(0xffb000);
+
+constexpr int grid_every = 24;  // pixels between two lines of the grid
+constexpr int teeth      = 4;   // of the saw the trace follows
+constexpr int margin     = 8;   // the trace stays this far from the upper and the lower edge
+
+// How high the trace is at `x`: a saw that rises and falls.
+constexpr int trace_at(int x) {
+  const int tooth = wide / teeth, swing = high - 2 * margin;
+  const int along = x % tooth;
+  const int up    = along < tooth / 2 ? along : tooth - along;
+  return high - margin - up * swing / (tooth / 2);
+}
+
+void draw() {
+  chart.fill(ground);
+  for (int y = 0; y < high; ++y)
+    for (int x = 0; x < wide; ++x)
+      if (x % grid_every == 0 || y % grid_every == 0) chart.put(x, y, grid);
+  for (int x = 0; x < wide; ++x) chart.put(x, trace_at(x), trace);
+  chart.changed();  // the image draws again
+}
+```
+
+- The room holds the pixels in the display's own form: two bytes a pixel on a display of 16 bits, four otherwise. It is all zeros at the start, so it takes no space in the program's file, and a board may place it in external memory.
+- The picture keeps the address of its room, and the widgets keep the address of the picture: both are declared before the tree, never copied, and outlive the widgets that follow them.
+- `put(x, y, colour)` and `fill(colour)` take a colour. A decoder that makes the display's bytes itself writes into `row(y)`, or into `rows()`, all rows as one piece with `stride()` bytes from one row to the next.
+- Nothing follows a single `put`. Call `changed()` once after a batch of writes, and every image that follows the picture draws again.
+- Write the pixels where the tree is changed, in the loop of the application. A task of another thread hands the bytes over first.
+- The picture is opaque. It has no alpha plane and no palette.
+- CppReflectUI allocates nothing for it.
+- It is written for LVGL's image cache turned off, which is LVGL's default. With the cache on, LVGL may keep drawing the pixels it remembered.
 
 ## Rules and limits
 

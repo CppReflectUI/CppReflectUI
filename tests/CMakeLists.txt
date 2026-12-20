@@ -1188,6 +1188,19 @@ if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
   set_tests_properties(example_images_picture PROPERTIES FIXTURES_REQUIRED example_images_picture)
 endif()
 
+# The example of the run-time picture in docs/images.md. Its picture is the one on the page.
+add_executable(example_pixels ${PROJECT_SOURCE_DIR}/examples/pixels/main.cpp)
+target_link_libraries(example_pixels PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_pixels_out)
+add_test(NAME example_pixels COMMAND example_pixels WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_pixels_out)
+set_tests_properties(example_pixels PROPERTIES FIXTURES_SETUP example_pixels_picture)
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+  add_test(NAME example_pixels_picture
+           COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_pixels_out/pixels.png
+                   ${PROJECT_SOURCE_DIR}/docs/media/pixels.png)
+  set_tests_properties(example_pixels_picture PROPERTIES FIXTURES_REQUIRED example_pixels_picture)
+endif()
+
 # The example of docs/images.md with each picture decoded in a file of its own: the same picture as example_images.
 set(images_split_dir ${PROJECT_SOURCE_DIR}/examples/images_split)
 add_executable(example_images_split ${images_split_dir}/main.cpp ${images_split_dir}/image_sky.cpp
@@ -1717,6 +1730,8 @@ cppreflectui_compile_fail(missing_header_resolved_tokens "crui::resolved_tokens 
 cppreflectui_compile_fail(missing_header_image_of "crui::image_of is in <crui/image.hpp>: add #include <crui/image.hpp>")
 cppreflectui_compile_fail(missing_header_encoded_image "crui::encoded_image is in <crui/encoded_image.hpp>: add #include <crui/encoded_image.hpp>")
 cppreflectui_compile_fail(missing_header_pixels "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
+cppreflectui_compile_fail(missing_header_pixel_room "crui::pixel_room is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
+cppreflectui_compile_fail(pixels_temporary_room "the picture keeps the address of its room: declare the room first")
 cppreflectui_compile_fail(missing_header_runtime "crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>")
 cppreflectui_compile_fail(missing_header_one_of "crui::one_of is in <crui/one_of.hpp>: add #include <crui/one_of.hpp>")
 cppreflectui_compile_fail(missing_header_pointer "crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>")

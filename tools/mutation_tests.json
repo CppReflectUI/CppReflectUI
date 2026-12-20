@@ -133,8 +133,8 @@
       "targets": "input_queue pointer encoder window_app"
     },
     "include/crui/pixels.hpp": {
-      "tests": "^pixels$|missing_header_pixels",
-      "targets": "pixels"
+      "tests": "^pixels$|missing_header_pixel|fail_pixels|^example_pixels",
+      "targets": "pixels example_pixels"
     },
     "include/crui/image.hpp": {
       "tests": "^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
