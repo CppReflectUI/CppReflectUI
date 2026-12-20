@@ -20,7 +20,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
-  foreach(picture face quick_settings volume applications launcher_moving navigation map_options messages notification
+  foreach(picture face quick_settings volume applications launcher_moving map navigation map_options messages notification
                   media agenda agenda_yesterday back pairing message weather timer stopwatch alarm torch breath
                   water dice sums about)
     string(REPLACE "_" "-" reference ${picture})

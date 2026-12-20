@@ -3,7 +3,7 @@
 A whole application to read before you start your own: nine screens of a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
-Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>` and `<crui/icons.hpp>` in the code of this page.
+Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>` and `<crui/pixels.hpp>` in the code of this page.
 
 ![The watch face: the time, the date and three complications](media/watch-face.png)
 
@@ -20,6 +20,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one |
 | Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
+| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a tap opens the navigation |
 | Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
@@ -43,6 +44,7 @@ A swipe up that starts at the bottom edge of the face brings the launcher, and a
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
+The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around a place (`map_tile`, `set_map`), a dot at the place, and the credit of the map's source. The town in the picture here is invented and drawn by the example.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -515,6 +517,75 @@ constexpr auto list = crui::group(
 ```
 
 A message that arrives is shown at once, over whatever screen is open (unless POP-UPS is switched off in the quick settings, when it only joins the list), and stays in the list when it is closed. DISMISS takes it off the list and the platform tells the phone, which clears it there. The board's side of this is `ports/esp32s3_amoled_175`: Apple's notification service over Bluetooth LE.
+
+## The map: pictures the platform fills
+
+The map is nine pictures side by side, each a `crui::pixels` of one tile ([Images](images.md#a-picture-the-program-writes)).
+The page knows no network and no file format: a platform decodes a tile into a picture's rows, says that it changed, and tells the page where the sheet of nine lies so that the place is under the dot.
+
+![A map of an invented town, a dot at its centre, the time above and the credit below](media/watch-map.png)
+
+<!-- snippet: examples/watch/screens/map.cpp map -->
+```cpp
+constexpr int tile_count = tiles_a_side * tiles_a_side;
+constexpr int sheet      = tiles_a_side * tile_pixels;
+
+// The pixels of the tiles are nothing but zeros until a tile is written, so a device keeps them where
+// its zeroed data lies.
+constinit crui::pixel_room<tile_pixels, tile_pixels> rooms[tile_count];
+constinit map_picture tiles[tile_count]{
+  map_picture{rooms[0]},
+  map_picture{rooms[1]},
+  map_picture{rooms[2]},
+  map_picture{rooms[3]},
+  map_picture{rooms[4]},
+  map_picture{rooms[5]},
+  map_picture{rooms[6]},
+  map_picture{rooms[7]},
+  map_picture{rooms[8]},
+};
+
+// Where the sheet's corner lies on the face.
+constinit crui::state sheet_left{crui::length{0 * px}};
+constinit crui::state sheet_top{crui::length{0 * px}};
+
+template <int Slot>
+constexpr auto tile_at = crui::image({
+  .src = crui::bind(tiles[Slot]),
+  .x   = (Slot % tiles_a_side) * tile_pixels * px,
+  .y   = (Slot / tiles_a_side) * tile_pixels * px,
+});
+
+constexpr auto map = crui::group(
+  {
+    .scroll_dir = "none",
+    .style      = crui::look<"page">,
+    .on_clicked = [] { show(screen::navigation); },
+    .on_swiped  = &not_a_tap,
+  },
+  crui::group(
+    {
+      .clickable     = false,
+      .ignore_layout = true,
+      .scrollable    = false,
+      .size          = {sheet * px, sheet * px},
+      .x             = crui::bind(sheet_left),
+      .y             = crui::bind(sheet_top),
+      .style         = crui::look<"map-grid">,
+    },
+    tile_at<0>, tile_at<1>, tile_at<2>, tile_at<3>, tile_at<4>, tile_at<5>, tile_at<6>, tile_at<7>,
+    tile_at<8>
+  ),
+  crui::group({.clickable = false, .scrollable = false, .style = crui::look<"map-place">}), now,
+  crui::label(
+    {.text = "© OpenStreetMap contributors", .style = crui::look<"map-credit"> | caption_text}
+  )
+);
+```
+
+- The sheet's place follows two states, so moving the map sets two numbers and builds nothing.
+- Which tiles lie around a place is plain arithmetic in `tiles.hpp` (`tiles_around`), checked on the desk by `watch_tiles`.
+- On the board the nine rooms lie in external memory, and the tiles come from OpenStreetMap over Wi-Fi, where the map shows its credit.
 
 ## The design
 
