@@ -400,11 +400,34 @@ int zoom_the_map(
   return turn_the_zoom(app, knob, home) ? 0 : 139;
 }
 
+void press_the_bezel(crui::application& app, crui::encoder<>& knob) {
+  knob.press();
+  steps(app, 2);
+  knob.release();
+  steps(app, settled);
+}
+
+// A swipe from an edge of the face is no drag of the map: the one from the top brings the quick settings,
+// the one from the bottom takes them away again, and a second one leaves the map for the face. The centre
+// of the map stays where it was, and the bezel opens the map again from the applications.
+int leave_the_map(crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger) {
+  const map_point before = map_centre();
+  pull_down(app, finger);
+  if (current.get() == screen::map) return 140;
+  pull_up(app, finger);
+  if (current.get() != screen::map) return 141;
+  if (!leave_it(app, finger)) return 142;
+  press_the_bezel(app, knob);
+  if (current.get() != screen::map) return 143;
+  return map_centre() == before ? 0 : 144;
+}
+
 int use_the_map(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   if (const int wrong = move_the_map(app, finger, screen)) return wrong;
-  return zoom_the_map(app, knob, finger, screen);
+  if (const int wrong = zoom_the_map(app, knob, finger, screen)) return wrong;
+  return leave_the_map(app, knob, finger);
 }
 
 // A press of the bezel opens the application at the centre: the map. It shows the tiles a platform
@@ -413,10 +436,7 @@ int use_the_map(
 int open_the_navigation(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
-  knob.press();
-  steps(app, 2);
-  knob.release();
-  steps(app, settled);
+  press_the_bezel(app, knob);
   if (current.get() != screen::map) return 128;
   set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
   draw_the_town();
