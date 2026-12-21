@@ -1463,6 +1463,8 @@ if(Python3_FOUND)
   add_test(NAME compile_cost_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_compile_cost.py)
   # The nightly mutation run: which headers it mutates, its time budget and its summary.
   add_test(NAME mutation_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_mutation.py)
+  # The nightly issues: one open issue for each kind, found by its marker, commented on, opened or closed.
+  add_test(NAME nightly_issue_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_nightly_issue.py)
   # The longest symbol of that object file stays under a budget that no picture's pixels could fit in.
   set(CPPREFLECTUI_SYMBOL_BUDGET 4096)
   add_test(NAME image_symbols COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_symbols.py
