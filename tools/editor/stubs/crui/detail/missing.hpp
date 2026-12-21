@@ -187,6 +187,11 @@ class touch {
   explicit touch(display&) {}
 };
 
+// crui/painted.hpp
+template <class F, class... States>
+  requires detail::not_read<"crui/painted.hpp", F, States...>
+stub::anything painted(F, const States&...) = delete("crui::painted is in <crui/painted.hpp>: add #include <crui/painted.hpp>");
+
 // crui/pixels.hpp
 namespace detail {
 inline constexpr int most_pixels_a_side = 65'535;
