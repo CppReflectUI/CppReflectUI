@@ -9,11 +9,17 @@
 namespace board {
 
 // Starts advertising as "ReflectWatch". Once the iPhone is paired and connected, the system clock holds its
-// local time; a new pairing asks for a code, which phone_pairing_code() says.
+// local time; a new pairing asks for a code, which phone_pairing_code() says. A link that was
+// paired without the code is ended.
 void start_phone();
 
 // Whether the iPhone has said the time since the board started.
 bool phone_told_the_time();
+
+// Gives up the keys of every paired phone and ends the link. The one way to pair anew: a phone
+// that is paired and asks for a new pairing is refused, since anything can say it is that phone.
+// The iPhone has to forget the watch too (Settings, Bluetooth) before it pairs again.
+void phone_forget();
 
 // The code to type on the iPhone while it pairs, and nothing otherwise.
 std::optional<std::uint32_t> phone_pairing_code();

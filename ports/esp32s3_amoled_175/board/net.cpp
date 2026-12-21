@@ -163,6 +163,14 @@ int status_of(esp_http_client_handle_t client) {
   return esp_http_client_perform(client) == ESP_OK ? esp_http_client_get_status_code(client) : 0;
 }
 
+// How strongly the network is heard, said when no answer came: it tells a weak link from a server that is
+// silent.
+void say_the_signal() {
+  wifi_ap_record_t network{};
+  if (esp_wifi_sta_get_ap_info(&network) != ESP_OK) return;
+  ESP_LOGW(tag, "no answer; the network is heard at %d dBm", network.rssi);
+}
+
 // A client that tells the server `agent` and keeps its connection between fetches.
 void* client_for(const char* url, const char* agent, session* owner) {
   esp_http_client_config_t config{};
@@ -193,15 +201,16 @@ void session::forget() {
 session::~session() { forget(); }
 
 std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t> into) {
+  status_ = 0;
   if (!online()) return std::nullopt;
   if (client_ == nullptr) client_ = client_for(url, agent_, this);
   const auto client = static_cast<esp_http_client_handle_t>(client_);
   if (client == nullptr || esp_http_client_set_url(client, url) != ESP_OK) return std::nullopt;
   into_ = into, came_ = 0, fits_ = true;
-  const int status = status_of(client);
-  ESP_LOGI(tag, "an answer of %u bytes, status %d", static_cast<unsigned>(came_), status);
-  if (status == 0) forget();  // the connection is of no use: the next fetch makes a new one
-  return status == ok_status && fits_ ? std::optional{came_} : std::nullopt;
+  status_ = status_of(client);
+  ESP_LOGI(tag, "an answer of %u bytes, status %d", static_cast<unsigned>(came_), status_);
+  if (status_ == 0) say_the_signal(), forget();  // the connection is of no use: the next fetch makes a new one
+  return status_ == ok_status && fits_ ? std::optional{came_} : std::nullopt;
 }
 
 std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into) {

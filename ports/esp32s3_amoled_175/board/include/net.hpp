@@ -37,6 +37,10 @@ class session {
   // server does not say 200, or the answer does not fit.
   std::optional<std::size_t> get(const char* url, std::span<std::uint8_t> into);
 
+  // The status of the last answer, and 0 when none came: the board was not online, or no connection was made
+  // or it broke.
+  int answered() const { return status_; }
+
   // For the client's events: takes a piece of the answer.
   void take(const void* piece, std::size_t bytes);
 
@@ -49,6 +53,7 @@ class session {
   std::span<std::uint8_t> into_;
   std::size_t came_ = 0;
   bool fits_        = true;
+  int status_       = 0;
 };
 
 }  // namespace board

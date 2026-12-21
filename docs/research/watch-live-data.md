@@ -65,6 +65,15 @@ From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles
 - The console's lines of that fetch were not read (nothing listened then), so the bytes of the answers and the time the nine took are `not measured`.
 - In ten minutes with Wi-Fi joined and no fetch, the link to the iPhone was not lost once. It has not been watched during a fetch.
 
+## A request for a tile with no answer
+
+`measured` 2026-12-21 on the board, from its console: indoors, Wi-Fi joined, the iPhone linked.
+
+- The map was opened by hand about a minute after a restart. The connection to tile.openstreetmap.org was not made twice in a row, 40 s apart: ESP-IDF's `esp-tls` gave up each time after the 10 s a request may take ("select() timeout"). The third try, 30 s after the second, brought the nine tiles in 5.2 s.
+- The station kept its address the whole time: the console has no "offline" line. On the same day, requests made 5 to 15 s after the network was joined were answered at once, three times.
+- The cause is `not established`. The signal was not logged then, and whether the link to the phone was busy is not known; the watch has one radio for both, and a fetch has not been watched beside the phone's link. A miss with no answer now says how strongly the network is heard, for the next time.
+- The map waited 30 s after each miss, so it showed its ground for 83 s. Since then a miss with no answer is asked for again after 2 s, then after twice as long each time up to 30 s, and a miss the server answered waits 30 s at once (`tile_misses` in `examples/watch/tiles.hpp`, checked in `examples/watch/tests/tiles.cpp`). The tile policy states no limit of requests; the short wait is ours, so that a connection which fails at once is not tried in a loop.
+
 ## A map that turns and zooms: what the board draws
 
 `measured` 2026-12-20 on the board (ESP32-S3 at 240 MHz, panel of 466 x 466, the nine tiles of 256 px in external RAM), with a trial build that is in no branch. The frames are the whole frames the display handed its panel, counted over two seconds.
@@ -87,7 +96,7 @@ From the [board's page at Waveshare](https://www.waveshare.com/wiki/ESP32-S3-Tou
 - The pins, from the table of the example `07_LVGL_SD_Test`: CS on GPIO41, MOSI on GPIO1, MISO on GPIO3, SCK on GPIO2. The same example is said to drive the card with SDMMC, so the three lines may be the command, the data and the clock of a one-bit SDMMC bus: the schematic decides, and it has not been read.
 - An ESP-IDF example `04_SD_MMC` mounts the FAT file system of the card. The page states no limit of the card's size and says nothing of exFAT.
 - Nothing is stated about pins or a power switch shared with the I/O expander, the codec or the display; the summary has "power control initialization may also be required" for "specific chips" without naming one.
-- No card has been in this board with our code: `not measured`.
+- Measured on the board, 2026-12-21, with a card the owner put in (14,832 MiB, FAT32): one-bit SDMMC with the clock on GPIO 2, the command on GPIO 1 and data line 0 on GPIO 3 mounts in 43 ms, with GPIO 41 (the card's fourth data line) held high. A test file of 64 KiB was written in 54 ms and read back in 35 ms, compared equal and deleted. Mark: measured. The watch never formats a card: when the mount fails the console says why and the card is formatted as FAT32 on a computer.
 
 
 ### Two fingers on the board's touch chip
@@ -101,3 +110,21 @@ Measured on the board, 2026-12-20, with a local trial build; mark: measured.
 - Not measured: how near two fingers may be before the chip joins them, and the rate of the reports with two fingers.
 
 What follows: two fingers on this board need the report read by the port itself, or a driver that keeps two points; the vendor's driver as pinned cannot give them.
+
+
+## A widget the program paints, on the board
+
+Measured on the board, 2026-12-21, with a local trial build that was never merged; mark: measured. A prototype painter drew the map's sheet in the draw event straight into LVGL's band of 80 lines of swapped RGB565 (format 27, 466 x 80), with the clock, the dot and the credit as widgets on top and nine real tiles. Each phase ran 4 s.
+
+| Phase | Every pixel: frames a second (ms painting a frame) | Every second pixel, twice |
+|---|---|---|
+| still | 12.5 (52.7) | 21.9 (17.6) |
+| pan | 12.5 (52.7) | 21.5 (17.7) |
+| pinch, 128 to 512 | 12.7 (51.8) | 21.9 (17.5) |
+| twist, a full turn | 10.6 (67.1) | 18.9 (25.8) |
+| twist at size 160 | 10.4 (69.9) | 17.3 (30.7) |
+
+- A frame costs about 28 ms beside the painting (the widgets on top and the send of six bands), so 15 frames a second leave the painter 38 ms.
+- The prototype looked a tile up for each pixel and swapped the bytes in a second pass, so it is slower than the loop of 2026-12-20 (26 to 36 ms for a turned, scaled frame). Its timer began before the wait for LVGL's own tasks of the layer: the 52 ms are not known to be the row loop alone.
+- The first run wrote four bytes a pixel into the band of two bytes and the board restarted in a loop. A feature that hands a program the rows must give them in a pixel type the program names and convert, or refuse.
+

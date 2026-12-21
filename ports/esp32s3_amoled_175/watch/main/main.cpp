@@ -10,6 +10,7 @@
 #include "state.hpp"
 
 #include <amoled_175.hpp>
+#include <card.hpp>
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
 #include <crui/touch.hpp>
@@ -194,6 +195,7 @@ crui::task<> follow_the_phone() {
     write_the_pairing_code();
     write_the_messages();
     tell_of_dismissals();
+    if (watch::take_a_forgetting()) board::phone_forget();
     sound_what_is_asked();
     show_the_weather();
     if (board::phone_told_the_time()) write_the_time();
@@ -216,6 +218,7 @@ extern "C" void app_main() {
   board::start_sound();
   board::start_net();
   board::start_place();
+  board::start_card();
   follow_the_weather();
   follow_the_map();
   crui::spawn(follow_the_phone());

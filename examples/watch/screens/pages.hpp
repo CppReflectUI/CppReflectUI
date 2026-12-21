@@ -95,4 +95,8 @@ int glasses_drunk();
 int dice_face();
 const char* sums_result();
 
+// Whether the wearer asked, on the page about the watch, to forget the paired phone: true once
+// for each time, for the platform to obey.
+bool take_a_forgetting();
+
 }  // namespace watch
