@@ -4,7 +4,9 @@
 
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 
 namespace watch {
@@ -88,5 +90,26 @@ constexpr tile_part part_of(tile which, int steps) {
 constexpr tile quarter_of(tile which, int along, int down) {
   return {.zoom = which.zoom + 1, .x = which.x * 2 + along, .y = which.y * 2 + down};
 }
+
+// The tries of a map that did not bring their tile, one after another. When no answer came at all (no
+// connection, or one that broke), the map asks again soon and waits longer after each further miss:
+// the first wait keeps a connection that fails at once from being tried in a loop. When the server
+// answered and refused, the map waits the longest time at once.
+inline constexpr std::chrono::milliseconds first_wait{2'000};
+inline constexpr std::chrono::milliseconds longest_wait{30'000};
+inline constexpr int wait_grows = 2;
+struct tile_misses {
+  std::chrono::milliseconds next = first_wait;
+
+  // A tile came: the next miss is a first one again.
+  constexpr void came() { next = first_wait; }
+
+  // A tile did not come: how long the map waits before it asks again.
+  constexpr std::chrono::milliseconds missed(bool an_answer_came) {
+    const auto wait = an_answer_came ? longest_wait : next;
+    next            = std::min(next * wait_grows, longest_wait);
+    return wait;
+  }
+};
 
 }  // namespace watch

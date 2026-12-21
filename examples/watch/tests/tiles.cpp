@@ -2,6 +2,7 @@
 // OpenStreetMap wiki's "Slippy map tilenames", in another language). The places are public ones.
 #include "../tiles.hpp"
 
+#include <chrono>
 #include <cstdio>
 
 namespace {
@@ -126,6 +127,20 @@ static_assert(watch::quarter_of({14, 3, 9}, 0, 1) == watch::tile{15, 6, 19});
 
 }  // namespace
 
+// A tile that did not come because nothing answered is asked for again after two seconds, then after twice
+// as long each time, up to half a minute. A tile that came makes the next miss a first one. A miss the server
+// answered waits half a minute at once.
+int a_miss_is_asked_again_soon() {
+  using namespace std::chrono_literals;
+  watch::tile_misses misses;
+  for (const std::chrono::milliseconds wait : {2s, 4s, 8s, 16s, 30s, 30s})
+    if (misses.missed(false) != wait) return 40;
+  misses.came();
+  if (misses.missed(false) != 2s) return 41;
+  misses.came();
+  return misses.missed(true) == 30s ? 0 : 42;
+}
+
 int main() {
   for (const auto check :
        {&greenwich,
@@ -134,7 +149,8 @@ int main() {
         &a_point_is_the_place_in_pixels,
         &a_tile_has_a_slot_of_its_own,
         &a_move_by_a_tile_changes_three_slots,
-        &a_small_move_changes_no_tile})
+        &a_small_move_changes_no_tile,
+        &a_miss_is_asked_again_soon})
     if (const int failed = check(); failed != 0) return failed;
   std::puts("ok");
   return 0;
