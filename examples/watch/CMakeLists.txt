@@ -45,13 +45,15 @@ foreach(file IN LISTS copied)
 endforeach()
 
 # The parts of the watch's port to the ESP32-S3 that know no board are checked on the desk: what the satellite
-# receiver's text says, and what the weather service answers.
+# receiver's text says, what the weather service answers, and what a card's first sector tells.
 set(port ${PROJECT_SOURCE_DIR}/ports/esp32s3_amoled_175)
 add_executable(board_place_text ${port}/board/tests/place_text.cpp ${port}/board/place_text.cpp)
 target_include_directories(board_place_text PRIVATE ${port}/board/include)
 add_executable(board_forecast ${port}/watch/tests/forecast.cpp ${port}/watch/main/forecast.cpp)
 target_include_directories(board_forecast PRIVATE ${port}/watch/main)
-foreach(check board_place_text board_forecast)
+add_executable(board_card_sector ${port}/board/tests/card_sector.cpp)
+target_include_directories(board_card_sector PRIVATE ${port}/board)
+foreach(check board_place_text board_forecast board_card_sector)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()
