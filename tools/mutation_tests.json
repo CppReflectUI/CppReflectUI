@@ -121,8 +121,8 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/crui/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^touch$|^signal_gesture$|^pointer_parts|^scenario$|^watch_page_memory$",
-      "targets": "pointer window_app app_loop concepts gesture dragged touch signal_gesture pointer_parts scenario"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^dragged_two$|^touch$|^signal_gesture$|^pointer_parts|^scenario$|^watch_page_memory$",
+      "targets": "pointer window_app app_loop concepts gesture dragged dragged_two touch signal_gesture pointer_parts scenario"
     },
     "include/crui/encoder.hpp": {
       "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$|^watch_page_memory$",
@@ -353,20 +353,24 @@
       "targets": "icons icons_font icons_search"
     },
     "include/crui/gesture.hpp": {
-      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|^dragged$|^dragged_internals$|^dragged_violation_|^touch$|fail_hold_|fail_swiped|fail_dragged_|fail_missing_header_swiped$|fail_missing_header_hold$|fail_missing_header_dragged$|^signal_gesture$",
-      "targets": "gesture gesture_internals dragged dragged_internals touch signal_gesture"
+      "tests": "^gesture$|^gesture_internals$|^gesture_violation_|^dragged$|^dragged_internals$|^dragged_violation_|^dragged_two$|^dragged_two_violation_|^touch$|fail_hold_|fail_swiped|fail_dragged_|fail_missing_header_swiped$|fail_missing_header_hold$|fail_missing_header_dragged$|^signal_gesture$",
+      "targets": "gesture gesture_internals dragged dragged_internals dragged_two touch signal_gesture"
     },
     "include/crui/touch.hpp": {
-      "tests": "^touch$|fail_touch_|fail_missing_header_touch$",
-      "targets": "touch"
+      "tests": "^touch$|^dragged_two$|fail_touch_|fail_missing_header_touch$",
+      "targets": "touch dragged_two"
     },
     "include/crui/detail/fingers.hpp": {
-      "tests": "^touch$",
-      "targets": "touch"
+      "tests": "^touch$|^dragged_two$|^dragged_two_violation_",
+      "targets": "touch dragged_two"
+    },
+    "include/crui/detail/pinch.hpp": {
+      "tests": "^pinch$|^dragged_two$",
+      "targets": "pinch dragged_two"
     },
     "include/crui/detail/click.hpp": {
-      "tests": "^dragged$|^dragged_internals$|^touch$",
-      "targets": "dragged dragged_internals touch"
+      "tests": "^dragged$|^dragged_internals$|^touch$|^dragged_two$",
+      "targets": "dragged dragged_internals touch dragged_two"
     },
     "include/crui/signal_gesture.hpp": {
       "tests": "^signal_gesture$",

@@ -770,6 +770,10 @@ static_assert(crui::gesture_settings<crui::gesture_limits>);
 crui::state<crui::percent> hold_progress{crui::percent{0}};
 crui::state<crui::length> drag_pan{0 * px};
 crui::state<crui::counter> drag_level{crui::counter{0}};
+crui::state<crui::scale> drag_zoom{crui::scale{256}};
+crui::state<crui::angle> drag_heading{0 * deg};
+crui::state<crui::decidegrees> drag_fine_heading{0 * deg};
+crui::state<crui::length> drag_down{0 * px};
 static_assert(crui::scale{}.raw() == 256 && crui::scale{384} == crui::scale{.count = 384});
 void on_swipe(crui::swipe) {}
 constexpr auto swipe_page = crui::box({.id = "swipes", .on_swiped = &on_swipe});
@@ -790,6 +794,12 @@ crui::task<> count_clicks(crui::view<"button"> button, crui::view<"arc"> arc) {
                                  .x = crui::against_finger(drag_pan, 0 * px, 100 * px),
                                  .y = crui::with_finger(drag_level, crui::counter{0}, crui::counter{9})});
   const crui::per_second sideways = left_at.x;
+  co_await crui::dragged(
+      button, {.scale = crui::with_pinch(drag_zoom, crui::scale{128}, crui::scale{1024}),
+               .turn = crui::with_twist(drag_heading),
+               .x = crui::with_finger(drag_pan, -100 * px, 100 * px),
+               .y = crui::with_finger(drag_down, -100 * px, 100 * px)});
+  co_await crui::dragged(button, {.turn = crui::with_twist(drag_fine_heading)});
   static_cast<void>(sideways.value);
   co_await button.next().clicked;
   co_await button.next().value_changed;

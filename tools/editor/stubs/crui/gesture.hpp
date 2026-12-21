@@ -7,6 +7,7 @@
 #include <crui/units.hpp>
 #include <crui/view.hpp>
 
+#include <concepts>
 #include <cstdint>
 #include <type_traits>
 
@@ -38,6 +39,14 @@ struct hold_source {
 };
 
 struct drag_axis {};
+/// What crui::with_pinch gives: the `.scale` of a drag, never a direction.
+struct pinch_axis {
+  operator drag_axis() const = delete("crui: a scale follows two fingers: it is the .scale of crui::dragged, not its .x or .y.");
+};
+/// What crui::with_twist gives: the `.turn` of a drag, never a direction.
+struct twist_axis {
+  operator drag_axis() const = delete("crui: a heading follows two fingers: it is the .turn of crui::dragged, not its .x or .y.");
+};
 }  // namespace crui::detail
 
 namespace crui {
@@ -53,9 +62,12 @@ struct drag_speed {
   per_second y;
 };
 
-/// What follows the finger in crui::dragged: nothing in a direction that is left out.
+/// What follows the finger in crui::dragged: nothing in a direction that is left out. A scale and a turn
+/// follow two fingers.
 struct drag_options {
+  detail::pinch_axis scale{};
   length starts_after = length::px(10);
+  detail::twist_axis turn{};
   detail::drag_axis x{};
   detail::drag_axis y{};
 };
@@ -88,6 +100,31 @@ template <class T, class O>
 detail::drag_axis against_finger(state<T, O>&, std::type_identity_t<T>, std::type_identity_t<T>) {
   __builtin_unreachable();
 }
+
+/// A scale that follows two fingers on a crui::touch, kept between `low` and `high`: it grows by how far apart
+/// they went. crui::with_pinch(zoom, crui::scale{128}, crui::scale{1024}); 256 is the thing's own size.
+template <class O>
+detail::pinch_axis with_pinch(state<scale, O>&, scale, scale) {
+  __builtin_unreachable();
+}
+
+template <class T, class O>
+detail::pinch_axis with_pinch(state<T, O>&, std::type_identity_t<T>, std::type_identity_t<T>) = delete(
+    "crui: two fingers size a state of crui::scale: crui::state<crui::scale> zoom{crui::scale{256}}, and "
+    "crui::with_pinch(zoom, crui::scale{128}, crui::scale{1024}). 256 is the thing's own size.");
+
+/// A heading that follows the line between two fingers: a state of crui::angle, in whole degrees, or of
+/// crui::decidegrees. It goes from 0 up to a full turn and begins again.
+template <class T, class O>
+  requires std::same_as<T, angle> || std::same_as<T, decidegrees>
+detail::twist_axis with_twist(state<T, O>&) {
+  __builtin_unreachable();
+}
+
+template <class T, class O>
+detail::twist_axis with_twist(state<T, O>&) = delete(
+    "crui: two fingers turn a state of crui::angle or of crui::decidegrees: "
+    "crui::state<crui::angle> heading{0 * crui::deg}, and crui::with_twist(heading).");
 
 /// States that follow the finger while it is down on a widget:
 /// co_await crui::dragged(grid, {.x = crui::against_finger(pan, first, last)}) gives a crui::drag_speed when the

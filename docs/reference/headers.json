@@ -12,7 +12,7 @@
   "crui/event.hpp": ["event"],
   "crui/events.hpp": ["event_ref"],
   "crui/font.hpp": ["sized_font", "font", "bind", "ascii_plus", "latin1_plus", "latin1", "face_file", "typeface"],
-  "crui/gesture.hpp": ["swiped", "hold", "dragged", "per_second", "drag_speed", "drag_options", "with_finger", "against_finger"],
+  "crui/gesture.hpp": ["swiped", "hold", "dragged", "per_second", "drag_speed", "drag_options", "with_finger", "against_finger", "with_pinch", "with_twist"],
   "crui/icons.hpp": ["glyph", "glyphs", "icon"],
   "crui/image.hpp": ["image_file", "mask_file", "image_of", "decoded_image", "image_object"],
   "crui/list.hpp": ["list", "each", "each_visible", "list_error", "bind", "row_view", "visible_options"],
@@ -36,8 +36,8 @@
   "crui/theme.hpp": ["theme"],
   "crui/token_types.hpp": ["rgba_color", "bezier", "shadow_token", "border_token", "typography_token", "transition_token", "gradient_stop", "gradient_token"],
   "crui/tokens.hpp": ["tokens", "tokens_over", "token_file_entry", "token_file", "most_token_files", "token_files"],
-  "crui/tree.hpp": ["node", "tree_node", "widget", "box", "label", "button", "arc", "bar", "slider", "toggle", "checkbox", "image", "textarea", "dropdown", "roller", "spinner", "group", "column", "row", "mount_error", "mounted", "storage_size", "mount", "mount_in", "place"],
   "crui/touch.hpp": ["touch", "touch_feed", "touch_feeder"],
+  "crui/tree.hpp": ["node", "tree_node", "widget", "box", "label", "button", "arc", "bar", "slider", "toggle", "checkbox", "image", "textarea", "dropdown", "roller", "spinner", "group", "column", "row", "mount_error", "mounted", "storage_size", "mount", "mount_in", "place"],
   "crui/units.hpp": ["percent", "length", "size_content", "decidegrees", "angle", "scale", "duration", "opa", "x_axis", "y_axis", "along", "horizontal", "vertical", "counter", "rgb"],
   "crui/values.hpp": ["state", "token", "raw_value", "styled", "strict", "nonnegative", "tree_handler", "swipe", "handler", "binding", "text_format", "font_binding", "formatted_binding", "arg", "raw", "token_value", "token_of", "font_value"],
   "crui/view.hpp": ["view", "obj", "view_value", "event_handler"]
