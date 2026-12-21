@@ -293,3 +293,13 @@ Decided 2026-11-19 by the owner, on the known limits of the `app.run()` pull req
 
 How a hidden display stops drawing becomes a project setting, decided 2026-11-19 from the visibility note: the default switches off marking, what the `app.run()` pull request built; the other value hides the screen object (1.09 M against 15 M instructions a second on the probe, at the price of a redraw on hide and on show). The setting comes with the settings feature and the `crui::run` pull request; `display::draw_while` in `include/crui/display.hpp` is the one place that chooses the method.
 
+
+## LVGL's recogniser of two-finger gestures (read 2026-12-20)
+
+Source: LVGL v9.6.0, `src/indev/lv_indev_gesture.c`, `include/lvgl/indev/lv_indev_gesture.h`, `lv_conf_template.h`. Mark: read in the source, not run. The v10 pin was not read.
+
+- It is behind `LV_USE_GESTURE_RECOGNITION` (off by default), which needs `LV_USE_FLOAT`.
+- A platform hands it touches with a slot number each (`lv_indev_touch_data_t`: point, state, `id`, timestamp) through `lv_indev_gesture_recognizers_update`, and copies the result into the read's data with `lv_indev_gesture_recognizers_set_data`. LVGL then sends `LV_EVENT_GESTURE`, the event of a swipe, with `lv_event_get_gesture_type` to tell them apart.
+- It has three recognisers: pinch, rotation and a swipe of two fingers. A pinch is recognised only once the scale has passed a threshold (above 1.5 or below 0.75 by default; `lv_indev_set_pinch_up_threshold` and `_down_threshold` change them), so the first scale an application hears is already the threshold's. A rotation is recognised once the angle has passed its threshold (`lv_indev_set_rotation_rad_threshold`).
+- **One gesture at a time.** `lv_indev_gesture_recognizers_update` stops at the first recogniser that is recognised and resets the others, and keeps resetting them while that one lasts. Two fingers that pinch and turn together give a pinch or a rotation, whichever passed its threshold first, never both, until the fingers lift.
+- What follows for a map that is moved, zoomed and turned by one gesture: LVGL's recogniser cannot give it. It fits a gesture that is one of the three.
