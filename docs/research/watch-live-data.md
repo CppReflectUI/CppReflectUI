@@ -65,6 +65,15 @@ From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles
 - The console's lines of that fetch were not read (nothing listened then), so the bytes of the answers and the time the nine took are `not measured`.
 - In ten minutes with Wi-Fi joined and no fetch, the link to the iPhone was not lost once. It has not been watched during a fetch.
 
+## A request for a tile with no answer
+
+`measured` 2026-12-21 on the board, from its console: indoors, Wi-Fi joined, the iPhone linked.
+
+- The map was opened by hand about a minute after a restart. The connection to tile.openstreetmap.org was not made twice in a row, 40 s apart: ESP-IDF's `esp-tls` gave up each time after the 10 s a request may take ("select() timeout"). The third try, 30 s after the second, brought the nine tiles in 5.2 s.
+- The station kept its address the whole time: the console has no "offline" line. On the same day, requests made 5 to 15 s after the network was joined were answered at once, three times.
+- The cause is `not established`. The signal was not logged then, and whether the link to the phone was busy is not known; the watch has one radio for both, and a fetch has not been watched beside the phone's link. A miss with no answer now says how strongly the network is heard, for the next time.
+- The map waited 30 s after each miss, so it showed its ground for 83 s. Since then a miss with no answer is asked for again after 2 s, then after twice as long each time up to 30 s, and a miss the server answered waits 30 s at once (`tile_misses` in `examples/watch/tiles.hpp`, checked in `examples/watch/tests/tiles.cpp`). The tile policy states no limit of requests; the short wait is ours, so that a connection which fails at once is not tried in a loop.
+
 ## A map that turns and zooms: what the board draws
 
 `measured` 2026-12-20 on the board (ESP32-S3 at 240 MHz, panel of 466 x 466, the nine tiles of 256 px in external RAM), with a trial build that is in no branch. The frames are the whole frames the display handed its panel, counted over two seconds.

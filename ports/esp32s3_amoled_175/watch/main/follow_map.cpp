@@ -35,8 +35,7 @@ constexpr const char* our_name     = "ReflectWatch demo";
 constexpr std::size_t longest_address = 96;
 
 constexpr int zoom = 15;  // streets show, and a tile is about 800 m at latitude 52
-constexpr TickType_t looks_again  = pdMS_TO_TICKS(500);
-constexpr TickType_t after_a_miss = pdMS_TO_TICKS(30 * 1000);
+constexpr TickType_t looks_again = pdMS_TO_TICKS(500);
 // The handshake of TLS runs on this task's stack, which lies in the external RAM.
 constexpr std::uint32_t task_stack  = 12 * 1024;
 constexpr UBaseType_t task_priority = 2;
@@ -177,7 +176,15 @@ bool look(board::session& osm) {
 
 void fetcher(void*) {
   board::session osm{our_name};
-  for (;;) vTaskDelay(look(osm) ? looks_again : after_a_miss);
+  watch::tile_misses misses;
+  for (;;) {
+    if (look(osm)) {
+      misses.came();
+      vTaskDelay(looks_again);
+    } else {
+      vTaskDelay(pdMS_TO_TICKS(misses.missed(osm.answered() != 0).count()));
+    }
+  }
 }
 
 // A few tiles as pixels. A tile of the view that is not kept is shown from kept tiles of the zooms beside
