@@ -146,8 +146,9 @@ struct touch_core {
   lv_point_t shown() const {
     lv_display_t* on = lv_indev_get_display(device);
     const lv_point_t at = whole();
-    return {std::clamp(at.x, 0, lv_display_get_horizontal_resolution(on) - 1),
-            std::clamp(at.y, 0, lv_display_get_vertical_resolution(on) - 1)};
+    constexpr std::int32_t first = 0;  // the type LVGL's coordinates have: int on a host, long on Xtensa
+    return {std::clamp(at.x, first, lv_display_get_horizontal_resolution(on) - 1),
+            std::clamp(at.y, first, lv_display_get_vertical_resolution(on) - 1)};
   }
 
   // A touch begins: the pointer is where its first finger is.
