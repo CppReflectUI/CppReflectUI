@@ -104,6 +104,14 @@ constexpr angle::operator decidegrees() const {
   return {degrees * 10};
 }
 
+// How large something is drawn against its own size, in LVGL's count: 256 is the same size, so
+// crui::scale{384} is one and a half times and crui::scale{128} a half.
+struct scale {
+  std::int32_t count = LV_SCALE_NONE;
+  constexpr std::int32_t raw() const { return count; }
+  friend constexpr bool operator==(scale, scale) = default;
+};
+
 // A time span in milliseconds: 300 * ms.
 struct duration {
   std::uint32_t ms = 0;

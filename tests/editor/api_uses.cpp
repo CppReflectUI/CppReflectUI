@@ -756,6 +756,7 @@ static_assert(crui::gesture_settings<crui::gesture_limits>);
 crui::state<crui::percent> hold_progress{crui::percent{0}};
 crui::state<crui::length> drag_pan{0 * px};
 crui::state<crui::counter> drag_level{crui::counter{0}};
+static_assert(crui::scale{}.raw() == 256 && crui::scale{384} == crui::scale{.count = 384});
 void on_swipe(crui::swipe) {}
 constexpr auto swipe_page = crui::box({.id = "swipes", .on_swiped = &on_swipe});
 void on_turn(crui::counter) {}
