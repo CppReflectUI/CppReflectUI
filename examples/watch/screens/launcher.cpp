@@ -129,11 +129,6 @@ void turned(crui::counter steps) {
   const int to = heading.get().value + steps.value;
   choose(to < 0 ? 0 : to > last ? last : to);
 }
-
-// A swipe down that starts at the top edge leaves the launcher for the face.
-void swiped_at_the_top(crui::swipe way) {
-  if (way == crui::swipe::down) current = screen::face;
-}
 //! [move]
 
 //! [drag]
@@ -192,7 +187,12 @@ constexpr auto tile_of(const char* name) {
 //! [tile]
 
 // A press of the bezel, or a finger at the centre, opens the choice.
-void open_the_choice() { current = opens[static_cast<std::size_t>(chosen.get().value)]; }
+// The notifications are a home screen, beside the face.
+void open_the_choice() {
+  const screen opened = opens[static_cast<std::size_t>(chosen.get().value)];
+  if (opened == screen::home) side = beside::notifications;
+  show(opened);
+}
 
 constexpr auto launcher = crui::group(
   {
@@ -201,7 +201,7 @@ constexpr auto launcher = crui::group(
     .on_turned  = &turned,
   },
   crui::group(
-    {.id = "grid", .scroll_dir = "none"}, tile_of<mail, "envelope">("MAIL"),
+    {.id = "grid", .scroll_dir = "none"}, tile_of<alerts, "bell">("ALERTS"),
     tile_of<map, "map-trifold">("MAP"), tile_of<music, "music-notes">("MUSIC"),
     tile_of<dates, "calendar">("AGENDA"), tile_of<sky, "cloud-sun">("SKY"),
     tile_of<timer, "hourglass">("TIMER"), tile_of<stopwatch, "timer">("STOP"),
@@ -211,7 +211,6 @@ constexpr auto launcher = crui::group(
     tile_of<about, "info">("ABOUT"),
     crui::button({.id = "choice", .style = crui::look<"choice">, .on_clicked = &open_the_choice})
   ),
-  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_at_the_top}),
   now
 );
 

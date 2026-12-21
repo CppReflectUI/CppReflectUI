@@ -88,7 +88,7 @@ constexpr auto media = crui::group(
   {
     .scroll_dir = "none",
     .style      = crui::look<"page">,
-    .on_swiped  = &swiped_down,
+    .on_swiped  = &not_a_tap,
     .on_turned  = &turn_track,
   },
   now, player

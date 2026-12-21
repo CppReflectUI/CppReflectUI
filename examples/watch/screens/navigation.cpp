@@ -24,7 +24,7 @@ constinit crui::state way_done{crui::counter{64}};      // percent of the route
 constexpr crui::counter whole_way{100};
 
 constexpr auto navigation = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down},
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &not_a_tap},
   crui::arc({
     .bg_angles = {0 * crui::deg, 360 * crui::deg},
     .clickable = false,

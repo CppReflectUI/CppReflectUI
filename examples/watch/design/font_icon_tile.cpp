@@ -16,7 +16,7 @@ using namespace crui::units;
 constinit const crui::sized_font tile_icons = crui::font<crui::icons::phosphor_bold_ttf>.sizes(
   smallest_icon * px, largest_icon * px,
   crui::glyphs<
-    "alarm", "calculator", "calendar", "cloud-sun", "dice-five", "drop", "envelope", "flashlight",
+    "alarm", "bell", "calculator", "calendar", "cloud-sun", "dice-five", "drop", "flashlight",
     "hourglass", "info", "map-trifold", "music-notes", "timer", "wind">
 );
 

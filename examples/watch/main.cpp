@@ -123,50 +123,61 @@ void swipe(crui::application& app, crui::pointer<>& finger, int way) {
   drag(app, finger, {across / 2, across / 2}, way, 0);
 }
 
-// A swipe down: the way out of a screen that was opened from the applications.
-void swipe_down(crui::application& app, crui::pointer<>& finger) {
-  drag(app, finger, {across / 2, across / 2}, 0, 1);
+// The two edges of the face, where a swipe brings another screen.
+constexpr crui::point at_the_top{across / 2, tok.layout.edge->raw() / 2};
+constexpr crui::point at_the_bottom{across / 2, across - tok.layout.edge->raw() / 2};
+
+// A swipe down that starts at the top edge, and a swipe up that starts at the bottom edge.
+void pull_down(crui::application& app, crui::pointer<>& finger, int after = settled) {
+  drag(app, finger, at_the_top, 0, 1, after);
+}
+void pull_up(crui::application& app, crui::pointer<>& finger, int after = settled) {
+  drag(app, finger, at_the_bottom, 0, -1, after);
 }
 
-// One step of the bezel on the face shows the quick settings. A second step while they slide in
-// already moves the focus there, since the face that leaves takes no turn. With one more the
-// focus is on the third switch, the torch, and a press switches it on. A tap where the tokens put
-// the torch's tile switches it too.
-int turn_to_the_torch(
-  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
-) {
+// Leaves an application: a swipe up from the bottom edge shows the face, and a second one the
+// applications.
+bool leave_it(crui::application& app, crui::pointer<>& finger) {
+  pull_up(app, finger);
+  if (current.get() != screen::home || side.get() != beside::face) return false;
+  pull_up(app, finger);
+  return current.get() == screen::applications;
+}
+
+// The tile of the pop-ups is the one above on the right.
+constexpr crui::point popups_tile{across / 2 + to_a_tile, across / 2 - to_a_tile};
+
+// A swipe down from the top edge brings the quick settings over the face, and a swipe up from the
+// bottom edge takes them away again. A tap switches the pop-ups off and on.
+int open_the_quick_settings(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   if (!crui::write_png(screen, "watch_face.png")) return 3;
-  knob.turn(crui::counter{1});
-  steps(app, sliding);
-  knob.turn(crui::counter{1});
-  steps(app, settled);
+  pull_down(app, finger);
   if (current.get() != screen::quick_settings) return 4;
-  if (torch_is_on()) return 5;
-  knob.turn(crui::counter{1});
-  steps(app, 2);
-  knob.press();
-  steps(app, 2);
-  knob.release();
-  steps(app, settled);
-  if (!torch_is_on()) return 6;
-  if (current.get() != screen::quick_settings) return 7;
+  tap(app, finger, popups_tile);
+  if (popups_on.get()) return 5;
+  tap(app, finger, popups_tile);
+  if (!popups_on.get()) return 6;
   if (!crui::write_png(screen, "watch_quick_settings.png")) return 3;
-  // A finger switches the same tile: off, and on again.
-  tap(app, finger, torch_tile);
-  if (torch_is_on()) return 15;
-  tap(app, finger, torch_tile);
-  return torch_is_on() ? 0 : 16;
+  pull_up(app, finger);
+  return current.get() == screen::home ? 0 : 16;
 }
 
-// A swipe to the left shows the volume. Two steps of the bezel make it 10 % louder, one back 5 %
+// The torch's tile opens the torch, lit; a swipe up from the bottom edge leaves it for the face,
+// and it goes out.
+int light_it_from_its_tile(crui::application& app, crui::pointer<>& finger) {
+  pull_down(app, finger);
+  tap(app, finger, torch_tile);
+  if (current.get() != screen::torch || !torch_is_on()) return 7;
+  pull_up(app, finger);
+  return current.get() == screen::home && !torch_is_on() ? 0 : 15;
+}
+
+// A turn of the bezel on the face is the volume at once, and shows its ring. Two steps of the bezel make it 10 % louder, one back 5 %
 // quieter, and a turn far past the end stops at the loudest.
-int turn_the_volume(
-  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
-) {
-  swipe(app, finger, -1);
-  if (current.get() != screen::volume) return 8;
+int turn_the_volume(crui::application& app, crui::encoder<>& knob, crui::obj screen) {
   knob.turn(crui::counter{2});
-  steps(app, 2);
+  steps(app, settled);
+  if (side.get() != beside::volume) return 8;
   if (volume.get().value != 50) return 9;
   knob.turn(crui::counter{-1});
   steps(app, 2);
@@ -201,12 +212,24 @@ int tap_the_volume(crui::application& app, crui::encoder<>& knob, crui::pointer<
   return volume.get().value == volume_step.value ? 0 : 20;
 }
 
+// The volume lies to the right of the face and the notifications to its left: two swipes to the
+// right show them, a third changes nothing, and a swipe to the left is the face again.
+int go_beside(crui::application& app, crui::pointer<>& finger) {
+  swipe(app, finger, 1);
+  if (side.get() != beside::face) return 12;
+  swipe(app, finger, 1);
+  if (side.get() != beside::notifications) return 13;
+  swipe(app, finger, 1);
+  if (side.get() != beside::notifications) return 14;
+  swipe(app, finger, -1);
+  return side.get() == beside::face && current.get() == screen::home ? 0 : 47;
+}
+
 constexpr crui::point centre{across / 2, across / 2};
 // From the middle of a target to a point space-2 inside its edge.
 constexpr int near_the_edge = tok.size.target->raw() / 2 - sig.space._2->raw();
-constexpr crui::point at_the_top{across / 2, tok.layout.edge->raw() / 2};
 
-// A swipe to the left of the volume shows the launcher, with the stopwatch at the centre. A
+// A swipe up from the bottom edge of the face shows the launcher, with the stopwatch at the centre. A
 // finger drags the grid: pulled down and to the left, it comes to rest with the tile above on the
 // right at the centre, the music. A turn of the bezel goes on in reading order, and a finger on a
 // tile makes it the choice. The picture is taken while the grid is on its way.
@@ -217,7 +240,7 @@ int turn_the_launcher(
 int move_the_launcher(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
-  swipe(app, finger, -1);
+  pull_up(app, finger);
   if (current.get() != screen::applications || heading_application() != first_choice) return 21;
   if (!crui::write_png(screen, "watch_applications.png")) return 3;
   pull(app, finger, centre, -1, 1);
@@ -249,7 +272,7 @@ int pull_the_launcher(crui::application& app, crui::pointer<>& finger) {
   drag(app, finger, at_the_top, -1, 0);
   if (heading_application() != map) return 42;
   pull(app, finger, centre, 1, 0);
-  if (heading_application() != mail) return 43;
+  if (heading_application() != alerts) return 43;
   pull(app, finger, centre, -1, 0);
   if (heading_application() != map || current.get() != screen::applications) return 44;
   flick(app, finger, centre, -1);
@@ -259,7 +282,7 @@ int pull_the_launcher(crui::application& app, crui::pointer<>& finger) {
 }
 
 // A press of the bezel opens the application at the centre: the map is the navigation, where a
-// swipe to the side changes nothing and one down leads back.
+// swipe to the side changes nothing, and two swipes up from the bottom edge lead back.
 int open_the_navigation(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
@@ -271,8 +294,7 @@ int open_the_navigation(
   if (!crui::write_png(screen, "watch_navigation.png")) return 3;
   swipe(app, finger, -1);
   if (current.get() != screen::navigation) return 38;
-  swipe_down(app, finger);
-  return current.get() == screen::applications ? 0 : 39;
+  return leave_it(app, finger) ? 0 : 39;
 }
 
 // The grid of the route's choices stands below its heading, so its upper row reaches from above
@@ -282,7 +304,8 @@ constexpr crui::point tolls{across / 2 + to_a_tile, across / 2 - to_a_tile / 2};
 constexpr crui::point end_route{across / 2, across / 2 + to_a_tile};
 
 // A finger at the centre opens the map again, and a tap on the navigation shows the choices over
-// the route. Tolls are avoided at first. A tap on the tile allows them, and END ROUTE leaves.
+// the route. Tolls are avoided at first. A tap on the tile allows them, and END ROUTE leaves for
+// the face.
 int choose_the_route(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   tap(app, finger, centre);
   if (current.get() != screen::navigation) return 41;
@@ -293,41 +316,43 @@ int choose_the_route(crui::application& app, crui::pointer<>& finger, crui::obj 
   tap(app, finger, tolls);
   if (tolls_are_avoided()) return 27;
   tap(app, finger, end_route);
-  return current.get() == screen::applications ? 0 : 28;
+  if (current.get() != screen::home) return 28;
+  pull_up(app, finger);
+  return current.get() == screen::applications ? 0 : 40;
 }
 
-// One step back is the mail, which lists the messages the phone still has. The second of the three
-// stands at the middle of the face: a tap opens it. Its two answers stand where the two buttons of
-// the volume do. DISMISS takes it off the list, for the platform to tell the phone, and goes back to
-// the list; a swipe down from the top edge leaves the list.
+// One step back are the notifications the phone still has: a home screen, to the left of the
+// face. The second of the three stands at the middle of the face: a tap opens it. Its two answers
+// stand where the two buttons of the volume do. DISMISS takes it off the list, for the platform to
+// tell the phone, and goes back to the list; a swipe up from the bottom edge shows the launcher.
 int answer_the_message(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   using namespace std::string_view_literals;
-  knob.turn(crui::counter{mail - map});
+  knob.turn(crui::counter{alerts - map});
   steps(app, settled);
   tap(app, finger, centre);
-  if (current.get() != screen::messages) return 29;
+  if (current.get() != screen::home || side.get() != beside::notifications) return 29;
   if (!crui::write_png(screen, "watch_messages.png")) return 3;
   const message_id second = messages[1].id;
   tap(app, finger, centre);
   if (current.get() != screen::notification || message_title.get() != "REVIEW"sv) return 65;
   if (!crui::write_png(screen, "watch_notification.png")) return 3;
   tap(app, finger, quieter);
-  if (current.get() != screen::messages || messages.size() != 2 || place_of(second)) return 30;
+  if (current.get() != screen::home || messages.size() != 2 || place_of(second)) return 30;
   const auto told = take_a_dismissal();
   if (!told || told->value != second.value || take_a_dismissal()) return 66;
-  drag(app, finger, at_the_top, 0, 1);
+  pull_up(app, finger);
   return current.get() == screen::applications ? 0 : 67;
 }
 
 // The player's one button is the lowest of its column, in the middle. A step of the bezel is the
-// next track and one back the first again; a tap pauses; a swipe down leaves.
+// next track and one back the first again; a tap pauses.
 int play_the_music(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   using namespace std::string_view_literals;
-  knob.turn(crui::counter{music - mail});
+  knob.turn(crui::counter{music - alerts});
   steps(app, settled);
   tap(app, finger, centre);
   if (current.get() != screen::media) return 31;
@@ -340,15 +365,14 @@ int play_the_music(
   if (track_title() != "NIGHT DRIVE"sv || !music_plays()) return 33;
   tap(app, finger, {across / 2, button_row});
   if (music_plays()) return 34;
-  swipe_down(app, finger);
-  return current.get() == screen::applications ? 0 : 35;
+  return leave_it(app, finger) ? 0 : 35;
 }
 
 // Three steps on is the agenda. It opens on today with the entry that runs at the centre. A step
 // of the bezel is the next entry, and a finger that pulls the list up by more than an entry
 // leaves it on the one after. A swipe to the left is tomorrow, where a second one changes
-// nothing; two to the right are yesterday. The entry at the centre keeps its place in the day. A
-// swipe down from the top edge leaves, also while the day changes.
+// nothing; two to the right are yesterday. The entry at the centre keeps its place in the day. The
+// wearer may leave while the day changes.
 constexpr int today = 1;
 int read_the_agenda(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
@@ -381,15 +405,13 @@ int read_the_agenda(
   if (!crui::write_png(screen, "watch_agenda_yesterday.png")) return 3;
   // A wearer who leaves while the day changes finds the next day when they come back.
   drag(app, finger, centre, -1, 0, sliding);
-  drag(app, finger, at_the_top, 0, 1);
-  if (current.get() != screen::applications) return 57;
+  if (!leave_it(app, finger)) return 57;
   tap(app, finger, centre);
   if (current.get() != screen::agenda || agenda_day() != today) return 58;
   // And the day changes again: the change that ran while they were away has ended.
   swipe(app, finger, 1);
   if (agenda_day() != today - 1) return 60;
-  drag(app, finger, at_the_top, 0, 1);
-  return current.get() == screen::applications ? 0 : 59;
+  return leave_it(app, finger) ? 0 : 59;
 }
 
 // One step of the bezel on, and a tap at the centre: the next application of the launcher opens.
@@ -400,12 +422,6 @@ bool open_the_next(
   steps(app, settled);
   tap(app, finger, centre);
   return heading_application() == which && current.get() == opens[static_cast<std::size_t>(which)];
-}
-
-// Leaves an application by a swipe down from the top edge.
-bool leave_it(crui::application& app, crui::pointer<>& finger) {
-  drag(app, finger, at_the_top, 0, 1);
-  return current.get() == screen::applications;
 }
 
 // The three buttons of a row stand a tile and space-3 apart, the middle one in the middle of the
@@ -606,20 +622,14 @@ int read_about(
   return leave_it(app, finger) ? 0 : 119;
 }
 
-// A swipe down that starts at the top edge leaves the launcher for the face: the launcher goes to
-// the right as the face comes back, and the picture is taken while both are on the face. A swipe
-// to the right on the face changes nothing: it is the first screen.
+// A swipe down that starts at the top edge sends the applications back down, and the face they
+// were opened from comes from above: the picture is taken while both are on the face.
 int leave_the_launcher(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
-  drag(app, finger, at_the_top, 0, 1, sliding);
-  if (current.get() != screen::face) return 36;
+  pull_down(app, finger, sliding);
+  if (current.get() != screen::home) return 36;
   if (!crui::write_png(screen, "watch_back.png")) return 3;
   steps(app, settled);
-  swipe(app, finger, -1);
-  if (current.get() != screen::quick_settings) return 12;
-  swipe(app, finger, 1);
-  if (current.get() != screen::face) return 13;
-  swipe(app, finger, 1);
-  return current.get() == screen::face ? 0 : 14;
+  return side.get() == beside::face ? 0 : 48;
 }
 
 // A phone that pairs shows its code over the open page, and the page is back when it is done.
@@ -645,19 +655,19 @@ bool something_else_scrolled(lv_obj_t* o) {                                     
   return false;
 }
 
-// A swipe to the quick settings and a swipe back, the second while the pages of the first still
+// A swipe to the volume and a swipe back, the second while the pages of the first still
 // slide, a little later each time: every swipe is taken, and the face is drawn as it was before.
 int swipe_there_and_back(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   constexpr int waits[] = {settled, 25, 20, 15, 10, sliding};
-  current               = screen::face;
+  show_the_face();
   steps(app, settled);
   const auto before = crui::encode_png(screen);
   if (!before) return 3;
   for (const int wait : waits) {
     drag(app, finger, {across / 2, across / 2}, -1, 0, wait);
-    if (current.get() != screen::quick_settings) return 70;
+    if (side.get() != beside::volume) return 70;
     drag(app, finger, {across / 2, across / 2}, 1, 0, settled);
-    if (current.get() != screen::face) return 71;
+    if (side.get() != beside::face) return 71;
     const auto after = crui::encode_png(screen);
     if (!after || *after != *before) return 72;
   }
@@ -666,7 +676,7 @@ int swipe_there_and_back(crui::application& app, crui::pointer<>& finger, crui::
 
 int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   constexpr message_id mail_id{40};
-  current = screen::face;
+  show_the_face();
   steps(app, settled);
   receive(
     {mail_id,
@@ -680,7 +690,7 @@ int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj
   if (!crui::write_png(screen, "watch_message.png")) return 3;
   put_message_away();
   steps(app, settled);
-  if (current.get() != screen::face) return 62;
+  if (current.get() != screen::home) return 62;
   // The phone writes the message anew: it is shown again, and stays one row of the list.
   const std::size_t rows = messages.size();
   receive(
@@ -697,8 +707,8 @@ int receive_a_message(crui::application& app, crui::pointer<>& finger, crui::obj
   };  // up past the end of the page, then down past its start
   for (const int way : toward) drag(app, finger, {across / 2, across / 2}, 0, way * 3);
   if (something_else_scrolled(screen.raw())) return 64;  // C API
-  drag(app, finger, at_the_top, 0, 1);
-  return current.get() == screen::face ? 0 : 63;
+  pull_up(app, finger);
+  return current.get() == screen::home ? 0 : 63;
 }
 
 // A message the phone clears while it is open leaves the screen and the list. The list keeps the
@@ -710,11 +720,11 @@ int keep_the_messages(crui::application& app) {
   if (current.get() != screen::notification) return 73;
   clear_message(open);
   steps(app, settled);
-  if (current.get() != screen::face || place_of(open)) return 74;
+  if (current.get() != screen::home || place_of(open)) return 74;
   const message_id oldest = messages[messages.size() - 1].id;
   for (std::uint32_t id = 100; messages.size() < most_messages; ++id)
     receive({message_id{id}, "NEWS", "ONE MORE", ""}, false);
-  if (!place_of(oldest) || current.get() != screen::face) return 75;
+  if (!place_of(oldest) || current.get() != screen::home) return 75;
   receive({message_id{99}, "NEWS", "THE NINTH", ""}, false);
   return messages.size() == most_messages && !place_of(oldest) ? 0 : 76;
 }
@@ -732,9 +742,11 @@ int main() {
   watch::steps(app, 5);  // past the first refresh
   if (display.screen().get<"width">() != watch::across) return 2;
 
-  if (const int wrong = watch::turn_to_the_torch(app, knob, finger, display.screen())) return wrong;
-  if (const int wrong = watch::turn_the_volume(app, knob, finger, display.screen())) return wrong;
+  if (const int wrong = watch::open_the_quick_settings(app, finger, display.screen())) return wrong;
+  if (const int wrong = watch::light_it_from_its_tile(app, finger)) return wrong;
+  if (const int wrong = watch::turn_the_volume(app, knob, display.screen())) return wrong;
   if (const int wrong = watch::tap_the_volume(app, knob, finger)) return wrong;
+  if (const int wrong = watch::go_beside(app, finger)) return wrong;
   if (const int wrong = watch::move_the_launcher(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::pull_the_launcher(app, finger)) return wrong;
   if (const int wrong = watch::open_the_navigation(app, knob, finger, display.screen()))
