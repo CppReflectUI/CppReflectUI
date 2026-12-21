@@ -12,7 +12,7 @@
 #include <amoled_175.hpp>
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
-#include <crui/pointer.hpp>
+#include <crui/touch.hpp>
 #include <crui/signal.hpp>
 #include <crui/task.hpp>
 #include <net.hpp>
@@ -210,7 +210,7 @@ extern "C" void app_main() {
   crui::display* display = board::display_on(app, panel, crui::signal::dark);
   if (display == nullptr) return;
   static crui::encoder knob{*display, panel};  // before the widgets: they join its focus order
-  static crui::pointer finger{*display, panel};
+  static crui::touch finger{*display, panel};  // two fingers: the panel reads the chip's whole report
   if (!watch::start(display->screen())) return;
   board::start_phone();
   board::start_sound();

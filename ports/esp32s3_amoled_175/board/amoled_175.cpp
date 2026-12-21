@@ -25,6 +25,7 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_touch_cst9217.h"
+#include "touch_report.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -100,6 +101,12 @@ constinit std::atomic<bool> report_waits{false};
 void report_ready(esp_lcd_touch_handle_t) { report_waits.store(true, std::memory_order_relaxed); }
 // How long a finger may stay down with no report before the board takes it as lifted, in microseconds.
 constexpr std::int64_t lifted_after_us = 300'000;
+// Where the chip's report is, how a register is sent, and how long the chip needs before it answers.
+constexpr std::uint16_t touch_report_register = 0xD000;
+constexpr unsigned report_register_shift      = 8;
+constexpr std::uint16_t report_register_mask  = 0xFF;
+constexpr int report_pause_ms                 = 2;
+constinit std::size_t fingers_heard = 0;  // what the chip's last report held, for the console
 
 // The buffers that pieces are sent from: the bus reads after the call that queued it has returned, so it cannot
 // be the display's band.
@@ -206,6 +213,9 @@ struct told_finger {
   std::int64_t began_us = 0;
   std::int64_t lasts_us = 0;
   bool down             = false;
+  bool two              = false;  // a second finger goes along its own line in the same time
+  crui::point from_second{};
+  crui::point to_second{};
 };
 constinit told_finger told{};
 constexpr int swipe_numbers = 5;
@@ -235,6 +245,30 @@ bool told_a_network(char* line) {
   return true;
 }
 
+// "p x0 y0 x1 y1 x2 y2 x3 y3 ms": two fingers, the first from (x0, y0) to (x1, y1) and the second from (x2, y2)
+// to (x3, y3), both in ms milliseconds. The board answers with TOUCH-END when they have lifted.
+constexpr int two_finger_numbers = 9;
+bool told_two_fingers(const char* line) {
+  if (line[0] != 'p' || line[1] != ' ') return false;
+  int n[two_finger_numbers]{};
+  const auto on_panel = [](int v) { return std::clamp(v, 0, across - 1); };
+  if (std::sscanf(line, "p %d %d %d %d %d %d %d %d %d", &n[0], &n[1], &n[2], &n[3], &n[4], &n[5], &n[6], &n[7], &n[8]) !=
+        two_finger_numbers ||
+      n[8] <= 0)
+    return true;
+  told = {
+    .from        = {on_panel(n[0]), on_panel(n[1])},
+    .to          = {on_panel(n[2]), on_panel(n[3])},
+    .began_us    = esp_timer_get_time(),
+    .lasts_us    = std::int64_t{n[8]} * us_a_ms,
+    .down        = true,
+    .two         = true,
+    .from_second = {on_panel(n[4]), on_panel(n[5])},
+    .to_second   = {on_panel(n[6]), on_panel(n[7])},
+  };
+  return true;
+}
+
 void obey(char* line) {
   if (told_a_network(line)) return;
   int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
@@ -243,6 +277,7 @@ void obey(char* line) {
     const note one{static_cast<std::uint16_t>(x0), std::chrono::milliseconds{std::min(ms, longest_tone_ms)}};
     return play({&one, 1}, {static_cast<std::uint8_t>(std::clamp(y0, 0, full_percent))});
   }
+  if (told_two_fingers(line)) return;
   if (std::sscanf(line, "w %d %d %d %d %d", &x0, &y0, &x1, &y1, &ms) != swipe_numbers || ms <= 0) return;
   told = {
     .from     = {std::clamp(x0, 0, across - 1), std::clamp(y0, 0, across - 1)},
@@ -272,13 +307,17 @@ void answer_the_console() {
 }
 
 // Where the told finger is now, and whether it has reached its end.
+crui::point told_along(crui::point from, crui::point to, std::int64_t gone) {
+  const auto along = [gone](int a, int b) { return a + static_cast<int>((b - a) * gone / told.lasts_us); };
+  return {along(from.x, to.x), along(from.y, to.y)};
+}
 crui::point told_at(std::int64_t now, bool& ended) {
   const std::int64_t gone = std::min(now - told.began_us, told.lasts_us);
   ended                   = gone == told.lasts_us;
-  const auto along        = [gone](int from, int to) {
-    return from + static_cast<int>((to - from) * gone / told.lasts_us);
-  };
-  return {along(told.from.x, told.to.x), along(told.from.y, told.to.y)};
+  return told_along(told.from, told.to, gone);
+}
+crui::point told_second_at(std::int64_t now) {
+  return told_along(told.from_second, told.to_second, std::min(now - told.began_us, told.lasts_us));
 }
 
 // Gives a filled buffer to the panel, which says when it has gone.
@@ -599,11 +638,16 @@ void amoled_175::operator()(std::span<const crui::placed_picture> pictures) {
 void amoled_175::poll() {
   if (!started_) return;
   answer_the_console();
-  if (!finger_) return;
+  if (!finger_ && !fingers_) return;
   if (told.down) {
     bool ended           = false;
     const crui::point at = told_at(esp_timer_get_time(), ended);
-    finger_(at, ended ? crui::released : crui::pressed);
+    if (told.two && fingers_) {
+      const std::array<crui::point, 2> both{at, told_second_at(esp_timer_get_time())};
+      fingers_.seen(ended ? std::span<const crui::point>{} : std::span<const crui::point>{both});
+    } else {
+      feed_one(at, ended ? crui::released : crui::pressed);
+    }
     told.down = !ended;
     if (ended) std::printf("\nTOUCH-END\n");
     return;
@@ -618,7 +662,48 @@ void amoled_175::poll() {
   }
 }
 
+// One finger, as the program's panel takes it: a touch hears it as a report of one point or of none.
+void amoled_175::feed_one(crui::point at, crui::contact state) {
+  if (!fingers_) return static_cast<void>(finger_(at, state));
+  const std::array<crui::point, 1> one{at};
+  fingers_.seen(state == crui::pressed ? std::span<const crui::point>{one} : std::span<const crui::point>{});
+}
+
+// The chip's whole report, for a program whose panel follows two fingers. The chip may not give a report
+// (no acknowledge): that is read as no finger, as a failed read is. A second finger ends what the rim was
+// deciding: the press begins where the first finger came down, and both fingers are the panel's from then on.
+void amoled_175::read_two_fingers() {
+  std::array<std::uint8_t, report_bytes> raw{};
+  const std::uint8_t high = touch_report_register >> report_register_shift;
+  const std::uint8_t low  = touch_report_register & report_register_mask;
+  const bool read =
+    esp_lcd_panel_io_tx_param(touch->io, high, &low, 1) == ESP_OK &&
+    (vTaskDelay(pdMS_TO_TICKS(report_pause_ms)), esp_lcd_panel_io_rx_param(touch->io, -1, raw.data(), raw.size())) == ESP_OK;
+  const report_of_points report = read ? points_of(raw, across) : report_of_points{};
+  // How many fingers the chip hears, each time it changes: never where they are.
+  if (report.count != fingers_heard) {
+    fingers_heard = report.count;
+    std::printf("\nTOUCH-FINGERS %u\n", static_cast<unsigned>(report.count));
+  }
+  if (report.count < report_points) {
+    const bool touched = report.count > 0;
+    if (touched) last_ = report.at[0];
+    if (touched || down_) pass(touched);
+    return;
+  }
+  if (rim_ == rim::undecided || rim_ == rim::turning) {
+    if (rim_ == rim::undecided) fingers_.seen(std::span<const crui::point>{&began_, 1});
+    rim_ = rim::pressing;
+  }
+  if (!down_) begin_a_press();
+  down_ = true;
+  rim_  = rim::pressing;
+  last_ = report.at[0];
+  fingers_.seen(report.points());
+}
+
 void amoled_175::read_touch() {
+  if (fingers_) return read_two_fingers();
   // A read that fails leaves the chip with no point, which is a lifted finger.
   static_cast<void>(esp_lcd_touch_read_data(touch));
   esp_lcd_touch_point_data_t at{};
@@ -668,20 +753,20 @@ void amoled_175::pass(bool touched) {
   if (touched && !down_) begin_a_press();
   down_ = touched;
   if (rim_ == rim::undecided || rim_ == rim::turning) return pass_at_the_rim();
-  if (rim_ == rim::pressing) finger_(last_, touched ? crui::pressed : crui::released);
+  if (rim_ == rim::pressing) feed_one(last_, touched ? crui::pressed : crui::released);
   if (!touched) rim_ = rim::away;
 }
 
 void amoled_175::pass_at_the_rim() {
   const bool undecided = rim_ == rim::undecided;
   if (!down_) {
-    if (undecided) finger_(began_, crui::pressed), finger_(began_, crui::released);
+    if (undecided) feed_one(began_, crui::pressed), feed_one(began_, crui::released);
     rim_ = rim::away;
     return;
   }
   if (undecided && !at_the_rim(last_)) {
     rim_ = rim::pressing;
-    finger_(began_, crui::pressed), finger_(last_, crui::pressed);
+    feed_one(began_, crui::pressed), feed_one(last_, crui::pressed);
     return;
   }
   const int steps = static_cast<int>(turned_by(angle_, angle_of(last_)) / rim_step);
