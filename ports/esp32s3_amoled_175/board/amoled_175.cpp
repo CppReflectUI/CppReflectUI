@@ -3,6 +3,7 @@
 // vendor's (waveshareteam/Waveshare-ESP32-components, bsp/esp32_s3_touch_amoled_1_75, Apache License 2.0).
 
 #include "amoled_175.hpp"
+#include "card.hpp"
 #include "net.hpp"
 #include "sound.hpp"
 
@@ -190,9 +191,10 @@ void listen_to_the_console() {
   if (usb_serial_jtag_driver_install(&console) == ESP_OK) usb_serial_jtag_vfs_use_driver();
 }
 
-// What the console may ask for, one line each: `s` for the screen, and `w x0 y0 x1 y1 ms` for a finger that
-// goes down at the first point, moves to the second in a straight line in that time, and lifts. The board
-// answers a swipe with the line TOUCH-END when the finger has lifted.
+// What the console may ask for, one line each: `s` for the screen, `c` for a check of the card, and
+// `w x0 y0 x1 y1 ms` for a finger that goes down at the first point, moves to the second in a straight line
+// in that time, and lifts. The board answers a swipe with the line TOUCH-END when the finger has lifted.
+constexpr char card_asked = 'c';
 constexpr std::size_t longest_line = 128;  // a network's name of 32 and its password of 63, with a tab between
 constinit char line_[longest_line]{};
 constinit std::size_t line_length = 0;
@@ -233,10 +235,13 @@ bool told_a_network(char* line) {
   return true;
 }
 
+bool is_the_letter(const char* line, char letter) { return line[0] == letter && line[1] == 0; }
+
 void obey(char* line) {
   if (told_a_network(line)) return;
   int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
-  if (line[0] == screen_asked && line[1] == 0) return ask_for_the_screen();
+  if (is_the_letter(line, screen_asked)) return ask_for_the_screen();
+  if (is_the_letter(line, card_asked)) return static_cast<void>(try_card());
   if (std::sscanf(line, "t %d %d %d", &x0, &ms, &y0) == tone_numbers && x0 > 0 && ms > 0) {
     const note one{static_cast<std::uint16_t>(x0), std::chrono::milliseconds{std::min(ms, longest_tone_ms)}};
     return play({&one, 1}, {static_cast<std::uint8_t>(std::clamp(y0, 0, full_percent))});
