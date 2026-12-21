@@ -13,6 +13,7 @@
 #include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
+#include "tiles.hpp"
 
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
@@ -21,6 +22,7 @@
 #include <crui/signal.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <initializer_list>
 #include <string_view>
 
@@ -283,7 +285,39 @@ int pull_the_launcher(crui::application& app, crui::pointer<>& finger) {
   return heading_application() == map && current.get() == screen::applications ? 0 : 46;
 }
 
-// A press of the bezel opens the application at the centre: the map is the navigation, where a
+// An invented town for the map's picture: streets in a grid, blocks of two kinds between them, and
+// water in one tile.
+constexpr int street_every   = 64;
+constexpr int street_wide    = 6;
+constexpr int block_side     = 32;
+constexpr int water_slot     = 2;
+constexpr auto street_colour = crui::rgb(0xffffff);
+constexpr auto ground_colour = crui::rgb(0xf2efe9);
+constexpr auto block_colour  = crui::rgb(0xd9d0c9);
+constexpr auto water_colour  = crui::rgb(0xaad3df);
+
+auto town_at(int slot, int x, int y) {
+  if (x % street_every < street_wide || y % street_every < street_wide) return street_colour;
+  if (slot == water_slot) return water_colour;
+  return (x / block_side + y / block_side + slot) % 2 == 0 ? block_colour : ground_colour;
+}
+
+void draw_the_town() {
+  for (int slot = 0; slot < tiles_a_side * tiles_a_side; ++slot) {
+    map_picture& tile = map_tile(slot);
+    for (int y = 0; y < tile_pixels; ++y)
+      for (int x = 0; x < tile_pixels; ++x) tile.put(x, y, town_at(slot, x, y));
+    tile.changed();
+  }
+}
+
+// The observatory of Greenwich, in millionths of a degree, and a zoom at which streets show.
+constexpr std::int32_t shown_latitude  = 51'477'928;
+constexpr std::int32_t shown_longitude = -1'545;
+constexpr int shown_zoom               = 15;
+
+// A press of the bezel opens the application at the centre: the map. It shows the tiles a platform
+// wrote, with the place at the middle of the face, and a tap on it opens the navigation, where a
 // swipe to the side changes nothing, and two swipes up from the bottom edge lead back.
 int open_the_navigation(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
@@ -292,6 +326,13 @@ int open_the_navigation(
   steps(app, 2);
   knob.release();
   steps(app, settled);
+  if (current.get() != screen::map) return 128;
+  draw_the_town();
+  const tile_view view = tiles_around(shown_latitude, shown_longitude, shown_zoom, across);
+  set_map(view.front().left, view.front().top);
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_map.png")) return 3;
+  tap(app, finger, centre);
   if (current.get() != screen::navigation) return 37;
   if (!crui::write_png(screen, "watch_navigation.png")) return 3;
   swipe(app, finger, -1);
@@ -305,12 +346,20 @@ int open_the_navigation(
 constexpr crui::point tolls{across / 2 + to_a_tile, across / 2 - to_a_tile / 2};
 constexpr crui::point end_route{across / 2, across / 2 + to_a_tile};
 
-// A finger at the centre opens the map again, and a tap on the navigation shows the choices over
+// From the launcher: a finger at the centre opens the map, and a tap on the map the navigation.
+int reach_the_navigation(crui::application& app, crui::pointer<>& finger) {
+  tap(app, finger, centre);
+  if (current.get() != screen::map) return 129;
+  tap(app, finger, centre);
+  return current.get() == screen::navigation ? 0 : 41;
+}
+
+// A finger at the centre opens the map again, a tap on it the navigation, and a tap on the
+// navigation shows the choices over
 // the route. Tolls are avoided at first. A tap on the tile allows them, and END ROUTE leaves for
 // the face.
 int choose_the_route(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
-  tap(app, finger, centre);
-  if (current.get() != screen::navigation) return 41;
+  if (const int wrong = reach_the_navigation(app, finger)) return wrong;
   tap(app, finger, centre);
   if (current.get() != screen::map_options) return 25;
   if (!crui::write_png(screen, "watch_map_options.png")) return 3;

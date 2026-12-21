@@ -1,6 +1,7 @@
 // The watch on the Waveshare ESP32-S3-Touch-AMOLED-1.75: the pages of examples/watch, and the board as
 // its panel and its finger. The board has no bezel: the knob is there for the pages' focus order.
 
+#include "follow_map.hpp"
 #include "follow_weather.hpp"
 #include "messages.hpp"
 #include "screens/pages.hpp"
@@ -185,6 +186,7 @@ crui::task<> follow_the_phone() {
     tell_of_dismissals();
     sound_what_is_asked();
     show_the_weather();
+    show_the_map(watch::current.get() == watch::screen::map);
     if (board::phone_told_the_time()) write_the_time();
   }
 }
@@ -206,6 +208,7 @@ extern "C" void app_main() {
   board::start_net();
   board::start_place();
   follow_the_weather();
+  follow_the_map();
   crui::spawn(follow_the_phone());
   app.run();
 }
