@@ -1,0 +1,392 @@
+#pragma once
+
+// A part of the screen whose pixels the program computes as LVGL draws it: a map that turns, a plot, a
+// camera's picture sized to fit. crui::painted is a child that paints the widget holding it, over the
+// widget's background and under its other children, so what lies on top is ordinary widgets:
+//
+//   void draw_sheet(crui::painted_line& line, crui::length pan, crui::angle heading) {
+//     crui::copy_turned(line, tile, {.at = {233 + pan.raw(), 233}, .pivot = {128, 128}, .turn = heading});
+//   }
+//
+//   crui::group({.size = {466 * px, 466 * px}},
+//     crui::painted(&draw_sheet, pan_x, heading),
+//     crui::label({.text = "Old Town"}))
+//
+// The function is called once for each line of pixels that LVGL draws, with the values the named states
+// hold then, and a change of one of them draws the widget again. It may be called for a line more than
+// once and in any order, so it changes nothing. Nothing is allocated, and no picture of the widget is
+// kept: the pixels go straight into what LVGL draws.
+//
+// The painted area is the widget's whole rectangle, its border included; rounded corners do not cut it.
+
+#include <crui/computed.hpp>
+#include <crui/detail/missing.hpp>
+#include <crui/display.hpp>
+#include <crui/pixels.hpp>
+#include <crui/tree.hpp>
+#include <crui/units.hpp>
+
+#include <lvgl/lvgl.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <optional>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+
+namespace crui::detail {
+// This header is read: see crui/detail/missing.hpp.
+template <>
+inline constexpr bool included<"crui/painted.hpp"> = true;
+
+// The forms of pixels that LVGL draws in and that a line writes. LVGL draws a display of swapped RGB565
+// in bands of that form, a snapshot and a layer with see-through parts in other ones.
+enum class line_form : std::uint8_t { rgb565, rgb565_swapped, rgb888, xrgb8888, argb8888 };
+
+constexpr std::optional<line_form> line_form_of(lv_color_format_t format) {
+  switch (format) {
+    case LV_COLOR_FORMAT_RGB565: return line_form::rgb565;
+    case LV_COLOR_FORMAT_RGB565_SWAPPED: return line_form::rgb565_swapped;
+    case LV_COLOR_FORMAT_RGB888: return line_form::rgb888;
+    case LV_COLOR_FORMAT_XRGB8888: return line_form::xrgb8888;
+    case LV_COLOR_FORMAT_ARGB8888: return line_form::argb8888;
+    default: return std::nullopt;
+  }
+}
+
+constexpr std::size_t bytes_of(line_form form) {
+  switch (form) {
+    case line_form::rgb565:
+    case line_form::rgb565_swapped: return 2;
+    case line_form::rgb888: return 3;
+    default: return 4;
+  }
+}
+
+constexpr unsigned packed565(lv_color_t c) {
+  return static_cast<unsigned>((c.red >> 3) << 11 | (c.green >> 2) << 5 | c.blue >> 3);
+}
+
+// An opaque colour of five, six or five bits as LVGL widens it: the high bits again below.
+constexpr lv_color_t widened565(unsigned p) {
+  const unsigned r = p >> 11 & 0x1fU, g = p >> 5 & 0x3fU, b = p & 0x1fU;
+  lv_color_t c{};
+  c.red = static_cast<std::uint8_t>(r << 3 | r >> 2);
+  c.green = static_cast<std::uint8_t>(g << 2 | g >> 4);
+  c.blue = static_cast<std::uint8_t>(b << 3 | b >> 2);
+  return c;
+}
+
+template <line_form Form>
+inline void store(std::uint8_t* to, lv_color_t c) {
+  if constexpr (Form == line_form::rgb565 || Form == line_form::rgb565_swapped) {
+    const unsigned p = packed565(c);
+    const unsigned low = p & 0xffU, high = p >> 8;
+    to[0] = static_cast<std::uint8_t>(Form == line_form::rgb565 ? low : high);
+    to[1] = static_cast<std::uint8_t>(Form == line_form::rgb565 ? high : low);
+  } else {
+    to[0] = c.blue, to[1] = c.green, to[2] = c.red;
+    if constexpr (Form != line_form::rgb888) to[3] = 0xff;
+  }
+}
+
+// Writes the pixel of a picture (in the display's form) in the form of the line.
+template <line_form Form>
+inline void store_pixel(std::uint8_t* to, const std::uint8_t* from) {
+  if constexpr (sixteen_bits && Form == line_form::rgb565) {
+    std::memcpy(to, from, 2);
+  } else if constexpr (sixteen_bits && Form == line_form::rgb565_swapped) {
+    to[0] = from[1], to[1] = from[0];
+  } else if constexpr (sixteen_bits) {
+    store<Form>(to, widened565(static_cast<unsigned>(from[0] | from[1] << 8)));
+  } else {
+    lv_color_t c{};
+    c.blue = from[0], c.green = from[1], c.red = from[2];
+    store<Form>(to, c);
+  }
+}
+
+// Calls `f` with the form as a constant, so that a run of pixels is written by a loop of its own.
+template <class F>
+inline void with_form(line_form form, F f) {
+  switch (form) {
+    case line_form::rgb565: return f(std::integral_constant<line_form, line_form::rgb565>{});
+    case line_form::rgb565_swapped: return f(std::integral_constant<line_form, line_form::rgb565_swapped>{});
+    case line_form::rgb888: return f(std::integral_constant<line_form, line_form::rgb888>{});
+    case line_form::xrgb8888: return f(std::integral_constant<line_form, line_form::xrgb8888>{});
+    case line_form::argb8888: return f(std::integral_constant<line_form, line_form::argb8888>{});
+  }
+}
+
+struct line_access;
+
+}  // namespace crui::detail
+
+namespace crui {
+
+// One line of the pixels being painted: the columns left() to right() - 1 of line y() of the widget,
+// whose size is width() by height(). LVGL draws a part of the widget at a time, so a line is often not
+// the whole width. A column outside it cannot be written.
+class painted_line {
+ public:
+  painted_line(const painted_line&) = delete("a painted line is only good while the function it was given to runs");
+  painted_line& operator=(const painted_line&) = delete("a painted line is only good while the function it was given to runs");
+
+  int y() const { return y_; }
+  int left() const { return left_; }
+  int right() const { return right_; }
+  int width() const { return width_; }
+  int height() const { return height_; }
+
+  // Sets the pixel of column x.
+  void put(int x, lv_color_t colour) pre(x >= left() && x < right()) {
+    detail::with_form(form_, [&](auto form) { detail::store<form()>(at(x), colour); });
+  }
+
+  // Sets every pixel of the line.
+  void fill(lv_color_t colour) {
+    detail::with_form(form_, [&](auto form) {
+      for (int x = left_; x < right_; ++x) detail::store<form()>(at(x), colour);
+    });
+  }
+
+ private:
+  friend struct detail::line_access;
+  painted_line(std::uint8_t* first, detail::line_form form, int y, int left, int right, int width, int height)
+      : first_(first), form_(form), y_(y), left_(left), right_(right), width_(width), height_(height) {}
+
+  std::uint8_t* at(int x) const { return first_ + static_cast<std::size_t>(x - left_) * detail::bytes_of(form_); }
+
+  std::uint8_t* first_;  // the pixel of column left_
+  detail::line_form form_;
+  int y_;
+  int left_;
+  int right_;
+  int width_;
+  int height_;
+};
+
+// Where a picture lies on a painted widget: its pixel `pivot` at the widget's place `at`, sized by
+// `scale` and turned clockwise by `turn` about that place.
+struct placement {
+  point at{};
+  point pivot{};
+  crui::scale scale{};
+  crui::angle turn{};
+};
+
+}  // namespace crui
+
+namespace crui::detail {
+
+struct line_access {
+  static painted_line make(std::uint8_t* first, line_form form, int y, int left, int right, int width, int height) {
+    return {first, form, y, left, right, width, height};
+  }
+  static std::uint8_t* at(const painted_line& line, int x) { return line.at(x); }
+  static line_form form(const painted_line& line) { return line.form_; }
+};
+
+// 1 in the 16.16 numbers in which a picture is walked.
+inline constexpr std::int32_t whole_step = 1 << 16;
+
+// The sine of a whole number of degrees in those numbers, exactly 1 and -1 where it is.
+inline std::int32_t sine_of(std::int32_t degrees) {
+  const std::int32_t s = lv_trigo_sin(static_cast<std::int16_t>(degrees % 360));
+  if (s >= LV_TRIGO_SIN_MAX - 1) return whole_step;
+  if (s <= 1 - LV_TRIGO_SIN_MAX) return -whole_step;
+  return s * (whole_step >> LV_TRIGO_SHIFT);
+}
+
+constexpr std::int64_t floor_div(std::int64_t a, std::int64_t b) { return a / b - (a % b != 0 && (a % b < 0) != (b < 0)); }
+constexpr std::int64_t ceil_div(std::int64_t a, std::int64_t b) { return -floor_div(-a, b); }
+
+// The steps k of [first, last) for which 0 <= start + k * step < limit.
+struct steps_inside {
+  std::int64_t first = 0;
+  std::int64_t last = 0;
+};
+
+constexpr steps_inside within(steps_inside r, std::int64_t start, std::int64_t step, std::int64_t limit) {
+  if (step == 0) return start >= 0 && start < limit ? r : steps_inside{};
+  // The first k that is inside and the first that is past: a step downwards enters at the limit and leaves at 0.
+  const std::int64_t from = step > 0 ? ceil_div(-start, step) : ceil_div(start - (limit - 1), -step);
+  const std::int64_t to = step > 0 ? ceil_div(limit - start, step) : floor_div(start, -step) + 1;
+  return {std::max(r.first, from), std::min(r.last, to)};
+}
+
+// Where a line walks over a picture: the place of its first pixel and the step to the next one, in 16.16.
+struct walk_of_line {
+  std::int64_t u, v, du, dv;
+};
+
+// The place in the picture of the middle of the line's first pixel, and the step per column: the
+// widget's place turned back and sized back about `where.at`.
+inline walk_of_line walked(const painted_line& line, const placement& where) {
+  const std::int64_t cos = sine_of(where.turn.degrees % 360 + 90);
+  const std::int64_t sin = sine_of(where.turn.degrees);
+  const std::int64_t size = where.scale.count;
+  // Twice the way from `at` to the middle of the pixel, so that it is a whole number.
+  const std::int64_t dx = 2 * (std::int64_t{line.left()} - where.at.x) + 1;
+  const std::int64_t dy = 2 * (std::int64_t{line.y()} - where.at.y) + 1;
+  return {floor_div((cos * dx + sin * dy) * LV_SCALE_NONE, 2 * size) + std::int64_t{where.pivot.x} * whole_step,
+          floor_div((cos * dy - sin * dx) * LV_SCALE_NONE, 2 * size) + std::int64_t{where.pivot.y} * whole_step,
+          cos * LV_SCALE_NONE / size, -sin * LV_SCALE_NONE / size};
+}
+
+// The pixels of a picture: `rows` begin `stride` bytes apart.
+struct source_pixels {
+  const std::uint8_t* rows;
+  std::size_t stride;
+  int width;
+  int height;
+};
+
+template <line_form Form>
+inline void copy_run(std::uint8_t* to, const source_pixels& from, walk_of_line w, std::int64_t count) {
+  constexpr std::size_t step = bytes_of(Form);
+  for (std::int64_t k = 0; k < count; ++k, to += step, w.u += w.du, w.v += w.dv)
+    store_pixel<Form>(to, from.rows + static_cast<std::size_t>(w.v >> 16) * from.stride +
+                            static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel);
+}
+
+inline void copy_placed(painted_line& line, const source_pixels& from, const placement& where) {
+  if (where.scale.count <= 0) return;
+  walk_of_line w = walked(line, where);
+  steps_inside r{0, line.right() - line.left()};
+  r = within(r, w.u, w.du, std::int64_t{from.width} * whole_step);
+  r = within(r, w.v, w.dv, std::int64_t{from.height} * whole_step);
+  if (r.first >= r.last) return;
+  w.u += r.first * w.du, w.v += r.first * w.dv;
+  std::uint8_t* to = line_access::at(line, line.left() + static_cast<int>(r.first));
+  const std::int64_t count = r.last - r.first;
+  with_form(line_access::form(line), [&](auto form) {
+    // Not turned and at its own size, in the display's own form: the row is one block.
+    constexpr bool native = form() == (sixteen_bits ? line_form::rgb565 : line_form::xrgb8888);
+    if (native && w.du == whole_step && w.dv == 0)
+      std::memcpy(to, from.rows + static_cast<std::size_t>(w.v >> 16) * from.stride +
+                        static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel,
+                  static_cast<std::size_t>(count) * bytes_of_a_pixel);
+    else
+      copy_run<form()>(to, from, w, count);
+  });
+}
+
+// ---- the node ---------------------------------------------------------------------------------------
+
+// The function that paints: a line, and the value of each state that the node names.
+template <class... Deps>
+using line_painter = void (*)(painted_line&, value_of<Deps>...);
+
+// Lets LVGL finish what it has queued for the layer, so that the background lies under what is painted.
+inline void finish_drawing(lv_layer_t* layer, lv_display_t* display) {
+  while (layer->draw_task_head != nullptr) {
+    lv_draw_dispatch_wait_for_request();
+    lv_draw_dispatch_layer(display, layer);
+  }
+}
+
+// Calls `each` with every line of the widget that the event's layer draws.
+template <class Each>
+inline void paint_lines(lv_event_t* e, Each each) {
+  lv_layer_t* layer = lv_event_get_layer(e);
+  const std::optional<line_form> form = line_form_of(layer->color_format);
+  if (!form) {
+    LV_LOG_WARN("crui::painted draws nothing in a layer of this color format");
+    return;
+  }
+  lv_area_t area;
+  lv_obj_get_coords(lv_event_get_current_target_obj(e), &area);
+  const lv_area_t& clip = layer->_clip_area;
+  const lv_area_t piece{std::max(area.x1, clip.x1), std::max(area.y1, clip.y1), std::min(area.x2, clip.x2),
+                        std::min(area.y2, clip.y2)};
+  if (piece.x1 > piece.x2 || piece.y1 > piece.y2) return;
+  finish_drawing(layer, lv_obj_get_display(lv_event_get_current_target_obj(e)));
+  if (lv_draw_layer_alloc_buf(layer) == nullptr) return;
+  for (int y = piece.y1; y <= piece.y2; ++y) {
+    painted_line line = line_access::make(
+      static_cast<std::uint8_t*>(lv_draw_buf_goto_xy(layer->draw_buf, static_cast<std::uint32_t>(piece.x1 - layer->buf_area.x1),
+                                                     static_cast<std::uint32_t>(y - layer->buf_area.y1))),
+      *form, y - area.y1, piece.x1 - area.x1, piece.x2 - area.x1 + 1, area.x2 - area.x1 + 1, area.y2 - area.y1 + 1);
+    each(line);
+  }
+}
+
+template <class... Deps>
+struct painted_node {
+  line_painter<Deps...> paint;
+  std::tuple<const Deps*...> states;
+
+  // What one crui::painted keeps while its widget exists: its place in the lists of the states.
+  template <const auto& Tree, std::size_t... Path>
+  struct storage {
+    lv_obj_t* widget = nullptr;
+    std::optional<dependencies<Deps...>> follows;
+
+    storage() = default;
+    storage(const storage&) = delete;
+    storage& operator=(const storage&) = delete;
+    ~storage() {
+      if (follows) follows->unfollow();
+    }
+
+    static void changed(watch_node& node) {
+      lv_obj_invalidate(static_cast<storage*>(static_cast<dependency_node&>(node).owner)->widget);
+    }
+
+    static void draw(lv_event_t* e) {
+      auto& s = *static_cast<storage*>(lv_event_get_user_data(e));
+      paint_lines(e, [&](painted_line& line) {
+        auto call = [&](auto&&... values) { descend<Path...>(Tree).paint(line, std::forward<decltype(values)>(values)...); };
+        s.follows->call(call);
+      });
+    }
+  };
+
+  template <const auto& Tree, std::size_t... Path>
+  static lv_obj_t* build(lv_obj_t* parent, build_state& st) {
+    auto& s = storage_of<Tree, Path...>(st);
+    s.widget = parent;
+    std::apply([&](const Deps*... d) { s.follows.emplace(*d...); }, descend<Path...>(Tree).states);
+    s.follows->follow(&s.changed, &s);
+    if (lv_obj_add_event_cb(parent, &s.draw, LV_EVENT_DRAW_MAIN_END, &s) == nullptr) st.ok = false;
+    lv_obj_invalidate(parent);
+    return parent;
+  }
+};
+
+}  // namespace crui::detail
+
+namespace crui {
+
+template <class... Deps>
+inline constexpr bool detail::is_structural<detail::painted_node<Deps...>> = true;
+
+// Paints the widget that holds it: paint(line, values...) for each line of pixels, with the values of the
+// states, and again after one of them changes. See the top of this file.
+template <class F, dependency... Deps>
+constexpr detail::painted_node<Deps...> painted(F paint, const Deps&... states) {
+  static_assert(std::is_convertible_v<F, detail::line_painter<Deps...>>,
+                "crui::painted takes a function of a line and the values of the states, void paint(crui::painted_line& "
+                "line, value...), or a lambda without captures of the same parameters");
+  if constexpr (std::is_convertible_v<F, detail::line_painter<Deps...>>)
+    return {paint, {&states...}};
+  else
+    return {};
+}
+template <class F, class... T>
+  requires(!(dependency<T> && ...))
+void painted(F, const T&...) = delete(
+    "crui::painted follows states: each argument after the function is a crui::state or a crui::computed");
+
+// Copies into the line what the picture shows there, placed, sized and turned (crui::placement): each
+// pixel is the picture's nearest one. Columns that the picture does not reach keep what they hold.
+template <int Width, int Height>
+void copy_turned(painted_line& line, const pixels<Width, Height>& picture, const placement& where) {
+  detail::copy_placed(line, {picture.rows().data(), pixels<Width, Height>::stride(), Width, Height}, where);
+}
+
+}  // namespace crui

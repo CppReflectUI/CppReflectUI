@@ -1,0 +1,352 @@
+// editor-check: skip, the test names the clipping of copy_turned, which the stubs do not declare
+// crui::painted and crui::copy_turned. The display draws as a board does: bands of the screen into a buffer
+// with guard words on both sides, in each form of pixels LVGL can draw in. The checks read what the display
+// was sent, not the objects.
+
+#include <crui/crui.hpp>
+#include <crui/painted.hpp>
+#include <crui/image.hpp>
+
+#include "check.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+
+namespace {
+
+using namespace crui::units;
+
+constexpr int across = 64;
+constexpr int band_lines = 10;
+constexpr int sheet = 48;       // the painted widget
+constexpr int sheet_at = 8;     // where it lies on the screen
+constexpr int tile = 16;        // the side of the picture
+
+constexpr lv_color_t red = crui::rgb(0xff0000);
+constexpr lv_color_t green = crui::rgb(0x00ff00);
+constexpr lv_color_t blue = crui::rgb(0x0000ff);
+constexpr unsigned under = 0x202020;  // the background of the sheet
+constexpr unsigned over = 0xffffff;   // the box that lies on it
+
+// ---- the columns of a line that a picture reaches ---------------------------------------------------
+
+// The steps k for which 0 <= start + k * step < limit: the limit itself is outside, going up and going down.
+constexpr bool steps_are(std::int64_t start, std::int64_t step, std::int64_t limit, std::int64_t first, std::int64_t last) {
+  const auto r = crui::detail::within({0, 100}, start, step, limit);
+  return r.first == first && r.last == last;
+}
+static_assert(steps_are(-6, 3, 6, 2, 4));    // 0 and 3; 6 is the limit
+static_assert(steps_are(-7, 3, 6, 3, 5));    // 2 and 5
+static_assert(steps_are(10, -3, 7, 2, 4));   // 4 and 1; 7 is the limit
+static_assert(steps_are(9, -3, 7, 1, 4));    // 6, 3 and 0
+static_assert(steps_are(5, 0, 6, 0, 100));   // no step: all of them or none
+static_assert(steps_are(6, 0, 6, 0, 0));
+static_assert(steps_are(-1, 0, 6, 0, 0));
+
+// ---- the display ------------------------------------------------------------------------------------
+
+constexpr std::uint32_t guard = 0x5afe5afeU;
+constexpr std::size_t guard_words = 64;
+struct guarded_band {
+  std::array<std::uint32_t, guard_words> before;
+  std::array<std::uint32_t, across * band_lines> pixels;
+  std::array<std::uint32_t, guard_words> after;
+};
+alignas(LV_DRAW_BUF_ALIGN) guarded_band band;
+
+lv_color_format_t form = LV_COLOR_FORMAT_NATIVE;
+std::array<unsigned, across * across> seen{};  // 0xRRGGBB of each pixel sent
+
+unsigned from565(unsigned p) { return (p >> 11) << 19 | ((p >> 5) & 0x3f) << 10 | (p & 0x1f) << 3; }
+
+unsigned colour_of(const std::uint8_t* p) {
+  if (form == LV_COLOR_FORMAT_RGB565) return from565(static_cast<unsigned>(p[0] | p[1] << 8));
+  if (form == LV_COLOR_FORMAT_RGB565_SWAPPED) return from565(static_cast<unsigned>(p[1] | p[0] << 8));
+  return static_cast<unsigned>(p[2] << 16 | p[1] << 8 | p[0]);
+}
+
+void keep(lv_display_t* display, const lv_area_t* area, std::uint8_t* sent) {
+  const std::size_t pixel = lv_color_format_get_size(form);
+  const std::size_t stride = lv_draw_buf_width_to_stride(static_cast<std::uint32_t>(lv_area_get_width(area)), form);
+  for (std::int32_t y = area->y1; y <= area->y2; ++y, sent += stride)
+    for (std::int32_t x = area->x1; x <= area->x2; ++x)
+      seen[static_cast<std::size_t>(y * across + x)] = colour_of(sent + static_cast<std::size_t>(x - area->x1) * pixel);
+  lv_display_flush_ready(display);
+}
+
+// Five bits of red and blue and six of green are what every form keeps.
+bool near(unsigned drawn, unsigned wanted) { return (drawn & 0xf8fcf8) == (wanted & 0xf8fcf8); }
+
+unsigned on_screen(int x, int y) { return seen[static_cast<std::size_t>(y * across + x)]; }
+unsigned on_sheet(int x, int y) { return on_screen(sheet_at + x, sheet_at + y); }
+
+void draw_now() { lv_refr_now(nullptr); }
+
+bool guards_hold() {
+  return std::ranges::all_of(band.before, [](std::uint32_t w) { return w == guard; }) &&
+         std::ranges::all_of(band.after, [](std::uint32_t w) { return w == guard; });
+}
+
+// ---- put, fill, the states --------------------------------------------------------------------------
+
+constinit crui::state<crui::length> column{crui::length{5 * px}};
+int lines_of_other_size = 0;
+
+void draw_marks(crui::painted_line& line, crui::length at) {
+  if (line.width() != sheet || line.height() != sheet) ++lines_of_other_size;
+  if (line.y() == 0) return line.fill(blue);
+  const int x = at.raw();
+  if (x >= line.left() && x < line.right()) line.put(x, red);
+}
+
+// A sheet with nothing of the theme on it: what is read is what was asked for.
+constexpr auto bare(lv_color_t colour) {
+  return crui::style({.bg_color = crui::raw(colour), .bg_opa = crui::raw(crui::opa::cover), .border_width = crui::raw(0 * px),
+                      .pad_all = crui::raw(0 * px), .radius = crui::raw(0 * px)});
+}
+
+constexpr auto marks = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare(crui::rgb(0x000000))},
+  crui::group(
+    {.scroll_dir = "none", .size = {sheet * px, sheet * px}, .x = sheet_at * px, .y = sheet_at * px,
+     .style = bare(crui::rgb(under))},
+    crui::painted(&draw_marks, column),
+    crui::group({.size = {8 * px, 8 * px}, .x = 30 * px, .y = 30 * px, .style = bare(crui::rgb(over))})
+  )
+);
+
+void a_line_writes_where_it_is_told(crui::application&) {
+  auto root = crui::mount<marks>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  lines_of_other_size = 0;
+  column = crui::length{5 * px};
+  draw_now();
+  check(lines_of_other_size == 0);
+  for (int x = 0; x < sheet; ++x) check(near(on_sheet(x, 0), 0x0000ff));
+  check(near(on_sheet(5, 1), 0xff0000) && near(on_sheet(5, sheet - 1), 0xff0000));
+  check(near(on_sheet(4, 1), under) && near(on_sheet(6, 1), under));  // the background shows elsewhere
+  check(near(on_sheet(34, 34), over));                               // and what lies on top stays on top
+  check(near(on_screen(sheet_at - 1, sheet_at + 1), 0x000000) && near(on_screen(sheet_at + sheet, sheet_at), 0x000000));
+  column = crui::length{20 * px};  // a change of the state draws the sheet again
+  draw_now();
+  check(near(on_sheet(20, 1), 0xff0000) && near(on_sheet(5, 1), under));
+  check(guards_hold());
+}
+
+// ---- copy_turned ------------------------------------------------------------------------------------
+
+constinit crui::pixel_room<tile, tile> tile_room;
+constinit crui::pixels picture{tile_room};
+constinit std::array<crui::pixel_room<tile, tile>, 4> solid_room;
+constinit std::array<crui::pixels<tile, tile>, 4> solid{crui::pixels{solid_room[0]}, crui::pixels{solid_room[1]},
+                                                       crui::pixels{solid_room[2]}, crui::pixels{solid_room[3]}};
+
+// Every pixel of the picture another colour, in steps that five bits keep.
+lv_color_t pattern(int x, int y) {
+  return crui::rgb(static_cast<std::uint32_t>(x * 16) << 16 | static_cast<std::uint32_t>(y * 16) << 8 | 0x40U);
+}
+unsigned wanted_at(int x, int y) { return static_cast<unsigned>(x * 16) << 16 | static_cast<unsigned>(y * 16) << 8 | 0x40U; }
+
+constinit crui::state<crui::angle> heading{crui::angle{0}};
+constinit crui::state<crui::scale> size_of{crui::scale{256}};
+
+// The picture with its middle in the middle of the sheet.
+void draw_picture(crui::painted_line& line, crui::angle turn, crui::scale size) {
+  crui::copy_turned(line, picture, {.at = {24, 24}, .pivot = {8, 8}, .scale = size, .turn = turn});
+}
+
+constexpr auto turned = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare(crui::rgb(0x000000))},
+  crui::group(
+    {.scroll_dir = "none", .size = {sheet * px, sheet * px}, .x = sheet_at * px, .y = sheet_at * px,
+     .style = bare(crui::rgb(under))},
+    crui::painted(&draw_picture, heading, size_of)
+  )
+);
+
+// The sheet shows `from(x, y)` of the picture at each of its pixels, and its background elsewhere.
+template <class Map>
+int wrong_pixels(Map from) {
+  int wrong = 0;
+  for (int y = 0; y < sheet; ++y)
+    for (int x = 0; x < sheet; ++x) {
+      const auto [u, v] = from(x, y);
+      const bool inside = u >= 0 && u < tile && v >= 0 && v < tile;
+      wrong += !near(on_sheet(x, y), inside ? wanted_at(u, v) : under);
+    }
+  return wrong;
+}
+
+struct place_in_picture {
+  int u, v;
+};
+
+void a_picture_is_copied_turned_and_sized(crui::application&) {
+  auto root = crui::mount<turned>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  const auto floor_half = [](int n) { return n < 0 ? -((1 - n) / 2) : n / 2; };
+  heading = crui::angle{0};
+  size_of = crui::scale{256};
+  draw_now();
+  check(wrong_pixels([](int x, int y) { return place_in_picture{x - 16, y - 16}; }) == 0);
+  size_of = crui::scale{512};  // twice the size: each pixel of the picture is two by two
+  draw_now();
+  check(wrong_pixels([&](int x, int y) { return place_in_picture{floor_half(x - 8), floor_half(y - 8)}; }) == 0);
+  size_of = crui::scale{256};
+  heading = crui::angle{90};  // a quarter turn clockwise: the picture's top is on the right
+  draw_now();
+  check(wrong_pixels([](int x, int y) { return place_in_picture{y - 16, 31 - x}; }) == 0);
+  heading = crui::angle{-90};
+  draw_now();
+  check(wrong_pixels([](int x, int y) { return place_in_picture{31 - y, x - 16}; }) == 0);
+  heading = crui::angle{540};
+  draw_now();
+  check(wrong_pixels([](int x, int y) { return place_in_picture{31 - x, 31 - y}; }) == 0);
+  size_of = crui::scale{0};  // no size: nothing of the picture
+  draw_now();
+  check(wrong_pixels([](int, int) { return place_in_picture{-1, -1}; }) == 0);
+  check(guards_hold());
+}
+
+// The same picture through LVGL's own image lands on the same pixels.
+constexpr auto shown_by_lvgl = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare(crui::rgb(0x000000))},
+  crui::group(
+    {.scroll_dir = "none", .size = {sheet * px, sheet * px}, .x = sheet_at * px, .y = sheet_at * px,
+     .style = bare(crui::rgb(under))},
+    crui::image({.src = crui::bind(picture), .x = 16 * px, .y = 16 * px})
+  )
+);
+
+void a_copy_at_its_own_size_is_the_image(crui::application&) {
+  std::array<unsigned, across * across> by_image{};
+  if (auto root = crui::mount<shown_by_lvgl>(crui::screen_active())) {
+    draw_now();
+    by_image = seen;
+  }
+  heading = crui::angle{0};
+  size_of = crui::scale{256};
+  auto root = crui::mount<turned>(crui::screen_active());
+  check(root.has_value());
+  draw_now();
+  check(std::ranges::equal(seen, by_image, near));
+}
+
+// Four solid pictures that meet, turned and sized: no pixel between them keeps what was there before.
+constinit crui::state<crui::angle> round{crui::angle{0}};
+constinit crui::state<crui::scale> grown{crui::scale{256}};
+
+void draw_four(crui::painted_line& line, crui::angle turn, crui::scale size) {
+  for (int i = 0; i < 4; ++i)
+    crui::copy_turned(line, solid[static_cast<std::size_t>(i)],
+                      {.at = {24, 24}, .pivot = {i % 2 == 0 ? tile : 0, i < 2 ? tile : 0}, .scale = size, .turn = turn});
+}
+
+constexpr auto four = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare(crui::rgb(0x000000))},
+  crui::group(
+    {.scroll_dir = "none", .size = {sheet * px, sheet * px}, .x = sheet_at * px, .y = sheet_at * px,
+     .style = bare(crui::rgb(under))},
+    crui::painted(&draw_four, round, grown)
+  )
+);
+
+void pictures_that_meet_leave_no_seam(crui::application&) {
+  auto root = crui::mount<four>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  constexpr int degrees_apart = 7;
+  for (const int size : {200, 256, 333}) {
+    grown = crui::scale{size};
+    for (int degrees = 0; degrees < 360; degrees += degrees_apart) {
+      round = crui::angle{degrees};
+      draw_now();
+      // The disk inside the four pictures, less a pixel of rounding.
+      const int reach = tile * size / 256 - 1;
+      int holes = 0;
+      for (int y = 0; y < sheet; ++y)
+        for (int x = 0; x < sheet; ++x) {
+          const int dx = x - 24, dy = y - 24;
+          holes += dx * dx + dy * dy < reach * reach && near(on_sheet(x, y), under);
+        }
+      check(holes == 0);
+    }
+  }
+  check(guards_hold());
+}
+
+// A snapshot, as the pictures of sliding pages are taken, paints into a buffer of its own.
+void a_snapshot_holds_what_is_painted(crui::application&) {
+  auto root = crui::mount<marks>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  column = crui::length{5 * px};
+  lv_draw_buf_t* taken = lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_RGB565);
+  check(taken != nullptr);
+  if (taken == nullptr) return;
+  const auto at = [&](int x, int y) {
+    const auto* p = static_cast<const std::uint8_t*>(
+      lv_draw_buf_goto_xy(taken, static_cast<std::uint32_t>(sheet_at + x), static_cast<std::uint32_t>(sheet_at + y)));
+    return from565(static_cast<unsigned>(p[0] | p[1] << 8));
+  };
+  check(near(at(5, 1), 0xff0000) && near(at(4, 1), under) && near(at(34, 34), over));
+  lv_draw_buf_destroy(taken);
+}
+
+// Under a widget that is see-through LVGL draws the sheet into a layer of its own.
+constexpr auto faded = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare(crui::rgb(0x000000))},
+  crui::group(
+    {.id = "veil", .scroll_dir = "none", .size = {sheet * px, sheet * px}, .x = sheet_at * px, .y = sheet_at * px,
+     .style = bare(crui::rgb(under))},
+    crui::painted(&draw_marks, column)
+  )
+);
+
+void a_sheet_that_is_see_through_is_still_painted(crui::application&) {
+  auto root = crui::mount<faded>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  column = crui::length{5 * px};
+  root->get<"veil">().set({.style = crui::style({.opa_layered = crui::raw(50 * pct)})});
+  draw_now();
+  const unsigned line = on_sheet(5, 1);
+  check((line >> 16) > 0x60 && (line >> 16) < 0xa0 && (line & 0xff) < 0x20);  // half of the red
+  check(guards_hold());
+}
+
+}  // namespace
+
+int main() {
+  crui::application app;
+  lv_display_t* display = lv_display_create(across, across);
+  if (display == nullptr) return 1;
+  band.before.fill(guard);
+  band.after.fill(guard);
+  for (const lv_color_format_t each : {LV_COLOR_FORMAT_NATIVE, LV_COLOR_FORMAT_RGB565, LV_COLOR_FORMAT_RGB565_SWAPPED,
+                                       LV_COLOR_FORMAT_RGB888, LV_COLOR_FORMAT_XRGB8888}) {
+    form = each;
+    lv_display_set_color_format(display, each);
+    const std::uint32_t bytes = lv_draw_buf_width_to_stride(across, each) * band_lines;
+    lv_display_set_buffers(display, band.pixels.data(), nullptr, bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_flush_cb(display, keep);
+    picture.fill(red);
+    for (int y = 0; y < tile; ++y)
+      for (int x = 0; x < tile; ++x) picture.put(x, y, pattern(x, y));
+    for (auto& each_solid : solid) each_solid.fill(green);
+    const int before = failures;
+    a_line_writes_where_it_is_told(app);
+    a_picture_is_copied_turned_and_sized(app);
+    a_copy_at_its_own_size_is_the_image(app);
+    pictures_that_meet_leave_no_seam(app);
+    a_sheet_that_is_see_through_is_still_painted(app);
+    a_snapshot_holds_what_is_painted(app);
+    if (failures != before) std::printf("in color format %d\n", static_cast<int>(each));
+  }
+  return failures == 0 ? 0 : 1;
+}

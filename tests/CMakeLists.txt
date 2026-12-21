@@ -585,6 +585,7 @@ target_link_libraries(image PRIVATE cppreflectui::cppreflectui cppreflectui_warn
 add_test(NAME image COMMAND image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/image.png)
 cppreflectui_test(image_alone)
 cppreflectui_test(pixels)
+cppreflectui_test(painted)
 # A picture made by the compiler is named by its file, not by its pixels: a name of a million characters
 # stops Apple's linker (tools/check_symbols.py). The object file of a large picture in the 32-bit form
 # is read by the test image_symbols.
