@@ -72,8 +72,9 @@ class sdl_window {
   crui::encoder_feed wheel_{};
   crui::touch_feed fingers_{};
   bool mirrored_ = false;  // the second finger of an Option-drag is down
-  std::array<SDL_FingerID, crui::touch<>::fingers> pad_ids_{};  // the trackpad's fingers that touch,
-  std::array<bool, crui::touch<>::fingers> pad_used_{};          // and which place of the panel each has
+  std::array<SDL_FingerID, crui::touch<>::fingers>
+    pad_ids_{};                                          // the trackpad's fingers that touch,
+  std::array<bool, crui::touch<>::fingers> pad_used_{};  // and which place of the panel each has
   float turned_ =
     0;  // what the wheel turned and no whole step took yet: a trackpad sends parts of a notch
   close (*on_close_)() = nullptr;
@@ -106,7 +107,9 @@ class sdl_window {
   }
 
   // The second finger of an Option-drag lies across the middle of the window from the mouse.
-  crui::point across_the_middle(crui::point at) const { return {Width - 1 - at.x, Height - 1 - at.y}; }
+  crui::point across_the_middle(crui::point at) const {
+    return {Width - 1 - at.x, Height - 1 - at.y};
+  }
 
   // The mouse as the first finger, and with Option held as the second too.
   void mouse_as_fingers(const SDL_Event& e) {
@@ -115,31 +118,41 @@ class sdl_window {
     const bool is_button = e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP;
     if (!is_button && e.type != SDL_MOUSEMOTION) return;
     if (is_button && e.button.button != SDL_BUTTON_LEFT) return;
-    const crui::point at = is_button ? crui::point{e.button.x, e.button.y} : crui::point{e.motion.x, e.motion.y};
-    const bool held      = is_button ? e.type == SDL_MOUSEBUTTONDOWN : (e.motion.state & SDL_BUTTON_LMASK) != 0;
-    const bool both      = held && (SDL_GetModState() & KMOD_ALT) != 0;
+    const crui::point at =
+      is_button ? crui::point{e.button.x, e.button.y} : crui::point{e.motion.x, e.motion.y};
+    const bool held =
+      is_button ? e.type == SDL_MOUSEBUTTONDOWN : (e.motion.state & SDL_BUTTON_LMASK) != 0;
+    const bool both = held && (SDL_GetModState() & KMOD_ALT) != 0;
     if (held) static_cast<void>(fingers_(first, at, crui::pressed));
     if (both) static_cast<void>(fingers_(second, across_the_middle(at), crui::pressed));
-    if (!both && mirrored_) static_cast<void>(fingers_(second, across_the_middle(at), crui::released));
+    if (!both && mirrored_)
+      static_cast<void>(fingers_(second, across_the_middle(at), crui::released));
     mirrored_ = both;
-    if (!held && e.type == SDL_MOUSEBUTTONUP) static_cast<void>(fingers_(first, at, crui::released));
+    if (!held && e.type == SDL_MOUSEBUTTONUP)
+      static_cast<void>(fingers_(first, at, crui::released));
   }
 
   // Two fingers of the trackpad: the pad's own coordinates (0 to 1) taken as places in the window. A finger
   // takes the first free place of the panel while it touches.
   void trackpad_event(const SDL_Event& e) {
-    if (!fingers_ || (e.type != SDL_FINGERDOWN && e.type != SDL_FINGERUP && e.type != SDL_FINGERMOTION)) return;
+    if (!fingers_ ||
+        (e.type != SDL_FINGERDOWN && e.type != SDL_FINGERUP && e.type != SDL_FINGERMOTION))
+      return;
     std::size_t number = pad_ids_.size();
     for (std::size_t i = 0; i < pad_ids_.size(); ++i)
       if (pad_used_[i] && pad_ids_[i] == e.tfinger.fingerId) number = i;
     if (number == pad_ids_.size() && e.type == SDL_FINGERDOWN)
       for (std::size_t i = pad_ids_.size(); i-- > 0;)
         if (!pad_used_[i]) number = i;
-    if (number == pad_ids_.size()) return;  // a third finger, or a finger that began before the panel
-    const bool down  = e.type != SDL_FINGERUP;
-    pad_ids_[number] = e.tfinger.fingerId;
+    if (number == pad_ids_.size())
+      return;  // a third finger, or a finger that began before the panel
+    const bool down   = e.type != SDL_FINGERUP;
+    pad_ids_[number]  = e.tfinger.fingerId;
     pad_used_[number] = down;
-    const crui::point at{static_cast<std::int32_t>(e.tfinger.x * Width), static_cast<std::int32_t>(e.tfinger.y * Height)};
+    const crui::point at{
+      static_cast<std::int32_t>(e.tfinger.x * Width),
+      static_cast<std::int32_t>(e.tfinger.y * Height)
+    };
     static_cast<void>(fingers_(number, at, down ? crui::pressed : crui::released));
   }
 
