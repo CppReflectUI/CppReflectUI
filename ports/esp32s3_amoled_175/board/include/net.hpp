@@ -42,6 +42,7 @@ class session {
 
  private:
   void forget();  // ends the connection
+  std::optional<std::size_t> ask(const char* url, std::span<std::uint8_t> into);  // one request
 
   const char* agent_;
   void* client_ = nullptr;
