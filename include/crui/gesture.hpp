@@ -37,6 +37,7 @@
 // starts.
 
 #include <crui/detail/missing.hpp>
+#include <crui/detail/click.hpp>
 #include <crui/animate.hpp>
 #include <crui/task.hpp>
 #include <crui/state.hpp>
@@ -386,30 +387,6 @@ inline bool is_within(const lv_obj_t* inner, const lv_obj_t* outer) noexcept {
   return inner != nullptr;
 }
 
-// What LVGL calls for its pointer after a drag: the click of the release is not given to the widget. It
-// takes itself off with that click, or with the next press when LVGL sent none.
-inline void eat_click_cb(lv_event_t* e) {
-  const lv_event_code_t code = lv_event_get_code(e);
-  lv_indev_t* finger = lv_indev_active();
-  // LVGL sends these three to the pointer before the widget, and only those can be held back.
-  if (code == LV_EVENT_SHORT_CLICKED || code == LV_EVENT_CLICKED) lv_indev_stop_processing(finger);
-  if (code == LV_EVENT_CLICKED || code == LV_EVENT_PRESSED) lv_indev_remove_event_cb_with_user_data(finger, &eat_click_cb, nullptr);
-}
-
-// LVGL sends a single, a double and a triple click to the widget itself, past its pointer: a handler on
-// the widget, before its others, holds that one back. It takes itself off with it, or with the widget's
-// next press when LVGL sent none.
-inline void eat_streak_cb(lv_event_t* e) {
-  const lv_event_code_t code = lv_event_get_code(e);
-  const bool streak = code == LV_EVENT_SINGLE_CLICKED || code == LV_EVENT_DOUBLE_CLICKED || code == LV_EVENT_TRIPLE_CLICKED;
-  if (!streak && code != LV_EVENT_PRESSED) return;
-  if (streak) {
-    lv_event_stop_processing(e);
-    lv_event_stop_bubbling(e);
-  }
-  lv_obj_remove_event_cb_with_user_data(lv_event_get_current_target_obj(e), &eat_streak_cb, nullptr);
-}
-
 // A drag of a widget: see the top of this file.
 struct drag_source {
   lv_obj_t* widget = nullptr;
@@ -505,7 +482,7 @@ struct drag_source {
     if (!std::exchange(past_limit, past_limit || reach() >= starts_after)) return false;
     dragging = true;
     lv_obj_set_state(pressed, LV_STATE_PRESSED, false);  // as a scroll does: the widget is not held any more
-    hold_back_the_click();
+    hold_back_the_click(finger, pressed);
     keep_the_swipes();
     return true;
   }
@@ -517,13 +494,6 @@ struct drag_source {
   void keep_the_swipes() {
     keeps_swipes = lv_obj_is_gesture_bubble(pressed);
     if (keeps_swipes) lv_obj_set_gesture_bubble(pressed, false);
-  }
-
-  // The release of a press that was dragged clicks nothing, also when the wait has ended by then (an
-  // item of crui::first that lost): so it is held back from here on, not from the release.
-  void hold_back_the_click() {
-    lv_indev_add_event_cb(finger, &eat_click_cb, LV_EVENT_ALL, nullptr);
-    lv_obj_add_event_cb(pressed, &eat_streak_cb, static_cast<lv_event_code_t>(LV_EVENT_ALL | LV_EVENT_PREPROCESS), nullptr);
   }
 
   // The finger is down and LVGL has read it once more.

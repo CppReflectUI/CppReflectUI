@@ -356,6 +356,10 @@
       "tests": "^gesture$|^gesture_internals$|^gesture_violation_|^dragged$|^dragged_internals$|^dragged_violation_|fail_hold_|fail_swiped|fail_dragged_|fail_missing_header_swiped$|fail_missing_header_hold$|fail_missing_header_dragged$|^signal_gesture$",
       "targets": "gesture gesture_internals dragged dragged_internals signal_gesture"
     },
+    "include/crui/detail/click.hpp": {
+      "tests": "^dragged$|^dragged_internals$",
+      "targets": "dragged dragged_internals"
+    },
     "include/crui/signal_gesture.hpp": {
       "tests": "^signal_gesture$",
       "targets": "signal_gesture"
