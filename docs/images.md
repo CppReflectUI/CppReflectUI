@@ -2,7 +2,7 @@
 
 The compiler decodes a PNG file and stores its pixels in read-only memory, in the form the display draws fastest. The device needs no decoder and no heap.
 
-Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>` for a picture the program writes.
+Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>`, `<crui/painted.hpp>` for a picture the program writes.
 
 A picture decoded by the compiler is in `#include <crui/image.hpp>`, and one decoded on the device in `#include <crui/encoded_image.hpp>` (see [Which header](which-header.md)).
 
