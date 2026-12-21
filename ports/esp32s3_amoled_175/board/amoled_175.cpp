@@ -8,6 +8,8 @@
 #include "sound.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -617,8 +619,7 @@ void amoled_175::poll() {
     read_touch();
   } else if (down_ && now - reported_us_ > lifted_after_us) {
     // A finger that is down and no longer reported has lifted: the chip may not report the lift.
-    finger_(last_, crui::released);
-    down_ = false;
+    pass(false);
   }
 }
 
@@ -629,8 +630,70 @@ void amoled_175::read_touch() {
   std::uint8_t fingers = 0;
   const bool touched   = esp_lcd_touch_get_data(touch, &at, &fingers, 1) == ESP_OK && fingers > 0;
   if (touched) last_ = {std::clamp<int>(at.x, 0, across - 1), std::clamp<int>(at.y, 0, across - 1)};
-  if (touched || down_) finger_(last_, touched ? crui::pressed : crui::released);
+  pass(touched);
+}
+
+namespace {
+
+// The rim: as wide as a finger's pad lies on the edge of the glass. A step of the bezel is 15 degrees, so
+// a slide round the whole face is 24 steps.
+constexpr int rim_width  = 48;
+constexpr float rim_step = 15.0F;
+constexpr float half_turn = 180.0F;
+
+int from_the_middle(crui::point at) {
+  return static_cast<int>(std::hypot(static_cast<float>(at.x - across / 2), static_cast<float>(at.y - across / 2)));
+}
+bool at_the_rim(crui::point at) { return from_the_middle(at) > across / 2 - rim_width; }
+
+// Clockwise from the right, in degrees.
+float angle_of(crui::point at) {
+  return std::atan2(static_cast<float>(at.y - across / 2), static_cast<float>(at.x - across / 2)) * half_turn /
+         std::numbers::pi_v<float>;
+}
+
+// The shorter way round from one angle to another.
+float turned_by(float from, float to) {
+  const float by = to - from;
+  return by > half_turn ? by - 2 * half_turn : by < -half_turn ? by + 2 * half_turn : by;
+}
+
+}  // namespace
+
+void amoled_175::begin_a_press() {
+  rim_   = bezel_ && at_the_rim(last_) ? rim::undecided : rim::pressing;
+  began_ = last_;
+  angle_ = angle_of(last_);
+}
+
+// A press that begins at the rim is held back until it says what it is: it leaves the rim inward (a swipe
+// from the edge, which the pointer then gets from where it began), it slides along the rim by a step (the
+// bezel turns, and the pointer hears nothing), or it lifts (a tap).
+void amoled_175::pass(bool touched) {
+  if (touched && !down_) begin_a_press();
   down_ = touched;
+  if (rim_ == rim::undecided || rim_ == rim::turning) return pass_at_the_rim();
+  if (rim_ == rim::pressing) finger_(last_, touched ? crui::pressed : crui::released);
+  if (!touched) rim_ = rim::away;
+}
+
+void amoled_175::pass_at_the_rim() {
+  const bool undecided = rim_ == rim::undecided;
+  if (!down_) {
+    if (undecided) finger_(began_, crui::pressed), finger_(began_, crui::released);
+    rim_ = rim::away;
+    return;
+  }
+  if (undecided && !at_the_rim(last_)) {
+    rim_ = rim::pressing;
+    finger_(began_, crui::pressed), finger_(last_, crui::pressed);
+    return;
+  }
+  const int steps = static_cast<int>(turned_by(angle_, angle_of(last_)) / rim_step);
+  if (steps == 0) return;
+  rim_ = rim::turning;
+  angle_ += static_cast<float>(steps) * rim_step;
+  bezel_.turn(crui::counter{steps});
 }
 
 void amoled_175::wait(crui::duration due) const {

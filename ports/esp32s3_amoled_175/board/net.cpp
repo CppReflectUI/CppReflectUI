@@ -150,4 +150,66 @@ std::optional<std::size_t> fetch(const char* url, std::span<char> into) {
   return came;
 }
 
+namespace {
+
+esp_err_t on_event(esp_http_client_event_t* event) {
+  if (event->event_id == HTTP_EVENT_ON_DATA)
+    static_cast<session*>(event->user_data)->take(event->data, static_cast<std::size_t>(event->data_len));
+  return ESP_OK;
+}
+
+// Sends the request and waits for the answer: its status, or 0 when none came.
+int status_of(esp_http_client_handle_t client) {
+  return esp_http_client_perform(client) == ESP_OK ? esp_http_client_get_status_code(client) : 0;
+}
+
+// A client that tells the server `agent` and keeps its connection between fetches.
+void* client_for(const char* url, const char* agent, session* owner) {
+  esp_http_client_config_t config{};
+  config.url               = url;
+  config.user_agent        = agent;
+  config.timeout_ms        = answer_in_ms;
+  config.crt_bundle_attach = esp_crt_bundle_attach;
+  config.event_handler     = &on_event;
+  config.user_data         = owner;
+  config.keep_alive_enable = true;
+  return esp_http_client_init(&config);
+}
+
+}  // namespace
+
+void session::take(const void* piece, std::size_t bytes) {
+  fits_ = fits_ && bytes <= into_.size() - came_;
+  if (!fits_) return;
+  std::memcpy(into_.data() + came_, piece, bytes);
+  came_ += bytes;
+}
+
+void session::forget() {
+  if (client_ != nullptr) esp_http_client_cleanup(static_cast<esp_http_client_handle_t>(client_));
+  client_ = nullptr;
+}
+
+session::~session() { forget(); }
+
+std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t> into) {
+  if (!online()) return std::nullopt;
+  if (client_ == nullptr) client_ = client_for(url, agent_, this);
+  const auto client = static_cast<esp_http_client_handle_t>(client_);
+  if (client == nullptr || esp_http_client_set_url(client, url) != ESP_OK) return std::nullopt;
+  into_ = into, came_ = 0, fits_ = true;
+  const int status = status_of(client);
+  ESP_LOGI(tag, "an answer of %u bytes, status %d", static_cast<unsigned>(came_), status);
+  if (status == 0) forget();  // the connection is of no use: the next fetch makes a new one
+  return status == ok_status && fits_ ? std::optional{came_} : std::nullopt;
+}
+
+std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into) {
+  // A kept connection that the server closed meanwhile gives no answer: a new one is tried once.
+  const bool was_kept = client_ != nullptr;
+  auto came           = ask(url, into);
+  if (!came && was_kept && client_ == nullptr) came = ask(url, into);
+  return came;
+}
+
 }  // namespace board

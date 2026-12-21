@@ -13,6 +13,7 @@
 #include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
+#include "tiles.hpp"
 
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
@@ -21,6 +22,7 @@
 #include <crui/signal.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <initializer_list>
 #include <string_view>
 
@@ -283,15 +285,174 @@ int pull_the_launcher(crui::application& app, crui::pointer<>& finger) {
   return heading_application() == map && current.get() == screen::applications ? 0 : 46;
 }
 
-// A press of the bezel opens the application at the centre: the map is the navigation, where a
-// swipe to the side changes nothing, and two swipes up from the bottom edge lead back.
-int open_the_navigation(
+// An invented town for the map's picture: streets in a grid, blocks of two kinds between them, and
+// water in one tile of five. What a tile shows follows from its number, so the town goes on wherever the
+// map is moved.
+constexpr int street_every   = 64;
+constexpr int street_wide    = 6;
+constexpr int block_side     = 32;
+constexpr int water_every    = 5;
+constexpr auto street_colour = crui::rgb(0xffffff);
+constexpr auto ground_colour = crui::rgb(0xf2efe9);
+constexpr auto block_colour  = crui::rgb(0xd9d0c9);
+constexpr auto water_colour  = crui::rgb(0xaad3df);
+
+auto town_at(tile which, int x, int y) {
+  if (x % street_every < street_wide || y % street_every < street_wide) return street_colour;
+  if ((which.x + 2 * which.y) % water_every == 0) return water_colour;
+  return (x / block_side + y / block_side + which.x + which.y) % 2 == 0 ? block_colour
+                                                                        : ground_colour;
+}
+
+void draw_a_tile(map_picture& picture, tile which) {
+  for (int y = 0; y < tile_pixels; ++y)
+    for (int x = 0; x < tile_pixels; ++x) picture.put(x, y, town_at(which, x, y));
+  picture.changed();
+}
+
+// What a platform does when the map rests: it writes the tiles the view wants into their slots.
+void draw_the_town() {
+  const tile_view view = tiles_at(map_centre(), across);
+  for (std::size_t slot = 0; slot < view.size(); ++slot) {
+    draw_a_tile(map_tile(static_cast<int>(slot)), view[slot].which);
+    map_holds(static_cast<int>(slot), view[slot].which);
+  }
+}
+
+// The observatory of Greenwich, in millionths of a degree, and a zoom at which streets show.
+constexpr std::int32_t shown_latitude  = 51'477'928;
+constexpr std::int32_t shown_longitude = -1'545;
+constexpr int shown_zoom               = 15;
+
+// A finger moves the map: the centre of the view goes the other way, by as much. A move past a tile leaves
+// the slots of the tiles that went out of the view empty until they are written again, and a move back
+// brings the centre home. A drag on the map changes no screen.
+constexpr int map_reads = 12;  // of one drag; two drags are more than a tile
+int move_the_map(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  const map_point home = map_centre();
+  const int read       = sig.size.target->raw() / reads_a_target;
+  for (int i = 0; i < 2; ++i) drag(app, finger, centre, -1, 0, settled, slow, map_reads);
+  if (current.get() != screen::map) return 130;
+  if (map_centre() != map_point{home.zoom, home.x + 2 * map_reads * read, home.y}) return 131;
+  if (2 * map_reads * read <= tile_pixels) return 133;
+  if (!crui::write_png(screen, "watch_map_moved_empty.png")) return 3;
+  draw_the_town();
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_map_moved.png")) return 3;
+  for (int i = 0; i < 2; ++i) drag(app, finger, centre, 1, 0, settled, slow, map_reads);
+  if (map_centre() != home) return 132;
+  draw_the_town();
+  steps(app, settled);
+  return 0;
+}
+
+// A long press: the finger stays down past the time LVGL takes a press for long, 400 ms.
+constexpr int held_long = 60;
+void press_long(crui::application& app, crui::pointer<>& finger, crui::point at) {
+  finger.press(at);
+  steps(app, held_long);
+  finger.release();
+  steps(app, settled);
+}
+
+// Two taps, each a read long with a read between them.
+void double_tap(crui::application& app, crui::pointer<>& finger, crui::point at) {
+  for (int i = 0; i < 2; ++i) {
+    finger.press(at);
+    steps(app, 1);
+    finger.release();
+    steps(app, 1);
+  }
+  steps(app, settled);
+}
+
+// The bezel changes the zoom both ways, as far as the map goes, and back.
+constexpr int too_many_turns = 40;
+bool turn_the_zoom(crui::application& app, crui::encoder<>& knob, map_point home) {
+  const auto turn = [&](int by) {
+    knob.turn(crui::counter{by}), steps(app, settled);
+  };
+  turn(-1);
+  if (map_centre() != at_zoom(home, home.zoom - 1)) return false;
+  turn(-too_many_turns);
+  const int farthest = map_centre().zoom;
+  turn(too_many_turns);
+  const int nearest = map_centre().zoom;
+  turn(home.zoom - nearest);
+  return farthest < home.zoom - 1 && nearest > home.zoom && map_centre() == home;
+}
+
+// One tap brings a moved map back to the place. A double tap is no tap: it brings the map a zoom nearer
+// with the same ground at the middle of the face, wherever the map was moved to.
+int tap_the_map(crui::application& app, crui::pointer<>& finger, map_point home) {
+  drag(app, finger, centre, -1, 0, settled, slow, map_reads);
+  if (map_centre() == home) return 134;
+  tap(app, finger, centre);
+  if (current.get() != screen::map || map_centre() != home) return 135;
+  drag(app, finger, centre, -1, 0, settled, slow, map_reads);
+  const map_point away = map_centre();
+  double_tap(app, finger, centre);
+  if (map_centre() != at_zoom(away, away.zoom + 1)) return 136;
+  tap(app, finger, centre);
+  return map_centre() == at_zoom(home, home.zoom + 1) ? 0 : 137;
+}
+
+int zoom_the_map(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
+  const map_point home = map_centre();
+  if (const int wrong = tap_the_map(app, finger, home)) return wrong;
+  if (!crui::write_png(screen, "watch_map_zoom.png")) return 3;
+  knob.turn(crui::counter{-1});
+  steps(app, settled);
+  if (map_centre() != home) return 138;
+  return turn_the_zoom(app, knob, home) ? 0 : 139;
+}
+
+void press_the_bezel(crui::application& app, crui::encoder<>& knob) {
   knob.press();
   steps(app, 2);
   knob.release();
   steps(app, settled);
+}
+
+// A swipe from an edge of the face is no drag of the map: the one from the top brings the quick settings,
+// the one from the bottom takes them away again, and a second one leaves the map for the face. The centre
+// of the map stays where it was, and the bezel opens the map again from the applications.
+int leave_the_map(crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger) {
+  const map_point before = map_centre();
+  pull_down(app, finger);
+  if (current.get() == screen::map) return 140;
+  pull_up(app, finger);
+  if (current.get() != screen::map) return 141;
+  if (!leave_it(app, finger)) return 142;
+  press_the_bezel(app, knob);
+  if (current.get() != screen::map) return 143;
+  return map_centre() == before ? 0 : 144;
+}
+
+int use_the_map(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  if (const int wrong = move_the_map(app, finger, screen)) return wrong;
+  if (const int wrong = zoom_the_map(app, knob, finger, screen)) return wrong;
+  return leave_the_map(app, knob, finger);
+}
+
+// A press of the bezel opens the application at the centre: the map. It shows the tiles a platform
+// wrote, with the place at the middle of the face, and a long press on it opens the navigation, where a
+// swipe to the side changes nothing, and two swipes up from the bottom edge lead back.
+int open_the_navigation(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+) {
+  press_the_bezel(app, knob);
+  if (current.get() != screen::map) return 128;
+  set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
+  draw_the_town();
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_map.png")) return 3;
+  if (const int wrong = use_the_map(app, knob, finger, screen)) return wrong;
+  press_long(app, finger, centre);
   if (current.get() != screen::navigation) return 37;
   if (!crui::write_png(screen, "watch_navigation.png")) return 3;
   swipe(app, finger, -1);
@@ -305,12 +466,20 @@ int open_the_navigation(
 constexpr crui::point tolls{across / 2 + to_a_tile, across / 2 - to_a_tile / 2};
 constexpr crui::point end_route{across / 2, across / 2 + to_a_tile};
 
-// A finger at the centre opens the map again, and a tap on the navigation shows the choices over
+// From the launcher: a finger at the centre opens the map, and a long press on the map the navigation.
+int reach_the_navigation(crui::application& app, crui::pointer<>& finger) {
+  tap(app, finger, centre);
+  if (current.get() != screen::map) return 129;
+  press_long(app, finger, centre);
+  return current.get() == screen::navigation ? 0 : 41;
+}
+
+// A finger at the centre opens the map again, a long press the navigation, and a tap on the
+// navigation shows the choices over
 // the route. Tolls are avoided at first. A tap on the tile allows them, and END ROUTE leaves for
 // the face.
 int choose_the_route(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
-  tap(app, finger, centre);
-  if (current.get() != screen::navigation) return 41;
+  if (const int wrong = reach_the_navigation(app, finger)) return wrong;
   tap(app, finger, centre);
   if (current.get() != screen::map_options) return 25;
   if (!crui::write_png(screen, "watch_map_options.png")) return 3;

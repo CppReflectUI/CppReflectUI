@@ -1,6 +1,8 @@
 // The watch on the Waveshare ESP32-S3-Touch-AMOLED-1.75: the pages of examples/watch, and the board as
-// its panel and its finger. The board has no bezel: the knob is there for the pages' focus order.
+// its panel and its finger. The board has no bezel of its own: a finger that slides along the rim of the
+// face turns the knob.
 
+#include "follow_map.hpp"
 #include "follow_weather.hpp"
 #include "messages.hpp"
 #include "screens/pages.hpp"
@@ -178,6 +180,15 @@ void show_the_weather() {
                         .from     = "OPEN-METEO.COM"});
 }
 
+// The map is looked at more often than the rest: a tile that has come shows within a frame or two.
+constexpr auto map_looks_again = 30 * ms;
+crui::task<> follow_the_map_page() {
+  for (;;) {
+    co_await crui::sleep(map_looks_again);
+    show_the_map(watch::current.get() == watch::screen::map);
+  }
+}
+
 crui::task<> follow_the_phone() {
   for (;;) {
     co_await crui::sleep(look_again);
@@ -199,7 +210,7 @@ extern "C" void app_main() {
   if (!panel) return;
   crui::display* display = board::display_on(app, panel, crui::signal::dark);
   if (display == nullptr) return;
-  static crui::encoder knob{*display};  // before the widgets: they join its focus order
+  static crui::encoder knob{*display, panel};  // before the widgets: they join its focus order
   static crui::pointer finger{*display, panel};
   if (!watch::start(display->screen())) return;
   board::start_phone();
@@ -208,6 +219,8 @@ extern "C" void app_main() {
   board::start_place();
   board::start_card();
   follow_the_weather();
+  follow_the_map();
   crui::spawn(follow_the_phone());
+  crui::spawn(follow_the_map_page());  // belongs to the whole program
   app.run();
 }
