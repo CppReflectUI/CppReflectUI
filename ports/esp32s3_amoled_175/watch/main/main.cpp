@@ -2,6 +2,7 @@
 // its panel and its finger. The board has no bezel: the knob is there for the pages' focus order.
 
 #include "messages.hpp"
+#include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
 
@@ -12,6 +13,7 @@
 #include <crui/signal.hpp>
 #include <crui/task.hpp>
 #include <phone.hpp>
+#include <sound.hpp>
 
 #include <cstdio>
 #include <cstring>
@@ -140,12 +142,35 @@ void tell_of_dismissals() {
 
 // Writes what the phone's link says into the states of the watch. It belongs to the whole program: it has no
 // owner.
+// The ring: three rising notes and a rest, played again while the alarm rings or the timer is up.
+// The chime: two short notes.
+using namespace std::chrono_literals;
+constexpr board::note ring[]{{880, 150ms}, {1175, 150ms}, {1568, 300ms}, {0, 400ms}};
+constexpr board::note chime[]{{1568, 90ms}, {2093, 140ms}};
+constexpr int looks_a_ring = 4;  // the ring lasts one second, and the phone is looked at four times in it
+constinit int looks_to_ring = 0;
+
+board::loudness how_loud() { return {static_cast<std::uint8_t>(watch::volume.get().value)}; }
+
+// Called at each look at the phone.
+void sound_what_is_asked() {
+  if (!watch::rings_now()) {
+    if (looks_to_ring != 0) board::hush();
+    looks_to_ring = 0;
+  } else if (looks_to_ring-- <= 0) {
+    board::play(ring, how_loud());
+    looks_to_ring = looks_a_ring - 1;
+  }
+  if (watch::take_a_chime()) board::play(chime, how_loud());
+}
+
 crui::task<> follow_the_phone() {
   for (;;) {
     co_await crui::sleep(look_again);
     write_the_pairing_code();
     write_the_messages();
     tell_of_dismissals();
+    sound_what_is_asked();
     if (board::phone_told_the_time()) write_the_time();
   }
 }
@@ -163,6 +188,7 @@ extern "C" void app_main() {
   static crui::pointer finger{*display, panel};
   if (!watch::start(display->screen())) return;
   board::start_phone();
+  board::start_sound();
   crui::spawn(follow_the_phone());
   app.run();
 }

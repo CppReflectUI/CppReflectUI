@@ -17,7 +17,7 @@ constexpr auto type = crui::typeface(
     crui::glyphs<
       "alarm", "arrow-counter-clockwise", "bell", "bluetooth", "chat-circle", "cloud-sun", "coins",
       "flag-checkered", "flashlight", "minus", "pause", "play", "plus", "signpost", "speaker-high",
-      "sun">}}
+      "speaker-slash", "sun">}}
 );
 
 }  // namespace

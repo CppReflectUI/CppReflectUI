@@ -11,7 +11,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | # | Screen | State | What it shows | What it waits for |
 |---|---|---|---|---|
 | 1 | Watch face | Final | The time, the date, three complications, the day's activity as the ring | Nothing |
-| 2 | Quick settings | Built | Four tiles for the whole watch (the phone's link, pop-ups of notifications, the torch, brightness); they come down over any screen by a swipe from the top edge; the bezel moves the focus, a press presses | Nothing |
+| 2 | Quick settings | Built | Five tiles for the whole watch (the phone's link, pop-ups of notifications, the mute, the torch, brightness); they come down over any screen by a swipe from the top edge; the bezel moves the focus, a press presses | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
 | 4 | Launcher | Built, moved a tile at a time | Fourteen applications laid like bricks on a grid larger than the face, in rows of five, four and five, each of which opens a screen that works; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A page that follows the finger, for the drag: a swipe moves the grid by one tile until then |
 | 5 | Face gallery | Wireframe | Four faces of our own (Meridian with hands, Grid with the day's ring, Pulse with the heart's line, Orbit with three marks), one at a time, with the progress of its install | A page that follows the finger; a drawing surface |

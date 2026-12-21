@@ -49,7 +49,8 @@ constexpr auto tiles = crui::group(
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
     tile<bluetooth_on>(crui::icon<"bluetooth">({.style = control_icons}), "PHONE"),
-    tile<popups_on>(crui::icon<"bell">({.style = control_icons}), "POP-UPS")
+    tile<popups_on>(crui::icon<"bell">({.style = control_icons}), "POP-UPS"),
+    tile<muted>(crui::icon<"speaker-slash">({.style = control_icons}), "MUTE")
   ),
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
