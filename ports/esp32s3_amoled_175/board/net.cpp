@@ -192,7 +192,7 @@ void session::forget() {
 
 session::~session() { forget(); }
 
-std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into) {
+std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t> into) {
   if (!online()) return std::nullopt;
   if (client_ == nullptr) client_ = client_for(url, agent_, this);
   const auto client = static_cast<esp_http_client_handle_t>(client_);
@@ -202,6 +202,14 @@ std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t>
   ESP_LOGI(tag, "an answer of %u bytes, status %d", static_cast<unsigned>(came_), status);
   if (status == 0) forget();  // the connection is of no use: the next fetch makes a new one
   return status == ok_status && fits_ ? std::optional{came_} : std::nullopt;
+}
+
+std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into) {
+  // A kept connection that the server closed meanwhile gives no answer: a new one is tried once.
+  const bool was_kept = client_ != nullptr;
+  auto came           = ask(url, into);
+  if (!came && was_kept && client_ == nullptr) came = ask(url, into);
+  return came;
 }
 
 }  // namespace board
