@@ -56,6 +56,7 @@ These files hold what has already been looked up for CppReflectUI, with sources.
 | [gcc-lto-pack-ice.md](gcc-lto-pack-ice.md) | Why GCC 16 crashes on CppReflectUI with `-flto`: a structured binding pack (GCC bug 123970), not reflection. The three-line repro, trunk status, two workarounds, the slice with full LTO against C, and a comment to add to the bug. |
 | [gcc-constexpr-garbage.md](gcc-constexpr-garbage.md) | Why each font drawn in place adds 0.7 GB to the peak: garbage of constant evaluation that GCC collects only after a function definition. A reduced repro, the collection points in GCC's source, what it means for CppReflectUI, and a report the owner can file. |
 | [phone-link.md](phone-link.md) | The watch and the iPhone: what goes over Bluetooth, and our own service |
+| [watch-live-data.md](watch-live-data.md) | The watch on the board: Wi-Fi beside Bluetooth and its memory, the satellite receiver, the codec, Open-Meteo, map tiles |
 
 ## How each claim is marked
 

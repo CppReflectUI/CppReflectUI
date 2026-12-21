@@ -43,3 +43,15 @@ foreach(file IN LISTS copied)
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_SOURCE_DIR}/design/fonts/${file}
                    ${PROJECT_SOURCE_DIR}/site/media/fonts/${file})
 endforeach()
+
+# The parts of the watch's port to the ESP32-S3 that know no board are checked on the desk: what the satellite
+# receiver's text says, and what the weather service answers.
+set(port ${PROJECT_SOURCE_DIR}/ports/esp32s3_amoled_175)
+add_executable(board_place_text ${port}/board/tests/place_text.cpp ${port}/board/place_text.cpp)
+target_include_directories(board_place_text PRIVATE ${port}/board/include)
+add_executable(board_forecast ${port}/watch/tests/forecast.cpp ${port}/watch/main/forecast.cpp)
+target_include_directories(board_forecast PRIVATE ${port}/watch/main)
+foreach(check board_place_text board_forecast)
+  target_link_libraries(${check} PRIVATE cppreflectui_warnings)
+  add_test(NAME ${check} COMMAND ${check})
+endforeach()
