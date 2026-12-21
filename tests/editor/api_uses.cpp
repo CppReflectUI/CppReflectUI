@@ -7,6 +7,7 @@
 // tools/editor/inventory.py fails until both are done.
 
 #include <crui/encoded_image.hpp>
+#include <crui/pixels.hpp>
 #include <crui/encoder.hpp>
 #include <crui/font.hpp>
 #include <crui/gesture.hpp>
@@ -269,6 +270,18 @@ static_assert(std::same_as<decltype(gear_text), const char* const>);
 constexpr auto dot = crui::image_file<picture_png>;
 constexpr auto kept_dot = crui::encoded_image<picture_png>;
 constexpr auto dot_mask = crui::mask_file<picture_png>;
+
+constinit crui::pixel_room<8, 4> chart_room;
+constinit crui::pixels chart{chart_room};
+constexpr auto chart_image = crui::image({.id = "chart", .src = crui::bind(chart)});
+static_assert(std::same_as<decltype(chart), crui::pixels<8, 4>> && chart.width() == 8 && chart.height() == 4);
+inline void draw_the_chart() {
+  chart.fill(crui::rgb(0x102030));
+  chart.put(1, 2, crui::rgb(0xff8000));
+  chart.row(0)[0] = chart.rows()[chart.stride()];
+  chart.changed();
+}
+static_assert(chart.pixel_bytes() >= 2);
 static_assert(std::same_as<decltype(dot), const lv_image_dsc_t* const>);  // C API
 static_assert(std::same_as<decltype(kept_dot), const lv_image_dsc_t* const>);  // C API
 static_assert(std::same_as<decltype(dot_mask), const lv_image_dsc_t* const>);  // C API
