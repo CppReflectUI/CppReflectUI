@@ -53,6 +53,17 @@ class Steps(unittest.TestCase):
     def test_a_swipe_is_one_line_of_five_numbers(self):
         self.assertEqual(board_screen.swipe_line("400,233,60,233,150"), b"w 400 233 60 233 150\n")
 
+    def test_a_pinch_is_one_line_of_nine_numbers(self):
+        self.assertEqual(
+            board_screen.pinch_line("150,233,60,233,316,233,406,233,600"), b"p 150 233 60 233 316 233 406 233 600\n"
+        )
+
+    def test_a_pinch_with_no_time_or_a_missing_number_is_refused(self):
+        with self.assertRaises(board_screen.BadScreen):
+            board_screen.pinch_line("150,233,60,233,316,233,406,233,0")
+        with self.assertRaises(board_screen.BadScreen):
+            board_screen.pinch_line("150,233,60,233,316,233,406,233")
+
     def test_a_swipe_with_no_time_is_refused(self):
         with self.assertRaisesRegex(board_screen.BadScreen, "x0,y0,x1,y1,ms"):
             board_screen.swipe_line("400,233,60,233")

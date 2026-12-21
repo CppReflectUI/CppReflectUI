@@ -3,9 +3,12 @@
 
     python3 tools/board_screen.py /dev/cu.usbmodem1101 face.png
     python3 tools/board_screen.py /dev/cu.usbmodem1101 swipe:400,233,60,233,150 wait:1 screen:next.png
+    python3 tools/board_screen.py /dev/cu.usbmodem1101 pinch:150,233,60,233,316,233,406,233,600 screen:big.png
 
 A step is a picture (screen:<file>), a finger that moves from one point to another in a number of
-milliseconds (swipe:x0,y0,x1,y1,ms) or a pause (wait:<seconds>). The board's port obeys the lines
+milliseconds (swipe:x0,y0,x1,y1,ms), two fingers that each do so at once (pinch:x0,y0,x1,y1,x2,y2,x3,y3,ms:
+the first finger goes from (x0, y0) to (x1, y1), the second from (x2, y2) to (x3, y3); a program that has a
+crui::touch hears both) or a pause (wait:<seconds>). The board's port obeys the lines
 (ports/esp32s3_amoled_175/board/amoled_175.cpp): for a picture the tool reads the lines between
 SCREEN-BEGIN and SCREEN-END and writes a PNG. The lines hold runs of equal pixels: eight
 hex digits each, the length of the run and the pixel in RGB565. It needs pyserial for the port only.
@@ -116,6 +119,19 @@ class Board:
         self.until(TOUCH_END, ANSWER_WITHIN_S)
         return f"swiped {numbers}"
 
+    def pinch(self, numbers):
+        self.link.write(pinch_line(numbers))
+        self.until(TOUCH_END, ANSWER_WITHIN_S)
+        return f"pinched {numbers}"
+
+
+def pinch_line(numbers):
+    """The line that moves two fingers at once: each from a point to a point, in milliseconds."""
+    values = [int(word) for word in numbers.split(",")]
+    if len(values) != 9 or values[8] <= 0:
+        raise BadScreen(f"a pinch is x0,y0,x1,y1,x2,y2,x3,y3,ms: {numbers!r}")
+    return ("p " + " ".join(str(value) for value in values) + "\n").encode("ascii")
+
 
 def swipe_line(numbers):
     """The line that moves a finger: from a point to a point, in milliseconds."""
@@ -131,10 +147,12 @@ def run(board, step):
         return board.screen(what)
     if kind == "swipe":
         return board.swipe(what)
+    if kind == "pinch":
+        return board.pinch(what)
     if kind == "wait":
         time.sleep(float(what))
         return f"waited {what} s"
-    raise BadScreen(f"a step is screen:<file>, swipe:x0,y0,x1,y1,ms or wait:<seconds>: {step!r}")
+    raise BadScreen(f"a step is screen:<file>, swipe:x0,y0,x1,y1,ms, pinch:x0,...,y3,ms or wait:<seconds>: {step!r}")
 
 
 def main(argv):

@@ -17,6 +17,7 @@
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
 #include <crui/pointer.hpp>
+#include <crui/touch.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -97,6 +98,13 @@ class amoled_175 {
     if (finger_ == feed) finger_ = {};
   }
 
+  // The touch that the touch panel feeds, when the program has one that follows two fingers: the panel then
+  // reads the chip's whole report, and a second finger ends what the rim was deciding.
+  void attach(crui::touch_feed feed) { fingers_ = feed; }
+  void detach(crui::touch_feed feed) {
+    if (fingers_ == feed) fingers_ = {};
+  }
+
   // The bezel that the rim of the touch panel turns: a finger that slides along the edge of the round
   // face turns it, a step for each `rim_step` degrees, and such a finger is no press for the pointer.
   void attach(crui::encoder_feed feed) { bezel_ = feed; }
@@ -111,6 +119,8 @@ class amoled_175 {
 
  private:
   void read_touch();
+  void read_two_fingers();
+  void feed_one(crui::point at, crui::contact state);
   void begin_a_press();
   void pass(bool touched);
   void pass_at_the_rim();
@@ -126,6 +136,7 @@ class amoled_175 {
   std::span<const std::byte> frame_{};
   std::size_t stride_ = 0;
   crui::pointer_feed finger_{};
+  crui::touch_feed fingers_{};
   crui::point last_{};
   bool down_         = false;
   screen_band* band_ = nullptr;  // before started_: it is taken first
