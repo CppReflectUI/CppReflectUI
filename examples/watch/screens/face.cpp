@@ -35,7 +35,10 @@ constexpr auto complication(crui::tree_node auto value, const char* what) {
 }
 
 // A turn of the bezel on the face goes to the next screen, or to the one before.
-void face_turned(crui::counter turns) { go_on(turns.value > 0 ? 1 : -1); }
+void face_turned(crui::counter turns) {
+  turn_volume(turns);
+  side = beside::volume;
+}
 
 constexpr auto face = crui::group(
   {

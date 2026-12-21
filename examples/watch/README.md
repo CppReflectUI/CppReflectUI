@@ -5,7 +5,7 @@ Nine screens of a watch on a round display of 466 px, built from the mock-up in 
 | Screen | Picture | What the bezel does |
 |---|---|---|
 | Watch face | ![The watch face](../../docs/media/watch-face.png) | A turn shows the next screen, or the one before |
-| Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the four tiles, a press switches the focused one |
+| Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the five tiles, a press presses the focused one: the link to the phone, whether a notification shows at once, the mute of the speaker, the torch, the panel's brightness |
 | Volume | ![The volume ring](../../docs/media/watch-volume.png) | A turn is one step of the volume, 5 % |
 | Launcher | ![The launcher](../../docs/media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Navigation | ![The navigation](../../docs/media/watch-navigation.png) | Nothing |
@@ -15,7 +15,7 @@ Nine screens of a watch on a round display of 466 px, built from the mock-up in 
 | Media player | ![The player](../../docs/media/watch-media.png) | A turn is the next track, or the one before |
 | Agenda | ![Today's entries](../../docs/media/watch-agenda.png) | A turn brings the next entry to the centre |
 
-The first four lie side by side: a swipe to the left or to the right changes the screen too, except on the launcher, where a finger drags the grid. A swipe down that starts at the top edge of the launcher leads back to the face.
+The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next, and a turn of the bezel on the face is the volume at once. A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge takes them away. A swipe up that starts at the bottom edge of the face brings the launcher, and a swipe down from the top edge sends it back; in an application the same swipe up shows the face first.
 
 ## The launcher
 
@@ -23,7 +23,7 @@ Fourteen applications stand like bricks on a grid larger than the face. The one 
 
 ![The grid on its way to the next application](../../docs/media/watch-launcher-moving.png)
 
-Every application opens a screen that works: MAIL lists the messages the phone still has, and a tap on one opens it; MAP is the navigation, and a tap on it shows the options of the route; MUSIC is the player and AGENDA the days' entries; SKY is the weather, which stands still until a phone writes it; TIMER, STOP (the stopwatch) and ALARM keep time while another screen is open, and the timer and the alarm put their screen in front when their time comes; TORCH lights the whole face; BREATH counts breaths of four seconds in and four out; WATER counts glasses against eight; DICE rolls a die; SUMS is a calculator of whole numbers; ABOUT says what the watch is. Each comes up from below, and a swipe down from the top sends it back.
+Every application opens a screen that works: ALERTS shows the notifications the phone still has, the home screen to the left of the face, and a tap on one opens it; MAP is the navigation, and a tap on it shows the options of the route; MUSIC is the player and AGENDA the days' entries; SKY is the weather, which stands still until a platform tells it what it fetched; TIMER, STOP (the stopwatch) and ALARM keep time while another screen is open, and the timer and the alarm put their screen in front when their time comes; TORCH lights the whole face; BREATH counts breaths of four seconds in and four out; WATER counts glasses against eight; DICE rolls a die; SUMS is a calculator of whole numbers; ABOUT says what the watch is. Each comes down over the launcher, and a swipe up from the bottom edge leaves it for the face.
 
 The grid stands at one place, two states. Where a tile is and how large it is drawn follow them, a drag moves the states with the finger (`crui::dragged`), and an animation moves them to the choice, so a newer move, or a finger, takes over from where the grid stands ([screens/launcher.cpp](screens/launcher.cpp)).
 

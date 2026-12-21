@@ -262,7 +262,7 @@ constexpr auto agenda = crui::group(
                crui::style({.transform_rotation = crui::raw(-90 * deg)}),
     })
   ),
-  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_down}), now
+  now
 );
 //! [agenda]
 

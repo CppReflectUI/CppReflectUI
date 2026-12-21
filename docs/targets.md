@@ -91,7 +91,11 @@ The nightly run builds this port in an image with ESP-IDF at that commit, with t
 | The chip's own RAM, code included | 1,024 bytes |
 | The extra RAM, where LVGL's heap lies | 1,024 bytes |
 
-The port starts no radio, no audio and no sensor yet: the face, the pages and touch.
+Beside the face, the pages and touch, the port links to an iPhone over Bluetooth, plays the ring and the chime through the board's codec, reads its place from the satellite receiver of the board's -G version, and joins a Wi-Fi network to fetch the weather of that place.
+
+The network's name and password are typed once, over USB, with `python3 tools/board_wifi.py <port>`: the watch keeps them in its flash, not encrypted, and the console never shows them. The place leaves the watch only made coarse to about a kilometre, in the request for the weather to [Open-Meteo](https://open-meteo.com/), and the console says whether the receiver has a fix, never where.
+
+Wi-Fi beside Bluetooth needs the chip's own RAM, so the display sends its pieces from two buffers of 20 lines each and Wi-Fi runs as a station with few buffers; `docs/research/watch-live-data.md` has the measurements.
 
 ## A browser
 

@@ -40,7 +40,7 @@ crui::task<> breathe() {
 }
 
 constexpr auto breath = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down},
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &not_a_tap},
   crui::arc({
     .id        = "ring",
     .bg_angles = {0 * crui::deg, 360 * crui::deg},

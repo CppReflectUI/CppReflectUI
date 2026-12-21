@@ -13,7 +13,7 @@ namespace watch {
 // The applications in reading order: a row of five, a row of four that stands half a tile aside, as
 // bricks do, and a row of five again. Every one opens a screen.
 enum app : int {
-  mail,
+  alerts,
   map,
   music,
   dates,
@@ -30,7 +30,7 @@ enum app : int {
 };
 
 inline constexpr std::array opens{
-  screen::messages,
+  screen::home,
   screen::navigation,
   screen::media,
   screen::agenda,

@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -16,6 +17,9 @@ using namespace crui::units;
 struct total {
   std::uint64_t value;
 };
+
+// A wait is where a state's move is checked against where the state stands then.
+crui::task<> awaits(crui::detail::animation_source move) { co_await std::move(move); }
 
 // The case comes from the command line, so that the compiler cannot fold the call.
 int broken(std::string_view which, int argc) {
@@ -43,6 +47,20 @@ int broken(std::string_view which, int argc) {
   // LVGL's paths cannot work out the values of so long a way.
   static constinit crui::state count{crui::counter{0}};
   if (which == "state_way_too_long") static_cast<void>(crui::animate(count, crui::counter{argc * 2'000'000}, 100 * ms));
+  // A curve that goes far past its end: LVGL multiplies the way by how far it goes, in 32 bits.
+  // The move is refused when it is awaited, with the place the state has then.
+  if (which == "state_curve_too_far")
+    crui::spawn(awaits(crui::animate(count, crui::counter{argc * 400'000}, 100 * ms, crui::bezier{0.5, argc * 5.0, 0.5, argc * 5.0})));
+  // A move made while the state held a small number, awaited when it holds one of more than 32 bits.
+  if (which == "state_start_too_large") {
+    auto move = crui::animate(sum, total{100}, 100 * ms);
+    sum = total{(std::uint64_t{1} << (argc * 16)) + 50};
+    crui::spawn(awaits(std::move(move)));
+  }
+  // A path that goes past its ends, next to the largest number: the values past the end do not fit.
+  static constinit crui::state high{crui::counter{INT32_MAX - 10}};
+  if (which == "state_overshoot_past_the_range")
+    crui::spawn(awaits(crui::animate(high, crui::counter{INT32_MAX - argc}, 100 * ms, crui::bezier{0.5, argc * 1.0, 0.5, argc * 1.0})));
   std::printf("no contract violation\n");
   return 0;
 }

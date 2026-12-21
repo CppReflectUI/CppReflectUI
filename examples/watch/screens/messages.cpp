@@ -47,10 +47,10 @@ crui::task<> open_on_tap(crui::obj row, message_id id) {
 void start_row(crui::obj row, const message& m) { crui::spawn(open_on_tap(row, m.id), row); }
 
 constexpr auto list = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down},
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped},
   crui::group(
     {.scroll_dir = "ver", .style = crui::look<"message-page">},
-    crui::label({.text = "MESSAGES", .style = crui::look<"muted"> | label_text}),
+    crui::label({.text = "NOTIFICATIONS", .style = crui::look<"muted"> | label_text}),
     crui::label({
       .hidden = crui::bind(has_messages),
       .text   = "Nothing waits on the phone.",
@@ -58,7 +58,7 @@ constexpr auto list = crui::group(
     }),
     crui::each(messages, &message::id, {.on_row = &start_row}, message_row)
   ),
-  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_down}), now
+  now
 );
 //! [list]
 

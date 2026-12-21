@@ -56,6 +56,20 @@
       }
     },
     {
+      "name": "host-v96-page-memory",
+      "inherits": "host-v96",
+      "cacheVariables": {
+        "CPPREFLECTUI_PAGE_MEMORY": "ON"
+      }
+    },
+    {
+      "name": "host-v10-page-memory",
+      "inherits": "host-v10",
+      "cacheVariables": {
+        "CPPREFLECTUI_PAGE_MEMORY": "ON"
+      }
+    },
+    {
       "name": "host-v96-program-heap",
       "inherits": "host-v96",
       "cacheVariables": {
@@ -72,6 +86,13 @@
     {
       "name": "host-v96-coverage",
       "inherits": "host-v96",
+      "cacheVariables": {
+        "CPPREFLECTUI_COVERAGE": "ON"
+      }
+    },
+    {
+      "name": "host-v96-page-memory-coverage",
+      "inherits": "host-v96-page-memory",
       "cacheVariables": {
         "CPPREFLECTUI_COVERAGE": "ON"
       }
@@ -119,12 +140,24 @@
       "configurePreset": "host-v96-coverage"
     },
     {
+      "name": "host-v96-page-memory-coverage",
+      "configurePreset": "host-v96-page-memory-coverage"
+    },
+    {
       "name": "arm-m4",
       "configurePreset": "arm-m4"
     },
     {
       "name": "host-v96-no-theme",
       "configurePreset": "host-v96-no-theme"
+    },
+    {
+      "name": "host-v96-page-memory",
+      "configurePreset": "host-v96-page-memory"
+    },
+    {
+      "name": "host-v10-page-memory",
+      "configurePreset": "host-v10-page-memory"
     },
     {
       "name": "host-v96-program-heap",
@@ -182,8 +215,29 @@
       }
     },
     {
+      "name": "host-v96-page-memory-coverage",
+      "configurePreset": "host-v96-page-memory-coverage",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
       "name": "host-v96-no-theme",
       "configurePreset": "host-v96-no-theme",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "host-v96-page-memory",
+      "configurePreset": "host-v96-page-memory",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "host-v10-page-memory",
+      "configurePreset": "host-v10-page-memory",
       "output": {
         "outputOnFailure": true
       }

@@ -16,13 +16,13 @@ A rotary encoder is the bezel, and a pointer is the finger.
 
 | Screen | Picture | What the bezel does |
 |---|---|---|
-| Watch face | ![The watch face](media/watch-face.png) | A turn shows the next screen, or the one before |
-| Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press switches the focused one |
+| Watch face | ![The watch face](media/watch-face.png) | A turn is the volume at once, and shows its ring |
+| Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one |
 | Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
-| Messages | ![Three messages in a list](media/watch-messages.png) | A tap on a message opens it; DISMISS clears it on the phone too |
+| Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
 | Notification | ![A message](media/watch-notification.png) | A turn moves the focus between the two answers |
 | Media player | ![The player](media/watch-media.png) | A turn is the next track, or the one before |
 | Agenda | ![Today's entries](media/watch-agenda.png) | A turn brings the next entry to the centre |
@@ -37,8 +37,12 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Calculator | ![12 x 3](media/watch-sums.png) | Nothing |
 | About | ![About the watch](media/watch-about.png) | Nothing; FORGET PHONE, tapped twice, gives up the paired phone |
 
-The first four lie side by side: a swipe to the left or to the right changes the screen too, except on the launcher, where a finger drags the grid.
-The others are opened from the launcher, come up from below, and leave by a swipe down.
+The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next.
+A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge takes them away again.
+A swipe up that starts at the bottom edge of the face brings the launcher, and a swipe down from the top edge sends it back; in an application the same swipe up shows the face first.
+The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
+The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
+The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -50,16 +54,13 @@ A turn, a swipe and a tap all write that state, and nothing else knows how a scr
 
 <!-- snippet: examples/watch/state.hpp screens -->
 ```cpp
-// The screens. The first four lie side by side, in the order a turn or a swipe goes through them;
-// the others are opened from the applications and left by a swipe down.
+// The screens. The quick settings come down over any screen and the applications come up over the
+// home screens, so they are the first and the last: a screen that is earlier in this list comes
+// from above, and a later one from below.
 enum class screen {
-  face,
   quick_settings,
-  volume,
-  applications,
   navigation,
   map_options,
-  messages,
   notification,
   media,
   agenda,
@@ -72,33 +73,73 @@ enum class screen {
   water,
   dice,
   sums,
-  about
+  about,
+  home,
+  applications
 };
 
-inline constinit crui::state<screen> current{screen::face};
+inline constinit crui::state<screen> current{screen::home};
 
-// The screens from the face to this one lie side by side; the ones after it are opened from the
-// applications, and no swipe to the side or turn reaches them.
-inline constexpr screen last_beside = screen::applications;
+// The home screens lie side by side: the notifications to the left of the face, the volume to its
+// right. A swipe to the side goes from one to the next.
+enum class beside { notifications, face, volume };
 
-// Goes `by` screens on, or back when it is negative, and stays at the first and the last.
+inline constinit crui::state<beside> side{beside::face};
+
+// Goes `by` home screens on, or back when it is negative, and stays at the first and the last.
 inline void go_on(int by) {
-  const int last = std::to_underlying(last_beside);
-  const int to   = std::to_underlying(current.get()) + by;
-  current        = static_cast<screen>(to < 0 ? 0 : to > last ? last : to);
+  const int last = std::to_underlying(beside::volume);
+  const int to   = std::to_underlying(side.get()) + by;
+  side           = static_cast<beside>(to < 0 ? 0 : to > last ? last : to);
 }
 
-// A swipe to the left shows the next screen, as a page that is pushed away; one to the right the
-// screen before.
+// A swipe to the left shows the next home screen, as a page that is pushed away; one to the right
+// the one before.
 inline void swiped(crui::swipe way) {
   if (way == crui::swipe::left) go_on(1);
   if (way == crui::swipe::right) go_on(-1);
 }
 
-// A swipe down leaves a screen that was opened from the applications. Such a screen may use a
-// swipe to the side for itself, so that is not its way out.
-inline void swiped_down(crui::swipe way) {
-  if (way == crui::swipe::down) current = screen::applications;
+// A finger that swipes over a screen taps nothing on it: a page that takes the swipes, and does
+// nothing with them, keeps the click of the release from what lies under the finger.
+inline void not_a_tap(crui::swipe) {}
+
+// The torch: a tile of the quick settings opens it, and it lights the whole face.
+inline constinit crui::state torch_on{false};
+
+// The screen the quick settings or the applications lie over: a swipe back shows it again.
+inline constinit screen under = screen::home;
+
+// Shows a screen in place of the one that stands. The torch goes out when its screen goes.
+inline void show(screen next) {
+  if (current.get() == screen::torch) torch_on = false;
+  current = next;
+}
+
+inline void show_the_face() {
+  side = beside::face;
+  show(screen::home);
+}
+
+// A swipe down that starts at the top edge, on any screen: the quick settings come down over it.
+// Over the applications it is the way back to the screen they were opened from.
+inline void from_the_top() {
+  const screen now = current.get();
+  if (now == screen::quick_settings) return;
+  if (now == screen::applications) return show(under);
+  under = now;
+  show(screen::quick_settings);
+}
+
+// A swipe up that starts at the bottom edge: an application gives way to the face, and the home
+// screens to the applications. Over the quick settings it is the way back.
+inline void from_the_bottom() {
+  const screen now = current.get();
+  if (now == screen::applications) return;
+  if (now == screen::quick_settings) return show(under);
+  if (now != screen::home) return show_the_face();
+  under = screen::home;
+  show(screen::applications);
 }
 ```
 
@@ -108,13 +149,41 @@ inline void swiped_down(crui::swipe way) {
 
 The frame of the watch is one `crui::shown` over that state.
 Each arm names a page that is defined in a file of its own, so the frame compiles none of their trees.
-The order of the enumerators is the direction: going on, a page slides in from the right, and going back, from the left.
-A screen opened from the launcher names its own transitions in its arm.
+The order of the enumerators is the direction: a later screen comes up from below, and an earlier one down from above.
+So the quick settings, the first, always come down over a screen, and the launcher, the last, always comes up; no screen names a transition of its own.
+The three home screens are one page with a `crui::shown` of its own, which slides them to the side.
+The two edges that take the swipes lie over every screen, so no page knows of them:
+
+<!-- snippet: examples/watch/shell.cpp edges -->
+```cpp
+// The two edges lie over every screen: a swipe down that starts at the top brings the quick
+// settings, and a swipe up that starts at the bottom the face or the applications. What lies
+// between them takes no finger, so the screen below gets it.
+constexpr auto edges = crui::group(
+  {.clickable = false, .scroll_dir = "none", .style = crui::look<"edges">},
+  crui::group({
+    .scroll_dir = "none",
+    .style      = crui::look<"edge">,
+    .on_swiped =
+      [](crui::swipe way) {
+        if (way == crui::swipe::down) from_the_top();
+      },
+  }),
+  crui::group({
+    .align      = "bottom_mid",
+    .scroll_dir = "none",
+    .style      = crui::look<"edge">,
+    .on_swiped  = [](crui::swipe way) {
+      if (way == crui::swipe::up) from_the_bottom();
+    },
+  })
+);
+```
 
 <!-- snippet: examples/watch/shell.cpp pages -->
 ```cpp
-// Going on, the new page slides in from the right and the old one out to the left; going back, to
-// an earlier screen of the enum, the other way. The time and the curve are the token file's.
+// The home screens lie side by side. Going on, the new one slides in from the right and the old
+// one out to the left; going back, the other way. The time and the curve are the token file's.
 constexpr auto slide_in =
   crui::transition({.x = {across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto slide_out =
@@ -124,44 +193,41 @@ constexpr auto back_in =
 constexpr auto back_out =
   crui::transition({.x = {0 * px, across * px}}, *tok.duration.enter, *tok.ease.out);
 
-// A screen opened from the applications comes up from below and pushes them away upward; a swipe
-// down sends it back the way it came. The applications themselves still leave to the right when
-// the volume comes back: an arm's way back is its own way forward unless it names one.
+constexpr auto home = crui::group(
+  {.scroll_dir = "none", .style = crui::look<"page">},
+  crui::shown(
+    side, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
+    crui::is<beside::notifications>(messages_page), crui::is<beside::face>(face_page),
+    crui::is<beside::volume>(volume_page)
+  )
+);
+
+// Every other change is up or down. A later screen of the enum comes up from below and pushes
+// the old one away upward; an earlier one comes down from above. So the quick settings, the
+// first, always come down, and the applications, the last, always come up.
 constexpr auto from_below =
   crui::transition({.y = {across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
-constexpr auto to_below =
-  crui::transition({.y = {0 * px, across * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto to_above =
   crui::transition({.y = {0 * px, -across * px}}, *tok.duration.enter, *tok.ease.out);
 constexpr auto from_above =
   crui::transition({.y = {-across * px, 0 * px}}, *tok.duration.enter, *tok.ease.out);
+constexpr auto to_below =
+  crui::transition({.y = {0 * px, across * px}}, *tok.duration.enter, *tok.ease.out);
 
 constexpr auto ui = crui::group(
   crui::shown(
-    current, {.enter = slide_in, .leave = slide_out, .enter_back = back_in, .leave_back = back_out},
-    crui::is<screen::face>(face_page), crui::is<screen::quick_settings>(quick_settings_page),
-    crui::is<screen::volume>(volume_page),
-    crui::is<screen::applications>(
-      applications_page, {.leave = to_above, .enter_back = from_above, .leave_back = back_out}
-    ),
-    crui::is<screen::navigation>(navigation_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::map_options>(map_options_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::messages>(messages_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::notification>(
-      notification_page, {.enter = from_below, .leave_back = to_below}
-    ),
-    crui::is<screen::media>(media_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::agenda>(agenda_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::weather>(weather_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::timer>(timer_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::stopwatch>(stopwatch_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::alarm>(alarm_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::torch>(torch_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::breath>(breath_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::water>(water_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::dice>(dice_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::sums>(sums_page, {.enter = from_below, .leave_back = to_below}),
-    crui::is<screen::about>(about_page, {.enter = from_below, .leave_back = to_below})
+    current,
+    {.enter = from_below, .leave = to_above, .enter_back = from_above, .leave_back = to_below},
+    crui::is<screen::quick_settings>(quick_settings_page),
+    crui::is<screen::navigation>(navigation_page), crui::is<screen::map_options>(map_options_page),
+    crui::is<screen::notification>(notification_page), crui::is<screen::media>(media_page),
+    crui::is<screen::agenda>(agenda_page), crui::is<screen::weather>(weather_page),
+    crui::is<screen::timer>(timer_page), crui::is<screen::stopwatch>(stopwatch_page),
+    crui::is<screen::alarm>(alarm_page), crui::is<screen::torch>(torch_page),
+    crui::is<screen::breath>(breath_page), crui::is<screen::water>(water_page),
+    crui::is<screen::dice>(dice_page), crui::is<screen::sums>(sums_page),
+    crui::is<screen::about>(about_page), crui::is<screen::home>(home),
+    crui::is<screen::applications>(applications_page)
   )
 );
 ```
@@ -229,8 +295,25 @@ inline constinit crui::state<const char*> date{"THU 10 DEC"};
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};
 
-// The torch: a switch of the quick settings, and an application that lights the whole face.
-inline constinit crui::state torch_on{false};
+// What the quick settings switch for the whole watch. The platform follows them: the link to the
+// phone, whether a new notification shows at once, and how bright the panel is.
+inline constinit crui::state bluetooth_on{true};
+inline constinit crui::state popups_on{true};
+
+// The speaker is silent while this is on: no ring and no chime. A notification that is shown at
+// once asks for a chime, which the platform takes.
+inline constinit crui::state muted{false};
+inline constinit bool chime_waits = false;
+
+inline constexpr crui::counter brightest{3};
+inline constinit crui::state brightness{brightest};
+
+// One level brighter, and from the brightest to the dimmest.
+inline void next_brightness() {
+  brightness.update([](crui::counter level) {
+    return crui::counter{level.value >= brightest.value ? 1 : level.value + 1};
+  });
+}
 
 // The volume, in percent of the loudest.
 inline constexpr crui::counter loudest{100};
@@ -259,7 +342,7 @@ Where each stands and the screen it opens are one table, which the launcher and 
 // The applications in reading order: a row of five, a row of four that stands half a tile aside, as
 // bricks do, and a row of five again. Every one opens a screen.
 enum app : int {
-  mail,
+  alerts,
   map,
   music,
   dates,
@@ -276,7 +359,7 @@ enum app : int {
 };
 
 inline constexpr std::array opens{
-  screen::messages,
+  screen::home,
   screen::navigation,
   screen::media,
   screen::agenda,
@@ -343,11 +426,6 @@ void turned(crui::counter steps) {
   const int to = heading.get().value + steps.value;
   choose(to < 0 ? 0 : to > last ? last : to);
 }
-
-// A swipe down that starts at the top edge leaves the launcher for the face.
-void swiped_at_the_top(crui::swipe way) {
-  if (way == crui::swipe::down) current = screen::face;
-}
 ```
 
 The tiles themselves are in [screens/launcher.cpp](../examples/watch/screens/launcher.cpp): `.x` and `.y` of a tile are bound to its computed place.
@@ -363,7 +441,7 @@ A swipe to the left is the next day, and one to the right the day before.
 
 The screen is [screens/agenda.cpp](../examples/watch/screens/agenda.cpp), and [Lists](lists.md) explains the window.
 
-## The messages: a list the phone fills
+## The notifications: a list the phone fills
 
 The messages the phone still has are a `crui::list` of eight rows, newest first. The platform adds a message when the phone tells of it and takes it away when the phone clears it; a ninth pushes the oldest out.
 
@@ -420,10 +498,10 @@ crui::task<> open_on_tap(crui::obj row, message_id id) {
 void start_row(crui::obj row, const message& m) { crui::spawn(open_on_tap(row, m.id), row); }
 
 constexpr auto list = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down},
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped},
   crui::group(
     {.scroll_dir = "ver", .style = crui::look<"message-page">},
-    crui::label({.text = "MESSAGES", .style = crui::look<"muted"> | label_text}),
+    crui::label({.text = "NOTIFICATIONS", .style = crui::look<"muted"> | label_text}),
     crui::label({
       .hidden = crui::bind(has_messages),
       .text   = "Nothing waits on the phone.",
@@ -431,11 +509,11 @@ constexpr auto list = crui::group(
     }),
     crui::each(messages, &message::id, {.on_row = &start_row}, message_row)
   ),
-  crui::group({.scroll_dir = "none", .style = crui::look<"edge">, .on_swiped = &swiped_down}), now
+  now
 );
 ```
 
-A message that arrives is shown at once, over whatever screen is open, and stays in the list when it is closed. DISMISS takes it off the list and the platform tells the phone, which clears it there. The board's side of this is `ports/esp32s3_amoled_175`: Apple's notification service over Bluetooth LE.
+A message that arrives is shown at once, over whatever screen is open (unless POP-UPS is switched off in the quick settings, when it only joins the list), and stays in the list when it is closed. DISMISS takes it off the list and the platform tells the phone, which clears it there. The board's side of this is `ports/esp32s3_amoled_175`: Apple's notification service over Bluetooth LE.
 
 ## The design
 
@@ -507,7 +585,7 @@ void set_back() {
 }
 
 constexpr auto stopwatch = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down}, now,
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &not_a_tap}, now,
   crui::group(
     {.style = crui::look<"safe">},
     crui::label({.text = "STOPWATCH", .style = crui::look<"muted"> | label_text}),

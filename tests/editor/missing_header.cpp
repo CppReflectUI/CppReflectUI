@@ -54,6 +54,12 @@ auto resolved = crui::resolved_tokens<resolver, files>;
 // expected-error@*:* {{crui::encoded_image is in <crui/encoded_image.hpp>: add #include <crui/encoded_image.hpp>}}
 auto encoded = crui::encoded_image<png>;
 
+// expected-error@*:* {{crui::pixel_room is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>}}
+crui::pixel_room<8, 8> room;
+
+// expected-error@*:* {{crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>}}
+constexpr auto picture_bytes = sizeof(crui::pixels<8, 8>);
+
 // expected-error@*:* {{crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>}}
 crui::runtime<"obj", "label"> document;
 

@@ -3,6 +3,8 @@
 // vendor's (waveshareteam/Waveshare-ESP32-components, bsp/esp32_s3_touch_amoled_1_75, Apache License 2.0).
 
 #include "amoled_175.hpp"
+#include "net.hpp"
+#include "sound.hpp"
 
 #include <algorithm>
 #include <array>
@@ -50,7 +52,9 @@ constexpr int first_column            = 6;
 constexpr std::size_t cache_line      = 64;  // CONFIG_ESP32S3_DATA_CACHE_LINE_64B
 constexpr std::uint32_t look_every_ms = 10;
 // The most lines of one piece sent to the panel. A larger piece goes in parts.
-constexpr int most_lines         = 40;
+// Twenty lines a piece: the two buffers the pieces are sent from are the chip's own RAM, and forty lines
+// left Wi-Fi no room beside Bluetooth (its start failed with 33 KB free; it takes 31 KB of 70 KB now).
+constexpr int most_lines         = 20;
 constexpr std::size_t most_bytes = static_cast<std::size_t>(across) * most_lines * bytes_a_pixel;
 constexpr std::uint32_t touch_bus_hz = 400'000;
 // The panel's bus, as the driver sets it for four data lines.
@@ -189,7 +193,7 @@ void listen_to_the_console() {
 // What the console may ask for, one line each: `s` for the screen, and `w x0 y0 x1 y1 ms` for a finger that
 // goes down at the first point, moves to the second in a straight line in that time, and lifts. The board
 // answers a swipe with the line TOUCH-END when the finger has lifted.
-constexpr std::size_t longest_line = 48;
+constexpr std::size_t longest_line = 128;  // a network's name of 32 and its password of 63, with a tab between
 constinit char line_[longest_line]{};
 constinit std::size_t line_length = 0;
 
@@ -204,6 +208,11 @@ struct told_finger {
 constinit told_finger told{};
 constexpr int swipe_numbers = 5;
 
+// A tone the console asks for: its pitch in hertz, its time in milliseconds and how loud in percent.
+constexpr int tone_numbers    = 3;
+constexpr int longest_tone_ms = 2'000;
+constexpr int full_percent    = 100;
+
 void ask_for_the_screen() {
   if (shown_on == nullptr) return;
   if (sent_copy == nullptr)
@@ -213,9 +222,25 @@ void ask_for_the_screen() {
   print_at_us = esp_timer_get_time() + drawn_in_us;
 }
 
-void obey(const char* line) {
+// "n <name>\t<password>": the network to join. The line is not written back.
+constexpr char network_told = 'n';
+bool told_a_network(char* line) {
+  if (line[0] != network_told || line[1] != ' ') return false;
+  char* const tab = std::strchr(line + 2, '\t');
+  if (tab == nullptr) return false;
+  *tab = 0;
+  join(line + 2, tab + 1);
+  return true;
+}
+
+void obey(char* line) {
+  if (told_a_network(line)) return;
   int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
   if (line[0] == screen_asked && line[1] == 0) return ask_for_the_screen();
+  if (std::sscanf(line, "t %d %d %d", &x0, &ms, &y0) == tone_numbers && x0 > 0 && ms > 0) {
+    const note one{static_cast<std::uint16_t>(x0), std::chrono::milliseconds{std::min(ms, longest_tone_ms)}};
+    return play({&one, 1}, {static_cast<std::uint8_t>(std::clamp(y0, 0, full_percent))});
+  }
   if (std::sscanf(line, "w %d %d %d %d %d", &x0, &y0, &x1, &y1, &ms) != swipe_numbers || ms <= 0) return;
   told = {
     .from     = {std::clamp(x0, 0, across - 1), std::clamp(y0, 0, across - 1)},

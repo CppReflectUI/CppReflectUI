@@ -12,6 +12,7 @@ set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/q
     design/font_icon_mark.cpp design/font_icon_tile.cpp)
 add_library(watch_pages OBJECT ${pages})
 target_link_libraries(watch_pages PUBLIC cppreflectui::cppreflectui cppreflectui_warnings)
+target_include_directories(watch_pages INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/..)  # <watch/state.hpp> for the tests
 add_executable(watch main.cpp)
 target_link_libraries(watch PRIVATE watch_pages)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/watch_out)
@@ -41,4 +42,16 @@ foreach(file IN LISTS copied)
   add_test(NAME example_watch_font_${file}
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_SOURCE_DIR}/design/fonts/${file}
                    ${PROJECT_SOURCE_DIR}/site/media/fonts/${file})
+endforeach()
+
+# The parts of the watch's port to the ESP32-S3 that know no board are checked on the desk: what the satellite
+# receiver's text says, and what the weather service answers.
+set(port ${PROJECT_SOURCE_DIR}/ports/esp32s3_amoled_175)
+add_executable(board_place_text ${port}/board/tests/place_text.cpp ${port}/board/place_text.cpp)
+target_include_directories(board_place_text PRIVATE ${port}/board/include)
+add_executable(board_forecast ${port}/watch/tests/forecast.cpp ${port}/watch/main/forecast.cpp)
+target_include_directories(board_forecast PRIVATE ${port}/watch/main)
+foreach(check board_place_text board_forecast)
+  target_link_libraries(${check} PRIVATE cppreflectui_warnings)
+  add_test(NAME ${check} COMMAND ${check})
 endforeach()

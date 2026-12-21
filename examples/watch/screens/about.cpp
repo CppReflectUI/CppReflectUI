@@ -39,7 +39,7 @@ void forget() {
 }
 
 constexpr auto about = crui::group(
-  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_down}, now,
+  {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &not_a_tap}, now,
   crui::group(
     {.style = crui::look<"safe">},
     crui::label({.text = "ABOUT", .style = crui::look<"muted"> | label_text}),
