@@ -15,6 +15,7 @@
 // number of lines. This file names no function of ESP-IDF: they are in amoled_175.cpp.
 
 #include <crui/crui.hpp>
+#include <crui/encoder.hpp>
 #include <crui/pointer.hpp>
 
 #include <cstddef>
@@ -96,6 +97,13 @@ class amoled_175 {
     if (finger_ == feed) finger_ = {};
   }
 
+  // The bezel that the rim of the touch panel turns: a finger that slides along the edge of the round
+  // face turns it, a step for each `rim_step` degrees, and such a finger is no press for the pointer.
+  void attach(crui::encoder_feed feed) { bezel_ = feed; }
+  void detach(crui::encoder_feed feed) {
+    if (bezel_ == feed) bezel_ = {};
+  }
+
   // Reads the touch panel, before each step of the application.
   void poll();
   // Lets the other tasks of the chip run until the next step is due.
@@ -103,6 +111,16 @@ class amoled_175 {
 
  private:
   void read_touch();
+  void begin_a_press();
+  void pass(bool touched);
+  void pass_at_the_rim();
+
+  // What a press that began at the rim is: not known yet, a slide along the rim, or a press as any other.
+  enum class rim : std::uint8_t { away, undecided, turning, pressing };
+  rim rim_ = rim::away;
+  crui::point began_{};
+  float angle_ = 0;  // degrees, where the last step of the bezel was
+  crui::encoder_feed bezel_{};
 
   std::int64_t reported_us_ = 0;  // when the touch chip last had a report
   std::span<const std::byte> frame_{};
