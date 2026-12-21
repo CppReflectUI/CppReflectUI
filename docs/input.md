@@ -88,6 +88,7 @@ void report(crui::touch<>& panel, std::span<const crui::point> points) { panel.s
 - A full queue folds a move into its newest sample while the same fingers touch. It keeps every landing and lift, and refuses a sample it cannot keep: the call returns `false`, and a host that numbers its fingers sends that lift or landing again at its next step, or it leaves the finger down. A chip's whole report (`seen`) mends itself, because the next report says where the fingers are.
 - A platform object feeds it as one feeds a pointer: `crui::touch panel{display, board}` gives the board a handle, `crui::touch_feed`, that it calls with a finger, `feed(finger, at, crui::pressed)`, or with a whole report, `feed.seen(points)`.
 - It takes the thresholds of the gestures as a pointer does: `crui::touch panel{display, tok.gesture}`.
+- The desk window (`examples/platform/sdl_window.hpp`) feeds one: holding Option while dragging adds a second finger across the middle of the window, and two fingers on the trackpad are two fingers of the panel. The watch's board feeds one from the touch chip's own report, which the board reads itself, because the vendor's driver keeps one point.
 
 ## Other devices
 
