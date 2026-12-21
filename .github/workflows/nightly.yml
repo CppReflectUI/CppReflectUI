@@ -1,6 +1,7 @@
 name: nightly
 
-# The long checks, every night and on demand. A failure opens an issue.
+# The long checks, every night and on demand. A failed night comments on the one open issue of its kind, or opens it;
+# a night that passed closes it (tools/nightly_issue.py).
 on:
   schedule:
     - cron: '17 2 * * *'
@@ -259,7 +260,7 @@ jobs:
   # pointer input, and the bouncing ball, which is a test of coroutines) built for WebAssembly by
   # GCC trunk with a third-party back end, in the image of its own. The host build of the same files
   # gives the frames to match; a headless Chrome then runs the pages. Limits are in
-  # docs/research/web-target.md. Failures open the issue of the night, like the rest.
+  # docs/research/web-target.md. A failure reaches the issue of the checks, like the rest.
   web-host:
     if: ${{ !inputs.cost_only }}
     runs-on: ubuntu-latest
@@ -420,7 +421,7 @@ jobs:
   # (tools/compile_cost.py, probes in tools/metrics/probes.json). One job for each probe, in
   # parallel. The collecting job compares the night with the baseline, appends it to the history
   # on the branch `metrics` (only on main), and fails when a probe is more than its
-  # drift limit above its baseline, which the report job turns into the issue of the night. docs/research/compile-time.md, "The nightly measure".
+  # drift limit above its baseline, which the report job turns into a comment on the open issue of the checks. docs/research/compile-time.md, "The nightly measure".
   cost-plan:
     if: ${{ !inputs.web_only && !inputs.arm_only }}
     runs-on: ubuntu-latest
@@ -551,7 +552,7 @@ jobs:
           git add history.jsonl baseline.json
           git commit -m "metrics: the night of $(date -u +%F) at ${GITHUB_SHA::7}"
           git push origin metrics
-      - name: Fail on a regression, so that the report job opens the issue of the night
+      - name: Fail on a regression, so that the report job puts it on the issue of the checks
         if: ${{ steps.judge.outputs.regression == 'true' }}
         run: |
           echo "A probe is more than its drift limit above its baseline: see the summary of this job."
@@ -677,39 +678,52 @@ jobs:
           git tag -f nightly-mutation-base "${GITHUB_SHA}"
           git push --force origin refs/tags/nightly-mutation-base
 
+  # The issue of the mutants: a failed run comments on the open one or opens it, a night that passed closes it. A run
+  # with nothing to mutate (skipped) says nothing about survivors and closes nothing, and neither does a run by hand
+  # that passed, which may be partial.
   mutation-report:
     needs: [mutation]
-    if: ${{ always() && needs.mutation.result == 'failure' }}
+    if: >-
+      ${{ always() && (needs.mutation.result == 'failure'
+      || (needs.mutation.result == 'success' && github.event_name == 'schedule')) }}
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       issues: write
     steps:
-      - name: Open an issue
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Comment on the issue, open it, or close it
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          VERDICT: ${{ needs.mutation.result == 'failure' && 'failed' || 'clean' }}
         run: |
-          gh issue create --repo "${{ github.repository }}" \
-            --title "Mutants survived the nightly run ($(date -u +%F))" \
-            --body "Mutation testing of the changed lines of include/crui found mutants that the tests do not kill, or ran out of time before it judged them all. The run: ${RUN_URL}
+          cat > mutation-issue-text.md <<'TEXT'
+          Mutation testing of the changed lines of include/crui found mutants that the tests do not kill, or ran out of time before it judged them all.
 
           Each shard of the run has a summary with the survivors (file, line, the mutant) and an artifact, mutation-<header>, with mutation-report.json and the log.
 
-          Triage every survivor: write a test that kills it, or add it to tools/mutation_accepted.json with the reason it is equivalent (the program means the same) or arid (nothing observable depends on it). A shard that ran out of time says \"N of M mutants were judged; the rest were not reached\" in its summary. To continue, run the workflow again by hand (workflow_dispatch) with since=nightly-mutation-base, or raise --time-budget in the mutation job (the job limit is 350 minutes). The base tag nightly-mutation-base does not move until a night is clean, so nothing it did not reach is lost."
+          Triage every survivor: write a test that kills it, or add it to tools/mutation_accepted.json with the reason it is equivalent (the program means the same) or arid (nothing observable depends on it). A shard that ran out of time says "N of M mutants were judged; the rest were not reached" in its summary. To continue, run the workflow again by hand (workflow_dispatch) with since=nightly-mutation-base, or raise --time-budget in the mutation job (the job limit is 350 minutes). The base tag nightly-mutation-base does not move until a night is clean, so nothing it did not reach is lost.
+          TEXT
+          python3 tools/nightly_issue.py mutation "$VERDICT" --repo "$REPO" --run-url "$RUN_URL" --text mutation-issue-text.md
 
-  # One issue for a failed night, so that it is not only an email to whoever pushed last.
+  # One issue for the failed nights, so that it is not only an email to whoever pushed last: a failed night comments on
+  # the open one, or opens it; a night in which no job failed closes it. Every job that another job waits for is listed,
+  # image jobs too: when one of them fails, the jobs after it are skipped, and the night must not look clean.
   report:
-    needs: [host, fuzz-json, arm, image-esp32s3, esp32s3, editor-quick-fix, web-host, web, web-browser, cost-plan, cost, cost-collect]
-    if: ${{ failure() && github.event_name == 'schedule' }}
+    needs: [image, image-arm, image-wasm, image-editor, host, fuzz-json, arm, image-esp32s3, esp32s3, editor-quick-fix, web-host, web, web-browser, cost-plan, cost, cost-collect]
+    if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       issues: write
     steps:
-      - name: Open an issue
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Comment on the issue, open it, or close it
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          gh issue create --repo "${{ github.repository }}" \
-            --title "Nightly checks failed ($(date -u +%F))" \
-            --body "The nightly run failed: ${RUN_URL}"
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 tools/nightly_issue.py checks auto --repo "$REPO" --run-url "$RUN_URL" --needs "$NEEDS"
