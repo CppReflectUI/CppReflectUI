@@ -45,6 +45,7 @@
         {"concept": "A model object with properties", "status": "works", "answer": "crui::state, typed, with units for a measure"},
         {"concept": "Timer, Connections", "status": "works", "answer": "A coroutine: co_await crui::sleep(...) and co_await button.next().clicked"},
         {"concept": "SwipeView gestures, a long press with progress", "status": "works", "answer": "crui::swiped gives the direction of a swipe, crui::hold gives a progress; the limits are tokens given to crui::pointer"},
+        {"concept": "PinchHandler, PinchArea", "status": "works", "answer": "crui::dragged with .scale and .turn on a crui::touch: a state of crui::scale follows how far apart two fingers went, a heading the line between them"},
         {"concept": "NumberAnimation, Behavior, easing", "status": "partial", "answer": "crui::animate with easing, one number for each property, and style properties such as opacity. A Behavior that animates on every change is not built"},
         {"concept": "State and Transition", "status": "partial", "answer": "crui::match on a state and animations in a task. There is no declarative state list"},
         {"concept": "Image with a PNG or JPEG", "status": "works", "answer": "crui::image_file and crui::encoded_image"},
