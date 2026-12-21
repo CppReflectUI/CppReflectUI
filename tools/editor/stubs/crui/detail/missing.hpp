@@ -172,6 +172,21 @@ class pointer {
   explicit pointer(display&) {}
 };
 
+// crui/touch.hpp
+namespace detail {
+template <std::size_t Capacity>
+concept touch_capacity = Capacity > 0 && Capacity <= most_pointer_samples;
+}  // namespace detail
+
+template <std::size_t Capacity = 16>
+  requires detail::touch_capacity<Capacity>
+class touch {
+  static_assert(detail::header_missing<decltype(Capacity)>, "crui::touch is in <crui/touch.hpp>: add #include <crui/touch.hpp>");
+
+ public:
+  explicit touch(display&) {}
+};
+
 // crui/pixels.hpp
 namespace detail {
 inline constexpr int most_pixels_a_side = 65'535;

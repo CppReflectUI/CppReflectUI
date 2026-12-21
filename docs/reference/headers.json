@@ -37,6 +37,7 @@
   "crui/token_types.hpp": ["rgba_color", "bezier", "shadow_token", "border_token", "typography_token", "transition_token", "gradient_stop", "gradient_token"],
   "crui/tokens.hpp": ["tokens", "tokens_over", "token_file_entry", "token_file", "most_token_files", "token_files"],
   "crui/tree.hpp": ["node", "tree_node", "widget", "box", "label", "button", "arc", "bar", "slider", "toggle", "checkbox", "image", "textarea", "dropdown", "roller", "spinner", "group", "column", "row", "mount_error", "mounted", "storage_size", "mount", "mount_in", "place"],
+  "crui/touch.hpp": ["touch", "touch_feed", "touch_feeder"],
   "crui/units.hpp": ["percent", "length", "size_content", "decidegrees", "angle", "scale", "duration", "opa", "x_axis", "y_axis", "along", "horizontal", "vertical", "counter", "rgb"],
   "crui/values.hpp": ["state", "token", "raw_value", "styled", "strict", "nonnegative", "tree_handler", "swipe", "handler", "binding", "text_format", "font_binding", "formatted_binding", "arg", "raw", "token_value", "token_of", "font_value"],
   "crui/view.hpp": ["view", "obj", "view_value", "event_handler"]

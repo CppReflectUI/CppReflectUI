@@ -34,6 +34,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<crui/scaled_font.hpp>` | `crui::scaled_font` |
 | `<crui/shown.hpp>` | `crui::page`, `crui::page_of`, `crui::shown`, `crui::transition`, `crui::when` |
 | `<crui/theme.hpp>` | `crui::theme` |
+| `<crui/touch.hpp>` | `crui::touch`, `crui::touch_feed`, `crui::touch_feeder` |
 | `<crui/list.hpp>` | `crui::bind(&row::field)`: a field of a row |
 <!-- headers: end -->
 

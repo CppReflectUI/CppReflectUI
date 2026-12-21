@@ -34,6 +34,7 @@
 #include <crui/signal_motion.hpp>
 #include <crui/signal_type.hpp>
 #include <crui/theme.hpp>
+#include <crui/touch.hpp>
 #include <crui/ui_scheduler.hpp>
 
 #include <mp-units/systems/si.h>
@@ -423,6 +424,8 @@ struct editor_window {
   void detach(crui::pointer_feed) {}
   void attach(crui::encoder_feed) {}
   void detach(crui::encoder_feed) {}
+  void attach(crui::touch_feed) {}
+  void detach(crui::touch_feed) {}
   void hide() {}
   void show() {}
 };
@@ -578,6 +581,17 @@ int use_application() {
   crui::pointer panel{plain, [] { return crui::pointer_sample{{1, 2}, crui::pressed}; }};
   static_cast<void>(small.raw() == panel.raw());
   static_assert(crui::most_pointer_samples >= 16);
+  crui::touch panel_of_two{plain};
+  crui::touch<4> few{plain};
+  crui::touch fed_fingers{windowed, window};
+  crui::touch tuned_fingers{plain, crui::gesture_limits{.swipe_distance = 30 * px}};
+  static_cast<void>(few.raw() == fed_fingers.raw() || tuned_fingers.raw() == nullptr);
+  const crui::touch_feed two = panel_of_two.handle();
+  const crui::point both[]{{10, 20}, {30, 40}};
+  if (!two || !(two == two) || !two(0, at, crui::released) || !two.seen(both)) return 24;
+  if (!panel_of_two.press(0, at) || !panel_of_two.move(0, {11, 20}) || !panel_of_two.release(0)) return 25;
+  if (!panel_of_two.feed(1, at, crui::pressed) || !panel_of_two.seen(both)) return 26;
+  static_assert(crui::touch_feeder<editor_window> && crui::touch<>::fingers == 2);
   auto root = crui::mount<ui>(plain.screen());
   if (!root) return root.error() == crui::mount_error::out_of_memory ? 1 : 2;
 

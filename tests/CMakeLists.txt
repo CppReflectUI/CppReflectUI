@@ -138,6 +138,8 @@ foreach(case nothing_moves limits_out_of_order limit_in_percent)
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:dragged> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 endforeach()
+# A touch panel with two fingers (crui/touch.hpp), read by read.
+cppreflectui_test(touch)
 # A wait on a widget that is none, and a wait armed by no task, end the program.
 foreach(case swipe_of_nothing hold_of_nothing swipe_without_task hold_without_task)
   add_test(NAME gesture_violation_${case}
@@ -1732,6 +1734,9 @@ cppreflectui_compile_fail(missing_header_encoded_image "crui::encoded_image is i
 cppreflectui_compile_fail(missing_header_pixels "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(missing_header_pixel_room "crui::pixel_room is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(pixels_temporary_room "the picture keeps the address of its room: declare the room first")
+cppreflectui_compile_fail(missing_header_touch "crui::touch is in <crui/touch.hpp>: add #include <crui/touch.hpp>")
+cppreflectui_compile_fail(touch_temporary_display "the touch keeps a pointer to its display: declare the display first, then the touch")
+cppreflectui_compile_fail(touch_queue_too_large "Capacity <= .*most_pointer_samples")
 cppreflectui_compile_fail(missing_header_runtime "crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>")
 cppreflectui_compile_fail(missing_header_one_of "crui::one_of is in <crui/one_of.hpp>: add #include <crui/one_of.hpp>")
 cppreflectui_compile_fail(missing_header_pointer "crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>")
