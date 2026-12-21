@@ -27,3 +27,4 @@
 #include <crui/runtime.hpp>
 #include <crui/scaled_font.hpp>
 #include <crui/theme.hpp>
+#include <crui/touch.hpp>

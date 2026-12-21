@@ -74,6 +74,7 @@ inline constexpr fallback fallbacks[] = {
     {"pixels"sv, "crui/pixels.hpp"sv},       {"pixel_room"sv, "crui/pixels.hpp"sv},
     {"runtime"sv, "crui/runtime.hpp"sv},     {"one_of"sv, "crui/one_of.hpp"sv},
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
+    {"touch"sv, "crui/touch.hpp"sv},
     {"shown"sv, "crui/shown.hpp"sv},         {"when"sv, "crui/shown.hpp"sv},
     {"swiped"sv, "crui/gesture.hpp"sv},      {"hold"sv, "crui/gesture.hpp"sv},
     {"dragged"sv, "crui/gesture.hpp"sv},
@@ -258,6 +259,23 @@ class pointer {
  public:
   explicit pointer(display&);
   pointer(display&&) = delete("the pointer keeps a pointer to its display: declare the display first, then the pointer");
+};
+
+// crui/touch.hpp
+namespace detail {
+template <std::size_t Capacity>
+concept touch_capacity = Capacity > 0 && Capacity <= most_pointer_samples;
+}  // namespace detail
+
+template <std::size_t Capacity = 16>
+  requires detail::touch_capacity<Capacity>
+class touch {
+  static_assert(detail::header_missing<std::integral_constant<std::size_t, Capacity>>,
+                "crui::touch is in <crui/touch.hpp>: add #include <crui/touch.hpp>");
+
+ public:
+  explicit touch(display&);
+  touch(display&&) = delete("the touch keeps a pointer to its display: declare the display first, then the touch");
 };
 
 // crui/pixels.hpp

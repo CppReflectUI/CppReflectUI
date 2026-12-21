@@ -81,6 +81,8 @@ Most angles of LVGL are whole degrees: an arc, a scale. That is a `crui::angle`.
 
 An image's rotation, and a style's `transform_rotation`, `transform_skew_x` and `transform_skew_y`, take tenths of a degree. That is a `crui::decidegrees`. Write `90 * deg` for both. `22.5 * deg` compiles only where LVGL takes tenths.
 
+How large something is drawn against its own size is a `crui::scale`, in LVGL's count: `crui::scale{256}` is the same size, `crui::scale{384}` one and a half times and `crui::scale{128}` a half. Two fingers move a state of it ([Two fingers](gestures.md#two-fingers)).
+
 A setter that takes its angle unsigned, such as a spinner's `.arc_sweep = 270 * deg`, takes a `crui::nonnegative<crui::angle>`. A negative constant there is a compile error, and a negative value at run time breaks a contract.
 
 In a design token file an angle is a `number` token in degrees, such as `22.5`. In a run-time document it is `22.5` or `"22.5deg"`.
@@ -173,4 +175,4 @@ What is planned is on the [status page](https://cppreflectui.github.io/status.ht
 
 ## Names
 
-`<crui/crui.hpp>` declares `crui::length`, `crui::angle`, `crui::decidegrees`, `crui::nonnegative`, `crui::duration` and the units of `crui::units`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. What each property takes, and the names of each enum, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<crui/crui.hpp>` declares `crui::length`, `crui::angle`, `crui::decidegrees`, `crui::nonnegative`, `crui::scale`, `crui::duration` and the units of `crui::units`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. What each property takes, and the names of each enum, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).

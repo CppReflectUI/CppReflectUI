@@ -19,7 +19,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<crui/encoded_image.hpp>` | `crui::encoded_image` |
 | `<crui/encoder.hpp>` | `crui::encoder`, `crui::encoder_feed`, `crui::encoder_feeder`, `crui::most_encoder_samples`, `crui::turned` |
 | `<crui/font.hpp>` | `crui::ascii_plus`, `crui::face_file`, `crui::font`, `crui::latin1`, `crui::latin1_plus`, `crui::sized_font`, `crui::typeface` |
-| `<crui/gesture.hpp>` | `crui::against_finger`, `crui::drag_options`, `crui::drag_speed`, `crui::dragged`, `crui::hold`, `crui::per_second`, `crui::swiped`, `crui::with_finger` |
+| `<crui/gesture.hpp>` | `crui::against_finger`, `crui::drag_options`, `crui::drag_speed`, `crui::dragged`, `crui::hold`, `crui::per_second`, `crui::swiped`, `crui::with_finger`, `crui::with_pinch`, `crui::with_twist` |
 | `<crui/icons.hpp>` | `crui::glyph`, `crui::glyphs`, `crui::icon` |
 | `<crui/image.hpp>` | `crui::decoded_image`, `crui::image_file`, `crui::image_object`, `crui::image_of`, `crui::mask_file` |
 | `<crui/list.hpp>` | `crui::each`, `crui::each_visible`, `crui::list`, `crui::list_error`, `crui::row_view`, `crui::visible_options` |
@@ -34,6 +34,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<crui/scaled_font.hpp>` | `crui::scaled_font` |
 | `<crui/shown.hpp>` | `crui::page`, `crui::page_of`, `crui::shown`, `crui::transition`, `crui::when` |
 | `<crui/theme.hpp>` | `crui::theme` |
+| `<crui/touch.hpp>` | `crui::touch`, `crui::touch_feed`, `crui::touch_feeder` |
 | `<crui/list.hpp>` | `crui::bind(&row::field)`: a field of a row |
 <!-- headers: end -->
 

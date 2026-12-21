@@ -47,6 +47,9 @@ static_assert(black.red == 0 && white.red == 255 && white.blue == 255);
 static_assert(crui::percent{}.value == 0 && crui::length{}.raw() == 0);
 static_assert(crui::angle{}.degrees == 0 && crui::angle{}.raw() == 0);
 static_assert(crui::duration{}.ms == 0 && crui::duration{}.raw() == 0);
+// A scale is LVGL's count: a thing at its own size when nothing is said.
+static_assert(crui::scale{}.count == LV_SCALE_NONE && crui::scale{384}.raw() == 384);
+static_assert(crui::scale{384} == crui::scale{.count = 384} && crui::scale{128} != crui::scale{});
 static_assert(crui::counter{}.value == 0);
 
 static_assert((120 * px).raw() == 120 && (0 * px).raw() == 0 && (-4 * px).raw() == -4);

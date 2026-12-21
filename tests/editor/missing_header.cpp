@@ -69,6 +69,9 @@ crui::one_of<a, b> slot;
 // expected-error@*:* {{crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>}}
 void mouse(crui::display& display) { crui::pointer pointer{display}; }
 
+// expected-error@*:* {{crui::touch is in <crui/touch.hpp>: add #include <crui/touch.hpp>}}
+void panel(crui::display& display) { crui::touch touch{display}; }
+
 constinit crui::state<mode> current_mode{mode::a};
 constinit crui::state<bool> flag{false};
 

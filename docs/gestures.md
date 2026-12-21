@@ -1,8 +1,8 @@
 # Swipes, holds and drags
 
-A finger that moves across a page is a swipe; a finger that stays on a widget is a hold. A swipe gives its direction as a value, to a handler or to a task that waits for it. A hold gives its progress in a state.
+A finger that moves across a page is a swipe; a finger that stays on a widget is a hold. A swipe gives its direction as a value, to a handler or to a task that waits for it. A hold gives its progress in a state. A drag makes states follow the finger, and with two fingers a size and a heading too.
 
-Header: `<crui/gesture.hpp>`; `<crui/pointer.hpp>` for the limits.
+Header: `<crui/gesture.hpp>`; `<crui/pointer.hpp>` for the limits; `<crui/touch.hpp>` for two fingers.
 
 Both are in `#include <crui/gesture.hpp>`, and the pointer is in `#include <crui/pointer.hpp>` (see [Which header](which-header.md) and [Input](input.md)). Neither is part of `<crui/crui.hpp>`.
 
@@ -91,6 +91,40 @@ crui::task<> follow_the_finger(crui::obj grid) {
 - A length in percent is moved in percent, one for a pixel, and may go through zero: limits of `-10 * pct` and `10 * pct` are a range.
 - A wait sees the pointers that exist when it starts, so the pointer is declared before the task is spawned. The states must outlive the wait.
 
+## Two fingers
+
+<!-- snippet: tests/dragged_two.cpp wait -->
+```cpp
+constexpr crui::scale smallest{64};
+constexpr crui::scale largest{1024};
+constexpr int far = 2000;
+
+// How large the sheet is drawn, which way it is turned, and where its middle lies from the middle of its widget.
+constinit crui::state<crui::scale> zoom{crui::scale{}};
+constinit crui::state<crui::decidegrees> heading{crui::decidegrees{0}};
+constinit crui::state<crui::length> across{0 * px};
+constinit crui::state<crui::length> down_the_sheet{0 * px};
+
+int drags = 0;
+crui::drag_speed left_at{};
+crui::task<> follow_two_fingers(crui::obj sheet) {
+  left_at = co_await crui::dragged(sheet, {.scale = crui::with_pinch(zoom, smallest, largest),
+                                           .turn = crui::with_twist(heading),
+                                           .x = crui::with_finger(across, -far * px, far * px),
+                                           .y = crui::with_finger(down_the_sheet, -far * px, far * px)});
+  ++drags;
+}
+```
+
+Two fingers on a `crui::touch` ([A touch panel with two fingers](input.md#a-touch-panel-with-two-fingers)) size and turn what is dragged: a drag takes `.scale` and `.turn` beside its two directions.
+
+- `crui::with_pinch(zoom, low, high)` names a state of `crui::scale` and its two limits. The scale grows as the fingers go apart, by how far apart they went: fingers twice as far apart double it. `crui::scale{256}` is the thing's own size, as LVGL counts it, so `crui::scale{128}` is a half.
+- `crui::with_twist(heading)` names a state of `crui::angle` or of `crui::decidegrees`. The heading turns as the line between the fingers turns, clockwise for a growing number; it goes from 0 up to a full turn and begins again. A state of whole degrees turns in whole degrees, so what must turn smoothly, such as a map, takes `crui::decidegrees`.
+- With a scale or a turn, `.x` and `.y` are lengths in pixels: where the point lies that the thing is sized and turned about, counted from the middle of the dragged widget. They move so that what is under each finger stays under it, also at a limit of the scale as far as that allows. The program draws the thing at that place, size and heading; the drag only moves the states.
+- Such a drag begins when one of two fingers has gone `.starts_after`. A second finger joins a drag that runs, and a finger that leaves lets the other go on.
+- A lift while two fingers are down, or just after one of them left, gives no speed: the last finger of a pinch slides as it goes, and nothing should run on from that.
+- A pointer of one finger (`crui::pointer`) leaves the scale and the heading as they are; the directions follow its finger.
+
 ## The limits
 
 The thresholds belong to the pointer. The defaults are LVGL's:
@@ -132,6 +166,27 @@ and the state of a direction is one whole number:
 error: use of deleted function 'crui::detail::drag_axis crui::with_finger(state<T, O>&, std::type_identity_t<_T1>, std::type_identity_t<_T1>) [with T = bool; O = override; std::type_identity_t<_T1> = bool]': crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number.
 ```
 
+Two fingers size a state of `crui::scale`:
+
+<!-- message: dragged_pinch_not_a_scale -->
+```text
+error: use of deleted function 'crui::detail::pinch_axis crui::with_pinch(state<T, O>&, std::type_identity_t<_T1>, std::type_identity_t<_T1>) [with T = length; O = override; std::type_identity_t<_T1> = length]': crui: two fingers size a state of crui::scale: crui::state<crui::scale> zoom{crui::scale{256}}, and crui::with_pinch(zoom, crui::scale{128}, crui::scale{1024}). 256 is the thing's own size.
+```
+
+they turn a state of an angle:
+
+<!-- message: dragged_twist_not_an_angle -->
+```text
+error: use of deleted function 'crui::detail::twist_axis crui::with_twist(state<T, O>&) [with T = counter; O = override]': crui: two fingers turn a state of crui::angle or of crui::decidegrees: crui::state<crui::angle> heading{0 * crui::deg}, and crui::with_twist(heading).
+```
+
+and neither is a direction:
+
+<!-- message: dragged_pinch_as_a_direction -->
+```text
+error: use of deleted function 'crui::detail::pinch_axis::operator crui::detail::drag_axis() const': crui: a scale follows two fingers: it is the .scale of crui::dragged, not its .x or .y.
+```
+
 ## What it costs
 
 - No scan of LVGL's names: a wait is an event handler on the widget, and a hold is one animation while the finger stays. A hold allocates one animation of LVGL while it runs; a swipe allocates nothing.
@@ -140,6 +195,8 @@ error: use of deleted function 'crui::detail::drag_axis crui::with_finger(state<
 ## Limits
 
 - The swipe is sent while the finger is down, once for each press. A page of `crui::shown` does not follow the finger yet: a program drags its own states with `crui::dragged`.
-- A drag follows one finger. It begins one read of the pointer after the finger passed the limit, because LVGL decides on a scroll after it has told the widget of a read.
+- A drag follows one finger of a `crui::pointer` and two of a `crui::touch`; a third finger is not followed. It begins one read of the pointer after the finger passed the limit, because LVGL decides on a scroll after it has told the widget of a read.
+- A drag with two fingers begins on the first read where one of them has gone `.starts_after`, so the way one finger went before the second landed, at most that far, is not in the first step. LVGL's own long press still fires while two fingers press; `crui::hold` ends at the second finger, as it is built on the pressed state.
+- A drag with a scale and a turn moves its states one after another: a watcher of the scale sees the new scale with the old place. Draw from the states in a handler of the display, not from a watcher of one of them.
 - A drag allocates one event handler of LVGL for each pointer while it waits, and one on the pressed widget while a press is followed; what holds back the click of a release is one more until that click or the next press.
 - A wait or a handler on a page makes the page keep the swipes: a handler on the screen and one on a page inside it do not both fire; the page's does.

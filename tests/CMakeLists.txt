@@ -138,6 +138,16 @@ foreach(case nothing_moves limits_out_of_order limit_in_percent)
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:dragged> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 endforeach()
+# Two fingers (crui/touch.hpp): the arithmetic of a pinch and a twist, and a touch read by read.
+cppreflectui_test(touch)
+cppreflectui_test(pinch)
+cppreflectui_test(dragged_two)
+# A scale with no size or with its limits the wrong way round, and a percentage under two fingers, end the program.
+foreach(case limits_out_of_order no_size percent_under_two_fingers)
+  add_test(NAME dragged_two_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:dragged_two> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # A wait on a widget that is none, and a wait armed by no task, end the program.
 foreach(case swipe_of_nothing hold_of_nothing swipe_without_task hold_without_task)
   add_test(NAME gesture_violation_${case}
@@ -1735,6 +1745,9 @@ cppreflectui_compile_fail(pixels_temporary_room "the picture keeps the address o
 cppreflectui_compile_fail(missing_header_runtime "crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>")
 cppreflectui_compile_fail(missing_header_one_of "crui::one_of is in <crui/one_of.hpp>: add #include <crui/one_of.hpp>")
 cppreflectui_compile_fail(missing_header_pointer "crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>")
+cppreflectui_compile_fail(missing_header_touch "crui::touch is in <crui/touch.hpp>: add #include <crui/touch.hpp>")
+cppreflectui_compile_fail(touch_temporary_display "the touch keeps a pointer to its display: declare the display first, then the touch")
+cppreflectui_compile_fail(touch_queue_too_large "Capacity <= .*most_pointer_samples")
 cppreflectui_compile_fail(missing_header_encoder "crui::encoder is in <crui/encoder.hpp>: add #include <crui/encoder.hpp>")
 cppreflectui_compile_fail(missing_header_turned "crui::turned is in <crui/encoder.hpp>: add #include <crui/encoder.hpp>")
 cppreflectui_compile_fail(encoder_temporary_display "the encoder keeps a pointer to its display: declare the display first, then the encoder")
@@ -1799,4 +1812,8 @@ cppreflectui_compile_fail_message(hold_progress_not_percent deleted "crui: the p
 cppreflectui_compile_fail_message(dragged_names_nothing deleted "crui: crui::dragged names the states that follow the finger: crui::dragged(widget, {.x = crui::against_finger(pan, first, last)}), with .y for the other direction.")
 cppreflectui_compile_fail_message(dragged_state_not_a_number deleted "crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number.")
 cppreflectui_compile_fail_message(dragged_state_against_not_a_number deleted "crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, an integer or a quantity with an integer number.")
+cppreflectui_compile_fail_message(dragged_pinch_not_a_scale deleted "crui: two fingers size a state of crui::scale: crui::state<crui::scale> zoom{crui::scale{256}}, and crui::with_pinch(zoom, crui::scale{128}, crui::scale{1024}). 256 is the thing's own size.")
+cppreflectui_compile_fail_message(dragged_twist_not_an_angle deleted "crui: two fingers turn a state of crui::angle or of crui::decidegrees: crui::state<crui::angle> heading{0 * crui::deg}, and crui::with_twist(heading).")
+cppreflectui_compile_fail_message(dragged_pinch_as_a_direction deleted "crui: a scale follows two fingers: it is the .scale of crui::dragged, not its .x or .y.")
+cppreflectui_compile_fail_message(dragged_twist_as_a_direction deleted "crui: a heading follows two fingers: it is the .turn of crui::dragged, not its .x or .y.")
 cppreflectui_compile_fail(swiped_not_a_view "no matching function for call to 'swiped\\(int\\)'")

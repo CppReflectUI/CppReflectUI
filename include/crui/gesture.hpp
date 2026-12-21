@@ -35,8 +35,29 @@
 // with false, and the finger goes on from where the state stands. A press that LVGL takes as a scroll is no drag: the widget and what is in it
 // do not scroll in a direction that is dragged (`.scroll_dir`). A wait sees the pointers that exist when it
 // starts.
+//
+// Two fingers, on a crui::touch (crui/touch.hpp), size and turn what is dragged:
+//
+//   crui::state<crui::scale> zoom{crui::scale{256}};
+//   crui::state<crui::angle> heading{0 * crui::deg};
+//   co_await crui::dragged(map, {.scale = crui::with_pinch(zoom, crui::scale{128}, crui::scale{1024}),
+//                                .turn = crui::with_twist(heading),
+//                                .x = crui::with_finger(across, low, high),
+//                                .y = crui::with_finger(down, low, high)});
+//
+// The scale grows as the fingers go apart, by how far apart they went, between its two limits. The heading
+// turns as the line between the fingers turns, clockwise for a growing number, and begins again after a full
+// turn. With a scale or a turn, `.x` and `.y` are lengths in pixels and say where the point lies that the
+// thing is sized and turned about, counted from the middle of the dragged widget: they then move so that
+// what is under each finger stays under it, also at a limit of the scale as far as that allows. Such a drag
+// begins when one of two fingers has gone `.starts_after`, and a second finger joins a drag that runs. A
+// lift while two fingers are down, or just after one of them left, gives no speed: the last finger of a
+// pinch slides as it goes. With a pointer of one finger the scale and the heading stay as they are.
 
 #include <crui/detail/missing.hpp>
+#include <crui/detail/click.hpp>
+#include <crui/detail/fingers.hpp>
+#include <crui/detail/pinch.hpp>
 #include <crui/animate.hpp>
 #include <crui/task.hpp>
 #include <crui/state.hpp>
@@ -50,6 +71,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <span>
 #include <type_traits>
 #include <utility>
 
@@ -303,16 +325,45 @@ void drag_takes(void* state_of) {
   lv_anim_delete(state_of, &state_step<T, O>);
 }
 
+// Where a state stands, as the number a drag counts with.
+template <class T, class O>
+std::int32_t drag_stands(void* state_of) {
+  return drag_number(static_cast<state<T, O>*>(state_of)->get());
+}
+
+// Whether a limit of a state counts pixels: what two fingers can keep under them.
+template <class T>
+constexpr bool counts_pixels(const T&) {
+  return false;
+}
+constexpr bool counts_pixels(length limit) {
+  return LV_COORD_IS_PX(limit.raw());
+}
+
+// A heading goes round: `by` is added to its number, and past `full`, the numbers of a full turn, it
+// begins again.
+template <class T, class O>
+void turn_step(void* state_of, std::int32_t by, std::int32_t, std::int32_t full) {
+  auto* turned = static_cast<state<T, O>*>(state_of);
+  const std::int64_t sum = (std::int64_t{number_of(turned->get())} + by) % full;
+  turned->set(value_of_number<T>(static_cast<std::int32_t>(sum < 0 ? sum + full : sum)));
+}
+
 // One direction of a drag: the state that follows the finger, and its limits as the state's numbers.
 struct drag_axis {
   void* state = nullptr;  // null: nothing follows the finger in this direction
   void (*step)(void*, std::int32_t, std::int32_t, std::int32_t) = nullptr;
   void (*takes)(void*) = nullptr;
+  std::int32_t (*number)(void*) = nullptr;
   std::int32_t low = 0;
   std::int32_t high = 0;
   std::int32_t sign = 1;  // 1: as the finger moves; -1: the other way
+  bool pixels = false;    // its numbers are pixels
 
   bool follows() const noexcept { return state != nullptr; }
+
+  // Where the state stands; 0 when nothing follows.
+  std::int32_t stands() const { return follows() ? number(state) : 0; }
 
   // What `finger` pixels are for the state.
   std::int32_t for_state(std::int32_t finger) const noexcept { return finger * sign; }
@@ -341,8 +392,77 @@ constexpr bool is_a_range(length low, length high) {
 
 template <class T, class O>
 drag_axis axis_of(state<T, O>& moved, const T& low, const T& high, std::int32_t sign) {
-  return {.state = &moved, .step = &drag_step<T, O>, .takes = &drag_takes<T, O>, .low = drag_number(low), .high = drag_number(high), .sign = sign};
+  return {.state = &moved,
+          .step = &drag_step<T, O>,
+          .takes = &drag_takes<T, O>,
+          .number = &drag_stands<T, O>,
+          .low = drag_number(low),
+          .high = drag_number(high),
+          .sign = sign,
+          .pixels = counts_pixels(low)};
 }
+
+struct drag_source;
+
+// What one read of LVGL moves.
+struct drag_move {
+  lv_point_t pointer{};    // how far LVGL's pointer went: the way of one finger, the mean way of two
+  lv_point_t place{};      // how far the states of the two directions go, as the finger moves
+  std::int32_t scale = 0;  // the numbers the scale and the heading go by
+  std::int32_t turn = 0;
+  bool pair = false;       // two fingers were down at this read and at the one before
+  pair_base then{};        // the fingers and the kept parts after this read, when the states follow it
+};
+
+// What two fingers do in a read, worked out by a function that only a drag with a scale or a turn names:
+// a drag of one finger links none of that arithmetic.
+using pair_follower = void (*)(drag_source&, drag_move&);
+
+// The scale of a drag: the state that follows how far apart two fingers are.
+struct pinch_axis {
+  drag_axis axis{};
+  pair_follower pair = nullptr;
+
+  operator drag_axis() const = delete("crui: a scale follows two fingers: it is the .scale of crui::dragged, not its .x or .y.");
+};
+
+// The turn of a drag: the state that follows the line between two fingers.
+struct twist_axis {
+  drag_axis axis{};
+  pair_follower pair = nullptr;
+  std::int32_t tenths = 1;  // tenths of a degree in one of the state's numbers
+
+  operator drag_axis() const = delete("crui: a heading follows two fingers: it is the .turn of crui::dragged, not its .x or .y.");
+};
+
+// What a drag moves.
+struct drag_axes {
+  pinch_axis scale{};
+  twist_axis turn{};
+  drag_axis x{};
+  drag_axis y{};
+};
+
+// The two fingers of a drag, from one read to the next.
+struct finger_pair {
+  bool on = false;            // both were down at the read before
+  pair_base base{};           // where they were when the states last followed, and what those steps kept
+  std::int32_t reach = 0;     // how far one of them has gone since both were down, until the drag begins
+  bool left = false;          // one of two has lifted during this press,
+  std::uint32_t left_at = 0;  // and when
+
+  void join(const std::array<point, touch_fingers>& now) noexcept {
+    on = true;
+    base = {.fingers = now, .heading = tenths_of(way_between(now[0], now[1]))};
+  }
+
+  void leave() noexcept {
+    reach = 0;
+    if (!std::exchange(on, false)) return;
+    left = true;
+    left_at = lv_tick_get();
+  }
+};
 
 // The finger's last movements, for its speed when it is lifted: what it had gone at each of the last reads.
 struct drag_trail {
@@ -386,36 +506,17 @@ inline bool is_within(const lv_obj_t* inner, const lv_obj_t* outer) noexcept {
   return inner != nullptr;
 }
 
-// What LVGL calls for its pointer after a drag: the click of the release is not given to the widget. It
-// takes itself off with that click, or with the next press when LVGL sent none.
-inline void eat_click_cb(lv_event_t* e) {
-  const lv_event_code_t code = lv_event_get_code(e);
-  lv_indev_t* finger = lv_indev_active();
-  // LVGL sends these three to the pointer before the widget, and only those can be held back.
-  if (code == LV_EVENT_SHORT_CLICKED || code == LV_EVENT_CLICKED) lv_indev_stop_processing(finger);
-  if (code == LV_EVENT_CLICKED || code == LV_EVENT_PRESSED) lv_indev_remove_event_cb_with_user_data(finger, &eat_click_cb, nullptr);
-}
-
-// LVGL sends a single, a double and a triple click to the widget itself, past its pointer: a handler on
-// the widget, before its others, holds that one back. It takes itself off with it, or with the widget's
-// next press when LVGL sent none.
-inline void eat_streak_cb(lv_event_t* e) {
-  const lv_event_code_t code = lv_event_get_code(e);
-  const bool streak = code == LV_EVENT_SINGLE_CLICKED || code == LV_EVENT_DOUBLE_CLICKED || code == LV_EVENT_TRIPLE_CLICKED;
-  if (!streak && code != LV_EVENT_PRESSED) return;
-  if (streak) {
-    lv_event_stop_processing(e);
-    lv_event_stop_bubbling(e);
-  }
-  lv_obj_remove_event_cb_with_user_data(lv_event_get_current_target_obj(e), &eat_streak_cb, nullptr);
-}
-
 // A drag of a widget: see the top of this file.
 struct drag_source {
   lv_obj_t* widget = nullptr;
+  drag_axis scale;
+  drag_axis turn;
   drag_axis x;
   drag_axis y;
   std::int32_t starts_after = 0;
+  pair_follower two = nullptr;       // set when a scale or a turn follows two fingers
+  std::int32_t turn_tenths = 1;      // tenths of a degree in one number of the turn's state
+  finger_pair pair;
   void (*done)(void*) = nullptr;
   void* context = nullptr;
   bool armed = false;
@@ -431,8 +532,15 @@ struct drag_source {
   bool keeps_swipes = false;         // the pressed widget passed gestures on before the drag began
 
   drag_source() = default;
-  drag_source(lv_obj_t* w, const drag_axis& along_x, const drag_axis& along_y, std::int32_t slop)
-      : widget(w), x(along_x), y(along_y), starts_after(slop) {}
+  drag_source(lv_obj_t* w, const drag_axes& moved, std::int32_t slop)
+      : widget(w),
+        scale(moved.scale.axis),
+        turn(moved.turn.axis),
+        x(moved.x),
+        y(moved.y),
+        starts_after(slop),
+        two(moved.scale.pair != nullptr ? moved.scale.pair : moved.turn.pair),
+        turn_tenths(moved.turn.tenths) {}
   drag_source(drag_source&&) = default;  // only moved before it is armed
   ~drag_source() {
     if (ended_ != nullptr) *ended_ = true;
@@ -487,12 +595,13 @@ struct drag_source {
     past_limit = false;
     dragging = false;
     trail = {};
+    pair = {};
     on_press = lv_obj_add_event_cb(pressed, &event_cb, static_cast<lv_event_code_t>(LV_EVENT_ALL | LV_EVENT_PREPROCESS), this);
   }
 
-  // How far the finger has gone in a direction that has a state.
+  // How far the finger has gone in a direction that has a state, or one of two fingers since both are down.
   std::int32_t reach() const noexcept {
-    return std::max(x.follows() ? std::abs(gone.x) : 0, y.follows() ? std::abs(gone.y) : 0);
+    return std::max({x.follows() ? std::abs(gone.x) : 0, y.follows() ? std::abs(gone.y) : 0, pair.reach});
   }
 
   // Whether the drag begins with this read. LVGL decides on a scroll after it has told the widget of the
@@ -505,7 +614,7 @@ struct drag_source {
     if (!std::exchange(past_limit, past_limit || reach() >= starts_after)) return false;
     dragging = true;
     lv_obj_set_state(pressed, LV_STATE_PRESSED, false);  // as a scroll does: the widget is not held any more
-    hold_back_the_click();
+    hold_back_the_click(finger, pressed);
     keep_the_swipes();
     return true;
   }
@@ -519,47 +628,58 @@ struct drag_source {
     if (keeps_swipes) lv_obj_set_gesture_bubble(pressed, false);
   }
 
-  // The release of a press that was dragged clicks nothing, also when the wait has ended by then (an
-  // item of crui::first that lost): so it is held back from here on, not from the release.
-  void hold_back_the_click() {
-    lv_indev_add_event_cb(finger, &eat_click_cb, LV_EVENT_ALL, nullptr);
-    lv_obj_add_event_cb(pressed, &eat_streak_cb, static_cast<lv_event_code_t>(LV_EVENT_ALL | LV_EVENT_PREPROCESS), nullptr);
+  // What this read does: the way of the pointer, and with two fingers what the pair does. A touch says its
+  // own way, which the edge of the display does not hold as it holds the pointer LVGL gets.
+  drag_move this_read() {
+    drag_move m{};
+    lv_indev_get_vect(finger, &m.pointer);
+    if (const touch_core* device = touch_of(finger)) m.pointer = device->step;
+    if (two != nullptr) two(*this, m);
+    if (!m.pair) m.place = m.pointer;
+    return m;
   }
 
   // The finger is down and LVGL has read it once more.
   void moved() {
-    lv_point_t step;
-    lv_indev_get_vect(finger, &step);
-    gone.x += step.x;
-    gone.y += step.y;
+    drag_move m = this_read();
+    gone.x += m.pointer.x;
+    gone.y += m.pointer.y;
     trail.add(lv_tick_get(), gone);
     const bool began = !dragging;
-    if (began) {
-      step = gone;  // the way to here is not lost: what is dragged stays under the finger
-      if (!begins()) return;
-    }
+    if (began && !begins()) return;
+    if (began && !m.pair) m.place = gone;  // the way to here is not lost: what is dragged stays under the finger
+    if (m.pair) pair.base = m.then;
     // A watcher of a state, or the wait of an animation that the drag ends, may end the task and with it
-    // this source and a state that lives in the task: each of the four calls is the last when it did.
-    const drag_axis first = x;
-    const drag_axis second = y;
+    // this source and a state that lives in the task: each call is the last when it did.
+    const std::array steps{axis_step{scale, m.scale}, axis_step{turn, m.turn}, axis_step{x, m.place.x}, axis_step{y, m.place.y}};
     bool ended = false;
     ended_ = &ended;
-    move_both(first, second, began, step, ended);
+    move_all(steps, began, ended);
     if (ended) return;
     ended_ = nullptr;
   }
 
-  static void move_both(const drag_axis& first, const drag_axis& second, bool began, lv_point_t step, const bool& ended) {
-    if (began) first.take();
-    if (began && !ended) second.take();
-    if (!ended) first.move(step.x);
-    if (!ended) second.move(step.y);
+  // A state of the drag and how far it goes in this read.
+  struct axis_step {
+    drag_axis axis;
+    std::int32_t by = 0;
+  };
+
+  static void move_all(std::span<const axis_step> steps, bool began, const bool& ended) {
+    for (const axis_step& s : steps)
+      if (began && !ended) s.axis.take();
+    for (const axis_step& s : steps)
+      if (!ended) s.axis.move(s.by);
   }
+
+  // A lift while two fingers are down, or just after one of them left, is no throw: the last finger of a
+  // pinch slides as it goes.
+  bool no_throw() const { return pair.on || (pair.left && lv_tick_elaps(pair.left_at) < drag_trail::window_ms); }
 
   // The finger left. After a drag the wait is over; a tap is LVGL's to handle, and the wait goes on.
   void lifted() {
     if (!dragging) return let_go();
-    const lv_point_t speed = trail.speed(lv_tick_get());
+    const lv_point_t speed = no_throw() ? lv_point_t{} : trail.speed(lv_tick_get());
     seen = {.x = {x.for_state(speed.x)}, .y = {y.for_state(speed.y)}};
     disarm();
     done(context);  // may destroy this source: nothing after this line
@@ -593,17 +713,69 @@ struct drag_source {
   }
 };
 
+// Where the states of a drag stand for two fingers. The thing's own point is the middle of the dragged
+// widget when the states of the two directions stand at 0.
+inline pair_states stands_for_pair(const drag_source& drag) {
+  constexpr std::int64_t halves = 2;
+  lv_area_t area;
+  lv_obj_get_coords(drag.widget, &area);
+  return {.sizes = drag.scale.follows(),
+          .stands = drag.scale.follows() ? drag.scale.stands() : 1,
+          .scale = drag.scale.follows() ? std::clamp(drag.scale.stands(), drag.scale.low, drag.scale.high) : 1,
+          .low = drag.scale.low,
+          .high = drag.scale.high,
+          .turns = drag.turn.follows(),
+          .tenths_a_number = drag.turn_tenths,
+          .own = {(std::int64_t{area.x1} + area.x2 + 1) * step_parts / halves + std::int64_t{drag.x.for_state(drag.x.stands())} * step_parts,
+                  (std::int64_t{area.y1} + area.y2 + 1) * step_parts / halves + std::int64_t{drag.y.for_state(drag.y.stands())} * step_parts}};
+}
+
+// What the fingers of a drag's pointer do in one read: with two fingers at this read and at the one before,
+// the steps of the scale, of the heading and of the two directions.
+inline void follow_two(drag_source& drag, drag_move& m) {
+  const touch_core* device = touch_of(drag.finger);
+  if (device == nullptr) return;  // a pointer of another kind has one finger
+  if (!device->seen.all()) return drag.pair.leave();
+  if (!drag.pair.on) return drag.pair.join(device->seen.at);
+  drag.pair.reach = farthest(drag.pair.base.fingers, device->seen.at);
+  const pair_step does = pair_does(drag.pair.base, device->seen.at, stands_for_pair(drag));
+  m.pair = true;
+  m.scale = does.scale;
+  m.turn = does.turn;
+  m.place = {does.place.x, does.place.y};
+  m.then = does.then;
+}
+
 }  // namespace crui::detail
 
 namespace crui {
 
-// What follows the finger in crui::dragged: nothing in a direction that is left out.
+// What follows the finger in crui::dragged: nothing in a direction that is left out. A scale and a turn
+// follow two fingers.
 struct drag_options {
   static constexpr std::int32_t scroll_limit_of_lvgl = 10;  // LV_INDEV_DEF_SCROLL_LIMIT, which LVGL has no getter for
+  detail::pinch_axis scale{};
   length starts_after = length::px(scroll_limit_of_lvgl);    // closer than this a press is a tap
+  detail::twist_axis turn{};
   detail::drag_axis x{};
   detail::drag_axis y{};
 };
+
+namespace detail {
+
+// Whether a drag moves something.
+inline bool moves_a_state(const drag_options& what) noexcept {
+  return what.scale.axis.follows() || what.turn.axis.follows() || what.x.follows() || what.y.follows();
+}
+
+// Whether two fingers can keep what is dragged under them: with a scale or a turn, a state of a direction
+// counts pixels.
+inline bool keeps_under_two(const drag_options& what) noexcept {
+  if (!what.scale.axis.follows() && !what.turn.axis.follows()) return true;
+  return (!what.x.follows() || what.x.pixels) && (!what.y.follows() || what.y.pixels);
+}
+
+}  // namespace detail
 
 // A state that moves as the finger moves, kept between `low` and `high`: the place of a thing under the finger.
 template <class T, class O>
@@ -632,15 +804,50 @@ detail::drag_axis against_finger(state<T, O>&, std::type_identity_t<T>, std::typ
     "crui: a finger moves a state of one whole number: a length, a crui::percent, a crui::counter, a named number, "
     "an integer or a quantity with an integer number.");
 
+// A scale that follows two fingers, kept between `low` and `high`: it grows by how far apart they went.
+template <class O>
+detail::pinch_axis with_pinch(state<scale, O>& sized, scale low, scale high)
+  pre(low.count > 0 && low.count <= high.count && high.count <= detail::most_scale_count)  // above nothing, the smaller first, within what a step holds
+{
+  return {.axis = detail::axis_of(sized, low, high, 1), .pair = &detail::follow_two};
+}
+
+template <class T, class O>
+detail::pinch_axis with_pinch(state<T, O>&, std::type_identity_t<T>, std::type_identity_t<T>) = delete(
+    "crui: two fingers size a state of crui::scale: crui::state<crui::scale> zoom{crui::scale{256}}, and "
+    "crui::with_pinch(zoom, crui::scale{128}, crui::scale{1024}). 256 is the thing's own size.");
+
+// A heading that follows the line between two fingers: a state of crui::angle, in whole degrees, or of
+// crui::decidegrees. It goes from 0 up to a full turn and begins again.
+template <class T, class O>
+  requires std::same_as<T, angle> || std::same_as<T, decidegrees>
+detail::twist_axis with_twist(state<T, O>& heading) {
+  constexpr std::int32_t tenths = static_cast<decidegrees>(T{1}).tenths;  // of a degree, in one of the state's numbers
+  return {.axis = {.state = &heading,
+                   .step = &detail::turn_step<T, O>,
+                   .takes = &detail::drag_takes<T, O>,
+                   .number = &detail::drag_stands<T, O>,
+                   .low = 0,
+                   .high = detail::full_turn / tenths},
+          .pair = &detail::follow_two,
+          .tenths = tenths};
+}
+
+template <class T, class O>
+detail::twist_axis with_twist(state<T, O>&) = delete(
+    "crui: two fingers turn a state of crui::angle or of crui::decidegrees: "
+    "crui::state<crui::angle> heading{0 * crui::deg}, and crui::with_twist(heading).");
+
 // States that follow the finger while it is down on a widget:
 // co_await crui::dragged(grid, {.x = crui::against_finger(pan, first, last)}). See the top of this file.
 // The states must outlive the wait.
 template <view_value V>
 detail::drag_source dragged(const V& widget, const drag_options& what)
-  pre(what.x.follows() || what.y.follows())                   // a drag moves something
+  pre(detail::moves_a_state(what))                            // a drag moves something
   pre(LV_COORD_IS_PX(what.starts_after.raw()) && what.starts_after.raw() >= 0)  // a way in pixels
+  pre(detail::keeps_under_two(what))                          // with a scale or a turn, .x and .y count pixels
 {
-  return detail::drag_source{widget.raw(), what.x, what.y, what.starts_after.raw()};
+  return detail::drag_source{widget.raw(), {.scale = what.scale, .turn = what.turn, .x = what.x, .y = what.y}, what.starts_after.raw()};
 }
 
 // A drag names what it moves.

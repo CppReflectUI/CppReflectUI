@@ -2,7 +2,7 @@
 
 A mouse or a touch panel is a `crui::pointer`, an object of the program tied to a display, as the display is tied to the application. It is in its own header: `#include <crui/pointer.hpp>`.
 
-Header: `<crui/pointer.hpp>`.
+Header: `<crui/pointer.hpp>`; `<crui/touch.hpp>` for a panel with two fingers.
 
 ## Fed by the platform
 
@@ -62,6 +62,32 @@ The applications of `examples/wasm` (`counter/app.hpp`, `bounce/app.hpp`) know n
 - A test: `tests/window_app.cpp` gives the counter a frame and a pointer fed from a script, and checks the clicks and the slider.
 
 LVGL's own SDL driver is not used, and no platform calls LVGL's input functions.
+
+## A touch panel with two fingers
+
+A panel that reports two fingers is a `crui::touch`, in its own header: `#include <crui/touch.hpp>`. `crui::touch panel{display};` is fed in one of two ways:
+
+<!-- snippet: tests/touch.cpp fed -->
+```cpp
+// A host that knows which finger is which numbers them, and says what each one did.
+void spread(crui::touch<>& panel) {
+  panel.press(0, {140, 120});
+  panel.press(1, {180, 120});
+  panel.move(0, {100, 120});
+  panel.move(1, {220, 120});
+}
+
+// A chip that numbers nothing hands its whole report, in any order: each point is the finger it is nearest to.
+void report(crui::touch<>& panel, std::span<const crui::point> points) { panel.seen(points); }
+```
+
+- For LVGL it is one pointer, as a `crui::pointer` is: taps, scrolls, swipes and drags of one finger go on as they do there. LVGL's pointer is where the first finger came down, and it moves by the mean way of the fingers that stay down, so it never jumps when a finger lands or lifts.
+- A second finger takes the pressed state off the pressed widget, which ends a `crui::hold`, and the release then clicks nothing.
+- What two fingers do is said by a drag, which takes a scale and a turn: see [Two fingers](gestures.md#two-fingers).
+- It follows two fingers, `crui::touch<>::fingers`, numbered from 0. A third finger, or a third point of a report, is refused: the call returns `false`.
+- A full queue folds a move into its newest sample while the same fingers touch. It keeps every landing and lift, and refuses a sample it cannot keep: the call returns `false`, and a host that numbers its fingers sends that lift or landing again at its next step, or it leaves the finger down. A chip's whole report (`seen`) mends itself, because the next report says where the fingers are.
+- A platform object feeds it as one feeds a pointer: `crui::touch panel{display, board}` gives the board a handle, `crui::touch_feed`, that it calls with a finger, `feed(finger, at, crui::pressed)`, or with a whole report, `feed.seen(points)`.
+- It takes the thresholds of the gestures as a pointer does: `crui::touch panel{display, tok.gesture}`.
 
 ## Other devices
 
