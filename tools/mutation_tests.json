@@ -132,13 +132,17 @@
       "tests": "^input_queue$|input_queue_violation|^pointer$|^encoder$|^window_app$",
       "targets": "input_queue pointer encoder window_app"
     },
+    "include/crui/painted.hpp": {
+      "tests": "^painted$|missing_header_painted|^fail_painted_",
+      "targets": "painted"
+    },
     "include/crui/pixels.hpp": {
-      "tests": "^pixels$|missing_header_pixel|fail_pixels|^example_pixels",
-      "targets": "pixels example_pixels"
+      "tests": "^pixels$|^painted$|missing_header_pixel|fail_pixels|^example_pixels",
+      "targets": "pixels painted example_pixels"
     },
     "include/crui/image.hpp": {
-      "tests": "^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
-      "targets": "image image_alone image_144 example_images_split"
+      "tests": "^painted$|^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
+      "targets": "painted image image_alone image_144 example_images_split"
     },
     "include/crui/detail/png_reader.hpp": {
       "tests": "^image$|^image_alone$|fail_image",

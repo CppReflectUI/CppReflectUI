@@ -2,7 +2,7 @@
 
 The compiler decodes a PNG file and stores its pixels in read-only memory, in the form the display draws fastest. The device needs no decoder and no heap.
 
-Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>` for a picture the program writes.
+Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>`, `<crui/painted.hpp>` for a picture the program writes.
 
 A picture decoded by the compiler is in `#include <crui/image.hpp>`, and one decoded on the device in `#include <crui/encoded_image.hpp>` (see [Which header](which-header.md)).
 
@@ -218,6 +218,64 @@ void draw() {
 - The picture is opaque. It has no alpha plane and no palette.
 - CppReflectUI allocates nothing for it.
 - It is written for LVGL's image cache turned off, which is LVGL's default. With the cache on, LVGL may keep drawing the pixels it remembered.
+
+## A sheet the program paints
+
+A picture that moves a great deal, such as a map that turns under a finger, is not worth keeping twice. `crui::painted` paints the widget that holds it, as LVGL draws it, over its background and under its other children. The function it takes is called once for each line of pixels, with the values of the states named after it, and a change of one of them draws the widget again:
+
+![A dark street grid with yellow lanes, turned by a few degrees, with the words Old Town in the middle](media/painted.png)
+
+<!-- snippet: examples/painted/main.cpp paint -->
+```cpp
+constexpr int wide   = 320;  // the screen
+constexpr int high   = 240;
+constexpr int across = 3;  // tiles each way from the middle one
+
+// The tiles in rows and columns about the middle of the screen, all turned about it together.
+void paint_the_streets(crui::painted_line& line, crui::angle heading, crui::scale zoom) {
+  for (int row = -across; row <= across; ++row)
+    for (int column = -across; column <= across; ++column)
+      crui::copy_turned(
+        line,
+        tile,
+        {.at    = {wide / 2, high / 2},
+         .pivot = {column * side, row * side},
+         .scale = zoom,
+         .turn  = heading}
+      );
+}
+```
+
+<!-- snippet: examples/painted/main.cpp tree -->
+```cpp
+constinit crui::state<crui::angle> heading{30 * deg};
+constinit crui::state<crui::scale> zoom{crui::scale{320}};  // a quarter larger than the tile
+
+// The name stands on a plate of the roads' colour, and the sheet fills the screen to its edges.
+constexpr auto plate = crui::style(
+  {.bg_color   = crui::raw(lane),
+   .bg_opa     = crui::raw(crui::opa::cover),
+   .pad_all    = crui::raw(8 * px),
+   .radius     = crui::raw(8 * px),
+   .text_color = crui::raw(land)}
+);
+constexpr auto sheet = crui::style(
+  {.border_width = crui::raw(0 * px), .pad_all = crui::raw(0 * px), .radius = crui::raw(0 * px)}
+);
+
+constexpr auto ui = crui::box(
+  {.scroll_dir = "none", .size = {wide * px, high * px}, .style = sheet},
+  crui::painted(&paint_the_streets, heading, zoom),
+  crui::label({.align = "center", .text = "Old Town", .style = plate})
+);
+```
+
+- A line has the columns `left()` to `right() - 1` of line `y()` of a widget of `width()` by `height()` pixels. `put(x, colour)` sets one of them and `fill(colour)` all.
+- `crui::copy_turned(line, picture, placement)` copies a `crui::pixels`: its pixel `pivot` lies at the widget's place `at`, sized by `scale` (256 is its own size) and turned clockwise by `turn`. Each pixel is the picture's nearest one. Columns the picture does not reach keep what they hold.
+- The function changes nothing: LVGL draws a screen in parts, so it may run more than once for a line.
+- The pixels are written in the form LVGL draws in, also when that is RGB565 with its two bytes swapped, so a program cannot write the wrong one.
+- The painted area is the widget's whole rectangle. A border is painted over, and rounded corners do not cut it.
+- Nothing is allocated, and no picture of the widget is kept.
 
 ## Rules and limits
 

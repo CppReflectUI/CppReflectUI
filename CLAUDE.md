@@ -161,6 +161,7 @@ Every change must pass `host-v96` and `host-v10` locally. Run the tests side by 
   embedded LVGL headers (`include/crui/detail/angle_docs.hpp`). A hand-written list of setters is not
   allowed. A new header with an angle goes into `angle_headers`; `tests/angle_units.cpp` checks the
   reading against the pixels.
+- A part of the screen whose pixels the program computes is `crui::painted(&paint, states...)` (`include/crui/painted.hpp`, opt-in; `tests/painted.cpp`, `examples/painted`), a child that paints the widget holding it in `LV_EVENT_DRAW_MAIN_END`, after it has let LVGL finish the layer's waiting draw tasks. The program writes through `painted_line::put` and `crui::copy_turned` only: they write the layer's form (RGB565 in either byte order, RGB888, XRGB8888, ARGB8888), which is a run-time fact of each piece, so LVGL's buffer is never handed out as a type. A prototype that wrote four bytes a pixel into the board's swapped RGB565 bands restarted the board in a loop. A test of a painter draws in bands of swapped RGB565 with guard words around the buffer.
 - A list of options for a dropdown or a roller is written `.options = {"a", "b"}` or
   `crui::options_of<E>`, not as a text with line breaks: examples and docs use the list. Which setters take a
   list is found by name (`include/crui/detail/option_docs.hpp`), never listed by hand, and `tests/options_docs.cpp`

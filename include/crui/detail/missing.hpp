@@ -72,6 +72,7 @@ inline constexpr fallback fallbacks[] = {
     {"image_of"sv, "crui/image.hpp"sv},
     {"encoded_image"sv, "crui/encoded_image.hpp"sv},
     {"pixels"sv, "crui/pixels.hpp"sv},       {"pixel_room"sv, "crui/pixels.hpp"sv},
+    {"painted"sv, "crui/painted.hpp"sv},
     {"runtime"sv, "crui/runtime.hpp"sv},     {"one_of"sv, "crui/one_of.hpp"sv},
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"touch"sv, "crui/touch.hpp"sv},
@@ -299,6 +300,13 @@ class pixels {
   static_assert(detail::header_missing<std::integral_constant<int, Width>>,
                 "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>");
 };
+
+// crui/painted.hpp
+template <class F, class... States>
+  requires detail::not_read<"crui/painted.hpp", F, States...>
+void painted(F, const States&...) {
+  static_assert(detail::header_missing<F>, "crui::painted is in <crui/painted.hpp>: add #include <crui/painted.hpp>");
+}
 
 // crui/encoder.hpp
 // The largest queue of an encoder: LVGL takes a queue in one read, sample after sample.

@@ -109,6 +109,7 @@ class pixels<Width, Height> {
   // All rows as one piece, for a decoder that writes the whole picture: row y begins stride() bytes after
   // row y - 1, which is more than its pixels take when LVGL wants rows to start at a multiple.
   std::span<std::uint8_t> rows() { return {bytes_, detail::row_bytes(Width) * static_cast<std::size_t>(Height)}; }
+  std::span<const std::uint8_t> rows() const { return {bytes_, detail::row_bytes(Width) * static_cast<std::size_t>(Height)}; }
   static constexpr std::size_t stride() { return detail::row_bytes(Width); }
 
   // Says that the pixels are other ones now: every image that follows the picture draws again. A state of

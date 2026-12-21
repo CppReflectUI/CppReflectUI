@@ -7,6 +7,7 @@
 // tools/editor/inventory.py fails until both are done.
 
 #include <crui/encoded_image.hpp>
+#include <crui/painted.hpp>
 #include <crui/pixels.hpp>
 #include <crui/encoder.hpp>
 #include <crui/font.hpp>
@@ -276,6 +277,16 @@ constinit crui::pixel_room<8, 4> chart_room;
 constinit crui::pixels chart{chart_room};
 constexpr auto chart_image = crui::image({.id = "chart", .src = crui::bind(chart)});
 static_assert(std::same_as<decltype(chart), crui::pixels<8, 4>> && chart.width() == 8 && chart.height() == 4);
+
+constinit crui::state<crui::angle> chart_turn{crui::angle{0}};
+void paint_the_chart(crui::painted_line& piece, crui::angle turn) {
+  if (piece.y() == 0) piece.fill(crui::rgb(0x000000));
+  if (piece.left() == 0 && piece.right() > 0 && piece.y() < piece.height() && piece.width() > 0) piece.put(0, crui::rgb(0xffffff));
+  crui::copy_turned(piece, chart, {.at = {4, 2}, .pivot = {4, 2}, .scale = crui::scale{512}, .turn = turn});
+}
+constexpr auto painted_chart = crui::group(crui::painted(&paint_the_chart, chart_turn));
+constexpr crui::placement where_it_lies{};
+static_assert(where_it_lies.scale == crui::scale{256});
 inline void draw_the_chart() {
   chart.fill(crui::rgb(0x102030));
   chart.put(1, 2, crui::rgb(0xff8000));

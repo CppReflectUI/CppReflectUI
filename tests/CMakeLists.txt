@@ -585,6 +585,7 @@ target_link_libraries(image PRIVATE cppreflectui::cppreflectui cppreflectui_warn
 add_test(NAME image COMMAND image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/image.png)
 cppreflectui_test(image_alone)
 cppreflectui_test(pixels)
+cppreflectui_test(painted)
 # A picture made by the compiler is named by its file, not by its pixels: a name of a million characters
 # stops Apple's linker (tools/check_symbols.py). The object file of a large picture in the 32-bit form
 # is read by the test image_symbols.
@@ -1211,6 +1212,19 @@ if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
   set_tests_properties(example_pixels_picture PROPERTIES FIXTURES_REQUIRED example_pixels_picture)
 endif()
 
+# The example of a sheet the program paints, in docs/images.md.
+add_executable(example_painted ${PROJECT_SOURCE_DIR}/examples/painted/main.cpp)
+target_link_libraries(example_painted PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_painted_out)
+add_test(NAME example_painted COMMAND example_painted WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_painted_out)
+set_tests_properties(example_painted PROPERTIES FIXTURES_SETUP example_painted_picture)
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+  add_test(NAME example_painted_picture
+           COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_painted_out/painted.png
+                   ${PROJECT_SOURCE_DIR}/docs/media/painted.png)
+  set_tests_properties(example_painted_picture PROPERTIES FIXTURES_REQUIRED example_painted_picture)
+endif()
+
 # The example of docs/images.md with each picture decoded in a file of its own: the same picture as example_images.
 set(images_split_dir ${PROJECT_SOURCE_DIR}/examples/images_split)
 add_executable(example_images_split ${images_split_dir}/main.cpp ${images_split_dir}/image_sky.cpp
@@ -1741,6 +1755,9 @@ cppreflectui_compile_fail(missing_header_mask_file "crui::mask_file is in <crui/
 cppreflectui_compile_fail(missing_header_resolved_tokens "crui::resolved_tokens is in <crui/resolver.hpp>: add #include <crui/resolver.hpp>")
 cppreflectui_compile_fail(missing_header_image_of "crui::image_of is in <crui/image.hpp>: add #include <crui/image.hpp>")
 cppreflectui_compile_fail(missing_header_encoded_image "crui::encoded_image is in <crui/encoded_image.hpp>: add #include <crui/encoded_image.hpp>")
+cppreflectui_compile_fail(missing_header_painted "crui::painted is in <crui/painted.hpp>: add #include <crui/painted.hpp>")
+cppreflectui_compile_fail(painted_wrong_function "crui::painted takes a function of a line and the values of the states")
+cppreflectui_compile_fail(painted_not_a_state "crui::painted follows states: each argument after the function is a crui::state or a crui::computed")
 cppreflectui_compile_fail(missing_header_pixels "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(missing_header_pixel_room "crui::pixel_room is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(pixels_temporary_room "the picture keeps the address of its room: declare the room first")
