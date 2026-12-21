@@ -2,7 +2,10 @@
 
 // The pages of the watch. Each is defined in its own file, and the shell shows them.
 
+#include "../tiles.hpp"
+
 #include <crui/crui.hpp>
+#include <crui/pixels.hpp>
 #include <crui/shown.hpp>
 
 namespace watch {
@@ -11,6 +14,7 @@ extern const crui::page face_page;
 extern const crui::page quick_settings_page;
 extern const crui::page volume_page;
 extern const crui::page applications_page;
+extern const crui::page map_page;
 extern const crui::page navigation_page;
 extern const crui::page map_options_page;
 extern const crui::page messages_page;
@@ -65,6 +69,13 @@ struct weather_told {
   const char* from;
 };
 void set_weather(weather_told told);
+
+// The map: the nine tiles around the wearer, row by row from the upper left. A platform writes a tile's
+// pixels, says that they changed, and then says where the first tile's corner lies on the face
+// (tiles_around works both out). Until then the map is empty.
+using map_picture = crui::pixels<tile_pixels, tile_pixels>;
+map_picture& map_tile(int slot);
+void set_map(int left, int top);
 
 // The word the page shows for a sky code.
 const char* sky_of(int code);

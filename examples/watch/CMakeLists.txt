@@ -2,7 +2,7 @@
 # display, turned by a bezel. `watch` checks the screens and writes their pictures; the pages are one library, so the
 # window does not compile them again.
 set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.cpp
-    screens/launcher.cpp screens/navigation.cpp screens/map_options.cpp screens/notification.cpp
+    screens/launcher.cpp screens/map.cpp tiles.cpp screens/navigation.cpp screens/map_options.cpp screens/notification.cpp
     screens/media.cpp screens/agenda.cpp
     screens/weather.cpp screens/timer.cpp screens/stopwatch.cpp screens/alarm.cpp screens/torch.cpp
     screens/breath.cpp screens/water.cpp screens/dice.cpp screens/sums.cpp screens/about.cpp
@@ -20,7 +20,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
-  foreach(picture face quick_settings volume applications launcher_moving navigation map_options messages notification
+  foreach(picture face quick_settings volume applications launcher_moving map navigation map_options messages notification
                   media agenda agenda_yesterday back pairing message weather timer stopwatch alarm torch breath
                   water dice sums about)
     string(REPLACE "_" "-" reference ${picture})
@@ -51,7 +51,14 @@ add_executable(board_place_text ${port}/board/tests/place_text.cpp ${port}/board
 target_include_directories(board_place_text PRIVATE ${port}/board/include)
 add_executable(board_forecast ${port}/watch/tests/forecast.cpp ${port}/watch/main/forecast.cpp)
 target_include_directories(board_forecast PRIVATE ${port}/watch/main)
-foreach(check board_place_text board_forecast)
+add_executable(board_png_rows ${port}/watch/tests/png_rows.cpp ${port}/watch/main/png_rows.cpp)
+target_include_directories(board_png_rows PRIVATE ${port}/watch/main)
+target_compile_options(board_png_rows PRIVATE --embed-dir=${port}/watch/tests)
+target_compile_features(board_png_rows PRIVATE cxx_std_26)
+# The tile arithmetic of the map knows no screen either.
+add_executable(watch_tiles tests/tiles.cpp tiles.cpp)
+target_compile_features(watch_tiles PRIVATE cxx_std_26)  # the editor check reads the file with these flags
+foreach(check board_place_text board_forecast board_png_rows watch_tiles)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()

@@ -31,7 +31,7 @@ enum app : int {
 
 inline constexpr std::array opens{
   screen::home,
-  screen::navigation,
+  screen::map,
   screen::media,
   screen::agenda,
   screen::weather,

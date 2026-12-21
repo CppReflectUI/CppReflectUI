@@ -15,6 +15,7 @@ namespace watch {
 // from above, and a later one from below.
 enum class screen {
   quick_settings,
+  map,
   navigation,
   map_options,
   notification,

@@ -30,7 +30,46 @@ What was looked up for the watch on the ESP32-S3 board (`ports/esp32s3_amoled_17
 - Free for non-commercial use, 10,000 calls a day, data under CC BY 4.0; its logs with coordinates are kept 90 days. `summary`, 2026-12-19. The wording of the attribution it asks for is not confirmed: the page shows `OPEN-METEO.COM` until it is.
 - The sky is a code of table 4677 of the World Meteorological Organization: 0 clear, 1 to 3 partly cloudy to overcast, 45 and 48 fog, 51 to 67 drizzle and rain, 71 to 77 snow, 80 to 82 showers, 85 and 86 snow showers, 95 to 99 thunderstorm. `recalled`.
 
-## Map tiles: OpenStreetMap (nothing built yet)
+## Map tiles: OpenStreetMap (no request sent yet)
 
-- The tile usage policy asks for a User-Agent that names the application, no Referer from a native application, a cache of at least seven days, no bulk download, and a visible "(c) OpenStreetMap contributors". `summary`, 2026-12-19: read the policy itself before the first request.
-- At latitude 52 a pixel of zoom 15 is about 2.94 m and of zoom 16 about 1.47 m. `summary`, 2026-12-19.
+From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) of the OpenStreetMap Foundation. `source`, read 2026-12-19; the page shows no date or version.
+
+- The address is `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, over HTTPS only; it should not be hard-coded where it cannot be changed without new software.
+- The User-Agent names the application, distinct and stable; a contact address in it is optional. A library's default name is blocked, and so is the name of another application or of a browser. A native application sends no Referer.
+- Caching: the server's caching headers are honoured (Cache-Control, Expires, ETag), or each tile is kept at least 7 days; no `no-cache` request by default; an expired tile is asked for with `If-None-Match` or `If-Modified-Since`; a view shown again comes from the local cache.
+- Only tiles a person is viewing are fetched, with a modest look-ahead: no prefetch, no "download for offline", no background job, no archive of tiles. Offline use is not permitted on this server.
+- The attribution "(c) OpenStreetMap contributors" is shown clearly on the map, typically at the bottom right, never hidden beneath the interface or behind a switch.
+- No approval is needed, there is no guarantee, and access may be blocked without notice. No limit of connections or requests is stated; HTTP/2 is recommended.
+- So for the watch: the nine tiles around the place are a view and its look-ahead; tiles kept only in RAM are asked for again after every restart, which the caching rule does not allow for long: a store that survives a restart (SD card or flash) is needed before the map is used daily.
+- Tiles follow the "slippy map" arithmetic (Web Mercator, 256 pixels, 2^zoom tiles each way); at latitude 52 a pixel of zoom 15 is about 2.94 m and of zoom 16 about 1.47 m. `summary`, 2026-12-19; the arithmetic `measured` against the formulas in `examples/watch/tests/tiles.cpp`.
+
+## Decoding a tile on the board
+
+`measured` 2026-12-19 on the ESP32-S3-Touch-AMOLED-1.75, five rounds, with Wi-Fi joined, Bluetooth on and the watch drawing.
+
+- The file: an invented street map of 256 x 256 pixels, 14,398 bytes, eight bits with a palette of 64 colours, two IDAT chunks, the five filters in turn. A real tile was not used: no request has gone to OpenStreetMap.
+- The decoder: the chunks are read in place, the inflate routine is `tinfl_decompress` of the chip's ROM (`esp_rom`, `miniz.h`), each row has its filter taken off and is written as RGB565 into the caller's rows.
+- Time: 15.1 to 16.0 ms for the picture, in a task of the lowest priority above idle.
+- Working memory: 44,360 bytes of external RAM while it runs (the window of 32 KB, the routine's state and two rows), all given back; 1,808 bytes of stack. The 131,072 bytes of pixels are the caller's.
+- Flash: 2,242 bytes of code (the image grew by 16,640 bytes, of which 14,398 are the test file).
+- The pixels equal the ones the script that made the file worked out (one sum over all bytes).
+- LVGL's own PNG decoder was not measured: it makes the whole picture with four bytes a pixel (262,144 bytes) in LVGL's heap, which is 110,592 bytes on this board.
+- So nine tiles decode in about 0.14 s, the network is the slow part, and a decoder that writes whole rows is the caller the picture's `row(y)` is for.
+
+## The first real tiles
+
+`measured` 2026-12-20 on the board, indoors with no fix, so the place was the observatory of Greenwich and not the wearer's.
+
+- The watch asked tile.openstreetmap.org for the nine tiles of zoom 15 around the place, as "ReflectWatch demo", over one connection, when the map was opened by hand. The owner's photo shows the nine tiles joined with no seam, the park and its street names readable, and the dot on the observatory.
+- The console's lines of that fetch were not read (nothing listened then), so the bytes of the answers and the time the nine took are `not measured`.
+- In ten minutes with Wi-Fi joined and no fetch, the link to the iPhone was not lost once. It has not been watched during a fetch.
+
+## The card slot of the board
+
+From the [board's page at Waveshare](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75). `source` for the pins, read 2026-12-19; the rest of the page came as a `summary`.
+
+- The pins, from the table of the example `07_LVGL_SD_Test`: CS on GPIO41, MOSI on GPIO1, MISO on GPIO3, SCK on GPIO2. The same example is said to drive the card with SDMMC, so the three lines may be the command, the data and the clock of a one-bit SDMMC bus: the schematic decides, and it has not been read.
+- An ESP-IDF example `04_SD_MMC` mounts the FAT file system of the card. The page states no limit of the card's size and says nothing of exFAT.
+- Nothing is stated about pins or a power switch shared with the I/O expander, the codec or the display; the summary has "power control initialization may also be required" for "specific chips" without naming one.
+- No card has been in this board with our code: `not measured`.
+
