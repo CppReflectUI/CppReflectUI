@@ -10,6 +10,7 @@
 #include "state.hpp"
 
 #include <amoled_175.hpp>
+#include <card.hpp>
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
 #include <crui/pointer.hpp>
@@ -216,6 +217,7 @@ extern "C" void app_main() {
   board::start_sound();
   board::start_net();
   board::start_place();
+  board::start_card();
   follow_the_weather();
   follow_the_map();
   crui::spawn(follow_the_phone());

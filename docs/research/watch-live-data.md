@@ -96,7 +96,7 @@ From the [board's page at Waveshare](https://www.waveshare.com/wiki/ESP32-S3-Tou
 - The pins, from the table of the example `07_LVGL_SD_Test`: CS on GPIO41, MOSI on GPIO1, MISO on GPIO3, SCK on GPIO2. The same example is said to drive the card with SDMMC, so the three lines may be the command, the data and the clock of a one-bit SDMMC bus: the schematic decides, and it has not been read.
 - An ESP-IDF example `04_SD_MMC` mounts the FAT file system of the card. The page states no limit of the card's size and says nothing of exFAT.
 - Nothing is stated about pins or a power switch shared with the I/O expander, the codec or the display; the summary has "power control initialization may also be required" for "specific chips" without naming one.
-- No card has been in this board with our code: `not measured`.
+- Measured on the board, 2026-12-21, with a card the owner put in (14,832 MiB, FAT32): one-bit SDMMC with the clock on GPIO 2, the command on GPIO 1 and data line 0 on GPIO 3 mounts in 43 ms, with GPIO 41 (the card's fourth data line) held high. A test file of 64 KiB was written in 54 ms and read back in 35 ms, compared equal and deleted. Mark: measured. The watch never formats a card: when the mount fails the console says why and the card is formatted as FAT32 on a computer.
 
 
 ### Two fingers on the board's touch chip
@@ -110,3 +110,21 @@ Measured on the board, 2026-12-20, with a local trial build; mark: measured.
 - Not measured: how near two fingers may be before the chip joins them, and the rate of the reports with two fingers.
 
 What follows: two fingers on this board need the report read by the port itself, or a driver that keeps two points; the vendor's driver as pinned cannot give them.
+
+
+## A widget the program paints, on the board
+
+Measured on the board, 2026-12-21, with a local trial build that was never merged; mark: measured. A prototype painter drew the map's sheet in the draw event straight into LVGL's band of 80 lines of swapped RGB565 (format 27, 466 x 80), with the clock, the dot and the credit as widgets on top and nine real tiles. Each phase ran 4 s.
+
+| Phase | Every pixel: frames a second (ms painting a frame) | Every second pixel, twice |
+|---|---|---|
+| still | 12.5 (52.7) | 21.9 (17.6) |
+| pan | 12.5 (52.7) | 21.5 (17.7) |
+| pinch, 128 to 512 | 12.7 (51.8) | 21.9 (17.5) |
+| twist, a full turn | 10.6 (67.1) | 18.9 (25.8) |
+| twist at size 160 | 10.4 (69.9) | 17.3 (30.7) |
+
+- A frame costs about 28 ms beside the painting (the widgets on top and the send of six bands), so 15 frames a second leave the painter 38 ms.
+- The prototype looked a tile up for each pixel and swapped the bytes in a second pass, so it is slower than the loop of 2026-12-20 (26 to 36 ms for a turned, scaled frame). Its timer began before the wait for LVGL's own tasks of the layer: the 52 ms are not known to be the row loop alone.
+- The first run wrote four bytes a pixel into the band of two bytes and the board restarted in a loop. A feature that hands a program the rows must give them in a pixel type the program names and convert, or refuse.
+
