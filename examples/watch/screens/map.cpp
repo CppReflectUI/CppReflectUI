@@ -1,6 +1,7 @@
 // The map: nine tiles around the wearer as one sheet under the round face, a dot where the wearer is, and
 // whose map it is. Beside the clock stand bars for the satellites the watch hears. The platform fetches the tiles and writes their pixels. A finger moves the map, a double
-// tap brings it nearer, the bezel changes the zoom both ways, one tap brings the map back to the wearer,
+// tap brings it nearer, the bezel changes the zoom both ways, two fingers size and turn it, one tap brings the
+// map back to the wearer with north up,
 // and a finger that stays still opens the navigation.
 
 #include "now.hpp"
@@ -12,6 +13,7 @@
 #include "../tiles.hpp"
 
 #include <crui/crui.hpp>
+#include <crui/animate.hpp>
 #include <crui/gesture.hpp>
 #include <crui/look.hpp>
 #include <crui/painted.hpp>
@@ -20,9 +22,11 @@
 #include <crui/task.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <numbers>
 
 namespace watch {
 namespace {
@@ -48,13 +52,17 @@ constinit map_picture tiles[tile_count]{
   map_picture{rooms[8]},
 };
 
-// Where the wearer is, and how far from there the middle of the face lies: a finger moves the map, so the
-// centre goes the other way.
-constinit map_point told{};     // the place as the platform told it, at the platform's zoom
-constinit map_point home{};     // the same place at the zoom shown
+// Where the wearer is, and how the sheet of the map lies on the face: the point `anchor` of the map stands
+// `at_x`, `at_y` from the middle, and the sheet is sized and turned about it. While no finger is on the map
+// the offset is nothing and the anchor is what the middle of the face shows.
+constinit map_point told{};  // the place as the platform told it, at the platform's zoom
+constinit map_point home{};  // the same place at the zoom shown
+constinit map_point anchor{};
 constinit bool placed = false;  // whether a place was told
-constinit crui::state pan_x{crui::length{0 * px}};
-constinit crui::state pan_y{crui::length{0 * px}};
+constinit crui::state at_x{crui::length{0 * px}};
+constinit crui::state at_y{crui::length{0 * px}};
+constinit crui::state<crui::scale> size{crui::scale{}};
+constinit crui::state<crui::decidegrees> heading{crui::decidegrees{0}};
 // How many zooms nearer than the platform's the map is: a step of the bezel is a zoom, and a double tap
 // one zoom nearer. From streets (15) that is from a whole town to single houses.
 constexpr int nearest  = 2;
@@ -63,16 +71,20 @@ constinit int nearer   = 0;
 constexpr int furthest =
   8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
 
-// Each picture shows one tile and lies where that tile is in the view; it is hidden until the platform
-// has written the tile that belongs there.
-constinit crui::state<crui::length> lefts[tile_count];
-constinit crui::state<crui::length> tops[tile_count];
-constinit crui::state<bool> empties[tile_count];
+// The sheet is painted: each tile that the platform has written and the view wants, where it lies on the map.
+// `drawn` counts the changes that no other state of the sheet says, such as a tile that was written.
+constinit crui::state drawn{crui::counter{}};
 struct written {
   tile which;
   bool any;
 };
 constinit written held[tile_count]{};
+struct sheet_tile {
+  std::int64_t x;  // its north west corner, in the map's pixels at the zoom shown
+  std::int64_t y;
+  bool shown;
+};
+constinit sheet_tile sheet[tile_count]{};
 
 // Where a tile has not come the map shows squares of two of its own colours, as maps do: one small
 // picture, repeated over the face, that moves with the map.
@@ -80,8 +92,6 @@ constexpr int check  = tok.size.map_check->raw();
 constexpr int checks = 2 * check;  // the picture: two squares by two
 constinit crui::pixel_room<checks, checks> ground_room;
 constinit crui::pixels<checks, checks> ground{ground_room};
-constinit crui::state ground_x{crui::length{0 * px}};
-constinit crui::state ground_y{crui::length{0 * px}};
 
 void draw_the_ground() {
   for (int y = 0; y < checks; ++y)
@@ -90,11 +100,6 @@ void draw_the_ground() {
         x, y, (x / check + y / check) % 2 == 0 ? tok.color.map_ground : tok.color.map_check
       );
   ground.changed();
-}
-
-// How far the repeated picture is shifted so that its squares stay on the map's ground.
-constexpr crui::length shift_of(std::int64_t at) {
-  return crui::length{static_cast<int>(-(((at % checks) + checks) % checks)) * px};
 }
 
 // The dot stays on the wearer's place while the map moves under the face.
@@ -134,26 +139,99 @@ void paint_the_bars(crui::painted_line& line, crui::counter count) {
   }
 }
 
+constexpr int own_size = crui::scale{}.count;  // of a sheet drawn as large as it is
+
+// The sheet's turn and size as the numbers that take a place of the map to the face.
+struct turned_by {
+  double cos;
+  double sin;
+  double grown;  // pixels of the face for one of the map
+};
+turned_by turned_now() {
+  const double angle = heading.get().tenths * std::numbers::pi / (180.0 * 10);
+  return {
+    .cos = std::cos(angle), .sin = std::sin(angle), .grown = size.get().count * 1.0 / own_size
+  };
+}
+
+// The point of the map at the middle of the face.
 map_point centre_now() {
-  return {.zoom = home.zoom, .x = home.x + pan_x.get().raw(), .y = home.y + pan_y.get().raw()};
+  const turned_by by = turned_now();
+  const double x = at_x.get().raw() / by.grown, y = at_y.get().raw() / by.grown;
+  return {
+    .zoom = home.zoom,
+    .x    = anchor.x - std::llround(by.cos * x + by.sin * y),
+    .y    = anchor.y - std::llround(by.cos * y - by.sin * x),
+  };
+}
+
+// Where a point of the map lies, from the middle of the face.
+crui::point on_the_face(map_point where) {
+  const turned_by by = turned_now();
+  const double x     = static_cast<double>(where.x - anchor.x) * by.grown;
+  const double y     = static_cast<double>(where.y - anchor.y) * by.grown;
+  return {
+    static_cast<std::int32_t>(at_x.get().raw() + std::lround(by.cos * x - by.sin * y)),
+    static_cast<std::int32_t>(at_y.get().raw() + std::lround(by.sin * x + by.cos * y)),
+  };
 }
 
 void place() {
-  const tile_view view = tiles_at(centre_now(), across);
-  for (std::size_t slot = 0; slot < view.size(); ++slot) {
-    lefts[slot]   = crui::length{view[slot].left * px};
-    tops[slot]    = crui::length{view[slot].top * px};
-    empties[slot] = !(view[slot].exists && held[slot].any && held[slot].which == view[slot].which);
-  }
   const map_point centre = centre_now();
-  ground_x               = shift_of(centre.x - across / 2);
-  ground_y               = shift_of(centre.y - across / 2);
-  dot_x                  = crui::length{-pan_x.get().raw() * px};
-  dot_y                  = crui::length{-pan_y.get().raw() * px};
+  const tile_view view   = tiles_at(centre, across);
+  for (std::size_t slot = 0; slot < view.size(); ++slot)
+    sheet[slot] = {
+      .x     = centre.x - across / 2 + view[slot].left,
+      .y     = centre.y - across / 2 + view[slot].top,
+      .shown = view[slot].exists && held[slot].any && held[slot].which == view[slot].which,
+    };
+  const crui::point dot = on_the_face(home);
+  dot_x                 = crui::length{dot.x * px};
+  dot_y                 = crui::length{dot.y * px};
+  drawn                 = crui::counter{drawn.get().value + 1};
 }
 
-crui::length within(std::int64_t pan) {
-  return crui::length{static_cast<int>(std::clamp<std::int64_t>(pan, -furthest, furthest)) * px};
+// The pixel of the repeated ground that lies at a point of the map.
+int in_the_ground(std::int64_t at) { return static_cast<int>(((at % checks) + checks) % checks); }
+
+void paint_the_sheet(
+  crui::painted_line& line, crui::length x, crui::length y, crui::scale grown,
+  crui::decidegrees turn, crui::counter /*what else was drawn*/
+) {
+  const crui::point at{across / 2 + x.raw(), across / 2 + y.raw()};
+  crui::copy_turned(
+    line,
+    ground,
+    {.at     = at,
+     .pivot  = {in_the_ground(anchor.x), in_the_ground(anchor.y)},
+     .scale  = grown,
+     .turn   = turn,
+     .repeat = true}
+  );
+  for (int slot = 0; slot < tile_count; ++slot)
+    if (sheet[slot].shown)
+      crui::copy_turned(
+        line,
+        tiles[slot],
+        {.at = at,
+         .pivot =
+           {static_cast<std::int32_t>(anchor.x - sheet[slot].x),
+            static_cast<std::int32_t>(anchor.y - sheet[slot].y)},
+         .scale = grown,
+         .turn  = turn}
+      );
+}
+
+// Makes what the middle of the face shows the anchor, no further from home than `furthest` each way.
+void rest_on(map_point centre) {
+  anchor = {
+    .zoom = home.zoom,
+    .x    = home.x + std::clamp<std::int64_t>(centre.x - home.x, -furthest, furthest),
+    .y    = home.y + std::clamp<std::int64_t>(centre.y - home.y, -furthest, furthest),
+  };
+  at_x = crui::length{0 * px};
+  at_y = crui::length{0 * px};
+  place();
 }
 
 // The middle of the face stays on its ground while the zoom changes.
@@ -185,15 +263,17 @@ crui::task<> say_the_zoom() {
 
 void zoom_by(int asked) {
   if (!placed) return;
-  const int steps = std::clamp(nearer + asked, farthest, nearest) - nearer;
+  const map_point before = centre_now();
+  const map_point from   = home;
+  const int steps        = std::clamp(nearer + asked, farthest, nearest) - nearer;
   nearer += steps;
   home =
     at_zoom(told, told.zoom + nearer);  // from what was told: a zoom further out forgets pixels
-  const crui::length x = within(at_steps(pan_x.get().raw(), steps));
-  const crui::length y = within(at_steps(pan_y.get().raw(), steps));
-  pan_x                = x;
-  pan_y                = y;
-  place();
+  rest_on({
+    .zoom = home.zoom,
+    .x    = home.x + at_steps(before.x - from.x, steps),
+    .y    = home.y + at_steps(before.y - from.y, steps),
+  });
   if (steps != 0) crui::spawn(say_the_zoom());
 }
 
@@ -201,8 +281,9 @@ void zoom_in() { zoom_by(1); }
 void turned(crui::counter steps) { zoom_by(steps.value); }
 
 void back_to_the_place() {
-  pan_x = crui::length{0 * px};
-  pan_y = crui::length{0 * px};
+  size    = crui::scale{};
+  heading = crui::decidegrees{0};
+  rest_on(home);
 }
 
 // One tap brings the map back to the place, once no second tap has made it a double tap. A double tap and
@@ -228,16 +309,8 @@ crui::task<> follow_a_hold(crui::obj page) {
   show(screen::navigation);
 }
 
-void moved(crui::length, crui::length) { place(); }
-constinit crui::effect view_follows{&moved, pan_x, pan_y};
-
-template <int Slot>
-constexpr auto tile_at = crui::image({
-  .hidden = crui::bind(empties[Slot]),
-  .src    = crui::bind(tiles[Slot]),
-  .x      = crui::bind(lefts[Slot]),
-  .y      = crui::bind(tops[Slot]),
-});
+void moved(crui::length, crui::length, crui::scale, crui::decidegrees) { place(); }
+constinit crui::effect view_follows{&moved, at_x, at_y, size, heading};
 
 constexpr auto map = crui::group(
   {
@@ -258,15 +331,7 @@ constexpr auto map = crui::group(
       .size          = {across * px, across * px},
       .style         = crui::look<"map-grid">,
     },
-    crui::image({
-      .inner_align = "tile",
-      .offset_x    = crui::bind(ground_x),
-      .offset_y    = crui::bind(ground_y),
-      .size        = {across * px, across * px},
-      .src         = crui::bind(ground),
-    }),
-    tile_at<0>, tile_at<1>, tile_at<2>, tile_at<3>, tile_at<4>, tile_at<5>, tile_at<6>, tile_at<7>,
-    tile_at<8>
+    crui::painted(&paint_the_sheet, at_x, at_y, size, heading, drawn)
   ),
   crui::group({
     .clickable  = false,
@@ -339,16 +404,41 @@ constexpr auto map = crui::group(
 );
 //! [map]
 
-// A finger moves the map freely, as far as `furthest` from home. The task belongs to the page.
-crui::task<> follow_the_finger(crui::obj page) {
-  for (;;)
+// The size of the sheet at so many zooms nearer than the one shown.
+constexpr crui::scale sized(int zooms) {
+  return {zooms >= 0 ? own_size << zooms : own_size >> -zooms};
+}
+// How many zooms nearer a size of the sheet is, to the nearest.
+int zooms_of(crui::scale grown) {
+  return static_cast<int>(std::lround(std::log2(grown.count * 1.0 / own_size)));
+}
+
+// A finger moves the map freely, and two fingers size and turn it, each pinch by at most `one_pinch` zooms:
+// the nine tiles cover no more. When they lift, the sheet glides to the nearest zoom, whose tiles then come.
+// The task belongs to the page.
+constexpr int one_pinch = 2;
+crui::task<> follow_the_fingers(crui::obj page) {
+  for (;;) {
     co_await crui::dragged(
       page,
       {
-        .x = crui::against_finger(pan_x, -furthest * px, furthest * px),
-        .y = crui::against_finger(pan_y, -furthest * px, furthest * px),
+        .scale = crui::with_pinch(
+          size,
+          sized(std::max(farthest - nearer, -one_pinch)),
+          sized(std::min(nearest - nearer, one_pinch))
+        ),
+        .turn = crui::with_twist(heading),
+        .x    = crui::with_finger(at_x, -furthest * px, furthest * px),
+        .y    = crui::with_finger(at_y, -furthest * px, furthest * px),
       }
     );
+    rest_on(centre_now());
+    const int zooms = zooms_of(size.get());
+    if (size.get() != sized(zooms))
+      co_await crui::animate(size, sized(zooms), *tok.duration.map_glide);
+    zoom_by(zooms);
+    size = crui::scale{};
+  }
 }
 
 void start(crui::held<map> page) {
@@ -356,7 +446,7 @@ void start(crui::held<map> page) {
   view_follows.start();
   place();  // hides the tiles that hold nothing yet, a place or none
   const auto face = page->get<"map">();
-  crui::spawn(follow_the_finger(face), face);
+  crui::spawn(follow_the_fingers(face), face);
   crui::spawn(follow_a_hold(face), face);
 }
 
@@ -367,8 +457,14 @@ constinit const crui::page map_page = crui::page_of<map, {.on_shown = &start}>;
 map_picture& map_tile(int slot) { return tiles[static_cast<std::size_t>(slot)]; }
 
 void set_map_home(map_point where) {
-  told   = where;
-  home   = at_zoom(told, told.zoom + nearer);
+  const map_point from = home;
+  told                 = where;
+  home                 = at_zoom(told, told.zoom + nearer);
+  anchor               = {
+                  .zoom = home.zoom,
+                  .x    = home.x + (anchor.x - from.x),
+                  .y    = home.y + (anchor.y - from.y),
+  };
   placed = true;
   mark_the_place();
   place();
