@@ -171,6 +171,20 @@ void say_the_signal() {
   ESP_LOGW(tag, "no answer; the network is heard at %d dBm", network.rssi);
 }
 
+// The time as HTTP writes it, or no header at all.
+void ask_for_changes_since(esp_http_client_handle_t client, std::optional<std::time_t> since) {
+  constexpr const char* header = "If-Modified-Since";
+  constexpr std::size_t longest = 32;
+  std::tm utc{};
+  char when[longest];
+  if (!since || gmtime_r(&*since, &utc) == nullptr ||
+      std::strftime(when, sizeof when, "%a, %d %b %Y %H:%M:%S GMT", &utc) == 0) {
+    esp_http_client_delete_header(client, header);
+    return;
+  }
+  esp_http_client_set_header(client, header, when);
+}
+
 // A client that tells the server `agent` and keeps its connection between fetches.
 void* client_for(const char* url, const char* agent, session* owner) {
   esp_http_client_config_t config{};
@@ -200,24 +214,27 @@ void session::forget() {
 
 session::~session() { forget(); }
 
-std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t> into) {
+std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t> into,
+                                        std::optional<std::time_t> since) {
   status_ = 0;
   if (!online()) return std::nullopt;
   if (client_ == nullptr) client_ = client_for(url, agent_, this);
   const auto client = static_cast<esp_http_client_handle_t>(client_);
   if (client == nullptr || esp_http_client_set_url(client, url) != ESP_OK) return std::nullopt;
   into_ = into, came_ = 0, fits_ = true;
+  ask_for_changes_since(client, since);
   status_ = status_of(client);
   ESP_LOGI(tag, "an answer of %u bytes, status %d", static_cast<unsigned>(came_), status_);
   if (status_ == 0) say_the_signal(), forget();  // the connection is of no use: the next fetch makes a new one
   return status_ == ok_status && fits_ ? std::optional{came_} : std::nullopt;
 }
 
-std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into) {
+std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into,
+                                        std::optional<std::time_t> since) {
   // A kept connection that the server closed meanwhile gives no answer: a new one is tried once.
   const bool was_kept = client_ != nullptr;
-  auto came           = ask(url, into);
-  if (!came && was_kept && client_ == nullptr) came = ask(url, into);
+  auto came           = ask(url, into, since);
+  if (!came && was_kept && client_ == nullptr) came = ask(url, into, since);
   return came;
 }
 
