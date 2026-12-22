@@ -209,8 +209,8 @@
       "targets": "options_docs options"
     },
     "include/crui/detail/png.hpp": {
-      "tests": "^image$|^encoded_image$|^fail_encoded_image_needs_png$|^fail_image_not_a_png$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
-      "targets": "image encoded_image"
+      "tests": "^agent_kit$|^image$|^encoded_image$|^fail_encoded_image_needs_png$|^fail_image_not_a_png$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
+      "targets": "agent_kit image encoded_image"
     },
     "include/crui/detail/settings.hpp": {
       "tests": "^settings$|^settings_file$|^fail_settings_amount_plain$|^fail_settings_both_forms$|^fail_settings_fraction$|^fail_settings_negative$|^fail_settings_not_bool$|^fail_settings_not_json$",
@@ -237,8 +237,8 @@
       "targets": "app_loop application theme_follow theme_restyle shown_pictures whole_frames"
     },
     "include/crui/dump.hpp": {
-      "tests": "^runtime_ui$|^fail_dump_loaded_not_a_sink$|^fail_dump_not_a_sink$",
-      "targets": "runtime_ui"
+      "tests": "^agent_kit$|^runtime_ui$|^fail_dump_loaded_not_a_sink$|^fail_dump_not_a_sink$",
+      "targets": "agent_kit runtime_ui"
     },
     "include/crui/easing.hpp": {
       "tests": "^animate$",
@@ -269,8 +269,8 @@
       "targets": "json"
     },
     "include/crui/json_writer.hpp": {
-      "tests": "^json$|^runtime_ui$",
-      "targets": "json runtime_ui"
+      "tests": "^agent_kit$|^json$|^runtime_ui$",
+      "targets": "agent_kit json runtime_ui"
     },
     "include/crui/crui.hpp": {
       "tests": "^smoke$|^l1_views$",
@@ -289,8 +289,8 @@
       "targets": "options options_docs"
     },
     "include/crui/png.hpp": {
-      "tests": "^encoded_image$|^image$|^fail_encoded_image_needs_png$|^fail_image_not_a_png$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
-      "targets": "encoded_image image"
+      "tests": "^agent_kit$|^encoded_image$|^image$|^fail_encoded_image_needs_png$|^fail_image_not_a_png$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
+      "targets": "agent_kit encoded_image image"
     },
     "include/crui/repeat.hpp": {
       "tests": "^concepts$|^for_each$|^look$|^lists$|^fail_part_repeat_capturing_lambda$|^call_form$|^shown$",
