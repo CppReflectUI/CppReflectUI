@@ -439,6 +439,24 @@ int use_the_map(
   return leave_the_map(app, knob, finger);
 }
 
+// The map says that it has no place until one is told. A place told without a fix has a hollow dot, and
+// the dot fills when the fix comes back.
+int show_the_map_its_place(crui::application& app, crui::obj screen) {
+  set_map_signal({.heard = 0, .fix = false});
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_map_unplaced.png")) return 3;
+  set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
+  draw_the_town();
+  set_map_signal({.heard = 2, .fix = false});
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_map_kept.png")) return 3;
+  const auto kept = crui::encode_png(screen);
+  set_map_signal({.heard = 9, .fix = true});
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_map.png")) return 3;
+  return kept == crui::encode_png(screen) ? 145 : 0;
+}
+
 // A press of the bezel opens the application at the centre: the map. It shows the tiles a platform
 // wrote, with the place at the middle of the face, and a long press on it opens the navigation, where a
 // swipe to the side changes nothing, and two swipes up from the bottom edge lead back.
@@ -447,10 +465,7 @@ int open_the_navigation(
 ) {
   press_the_bezel(app, knob);
   if (current.get() != screen::map) return 128;
-  set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
-  draw_the_town();
-  steps(app, settled);
-  if (!crui::write_png(screen, "watch_map.png")) return 3;
+  if (const int wrong = show_the_map_its_place(app, screen)) return wrong;
   if (const int wrong = use_the_map(app, knob, finger, screen)) return wrong;
   press_long(app, finger, centre);
   if (current.get() != screen::navigation) return 37;

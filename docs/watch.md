@@ -3,7 +3,7 @@
 A whole application to read before you start your own: nine screens of a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
-Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>` and `<crui/pixels.hpp>` in the code of this page.
+Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>`, `<crui/painted.hpp>` and `<crui/pixels.hpp>` in the code of this page.
 
 ![The watch face: the time, the date and three complications](media/watch-face.png)
 
@@ -44,7 +44,7 @@ A swipe up that starts at the bottom edge of the face brings the launcher, and a
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
-The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. A finger moves the map, a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), one tap brings it back to the wearer's place, and a finger that stays still for half a second opens the navigation.
+The map page shows what it is told too: nine pictures of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. Beside the clock stand four bars and the number of satellites the watch hears (`set_map_signal`). Without a fix the map stays at the last place the board kept and its dot is hollow; before any place was ever kept the page says NO PLACE YET. A finger moves the map, a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), one tap brings it back to the wearer's place, and a finger that stays still for half a second opens the navigation.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -523,7 +523,7 @@ A message that arrives is shown at once, over whatever screen is open (unless PO
 The map is nine pictures side by side, each a `crui::pixels` of one tile ([Images](images.md#a-picture-the-program-writes)).
 The page knows no network and no file format, and it owns the centre of the view: a platform tells it where the wearer is, asks where the centre is now, decodes each tile there into the picture of its slot and says so.
 
-![A map of an invented town, a dot at its centre, the time above and the credit below](media/watch-map.png)
+![A map of an invented town, a dot at its centre, the time and the satellite signal above and the credit below](media/watch-map.png)
 
 <!-- snippet: examples/watch/screens/map.cpp map -->
 ```cpp
@@ -547,8 +547,9 @@ constinit map_picture tiles[tile_count]{
 
 // Where the wearer is, and how far from there the middle of the face lies: a finger moves the map, so the
 // centre goes the other way.
-constinit map_point told{};  // the place as the platform told it, at the platform's zoom
-constinit map_point home{};  // the same place at the zoom shown
+constinit map_point told{};     // the place as the platform told it, at the platform's zoom
+constinit map_point home{};     // the same place at the zoom shown
+constinit bool placed = false;  // whether a place was told
 constinit crui::state pan_x{crui::length{0 * px}};
 constinit crui::state pan_y{crui::length{0 * px}};
 // How many zooms nearer than the platform's the map is: a step of the bezel is a zoom, and a double tap
@@ -596,6 +597,39 @@ constexpr crui::length shift_of(std::int64_t at) {
 // The dot stays on the wearer's place while the map moves under the face.
 constinit crui::state dot_x{crui::length{0 * px}};
 constinit crui::state dot_y{crui::length{0 * px}};
+
+// What the page knows of the place: none told yet, one that was kept, or where the wearer is now.
+constinit bool fixed = false;
+constinit crui::state place_is_told{false};
+constinit crui::state live_is_hidden{true};
+constinit crui::state kept_is_hidden{true};
+constinit crui::state heard{crui::counter{}};
+
+void mark_the_place() {
+  place_is_told  = placed;
+  live_is_hidden = !(placed && fixed);
+  kept_is_hidden = !(placed && !fixed);
+}
+
+// Four bars, one more for each of these counts of satellites heard: a place takes four, and from there
+// each three more.
+constexpr int bar_counts[] = {1, 4, 7, 10};
+constexpr int bar_wide     = tok.size.map_bar_wide->raw();
+constexpr int bar_step     = bar_wide + tok.size.map_bar_gap->raw();
+constexpr int bar_low      = tok.size.map_bar_low->raw();
+constexpr int bar_rise     = tok.size.map_bar_rise->raw();
+constexpr int bar_tallest  = bar_low + bar_rise * (static_cast<int>(std::size(bar_counts)) - 1);
+constexpr int bars_wide =
+  bar_step * static_cast<int>(std::size(bar_counts)) - tok.size.map_bar_gap->raw();
+
+void paint_the_bars(crui::painted_line& line, crui::counter count) {
+  for (int x = line.left(); x < line.right(); ++x) {
+    const auto bar = static_cast<std::size_t>(x / bar_step);
+    if (bar >= std::size(bar_counts) || x % bar_step >= bar_wide) continue;
+    if (line.y() < bar_tallest - bar_low - static_cast<int>(bar) * bar_rise) continue;
+    line.put(x, count.value >= bar_counts[bar] ? tok.color.map_ink : tok.color.map_ink_off);
+  }
+}
 
 map_point centre_now() {
   return {.zoom = home.zoom, .x = home.x + pan_x.get().raw(), .y = home.y + pan_y.get().raw()};
@@ -647,6 +681,7 @@ crui::task<> say_the_zoom() {
 }
 
 void zoom_by(int asked) {
+  if (!placed) return;
   const int steps = std::clamp(nearer + asked, farthest, nearest) - nearer;
   nearer += steps;
   home =
@@ -732,21 +767,58 @@ constexpr auto map = crui::group(
   ),
   crui::group({
     .clickable  = false,
+    .hidden     = crui::bind(live_is_hidden),
     .scrollable = false,
     .x          = crui::bind(dot_x),
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place">,
   }),
-  crui::label({
-    .hidden = crui::bind(zoom_is_said),
-    .text   = crui::bind(clock),
-    .style  = crui::look<"map-now"> | label_text,
+  crui::group({
+    .clickable  = false,
+    .hidden     = crui::bind(kept_is_hidden),
+    .scrollable = false,
+    .x          = crui::bind(dot_x),
+    .y          = crui::bind(dot_y),
+    .style      = crui::look<"map-place-kept">,
   }),
+  crui::row(
+    {
+      .clickable  = false,
+      .hidden     = crui::bind(zoom_is_said),
+      .scrollable = false,
+      .size       = {crui::size_content, crui::size_content},
+      .style      = crui::look<"map-now">,
+    },
+    crui::label({.text = crui::bind(clock), .style = label_text}),
+    crui::group(
+      {
+        .clickable  = false,
+        .scrollable = false,
+        .size       = {bars_wide * px, bar_tallest * px},
+        .style      = crui::look<"map-grid">,
+      },
+      crui::painted(&paint_the_bars, heard)
+    ),
+    crui::label({.text = crui::bind(heard, "{}"), .style = label_text})
+  ),
   crui::label({
     .hidden = crui::bind(zoom_unsaid),
     .text   = crui::bind(zoom_said),
     .style  = crui::look<"map-zoom"> | label_text,
   }),
+  crui::column(
+    {
+      .clickable  = false,
+      .hidden     = crui::bind(place_is_told),
+      .scrollable = false,
+      .size       = {crui::size_content, crui::size_content},
+      .style      = crui::look<"map-none">,
+    },
+    crui::label({.text = "NO PLACE YET", .style = crui::look<"map-note"> | label_text}),
+    crui::label(
+      {.text = "Looking for satellites", .style = crui::look<"map-note-muted"> | caption_text}
+    )
+  ),
   crui::arc({
     .bg_angles = {credit_from, credit_to},
     .clickable = false,
