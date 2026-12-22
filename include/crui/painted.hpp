@@ -537,9 +537,9 @@ inline void finish_drawing(lv_layer_t* layer, lv_display_t* display) {
   }
 }
 
-// Calls `each` with every line of the widget that the event's layer draws.
+// Calls `each` with the band of the widget that the event's layer draws, once what lies under it is drawn.
 template <class Each>
-inline void paint_lines(lv_event_t* e, Each each) {
+inline void paint_band(lv_event_t* e, Each each) {
   lv_layer_t* layer = lv_event_get_layer(e);
   const std::optional<line_form> form = line_form_of(layer->color_format);
   if (!form) {
@@ -554,13 +554,23 @@ inline void paint_lines(lv_event_t* e, Each each) {
   if (piece.x1 > piece.x2 || piece.y1 > piece.y2) return;
   finish_drawing(layer, lv_obj_get_display(lv_event_get_current_target_obj(e)));
   if (lv_draw_layer_alloc_buf(layer) == nullptr) return;
-  for (int y = piece.y1; y <= piece.y2; ++y) {
-    painted_line line = line_access::make(
-      static_cast<std::uint8_t*>(lv_draw_buf_goto_xy(layer->draw_buf, static_cast<std::uint32_t>(piece.x1 - layer->buf_area.x1),
-                                                     static_cast<std::uint32_t>(y - layer->buf_area.y1))),
-      *form, y - area.y1, piece.x1 - area.x1, piece.x2 - area.x1 + 1, area.x2 - area.x1 + 1, area.y2 - area.y1 + 1);
-    each(line);
-  }
+  each(pixel_band{static_cast<std::uint8_t*>(lv_draw_buf_goto_xy(
+                    layer->draw_buf, static_cast<std::uint32_t>(piece.x1 - layer->buf_area.x1),
+                    static_cast<std::uint32_t>(piece.y1 - layer->buf_area.y1))),
+                  layer->draw_buf->header.stride, *form, piece.x1 - area.x1, piece.x2 - area.x1 + 1,
+                  piece.y1 - area.y1, piece.y2 - area.y1 + 1, area.x2 - area.x1 + 1, area.y2 - area.y1 + 1});
+}
+
+// Calls `each` with every line of that band.
+template <class Each>
+inline void paint_lines(lv_event_t* e, Each each) {
+  paint_band(e, [&](const pixel_band& band) {
+    std::uint8_t* row = band.first;
+    for (int y = band.top; y < band.bottom; ++y, row += band.row_bytes) {
+      painted_line line = line_access::make(row, band.form, y, band.left, band.right, band.width, band.height);
+      each(line);
+    }
+  });
 }
 
 template <class... Deps>
