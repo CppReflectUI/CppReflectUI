@@ -13,17 +13,28 @@ const expected = expectAt >= 0 ? args.splice(expectAt, 2)[1] : null;
 const runAt = args.indexOf('--run');
 const runSeconds = runAt >= 0 ? +args.splice(runAt, 2)[1] : 0;
 const [page, prefix, chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'] = args;
+// How long Chrome may take to open its debugging port and its first page on a busy runner.
+const CHROME_START_MS = 60_000;
+const CHROME_POLL_MS = 200;
 const port = 9333 + Math.floor(Math.random() * 500);
 const profile = await mkdtemp(join(tmpdir(), 'chrome-'));
 const proc = spawn(chrome, [...(process.env.HEADED ? [] : ['--headless=new', '--disable-gpu']), `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
   '--window-size=700,800', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-let targets;
-for (let i = 0; i < 50 && !targets; i++) {
-  try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(200); }
+let target;
+for (const deadline = Date.now() + CHROME_START_MS; !target && Date.now() < deadline;) {
+  try {
+    const targets = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(deadline - Date.now()) })).json();
+    target = targets.find(t => t.type === 'page');
+  } catch { /* not listening yet */ }
+  if (!target) await sleep(CHROME_POLL_MS);
 }
-const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+if (!target) {
+  proc.kill();
+  throw new Error(`Chrome opened no page on port ${port} within ${CHROME_START_MS / 1000} s`);
+}
+const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise(r => ws.addEventListener('open', r));
 let id = 0; const waiting = new Map();
 ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } });
