@@ -14,7 +14,11 @@
         ".flash.tdata",
         ".dram0.data",
         ".iram0.text",
-        ".iram0.vectors"
+        ".iram0.vectors",
+        ".rtc.text",
+        ".rtc.force_fast",
+        ".rtc.data",
+        ".rtc.force_slow"
       ],
       "capacity": 4194304,
       "equals": "image_size",
@@ -31,6 +35,18 @@
       "sections": [".ext_ram.bss"],
       "capacity": 8388608,
       "source": "ESP32-S3R8, 8 MB embedded PSRAM (docs/research/targets-and-safety.md, esptool flash-id)"
+    },
+    {
+      "name": "RTC fast memory",
+      "sections": [".rtc_reserved", ".rtc.text", ".rtc.force_fast"],
+      "capacity": 8192,
+      "source": "the linker map's memory configuration: rtc_iram_seg and rtc_reserved_seg"
+    },
+    {
+      "name": "RTC slow memory",
+      "sections": [".rtc.force_slow", ".rtc.data", ".rtc.bss", ".rtc_noinit"],
+      "capacity": 8192,
+      "source": "the linker map's memory configuration: rtc_slow_seg"
     }
   ],
   "screens": [
