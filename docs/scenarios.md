@@ -103,6 +103,8 @@ crui::task<> a_box_that_moves(crui::scenario& s, crui::obj box) {
 
 A scenario needs no id in the program to find its widget: `crui::widget_at(display, point)` is the widget that a press at the point would reach, as LVGL's pointer finds it, so `crui::track seen{crui::widget_at(display, middle)};` follows what is under the finger. It is false where nothing takes a press.
 
+A scenario also finds what the user reads: `crui::widget_with_text(display, "ROUTE")` is the label that shows the text and can be seen, the front-most one if several do. A label that is hidden, lies on something hidden, or lies wholly outside what it lies on does not count; what is drawn over it is not looked at. So `static_cast<bool>(crui::widget_with_text(display, "ROUTE"))` says that the word is on the screen, and `crui::track seen{crui::widget_with_text(display, "ROUTE")};` follows it, and its `first().where` is where to tap. The text is the whole text of the label, so an icon or a part of a sentence is not found this way.
+
 A track keeps 64 sightings in itself and allocates nothing; `crui::track<200> seen{widget};` keeps more. When it is full, its last place holds the newest sighting, so `moved()` stays true and `full()` says that steps are missing. A track of fewer than two places is a compile error. A track stops when its widget is deleted and keeps what it saw. It must not outlive the display of its widget.
 
 ## Checks

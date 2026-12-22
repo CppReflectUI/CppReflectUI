@@ -92,6 +92,9 @@ track(view<W>) -> track<>;
 /// The widget that a press at `at` would reach on a display; false where nothing takes a press.
 inline obj widget_at(const display&, point) { return obj{}; }
 
+/// The front-most label on a display that the user can see and that shows `text`; false where there is none.
+inline obj widget_with_text(const display&, std::string_view) { return obj{}; }
+
 /// Runs an application whose clock the program moves until the scenario is done.
 inline bool play(application&, const scenario&, duration, int) { return false; }
 
