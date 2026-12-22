@@ -3,7 +3,7 @@
 A whole application to read before you start your own: nine screens of a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
-Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>`, `<crui/painted.hpp>`, `<crui/collage.hpp>` and `<crui/pixels.hpp>` in the code of this page.
+Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>`, `<crui/collage.hpp>`, `<crui/painted.hpp>` and `<crui/pixels.hpp>` in the code of this page.
 
 ![The watch face: the time, the date and three complications](media/watch-face.png)
 
@@ -20,8 +20,10 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one |
 | Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
-| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, two fingers size and turn it, a double tap brings it nearer, the bezel changes the zoom, one tap brings the map back to the place, and a finger that stays still opens the navigation |
+| Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, two fingers size and turn it, a double tap brings it nearer, the bezel changes the zoom, and a finger that stays still opens the map's menu |
+| Map menu | ![The menu of the map: HERE, NORTH and ROUTE, and the three sizes of the street names](media/watch-map-menu.png) | Nothing |
 | Navigation | ![The navigation](media/watch-navigation.png) | Nothing |
+| Navigation menu | ![The menu of the navigation: the key MAP](media/watch-navigation-menu.png) | Nothing |
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
 | Notification | ![A message](media/watch-notification.png) | A turn moves the focus between the two answers |
@@ -44,7 +46,7 @@ A swipe up that starts at the bottom edge of the face brings the launcher, and a
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
-The map page shows what it is told too: nine tiles of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. Beside the clock stand four bars and the number of satellites the watch hears (`set_map_signal`). Without a fix the map stays at the last place the board kept and its dot is hollow; before any place was ever kept the page says NO PLACE YET. A finger moves the map, two fingers size and turn it (on release it glides to the nearest zoom), a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), one tap brings it back to the wearer's place with north up, and a finger that stays still for half a second opens the navigation.
+The map page shows what it is told too: nine tiles of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. Beside the clock stand four bars and the number of satellites the watch hears (`set_map_signal`). Without a fix the map stays at the last place the board kept and its dot is hollow; before any place was ever kept the page says NO PLACE YET. A finger moves the map, two fingers size and turn it (on release it glides to the nearest zoom), a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), and a finger that stays still for half a second opens a menu, while one tap does nothing. The menu's HERE brings the map back to the wearer's place, NORTH turns north up and ROUTE opens the navigation, where the same hold shows the key MAP that leads back. Its second row chooses how large the street names are: as the tiles draw them, half as large again (where the watch starts) or twice as large, from tiles one or more zooms further out. The board keeps the choice in flash.
 Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
@@ -556,11 +558,33 @@ constinit crui::state at_x{crui::length{0 * px}};
 constinit crui::state at_y{crui::length{0 * px}};
 constinit crui::state<crui::scale> size{crui::scale{}};
 constinit crui::state<crui::decidegrees> heading{crui::decidegrees{0}};
+constexpr int own_size = crui::scale{}.count;  // of a collage drawn as large as it is
+// The collage as it is drawn: its size and the magnification of the names together.
+constinit crui::state<crui::scale> drawn_size{crui::scale{}};
 // How many zooms nearer than the platform's the map is: a step of the bezel is a zoom, and a double tap
 // one zoom nearer. From streets (15) that is from a whole town to single houses.
 constexpr int nearest  = 2;
 constexpr int farthest = -3;
 constinit int nearer   = 0;
+
+constinit map_names names = map_names::as_drawn;
+constinit crui::state names_as_drawn{true};
+constinit crui::state names_half_again{false};
+constinit crui::state names_twice{false};
+
+// Larger names come from tiles one zoom further out, magnified.
+int coarser() { return names == map_names::as_drawn ? 0 : 1; }
+constexpr int magnified(map_names chosen) {
+  switch (chosen) {
+    case map_names::half_again:
+      return own_size * 3 / 2;
+    case map_names::twice:
+      return own_size * 2;
+    default:
+      return own_size;
+  }
+}
+crui::scale as_drawn_on_the_face() { return {size.get().count * magnified(names) / own_size}; }
 constexpr int furthest =
   8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
 
@@ -626,8 +650,6 @@ void paint_the_bars(crui::painted_line& line, crui::counter count) {
   }
 }
 
-constexpr int own_size = crui::scale{}.count;  // of a collage drawn as large as it is
-
 // The collage's turn and size as the numbers that take a place of the map to the face.
 struct turned_by {
   double cos;
@@ -637,7 +659,9 @@ struct turned_by {
 turned_by turned_now() {
   const double angle = heading.get().tenths * std::numbers::pi / (180.0 * 10);
   return {
-    .cos = std::cos(angle), .sin = std::sin(angle), .grown = size.get().count * 1.0 / own_size
+    .cos   = std::cos(angle),
+    .sin   = std::sin(angle),
+    .grown = as_drawn_on_the_face().count * 1.0 / own_size
   };
 }
 
@@ -682,6 +706,7 @@ bool lay(std::size_t slot, const placed_tile& wanted, map_point centre) {
 }
 
 void place() {
+  drawn_size             = as_drawn_on_the_face();
   const map_point centre = centre_now();
   const tile_view view   = tiles_at(centre, across);
   int laid               = 0;
@@ -689,7 +714,7 @@ void place() {
     laid += lay(slot, view[slot], centre) ? 1 : 0;
   // No ground where the tiles cover the face: all there and not drawn smaller, they reach beyond the round
   // face however it is turned.
-  if (size.get().count < own_size || laid < tile_count)
+  if (drawn_size.get().count < own_size || laid < tile_count)
     pictures.put_repeated(0, ground, {-in_the_ground(anchor.x), -in_the_ground(anchor.y)});
   else
     pictures.hide(0);
@@ -730,11 +755,24 @@ constinit int zooms_said = 0;
 
 crui::task<> say_the_zoom() {
   const int mine = ++zooms_said;
-  std::snprintf(zoom_reading, sizeof zoom_reading, "ZOOM %d", home.zoom);
+  std::snprintf(zoom_reading, sizeof zoom_reading, "ZOOM %d", home.zoom + coarser());
   zoom_said   = zoom_reading;
   zoom_unsaid = false, zoom_is_said = true;
   co_await crui::sleep(*tok.duration.map_zoom);
   if (mine == zooms_said) zoom_unsaid = true, zoom_is_said = false;
+}
+
+// Shows the same ground from tiles `steps` zooms nearer than the collage's, after the zoom or the names changed.
+void show_from(int steps, map_point before, map_point from) {
+  home = at_zoom(
+    told, told.zoom + nearer - coarser()
+  );  // from what was told: a zoom further out forgets pixels
+  rest_on({
+    .zoom = home.zoom,
+    .x    = home.x + at_steps(before.x - from.x, steps),
+    .y    = home.y + at_steps(before.y - from.y, steps),
+  });
+  place();
 }
 
 void zoom_by(int asked) {
@@ -743,47 +781,86 @@ void zoom_by(int asked) {
   const map_point from   = home;
   const int steps        = std::clamp(nearer + asked, farthest, nearest) - nearer;
   nearer += steps;
-  home =
-    at_zoom(told, told.zoom + nearer);  // from what was told: a zoom further out forgets pixels
-  rest_on({
-    .zoom = home.zoom,
-    .x    = home.x + at_steps(before.x - from.x, steps),
-    .y    = home.y + at_steps(before.y - from.y, steps),
-  });
+  show_from(steps, before, from);
   if (steps != 0) crui::spawn(say_the_zoom());
 }
 
 void zoom_in() { zoom_by(1); }
 void turned(crui::counter steps) { zoom_by(steps.value); }
 
-void back_to_the_place() {
-  size    = crui::scale{};
-  heading = crui::decidegrees{0};
+constinit crui::state menu_is_hidden{true};
+using menu_of_the_map = held_menu<menu_is_hidden>;
+void close_the_menu() { menu_of_the_map::close(); }
+
+void tapped_twice() { zoom_in(); }
+
+void show_my_place() {
+  close_the_menu();
+  size = crui::scale{};
   rest_on(home);
 }
-
-// One tap brings the map back to the place, once no second tap has made it a double tap. A double tap and
-// a long press are no tap. The task belongs to the whole program: it only sets states.
-constinit int taps = 0;
-crui::task<> tapped_once() {
-  const int mine = ++taps;
-  co_await crui::sleep(*tok.duration.map_tap);
-  if (mine == taps) back_to_the_place();
+void turn_north_up() {
+  close_the_menu();
+  heading = crui::decidegrees{0};
 }
-void tapped() { crui::spawn(tapped_once()); }
-void tapped_twice() {
-  ++taps;
-  zoom_in();
-}
-
-// A finger that stays still on the map opens the navigation; one that moves the map is no such finger. The
-// task belongs to the page.
-crui::task<> follow_a_hold(crui::obj page) {
-  while (!co_await crui::hold(page, *tok.duration.map_hold)) {
-  }
-  ++taps;
+void show_the_route() {
+  close_the_menu();
   show(screen::navigation);
 }
+template <map_names Chosen>
+void choose_names() {
+  close_the_menu();
+  set_map_names(Chosen);
+}
+
+constexpr auto menu_key(crui::tree_node auto art, const char* name, crui::tree_handler auto then) {
+  return crui::button(
+    {.style = crui::look<"map-key">, .on_clicked = then},
+    art,
+    crui::label({.text = name, .style = label_text})
+  );
+}
+template <auto& On>
+constexpr auto names_key(crui::tree_node auto art, const char* name, crui::tree_handler auto then) {
+  return crui::button(
+    {.checked = crui::bind(On), .style = crui::look<"map-key">, .on_clicked = then},
+    art,
+    crui::label({.text = name, .style = label_text})
+  );
+}
+
+constexpr auto menu = crui::column(
+  {
+    .hidden     = crui::bind(menu_is_hidden),
+    .scrollable = false,
+    .style      = crui::look<"map-menu">,
+    .on_clicked = &close_the_menu,
+  },
+  crui::row(
+    {.clickable  = false,
+     .scrollable = false,
+     .size       = {crui::size_content, crui::size_content},
+     .style      = crui::look<"map-keys">},
+    menu_key(crui::icon<"crosshair">({.style = control_icons}), "HERE", &show_my_place),
+    menu_key(crui::icon<"navigation-arrow">({.style = control_icons}), "NORTH", &turn_north_up),
+    menu_key(crui::icon<"signpost">({.style = control_icons}), "ROUTE", &show_the_route)
+  ),
+  crui::row(
+    {.clickable  = false,
+     .scrollable = false,
+     .size       = {crui::size_content, crui::size_content},
+     .style      = crui::look<"map-keys">},
+    names_key<names_as_drawn>(
+      crui::label({.text = "Aa", .style = caption_text}), "1X", &choose_names<map_names::as_drawn>
+    ),
+    names_key<names_half_again>(
+      crui::label({.text = "Aa", .style = label_text}), "1.5X", &choose_names<map_names::half_again>
+    ),
+    names_key<names_twice>(
+      crui::label({.text = "Aa", .style = title_text}), "2X", &choose_names<map_names::twice>
+    )
+  )
+);
 
 void moved(crui::length, crui::length, crui::scale, crui::decidegrees) { place(); }
 constinit crui::effect view_follows{&moved, at_x, at_y, size, heading};
@@ -794,7 +871,6 @@ constexpr auto map = crui::group(
     .scroll_dir        = "none",
     .style             = crui::look<"page">,
     .on_double_clicked = &tapped_twice,
-    .on_single_clicked = &tapped,
     .on_swiped         = &not_a_tap,
     .on_turned         = &turned,
   },
@@ -808,7 +884,7 @@ constexpr auto map = crui::group(
       .style         = crui::look<"map-grid">,
     },
     crui::collage(
-      {.scale = crui::bind(size),
+      {.scale = crui::bind(drawn_size),
        .turn  = crui::bind(heading),
        .x     = crui::bind(at_x),
        .y     = crui::bind(at_y)},
@@ -882,7 +958,8 @@ constexpr auto map = crui::group(
     .text                  = "© OpenStreetMap",
     .text_horizontal_align = "center",
     .style                 = crui::look<"map-credit"> | caption_text,
-  })
+  }),
+  menu
 );
 ```
 

@@ -350,7 +350,8 @@ int move_the_map(crui::application& app, crui::pointer<>& finger, crui::obj scre
 }
 
 // A long press: the finger stays down past the time LVGL takes a press for long, 400 ms.
-constexpr int held_long = 60;
+constexpr int held_long   = 60;
+constexpr int menu_closes = 340;  // reads of 10 ms: past the three seconds the menu stays
 void press_long(crui::application& app, crui::pointer<>& finger, crui::point at) {
   finger.press(at);
   steps(app, held_long);
@@ -385,19 +386,70 @@ bool turn_the_zoom(crui::application& app, crui::encoder<>& knob, map_point home
   return farthest < home.zoom - 1 && nearest > home.zoom && map_centre() == home;
 }
 
-// One tap brings a moved map back to the place. A double tap is no tap: it brings the map a zoom nearer
-// with the same ground at the middle of the face, wherever the map was moved to.
+// A long press opens the map's menu: two rows of three keys in the middle of the face.
+constexpr int key_step = tok.size.target->raw() + sig.space._3->raw();
+constexpr crui::point menu_key(int column, int row) {
+  return {across / 2 + (column - 1) * key_step, across / 2 + (2 * row - 1) * key_step / 2};
+}
+constexpr crui::point here_key  = menu_key(0, 0);
+constexpr crui::point north_key = menu_key(1, 0);
+constexpr crui::point route_key = menu_key(2, 0);
+void press_in_the_menu(crui::application& app, crui::pointer<>& finger, crui::point key) {
+  press_long(app, finger, centre);
+  tap(app, finger, key);
+}
+
+// A tap leaves a moved map where it is: the menu brings it back to the place. A double tap brings the map a
+// zoom nearer with the same ground at the middle of the face, wherever the map was moved to.
 int tap_the_map(crui::application& app, crui::pointer<>& finger, map_point home) {
   drag(app, finger, centre, -1, 0, settled, slow, map_reads);
   if (map_centre() == home) return 134;
+  const map_point moved_to = map_centre();
   tap(app, finger, centre);
-  if (current.get() != screen::map || map_centre() != home) return 135;
+  if (current.get() != screen::map || map_centre() != moved_to) return 135;
+  press_in_the_menu(app, finger, here_key);
+  if (map_centre() != home) return 135;
   drag(app, finger, centre, -1, 0, settled, slow, map_reads);
   const map_point away = map_centre();
   double_tap(app, finger, centre);
   if (map_centre() != at_zoom(away, away.zoom + 1)) return 136;
-  tap(app, finger, centre);
+  press_in_the_menu(app, finger, here_key);
   return map_centre() == at_zoom(home, home.zoom + 1) ? 0 : 137;
+}
+
+// A tap beside the keys of the menu, or a while without one, closes it.
+int close_the_menu(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  const auto before = crui::encode_png(screen);
+  press_long(app, finger, centre);
+  tap(app, finger, {across / 2, across / 8});
+  if (crui::encode_png(screen) != before) return 164;
+  press_long(app, finger, centre);
+  steps(app, menu_closes);
+  return crui::encode_png(screen) == before ? 0 : 165;
+}
+
+// A long press puts the menu on the map.
+int show_the_menu(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  const auto before = crui::encode_png(screen);
+  press_long(app, finger, centre);
+  if (crui::encode_png(screen) == before) return 160;
+  return crui::write_png(screen, "watch_map_menu.png") ? 0 : 3;
+}
+
+// Larger street names show the same ground from tiles one zoom further out. The menu's lower row chooses
+// them.
+int size_the_names(
+  crui::application& app, crui::pointer<>& finger, crui::obj screen, map_point home
+) {
+  const map_point further = at_zoom(home, home.zoom - 1);
+  if (const int wrong = show_the_menu(app, finger, screen)) return wrong;
+  tap(app, finger, menu_key(2, 1));
+  if (map_names_chosen() != map_names::twice || map_centre() != further) return 161;
+  press_in_the_menu(app, finger, menu_key(1, 1));
+  if (map_names_chosen() != map_names::half_again || map_centre() != further) return 162;
+  press_in_the_menu(app, finger, menu_key(0, 1));
+  if (map_names_chosen() != map_names::as_drawn || map_centre() != home) return 163;
+  return close_the_menu(app, finger, screen);
 }
 
 int zoom_the_map(
@@ -563,7 +615,8 @@ int twist_the_map(
   if (!turned || turned == north) return 154;
   if (const int wrong = come_back_to_the_map(app, knob, finger, screen, turned)) return wrong;
   if (!goes_south(app, finger)) return 158;
-  tap(app, finger, centre);
+  press_in_the_menu(app, finger, here_key);
+  press_in_the_menu(app, finger, north_key);
   steps(app, at_rest);
   return crui::encode_png(screen) == north ? 0 : 157;
 }
@@ -607,9 +660,26 @@ int show_the_map_its_place(crui::application& app, crui::obj screen) {
   return kept == crui::encode_png(screen) ? 145 : 0;
 }
 
+// The navigation, opened from the map's menu: a swipe to the side changes nothing, a long press shows the
+// way back to the map and opens nothing else, and the menu's ROUTE leads there again.
+int go_to_the_route_and_back(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  press_in_the_menu(app, finger, route_key);
+  if (current.get() != screen::navigation) return 37;
+  if (!crui::write_png(screen, "watch_navigation.png")) return 3;
+  swipe(app, finger, -1);
+  if (current.get() != screen::navigation) return 38;
+  press_long(app, finger, centre);
+  if (current.get() != screen::navigation) return 166;
+  if (!crui::write_png(screen, "watch_navigation_menu.png")) return 3;
+  tap(app, finger, centre);
+  if (current.get() != screen::map) return 167;
+  press_in_the_menu(app, finger, route_key);
+  return current.get() == screen::navigation ? 0 : 168;
+}
+
 // A press of the bezel opens the application at the centre: the map. It shows the tiles a platform
-// wrote, with the place at the middle of the face, and a long press on it opens the navigation, where a
-// swipe to the side changes nothing, and two swipes up from the bottom edge lead back.
+// wrote, with the place at the middle of the face, its menu leads to the navigation, and two swipes up from
+// the bottom edge lead back.
 int open_the_navigation(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::touch<>& panel,
   crui::obj screen
@@ -618,11 +688,8 @@ int open_the_navigation(
   if (current.get() != screen::map) return 128;
   if (const int wrong = show_the_map_its_place(app, screen)) return wrong;
   if (const int wrong = use_the_map(app, knob, finger, panel, screen)) return wrong;
-  press_long(app, finger, centre);
-  if (current.get() != screen::navigation) return 37;
-  if (!crui::write_png(screen, "watch_navigation.png")) return 3;
-  swipe(app, finger, -1);
-  if (current.get() != screen::navigation) return 38;
+  if (const int wrong = size_the_names(app, finger, screen, map_centre())) return wrong;
+  if (const int wrong = go_to_the_route_and_back(app, finger, screen)) return wrong;
   return leave_it(app, finger) ? 0 : 39;
 }
 
@@ -636,7 +703,7 @@ constexpr crui::point end_route{across / 2, across / 2 + to_a_tile};
 int reach_the_navigation(crui::application& app, crui::pointer<>& finger) {
   tap(app, finger, centre);
   if (current.get() != screen::map) return 129;
-  press_long(app, finger, centre);
+  press_in_the_menu(app, finger, route_key);
   return current.get() == screen::navigation ? 0 : 41;
 }
 
