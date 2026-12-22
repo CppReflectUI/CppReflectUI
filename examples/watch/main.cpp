@@ -1,7 +1,7 @@
 // The watch of design/watch: a face, quick settings and a volume ring on a round display of
 // 466 px, turned by a bezel.
 //
-//   watch    checks the three screens with a knob and a finger, and writes watch_face.png,
+//   watch    checks the three screens with a knob and a finger, the map with two, and writes watch_face.png,
 //            watch_quick_settings.png and watch_volume.png
 //
 // main.cpp starts the application and draws the watch without a window. platform/window.cpp is the
@@ -20,10 +20,13 @@
 #include <crui/png.hpp>
 #include <crui/pointer.hpp>
 #include <crui/signal.hpp>
+#include <crui/touch.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <initializer_list>
+#include <numbers>
 #include <string_view>
 
 namespace {
@@ -431,11 +434,158 @@ int leave_the_map(crui::application& app, crui::encoder<>& knob, crui::pointer<>
   return map_centre() == before ? 0 : 144;
 }
 
+// Two fingers on the map lie on a line through the middle of the face, each `half` their distance from it.
+constexpr int near_together = tok.size.target->raw() / 2;
+constexpr int far_apart     = 2 * near_together;   // twice as far: twice the size
+constexpr int over_half  = near_together * 8 / 5;  // 0.68 of a zoom: the map glides on to the next
+constexpr int under_half = near_together * 13 / 10;  // 0.38 of a zoom: the map glides back
+constexpr int two_reads  = 12;                       // of one move of two fingers
+constexpr int quarter    = 90;                       // degrees
+constexpr int about_a_quarter =
+  10;  // a way aside of less than a tenth: within 6 degrees of a quarter turn
+constexpr int at_rest = 200;  // steps of 10 ms, past the glide and the zoom's word
+
+// Where the two fingers stand when the line between them has turned by `degrees`, clockwise.
+struct two_points {
+  crui::point first;
+  crui::point second;
+};
+two_points apart_by(int half, int degrees) {
+  const double angle = degrees * std::numbers::pi / 180.0;
+  const auto x       = static_cast<int>(std::lround(half * std::cos(angle)));
+  const auto y       = static_cast<int>(std::lround(half * std::sin(angle)));
+  return {
+    .first  = {across / 2 - x, across / 2 - y},
+    .second = {across / 2 + x, across / 2 + y},
+  };
+}
+
+// Both fingers land, go from `from` to `to` apart while the line between them turns by `degrees`, and
+// lift. The map then comes to rest, and the platform writes the tiles of what it shows.
+void two_fingers(crui::application& app, crui::touch<>& panel, int from, int to, int degrees) {
+  two_points at = apart_by(from, 0);
+  panel.press(0, at.first);
+  panel.press(1, at.second);
+  steps(app, 1);
+  for (int i = 1; i <= two_reads; ++i) {
+    at = apart_by(from + (to - from) * i / two_reads, degrees * i / two_reads);
+    panel.move(0, at.first);
+    panel.move(1, at.second);
+    steps(app, 1);
+  }
+  panel.release(0);
+  panel.release(1);
+  steps(app, at_rest);
+  draw_the_town();
+  steps(app, settled);
+}
+
+// The bezel by one step, and the tiles of what the map then shows.
+void turn_to(crui::application& app, crui::encoder<>& knob, int step) {
+  knob.turn(crui::counter{step});
+  steps(app, at_rest);
+  draw_the_town();
+  steps(app, settled);
+}
+
+// A pinch from `from` to `to` apart rests `zooms` nearer, about the middle of the face, also when it ends
+// between two zooms. It shows what the map showed before when it rests where it was, and what the bezel
+// shows there otherwise. The bezel then turns the map back.
+struct pinch {
+  int from;
+  int to;
+  int zooms;
+};
+int pinch_the_map(
+  crui::application& app, crui::encoder<>& knob, crui::touch<>& panel, crui::obj screen, pinch asked
+) {
+  const map_point home = map_centre();
+  const auto before    = crui::encode_png(screen);
+  two_fingers(app, panel, asked.from, asked.to, 0);
+  if (map_centre() != at_zoom(home, home.zoom + asked.zooms)) return 150;
+  const auto pinched = crui::encode_png(screen);
+  if (!pinched) return 3;
+  if (asked.zooms == 0) return pinched == before ? 0 : 159;
+  turn_to(app, knob, -asked.zooms);
+  if (map_centre() != home) return 151;
+  turn_to(app, knob, asked.zooms);
+  if (crui::encode_png(screen) != pinched) return 152;
+  turn_to(app, knob, -asked.zooms);
+  return 0;
+}
+
+// Twice and half the size, and pinches that end between two zooms.
+int pinch_the_map_both_ways(
+  crui::application& app, crui::encoder<>& knob, crui::touch<>& panel, crui::obj screen
+) {
+  constexpr pinch pinches[]{
+    {.from = near_together, .to = far_apart, .zooms = 1},
+    {.from = far_apart, .to = near_together, .zooms = -1},
+    {.from = near_together, .to = over_half, .zooms = 1},
+    {.from = near_together, .to = under_half, .zooms = 0},
+  };
+  for (const pinch& each : pinches)
+    if (const int wrong = pinch_the_map(app, knob, panel, screen, each)) return wrong;
+  return 0;
+}
+
+// Whether the map is turned by a quarter turn, clockwise: a finger that goes to the right then moves the
+// middle of the face to the south and hardly to the side.
+bool goes_south(crui::application& app, crui::pointer<>& finger) {
+  const map_point from = map_centre();
+  drag(app, finger, centre, 1, 0, settled, slow);
+  const map_point to = map_centre();
+  const auto south   = to.y - from.y;
+  return south > near_together && std::abs(to.x - from.x) * about_a_quarter < south;
+}
+
+// The page left and built anew draws what it showed before.
+int come_back_to_the_map(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen,
+  const decltype(crui::encode_png(screen))& shown
+) {
+  if (!leave_it(app, finger)) return 155;
+  press_the_bezel(app, knob);
+  return current.get() == screen::map && crui::encode_png(screen) == shown ? 0 : 156;
+}
+
+// A twist of a quarter turn keeps the zoom and the middle, and the page built anew draws the same. A tap
+// then turns north up again.
+int twist_the_map(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::touch<>& panel,
+  crui::obj screen
+) {
+  const map_point home = map_centre();
+  const auto north     = crui::encode_png(screen);
+  two_fingers(app, panel, far_apart, far_apart, quarter);
+  if (map_centre() != home) return 153;
+  const auto turned = crui::encode_png(screen);
+  if (!turned || turned == north) return 154;
+  if (const int wrong = come_back_to_the_map(app, knob, finger, screen, turned)) return wrong;
+  if (!goes_south(app, finger)) return 158;
+  tap(app, finger, centre);
+  steps(app, at_rest);
+  return crui::encode_png(screen) == north ? 0 : 157;
+}
+
+int size_and_turn_the_map(
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::touch<>& panel,
+  crui::obj screen
+) {
+  steps(app, at_rest);
+  draw_the_town();
+  steps(app, settled);
+  if (const int wrong = pinch_the_map_both_ways(app, knob, panel, screen)) return wrong;
+  return twist_the_map(app, knob, finger, panel, screen);
+}
+
 int use_the_map(
-  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::touch<>& panel,
+  crui::obj screen
 ) {
   if (const int wrong = move_the_map(app, finger, screen)) return wrong;
   if (const int wrong = zoom_the_map(app, knob, finger, screen)) return wrong;
+  if (const int wrong = size_and_turn_the_map(app, knob, finger, panel, screen)) return wrong;
   return leave_the_map(app, knob, finger);
 }
 
@@ -461,12 +611,13 @@ int show_the_map_its_place(crui::application& app, crui::obj screen) {
 // wrote, with the place at the middle of the face, and a long press on it opens the navigation, where a
 // swipe to the side changes nothing, and two swipes up from the bottom edge lead back.
 int open_the_navigation(
-  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
+  crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::touch<>& panel,
+  crui::obj screen
 ) {
   press_the_bezel(app, knob);
   if (current.get() != screen::map) return 128;
   if (const int wrong = show_the_map_its_place(app, screen)) return wrong;
-  if (const int wrong = use_the_map(app, knob, finger, screen)) return wrong;
+  if (const int wrong = use_the_map(app, knob, finger, panel, screen)) return wrong;
   press_long(app, finger, centre);
   if (current.get() != screen::navigation) return 37;
   if (!crui::write_png(screen, "watch_navigation.png")) return 3;
@@ -980,6 +1131,7 @@ int main() {
   crui::display display{app, frame, crui::signal::dark};
   crui::encoder knob{display};  // before the widgets: they join its focus order as they are made
   crui::pointer finger{display};
+  crui::touch panel{display};  // a second pointer, which knows two fingers
   if (!watch::start(display.screen())) return 1;
   watch::receive_samples();
   watch::steps(app, 5);  // past the first refresh
@@ -992,7 +1144,7 @@ int main() {
   if (const int wrong = watch::go_beside(app, finger)) return wrong;
   if (const int wrong = watch::move_the_launcher(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::pull_the_launcher(app, finger)) return wrong;
-  if (const int wrong = watch::open_the_navigation(app, knob, finger, display.screen()))
+  if (const int wrong = watch::open_the_navigation(app, knob, finger, panel, display.screen()))
     return wrong;
   if (const int wrong = watch::choose_the_route(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::answer_the_message(app, knob, finger, display.screen()))
