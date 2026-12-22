@@ -1,0 +1,221 @@
+{
+  "comment": [
+    "What tools/resource_report.py charges each part of the watch to (docs/resources.md).",
+    "The map names examples/watch/messages.cpp and screens/messages.cpp both messages.cpp.obj, so they are one shared row."
+  ],
+  "project": ["libmain.a:*", "libboard.a:*"],
+  "regions": [
+    {
+      "name": "App image in flash",
+      "sections": [
+        ".flash.text",
+        ".flash.rodata",
+        ".flash.appdesc",
+        ".flash.tdata",
+        ".dram0.data",
+        ".iram0.text",
+        ".iram0.vectors"
+      ],
+      "capacity": 4194304,
+      "equals": "image_size",
+      "source": "partitions.csv, partition factory, 4M"
+    },
+    {
+      "name": "Internal RAM",
+      "sections": [".dram0.bss", ".dram0.data", ".iram0.text", ".iram0.vectors"],
+      "capacity": "linker",
+      "source": "the linker map, memory type DIRAM"
+    },
+    {
+      "name": "External RAM",
+      "sections": [".ext_ram.bss"],
+      "capacity": 8388608,
+      "source": "ESP32-S3R8, 8 MB embedded PSRAM (docs/research/targets-and-safety.md, esptool flash-id)"
+    }
+  ],
+  "screens": [
+    {"name": "about", "objects": ["libmain.a:about.cpp.obj"]},
+    {"name": "agenda", "objects": ["libmain.a:agenda.cpp.obj"]},
+    {"name": "alarm", "objects": ["libmain.a:alarm.cpp.obj"]},
+    {"name": "breath", "objects": ["libmain.a:breath.cpp.obj"]},
+    {"name": "dice", "objects": ["libmain.a:dice.cpp.obj"]},
+    {"name": "face", "objects": ["libmain.a:face.cpp.obj"]},
+    {"name": "launcher", "objects": ["libmain.a:launcher.cpp.obj"]},
+    {
+      "name": "map",
+      "objects": [
+        "libmain.a:map.cpp.obj",
+        "libmain.a:follow_map.cpp.obj",
+        "libmain.a:tile_store.cpp.obj",
+        "libmain.a:png_rows.cpp.obj",
+        "libmain.a:png_inflate.cpp.obj"
+      ]
+    },
+    {"name": "map options", "objects": ["libmain.a:map_options.cpp.obj"]},
+    {"name": "media", "objects": ["libmain.a:media.cpp.obj"]},
+    {"name": "navigation", "objects": ["libmain.a:navigation.cpp.obj"]},
+    {"name": "notification", "objects": ["libmain.a:notification.cpp.obj"]},
+    {"name": "quick settings", "objects": ["libmain.a:quick_settings.cpp.obj"]},
+    {"name": "stopwatch", "objects": ["libmain.a:stopwatch.cpp.obj"]},
+    {"name": "sums", "objects": ["libmain.a:sums.cpp.obj"]},
+    {"name": "timer", "objects": ["libmain.a:timer.cpp.obj"]},
+    {"name": "torch", "objects": ["libmain.a:torch.cpp.obj"]},
+    {"name": "volume", "objects": ["libmain.a:volume.cpp.obj"]},
+    {"name": "water", "objects": ["libmain.a:water.cpp.obj"]},
+    {
+      "name": "weather",
+      "objects": ["libmain.a:weather.cpp.obj", "libmain.a:follow_weather.cpp.obj", "libmain.a:forecast.cpp.obj"]
+    }
+  ],
+  "buckets": [
+    {"name": "fonts", "objects": ["libmain.a:font_*.cpp.obj"]},
+    {
+      "name": "app shell and start",
+      "objects": ["libmain.a:main.cpp.obj", "libmain.a:shell.cpp.obj", "libmain.a:tiles.cpp.obj"]
+    },
+    {"name": "messages page and message store", "objects": ["libmain.a:messages.cpp.obj"]},
+    {"name": "board support", "objects": ["libboard.a:*"]}
+  ],
+  "platform": [
+    {"name": "LVGL", "objects": ["liblvgl.a:*"]},
+    {"name": "Bluetooth", "objects": ["libbt.a:*", "libbtdm_app.a:*", "libbtbb.a:*"]},
+    {
+      "name": "Wi-Fi and radio",
+      "objects": [
+        "libnet80211.a:*",
+        "libpp.a:*",
+        "libphy.a:*",
+        "libesp_wifi.a:*",
+        "libwpa_supplicant.a:*",
+        "libesp_phy.a:*",
+        "libcoexist.a:*",
+        "libesp_coex.a:*",
+        "libcore.a:*",
+        "libespnow.a:*"
+      ]
+    },
+    {
+      "name": "network",
+      "objects": [
+        "liblwip.a:*",
+        "libesp_netif.a:*",
+        "libesp_http_client.a:*",
+        "libesp-tls.a:*",
+        "libtcp_transport.a:*",
+        "libhttp_parser.a:*"
+      ]
+    },
+    {"name": "TLS and crypto", "objects": ["libmbed*.a:*", "libtfpsacrypto.a:*"]},
+    {
+      "name": "storage",
+      "objects": [
+        "libfatfs.a:*",
+        "libsdmmc.a:*",
+        "libnvs_flash.a:*",
+        "libnvs_sec_provider.a:*",
+        "libesp_driver_sd*.a:*",
+        "libesp_partition.a:*",
+        "libvfs.a:*"
+      ]
+    },
+    {
+      "name": "display, touch and audio drivers",
+      "objects": [
+        "libesp_lcd.a:*",
+        "libespressif__esp_lcd*.a:*",
+        "libwaveshare__*.a:*",
+        "libespressif__esp_codec_dev.a:*",
+        "libesp_driver_i2s.a:*",
+        "libesp_driver_i2c.a:*",
+        "libesp_driver_spi.a:*"
+      ]
+    },
+    {"name": "ESP-IDF and toolchain", "objects": ["*:*"]}
+  ],
+  "features": [
+    {
+      "name": "CppReflectUI: font and picture bitmaps",
+      "symbols": ["\\._Z[A-Z]*N[KVRO]*4crui6detail\\d+(bitmap|stored_pixels)", "\\._Z[A-Z]*N[KVRO]*4crui11font_object"]
+    },
+    {
+      "name": "CppReflectUI: pages and transitions",
+      "symbols": [
+        "\\._Z[A-Z]*N[KVRO]*4crui6detail\\d+(page_|shown|sync_pictures|copy_|pixel_band|run_transition|start_shown|retire|defer|pair_)",
+        "\\._Z[A-Z]*N[KVRO]*4crui14placed_picture"
+      ]
+    },
+    {
+      "name": "CppReflectUI: gestures and input",
+      "symbols": [
+        "\\._Z[A-Z]*N[KVRO]*4crui6detail\\d+(swipe|drag|hold_|touch|follow_two)",
+        "\\._Z[A-Z]*N[KVRO]*4crui(5swipe|7pointer)"
+      ]
+    },
+    {
+      "name": "CppReflectUI: lists",
+      "symbols": ["\\._Z[A-Z]*N[KVRO]*4crui6detail\\d+(each_|visible_|watcher_chain)", "\\._Z[A-Z]*N[KVRO]*4crui4list"]
+    },
+    {
+      "name": "CppReflectUI: animation",
+      "symbols": ["\\._Z[A-Z]*N[KVRO]*4crui6detail\\d+animation", "\\._Z[A-Z]*N[KVRO]*4crui7animate"]
+    },
+    {
+      "name": "CppReflectUI: state and following",
+      "symbols": [
+        "\\._Z[A-Z]*N[KVRO]*4crui6detail\\d+(source_|follow|watch|state)",
+        "\\._Z[A-Z]*N[KVRO]*4crui(8computed|5state|7counter)"
+      ]
+    },
+    {
+      "name": "CppReflectUI: building the tree",
+      "symbols": [
+        "\\._Z[A-Z]*N[KVRO]*4crui6detail\\d+(build_widget|apply_|painted_node|visible_parts)",
+        "\\._Z[A-Z]*N[KVRO]*4crui(4view|4node|7mounted)"
+      ]
+    },
+    {
+      "name": "CppReflectUI: application and display",
+      "symbols": ["\\._Z[A-Z]*N[KVRO]*4crui(11application|7display)"]
+    },
+    {"name": "CppReflectUI: other", "symbols": ["\\._Z[A-Z]*N[KVRO]*4crui"]},
+    {"name": "LVGL: drawing", "objects": ["liblvgl.a:lv_draw*", "liblvgl.a:lv_refr*"]},
+    {
+      "name": "LVGL: fonts and text",
+      "objects": ["liblvgl.a:lv_font*", "liblvgl.a:lv_text*", "liblvgl.a:lv_bidi*", "liblvgl.a:lv_span*"]
+    },
+    {
+      "name": "LVGL: images",
+      "objects": ["liblvgl.a:lv_image*", "liblvgl.a:lv_bin_decoder*", "liblvgl.a:lv_snapshot*"]
+    },
+    {
+      "name": "LVGL: widgets",
+      "objects": [
+        "liblvgl.a:lv_arc*",
+        "liblvgl.a:lv_bar*",
+        "liblvgl.a:lv_button*",
+        "liblvgl.a:lv_calendar*",
+        "liblvgl.a:lv_chart*",
+        "liblvgl.a:lv_checkbox*",
+        "liblvgl.a:lv_dropdown*",
+        "liblvgl.a:lv_keyboard*",
+        "liblvgl.a:lv_label*",
+        "liblvgl.a:lv_led*",
+        "liblvgl.a:lv_line*",
+        "liblvgl.a:lv_list*",
+        "liblvgl.a:lv_menu*",
+        "liblvgl.a:lv_msgbox*",
+        "liblvgl.a:lv_roller*",
+        "liblvgl.a:lv_scale*",
+        "liblvgl.a:lv_slider*",
+        "liblvgl.a:lv_spin*",
+        "liblvgl.a:lv_switch*",
+        "liblvgl.a:lv_tabview*",
+        "liblvgl.a:lv_table*",
+        "liblvgl.a:lv_textarea*",
+        "liblvgl.a:lv_tileview*",
+        "liblvgl.a:lv_win*"
+      ]
+    },
+    {"name": "LVGL: core, styles and the rest", "objects": ["liblvgl.a:*"]}
+  ]
+}
