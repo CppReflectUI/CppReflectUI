@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <type_traits>
 
 namespace crui::detail {
 // This header is read: see crui/detail/missing.hpp.
@@ -62,6 +63,18 @@ constexpr void write_pixel(std::uint8_t* to, lv_color_t colour) {
   } else {
     to[0] = colour.blue, to[1] = colour.green, to[2] = colour.red, to[3] = 0xff;
   }
+}
+
+// The largest side of a picture that is copied: its places in 16.16 then stay within 32 bits.
+inline constexpr int most_copied_pixels = 32767;
+
+// What crui::bind(picture) hands a property: the table of the picture's state S, through a function of its own, by
+// which a reader that takes a crui::pixels and no other pointer knows it (crui::collage). Small: each side of
+// the picture is at most most_copied_pixels.
+
+template <class S, bool Small>
+const source_ops& pixels_ops() {
+  return source_ops_of<S>();
 }
 
 }  // namespace crui::detail
@@ -131,7 +144,10 @@ pixels(pixel_room<Width, Height>&) -> pixels<Width, Height>;
 // Binds an image's source to a picture: .src = crui::bind(tile).
 template <int Width, int Height>
 constexpr auto bind(const pixels<Width, Height>& picture) {
-  return bind(picture.source());
+  auto bound = bind(picture.source());
+  bound.ops = &detail::pixels_ops<std::remove_cvref_t<decltype(picture.source())>,
+                                  Width <= detail::most_copied_pixels && Height <= detail::most_copied_pixels>;
+  return bound;
 }
 
 }  // namespace crui
