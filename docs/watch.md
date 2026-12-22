@@ -692,15 +692,18 @@ void paint_the_sheet(
   crui::decidegrees turn, crui::counter /*what else was drawn*/
 ) {
   const crui::point at{across / 2 + x.raw(), across / 2 + y.raw()};
-  crui::copy_turned(
-    line,
-    ground,
-    {.at     = at,
-     .pivot  = {in_the_ground(anchor.x), in_the_ground(anchor.y)},
-     .scale  = grown,
-     .turn   = turn,
-     .repeat = true}
-  );
+  // No ground where the tiles cover the face: all nine there and not drawn smaller, they reach beyond the
+  // round face however it is turned.
+  if (grown.count < own_size || !std::ranges::all_of(sheet, &sheet_tile::shown))
+    crui::copy_turned(
+      line,
+      ground,
+      {.at     = at,
+       .pivot  = {in_the_ground(anchor.x), in_the_ground(anchor.y)},
+       .scale  = grown,
+       .turn   = turn,
+       .repeat = true}
+    );
   for (int slot = 0; slot < tile_count; ++slot)
     if (sheet[slot].shown)
       crui::copy_turned(
