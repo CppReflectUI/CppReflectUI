@@ -1,6 +1,6 @@
 # The watch
 
-Nine screens of a watch on a round display of 466 px, built from the mock-up in [design/watch](../../design/watch/README.md). A rotary encoder is the bezel.
+A watch on a round display of 466 px, built from the mock-up in [design/watch](../../design/watch/README.md). A rotary encoder is the bezel.
 
 | Screen | Picture | What the bezel does |
 |---|---|---|

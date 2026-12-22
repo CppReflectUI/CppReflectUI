@@ -31,7 +31,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 
 | Page | What it gives you |
 |---|---|
-| [A watch on a round display](watch.md) | Nine screens of a watch, turned by a bezel and moved by a finger: one state for the screen, pages in their own files, a launcher whose tiles follow two states |
+| [A watch on a round display](watch.md) | <!-- number: count.watch_screens -->21<!-- /number --> screens of a watch, turned by a bezel and moved by a finger: one state for the screen, pages in their own files, a launcher whose tiles follow two states |
 
 ### Core ideas
 

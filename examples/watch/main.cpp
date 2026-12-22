@@ -1,7 +1,7 @@
 // The watch of design/watch: a face, quick settings and a volume ring on a round display of
 // 466 px, turned by a bezel.
 //
-//   watch    checks the three screens with a knob and a finger, the map with two, and writes watch_face.png,
+//   watch    checks the screens with a knob and a finger, the map with two, and writes watch_face.png,
 //            watch_quick_settings.png and watch_volume.png
 //
 // main.cpp starts the application and draws the watch without a window. platform/window.cpp is the
