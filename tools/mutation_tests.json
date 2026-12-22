@@ -133,16 +133,16 @@
       "targets": "input_queue pointer encoder window_app"
     },
     "include/crui/painted.hpp": {
-      "tests": "^painted$|missing_header_painted|^fail_painted_",
-      "targets": "painted"
+      "tests": "^painted$|^collage$|^collage_cache$|missing_header_painted|^fail_painted_",
+      "targets": "painted collage collage_cache"
     },
     "include/crui/collage.hpp": {
-      "tests": "^collage$|missing_header_collage|^fail_collage_",
-      "targets": "collage"
+      "tests": "^collage$|^collage_cache$|missing_header_collage|^fail_collage_",
+      "targets": "collage collage_cache"
     },
     "include/crui/pixels.hpp": {
-      "tests": "^pixels$|^painted$|missing_header_pixel|fail_pixels|^example_pixels",
-      "targets": "pixels painted example_pixels"
+      "tests": "^pixels$|^painted$|^collage$|^collage_cache$|missing_header_pixel|fail_pixels|^example_pixels",
+      "targets": "pixels painted collage collage_cache example_pixels"
     },
     "include/crui/image.hpp": {
       "tests": "^painted$|^image$|^image_alone$|fail_image|^image_144$|^example_images_split",

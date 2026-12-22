@@ -587,6 +587,11 @@ cppreflectui_test(image_alone)
 cppreflectui_test(pixels)
 cppreflectui_test(painted)
 cppreflectui_test(collage)
+# The same collage with a data cache so small that a turned collage is copied in strips.
+add_executable(collage_cache collage.cpp)
+target_link_libraries(collage_cache PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+cppreflectui_settings(collage_cache settings/collage_cache.json)
+add_test(NAME collage_cache COMMAND collage_cache)
 # A picture made by the compiler is named by its file, not by its pixels: a name of a million characters
 # stops Apple's linker (tools/check_symbols.py). The object file of a large picture in the 32-bit form
 # is read by the test image_symbols.
