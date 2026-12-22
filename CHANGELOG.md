@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch`: a finger that stays still on the map opens a menu: HERE, NORTH, ROUTE and the size of the street names (as drawn, half as large again or twice as large, kept in flash on the board). The navigation has a way back to the map, and one tap on the map does nothing
 - `crui::collage` (`<crui/collage.hpp>`): pictures laid in one collage that is placed, sized and turned together, such as the tiles of a map. The program fills a `crui::collage_pictures<N>` with `put`, `put_repeated` and `hide`, and `crui::collage({.scale = crui::bind(zoom), .turn = crui::bind(heading), .x = ..., .y = ...}, pictures)` is a child that paints the widget holding it and follows those states. `<crui/all.hpp>` includes the new header. See [Pictures in one collage](docs/images.md#pictures-in-one-collage). The new names are `crui::collage`, `crui::collage_pictures` and `crui::collage_options`
 - A settings file has a new section, `hardware`: `data_cache` states the chip's data cache, and `crui::collage` then copies a turned collage in strips that fit it. It changes speed and never what is drawn
 - `crui::copy_turned` widens the colours of a 16-bit picture as LVGL draws them: on a display of 24 or 32 bits a copy at its own size now has the same pixels as `crui::image`.

@@ -88,6 +88,12 @@ struct signal_told {
 };
 void set_map_signal(signal_told told);
 map_point map_centre();
+// How large the map draws its street names, which are a part of its tiles: as the tiles have them, or
+// magnified from one zoom further out. The wearer chooses it on the map; a platform keeps it and tells it
+// after a restart.
+enum class map_names { as_drawn, half_again, twice };
+void set_map_names(map_names chosen);
+map_names map_names_chosen();
 void map_holds(int slot, tile which);
 
 // The word the page shows for a sky code.
