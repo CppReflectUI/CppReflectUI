@@ -8,6 +8,7 @@
 
 #include <crui/encoded_image.hpp>
 #include <crui/painted.hpp>
+#include <crui/collage.hpp>
 #include <crui/pixels.hpp>
 #include <crui/encoder.hpp>
 #include <crui/font.hpp>
@@ -72,6 +73,7 @@ static_assert(crui::settings_file<crui::override>.size == 0);
 constexpr crui::allow_settings no_threads{.threads = false};
 constexpr crui::rule_settings plain_styles{.raw_style_values = true};
 constexpr crui::limit_settings small_pictures{.compile_time_image = crui::pixel_count{64 * 64}};
+constexpr crui::hardware_settings a_cached_chip{.data_cache = crui::byte_count{64 * 1024}};
 constexpr crui::byte_count stack{4096};
 constexpr crui::settings_unit kib = crui::byte_count::units[1];
 static_assert(!no_threads.threads && plain_styles.raw_style_values && stack.value == 4096 && kib.factor == 1024);
@@ -285,6 +287,20 @@ void paint_the_chart(crui::painted_line& piece, crui::angle turn) {
   crui::copy_turned(piece, chart, {.at = {4, 2}, .pivot = {4, 2}, .scale = crui::scale{512}, .turn = turn});
 }
 constexpr auto painted_chart = crui::group(crui::painted(&paint_the_chart, chart_turn));
+constinit crui::collage_pictures<2> collage_of_charts;
+constinit crui::state collage_zoom{crui::scale{256}};
+constinit crui::state collage_turn{crui::decidegrees{0}};
+constinit crui::state collage_pan{0 * px};
+constexpr auto collage_tree = crui::group(crui::collage(
+  {.scale = crui::bind(collage_zoom), .turn = crui::bind(collage_turn), .x = crui::bind(collage_pan), .y = crui::bind(collage_pan)},
+  collage_of_charts));
+constexpr crui::collage_options collage_at_rest{};
+inline void lay_the_collage() {
+  collage_of_charts.put(0, chart, {0, 0});
+  collage_of_charts.put_repeated(1, chart, {-4, -2});
+  collage_of_charts.hide(1);
+  collage_of_charts.changed();
+}
 constexpr crui::placement where_it_lies{};
 static_assert(where_it_lies.scale == crui::scale{256});
 inline void draw_the_chart() {

@@ -27,7 +27,8 @@ constexpr std::size_t longest_answer  = 1024;
 constexpr std::size_t longest_address = 256;
 // The handshake of TLS runs on this task's stack, which lies in the external RAM: the chip's own is short.
 constexpr std::uint32_t task_stack    = 12 * 1024;
-constexpr UBaseType_t task_priority   = 2;
+// Below the task that draws, so that a fetch never takes its core from a frame.
+constexpr UBaseType_t task_priority   = tskIDLE_PRIORITY;
 
 constinit QueueHandle_t fetched = nullptr;  // room for one: a newer answer replaces an older one not yet taken
 

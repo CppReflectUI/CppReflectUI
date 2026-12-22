@@ -2,7 +2,7 @@
 
 The compiler decodes a PNG file and stores its pixels in read-only memory, in the form the display draws fastest. The device needs no decoder and no heap.
 
-Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>`, `<crui/painted.hpp>` for a picture the program writes.
+Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>`, `<crui/painted.hpp>` for a picture the program writes, `<crui/collage.hpp>` for several of them in one collage.
 
 A picture decoded by the compiler is in `#include <crui/image.hpp>`, and one decoded on the device in `#include <crui/encoded_image.hpp>` (see [Which header](which-header.md)).
 
@@ -276,6 +276,49 @@ constexpr auto ui = crui::box(
 - The pixels are written in the form LVGL draws in, also when that is RGB565 with its two bytes swapped, so a program cannot write the wrong one.
 - The painted area is the widget's whole rectangle. A border is painted over, and rounded corners do not cut it.
 - Nothing is allocated, and no picture of the widget is kept.
+
+## Pictures in one collage
+
+The tiles of a map, or a plan with markers on it, are several pictures that move, grow and turn as one. `crui::collage` shows them without a paint function: it is a child that paints the widget holding it, as `crui::painted` does, from a `crui::collage_pictures` whose slots the program fills.
+
+<!-- snippet: tests/collage.cpp collage -->
+```cpp
+constexpr int across = 64, tile = 16;
+
+constinit crui::pixel_room<tile, tile> red_room, green_room;
+constinit crui::pixels red{red_room}, green{green_room};
+constinit crui::collage_pictures<2> pictures;
+constinit crui::state moved{0 * px};
+constinit crui::state zoom{crui::scale{256}};
+constinit crui::state lowered{0 * px};
+constinit crui::state heading{crui::decidegrees{0}};
+
+constexpr auto screen = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare},
+  crui::collage({.scale = crui::bind(zoom), .turn = crui::bind(heading), .x = crui::bind(moved), .y = crui::bind(lowered)},
+              pictures)
+);
+```
+
+<!-- snippet: tests/collage.cpp put -->
+```cpp
+// Red above and left of the collage's point (0, 0), green below and right of it.
+void put_the_two() {
+  red.fill(crui::rgb(0xff0000));
+  pictures.put(0, red, {-tile, -tile});
+  pictures.put(1, green, {0, 0});
+}
+```
+
+- The collage's point (0, 0) lies at the middle of the widget, moved by `.x` and `.y`; `.scale` (256 is its own size) and `.turn`, in tenths of a degree, size and turn the collage about it. Each takes a state or a computed of exactly that type, and each may be left out.
+- `put(slot, picture, at)` lays a `crui::pixels` with its top left corner at `at` of the collage. `put_repeated` lays one that goes on in every direction, such as a ground of squares. `hide(slot)` empties a slot. Slot 0 is drawn first.
+- A `put` or a `hide` draws the widget again. After the pixels of a shown picture change, call `changed()`.
+- A slot keeps the address of its picture and the collage that of its pictures: declare both at namespace scope.
+- Columns that no picture reaches keep what the widget drew under the collage.
+- On a chip that reads large pictures through a data cache, state it in the settings (`hardware.data_cache`, see [Project settings](settings.md)): a turned collage is then copied in strips that fit it. The pixels are the same.
+- A picture is at most 32767 pixels a side. Nothing is allocated, and no picture of the widget is kept.
+
+`examples/watch` shows its map so.
 
 ## Rules and limits
 

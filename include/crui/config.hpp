@@ -9,12 +9,13 @@
 //   {
 //     "allow": {"threads": false, "files": false},
 //     "rules": {"raw_style_values": true},
-//     "limits": {"compile_time_image": {"value": 16384, "unit": "px"}}
+//     "limits": {"compile_time_image": {"value": 16384, "unit": "px"}},
+//     "hardware": {"data_cache": {"value": 64, "unit": "KiB"}}
 //   }
 //
 // `allow` says what the program may use; everything is allowed by default. `rules` relaxes
 // the library's own strictness; everything is strict by default. `limits` bounds what the
-// compiler does. A key the file does not know, a wrong type and an unknown unit are compile
+// compiler does, and `hardware` states facts of the chip. A key the file does not know, a wrong type and an unknown unit are compile
 // errors that list what is valid. docs/reference/settings.json describes every key.
 //
 // A build without the file specializes crui::cfg once, in a header that every file of the
@@ -106,6 +107,13 @@ struct limit_settings {
   pixel_count compile_time_image{128 * 128};
 };
 
+// Facts of the chip the program runs on. The library chooses how to work from them; the pixels are the same.
+struct hardware_settings {
+  [[=described{"The data cache that memory outside the chip is read through, such as 64 KiB on an ESP32-S3. "
+               "The library reads large pictures in pieces that fit it. 0: no such cache."}]]
+  byte_count data_cache{0};
+};
+
 struct config {
   [[=described{"What the program may use. Everything is allowed by default."}]]
   allow_settings allow{};
@@ -113,6 +121,8 @@ struct config {
   rule_settings rules{};
   [[=described{"What the compiler may do."}]]
   limit_settings limits{};
+  [[=described{"Facts of the chip. Nothing is assumed by default."}]]
+  hardware_settings hardware{};
 };
 
 struct override {};

@@ -47,6 +47,17 @@
           "properties": {"value": {"type": "number", "minimum": 0}, "unit": {"enum": ["px"]}},
           "default": {"value": 16384, "unit": "px"}}
       }
+    },
+    "hardware": {
+      "description": "Facts of the chip. Nothing is assumed by default.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data_cache": {"description": "The data cache that memory outside the chip is read through, such as 64 KiB on an ESP32-S3. The library reads large pictures in pieces that fit it. 0: no such cache.",
+          "type": "object", "additionalProperties": false, "required": ["value", "unit"],
+          "properties": {"value": {"type": "number", "minimum": 0}, "unit": {"enum": ["B", "KiB", "MiB"]}},
+          "default": {"value": 0, "unit": "B"}}
+      }
     }
   }
 }

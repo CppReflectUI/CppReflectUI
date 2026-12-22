@@ -16,6 +16,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 <!-- headers: begin -->
 | Header | Names |
 |---|---|
+| `<crui/collage.hpp>` | `crui::collage`, `crui::collage_options`, `crui::collage_pictures` |
 | `<crui/encoded_image.hpp>` | `crui::encoded_image` |
 | `<crui/encoder.hpp>` | `crui::encoder`, `crui::encoder_feed`, `crui::encoder_feeder`, `crui::most_encoder_samples`, `crui::turned` |
 | `<crui/font.hpp>` | `crui::ascii_plus`, `crui::face_file`, `crui::font`, `crui::latin1`, `crui::latin1_plus`, `crui::sized_font`, `crui::typeface` |

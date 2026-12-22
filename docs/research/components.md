@@ -653,3 +653,16 @@ Recommended: D1 as the one mechanism, on top of a lifetime scope owned by every 
 3. Are behaviours attached with a pipe, or listed in a `.behaviors` member?
 4. Are member coroutines marked with an annotation, or listed by hand?
 5. Is slot content named by member pointer (`crui::fill(&card::header)`), or by a quoted name?
+
+## What other frameworks call pictures moved, sized and turned as one (2026-12-22)
+
+For the name of `crui::collage` (first built as `crui::sheet`, which many UI kits use for a panel that slides in). The common word is "group", which `crui::group` already is here. None of the pages below uses "collage" or "sheet" for it. The owner chose `crui::collage`.
+
+| Framework | Name | Mark | Link |
+|---|---|---|---|
+| Qt | `QGraphicsItemGroup`, items handled as one | source | [docs](https://doc.qt.io/qt-6/qgraphicsitemgroup.html) |
+| SVG | `<g>`, a transform applies to all children | source | [MDN](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/g) |
+| Konva, PixiJS | `Group`, `Container` | summary | [Konva](https://www.konvajs.org/docs/groups_and_layers/Groups.html), [PixiJS](https://pixijs.com/8.x/guides/components/scene-objects/container) |
+| Jetpack Compose | `graphicsLayer` | source | [docs](https://developer.android.com/develop/ui/compose/graphics/draw/modifiers) |
+| Godot | `CanvasGroup`, merges nodes into one draw | source | [docs](https://docs.godotengine.org/en/stable/classes/class_canvasgroup.html) |
+| Flutter | `Canvas.drawAtlas`, many pieces of one image, each on its own | source | [API](https://api.flutter.dev/flutter/dart-ui/Canvas/drawAtlas.html) |

@@ -29,9 +29,12 @@
 #include <lvgl/lvgl.h>
 
 #include <algorithm>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <optional>
 #include <tuple>
 #include <type_traits>
@@ -70,13 +73,16 @@ constexpr unsigned packed565(lv_color_t c) {
   return static_cast<unsigned>((c.red >> 3) << 11 | (c.green >> 2) << 5 | c.blue >> 3);
 }
 
-// An opaque colour of five, six or five bits as LVGL widens it: the high bits again below.
+// An opaque colour of five, six or five bits widened as LVGL's drawing of a picture widens it, rounded to the
+// nearest of the 256 steps, so that a copy and an image are the same pixels.
+inline constexpr unsigned widen5 = 2106;  // LVGL's factors, in 256ths: 255 / 31 and 255 / 63
+inline constexpr unsigned widen6 = 1037;
 constexpr lv_color_t widened565(unsigned p) {
   const unsigned r = p >> 11 & 0x1fU, g = p >> 5 & 0x3fU, b = p & 0x1fU;
   lv_color_t c{};
-  c.red = static_cast<std::uint8_t>(r << 3 | r >> 2);
-  c.green = static_cast<std::uint8_t>(g << 2 | g >> 4);
-  c.blue = static_cast<std::uint8_t>(b << 3 | b >> 2);
+  c.red   = static_cast<std::uint8_t>(r * widen5 >> 8);
+  c.green = static_cast<std::uint8_t>(g * widen6 >> 8);
+  c.blue  = static_cast<std::uint8_t>(b * widen5 >> 8);
   return c;
 }
 
@@ -93,13 +99,22 @@ inline void store(std::uint8_t* to, lv_color_t c) {
   }
 }
 
+// One pixel of two bytes, loaded or stored as it is. The builtin, and never std::memcpy: ESP-IDF builds
+// with -fno-builtin-memcpy, so that there a copy of two bytes is a call, and two for each pixel took 90 ms a
+// frame of a 466 x 466 face.
+inline void copy_two(void* to, const void* from) { __builtin_memcpy(to, from, 2); }
+
 // Writes the pixel of a picture (in the display's form) in the form of the line.
 template <line_form Form>
 inline void store_pixel(std::uint8_t* to, const std::uint8_t* from) {
   if constexpr (sixteen_bits && Form == line_form::rgb565) {
-    std::memcpy(to, from, 2);
+    copy_two(to, from);
   } else if constexpr (sixteen_bits && Form == line_form::rgb565_swapped) {
-    to[0] = from[1], to[1] = from[0];
+    std::uint16_t pixel;
+    if constexpr (LV_DRAW_BUF_ALIGN % 2 == 0) to = std::assume_aligned<2>(to), from = std::assume_aligned<2>(from);
+    copy_two(&pixel, from);
+    pixel = std::byteswap(pixel);
+    copy_two(to, &pixel);
   } else if constexpr (sixteen_bits) {
     store<Form>(to, widened565(static_cast<unsigned>(from[0] | from[1] << 8)));
   } else {
@@ -246,9 +261,31 @@ inline walk_of_line walked(const painted_line& line, const placement& where) {
   // Twice the way from `at` to the middle of the pixel, so that it is a whole number.
   const std::int64_t dx = 2 * (std::int64_t{line.left()} - where.at.x) + 1;
   const std::int64_t dy = 2 * (std::int64_t{line.y()} - where.at.y) + 1;
-  return {floor_div((cos * dx + sin * dy) * LV_SCALE_NONE, 2 * size) + std::int64_t{where.pivot.x} * whole_step,
-          floor_div((cos * dy - sin * dx) * LV_SCALE_NONE, 2 * size) + std::int64_t{where.pivot.y} * whole_step,
-          cos * LV_SCALE_NONE / size, -sin * LV_SCALE_NONE / size};
+  // A 64-bit division is a call of hundreds of cycles on a small core: a picture at its own size needs
+  // none, and a step fits 32 bits.
+  const auto halved = [size](std::int64_t twice) {
+    return size == LV_SCALE_NONE ? twice >> 1 : floor_div(twice * LV_SCALE_NONE, 2 * size);
+  };
+  const auto step = [&](std::int64_t by) {
+    return static_cast<std::int32_t>(by) * LV_SCALE_NONE / where.scale.count;
+  };
+  return {halved(cos * dx + sin * dy) + std::int64_t{where.pivot.x} * whole_step,
+          halved(cos * dy - sin * dx) + std::int64_t{where.pivot.y} * whole_step, step(cos), step(-sin)};
+}
+
+// Whether no pixel of the line's row can lie over the picture, told by multiplications alone: of many
+// pictures side by side a line crosses few.
+inline bool passes_by(const painted_line& line, int width, int height, const placement& where) {
+  const std::int64_t cos = sine_of(where.turn.tenths + 90 * tenths_in_a_degree);
+  const std::int64_t sin = sine_of(where.turn.tenths);
+  const std::int64_t left = -std::int64_t{where.pivot.x}, right = width - std::int64_t{where.pivot.x};
+  const std::int64_t top = -std::int64_t{where.pivot.y}, bottom = height - std::int64_t{where.pivot.y};
+  // How far down from `at` the turned picture reaches, at its own size, in 16.16.
+  const std::int64_t highest = std::min(sin * left, sin * right) + std::min(cos * top, cos * bottom);
+  const std::int64_t lowest = std::max(sin * left, sin * right) + std::max(cos * top, cos * bottom);
+  const std::int64_t down = std::int64_t{line.y()} - where.at.y;
+  constexpr std::int64_t row = std::int64_t{whole_step} * LV_SCALE_NONE;  // one row, in those numbers
+  return (down + 2) * row <= highest * where.scale.count || (down - 1) * row >= lowest * where.scale.count;
 }
 
 // The pixels of a picture: `rows` begin `stride` bytes apart.
@@ -259,53 +296,112 @@ struct source_pixels {
   int height;
 };
 
-template <line_form Form>
-inline void copy_run(std::uint8_t* to, const source_pixels& from, walk_of_line w, std::int64_t count) {
-  constexpr std::size_t step = bytes_of(Form);
-  for (std::int64_t k = 0; k < count; ++k, to += step, w.u += w.du, w.v += w.dv)
-    store_pixel<Form>(to, from.rows + static_cast<std::size_t>(w.v >> 16) * from.stride +
-                            static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel);
+// The largest side of a picture that is copied: its places in 16.16 then stay within 32 bits.
+inline constexpr int most_copied_pixels = 32767;
+
+// A place or a step of a picture that repeats, brought to its first copy: 0 up to `span`.
+constexpr std::int64_t wrapped(std::int64_t at, std::int64_t span) { return (at % span + span) % span; }
+
+// The pixel at column `u` and row `v`, both in 16.16.
+inline const std::uint8_t* pixel_at(source_pixels from, std::uint32_t u, std::uint32_t v) {
+  return from.rows + static_cast<std::size_t>(v >> 16) * from.stride +
+         static_cast<std::size_t>(u >> 16) * bytes_of_a_pixel;
 }
 
-// The same, over a picture that goes on in every direction: the place wraps to the picture.
 template <line_form Form>
-inline void copy_repeated(std::uint8_t* to, const source_pixels& from, walk_of_line w, std::int64_t count) {
+inline void copy_run(std::uint8_t* to, const source_pixels from, const walk_of_line& w, std::int64_t count) {
   constexpr std::size_t step = bytes_of(Form);
-  const std::int64_t wide = from.width, high = from.height;
-  for (std::int64_t k = 0; k < count; ++k, to += step, w.u += w.du, w.v += w.dv) {
-    const std::int64_t u = (w.u >> 16) % wide, v = (w.v >> 16) % high;
-    store_pixel<Form>(to, from.rows + static_cast<std::size_t>(v < 0 ? v + high : v) * from.stride +
-                            static_cast<std::size_t>(u < 0 ? u + wide : u) * bytes_of_a_pixel);
+  // Every place of the run lies in the picture, so 32 bits hold it, also for a step backwards.
+  std::uint32_t u = static_cast<std::uint32_t>(w.u), v = static_cast<std::uint32_t>(w.v);
+  const auto du = static_cast<std::uint32_t>(w.du), dv = static_cast<std::uint32_t>(w.dv);
+  for (auto k = static_cast<std::int32_t>(count); k > 0; --k, to += step, u += du, v += dv)
+    store_pixel<Form>(to, pixel_at(from, u, v));
+}
+
+// The same, over a picture that goes on in every direction. The place and the step are kept inside the
+// picture, so that a pixel costs an addition and a comparison, not two divisions.
+template <line_form Form>
+inline void copy_repeated(std::uint8_t* to, const source_pixels from, const walk_of_line& w, std::int64_t count) {
+  constexpr std::size_t step = bytes_of(Form);
+  const std::int64_t wide = std::int64_t{from.width} * whole_step, high = std::int64_t{from.height} * whole_step;
+  std::uint32_t u = static_cast<std::uint32_t>(wrapped(w.u, wide)), v = static_cast<std::uint32_t>(wrapped(w.v, high));
+  const auto du = static_cast<std::uint32_t>(wrapped(w.du, wide)), dv = static_cast<std::uint32_t>(wrapped(w.dv, high));
+  for (auto k = static_cast<std::int32_t>(count); k > 0; --k, to += step) {
+    store_pixel<Form>(to, pixel_at(from, u, v));
+    u += du, v += dv;
+    if (u >= static_cast<std::uint32_t>(wide)) u -= static_cast<std::uint32_t>(wide);
+    if (v >= static_cast<std::uint32_t>(high)) v -= static_cast<std::uint32_t>(high);
+  }
+}
+
+// The forms whose pixels are those of a picture, as they are or with their two bytes changed over.
+template <line_form Form>
+inline constexpr bool copies_in_blocks =
+    Form == (sixteen_bits ? line_form::rgb565 : line_form::xrgb8888) ||
+    (sixteen_bits && Form == line_form::rgb565_swapped);
+
+// `count` pixels of one row of a picture, which lie one after another in the line as well.
+template <line_form Form>
+inline void copy_block(std::uint8_t* to, const std::uint8_t* from, std::size_t count) {
+  if constexpr (Form != line_form::rgb565_swapped) {
+    std::memcpy(to, from, count * bytes_of_a_pixel);
+  } else {
+    // Both lie on a multiple of two bytes when LVGL's buffers do: a pixel is then one load and one store.
+    if constexpr (LV_DRAW_BUF_ALIGN % 2 == 0) to = std::assume_aligned<2>(to), from = std::assume_aligned<2>(from);
+    for (std::size_t k = 0; k < count; ++k) {
+      std::uint16_t pixel;
+      copy_two(&pixel, from + 2 * k);
+      pixel = std::byteswap(pixel);
+      copy_two(to + 2 * k, &pixel);
+    }
+  }
+}
+
+// A run that is not turned and at its own size: a row of the picture, or with `repeat` the row over and over.
+template <line_form Form>
+inline void copy_straight(std::uint8_t* to, const source_pixels& from, const walk_of_line& w, std::int64_t count,
+                          bool repeat) {
+  const std::int64_t wide = std::int64_t{from.width} * whole_step, high = std::int64_t{from.height} * whole_step;
+  int column = static_cast<int>((repeat ? wrapped(w.u, wide) : w.u) >> 16);
+  const std::uint8_t* row = from.rows + static_cast<std::size_t>((repeat ? wrapped(w.v, high) : w.v) >> 16) * from.stride;
+  for (auto left = static_cast<int>(count); left > 0; column = 0) {
+    const int piece = std::min(left, from.width - column);
+    copy_block<Form>(to, row + static_cast<std::size_t>(column) * bytes_of_a_pixel, static_cast<std::size_t>(piece));
+    to += static_cast<std::size_t>(piece) * bytes_of(Form);
+    left -= piece;
   }
 }
 
 // The columns of the line that the picture covers. A repeated picture covers them all.
 inline steps_inside covered(const painted_line& line, const walk_of_line& w, const source_pixels& from,
                             bool repeat) {
-  steps_inside r{0, line.right() - line.left()};
-  if (repeat) return r;
-  r = within(r, w.u, w.du, std::int64_t{from.width} * whole_step);
-  return within(r, w.v, w.dv, std::int64_t{from.height} * whole_step);
+  const std::int64_t count = line.right() - line.left();
+  steps_inside r{0, count};
+  const std::int64_t wide = std::int64_t{from.width} * whole_step, high = std::int64_t{from.height} * whole_step;
+  const auto holds = [](std::int64_t at, std::int64_t limit) { return at >= 0 && at < limit; };
+  // Both ends inside: so is all between, and no division has to find the ends.
+  if (repeat || (holds(w.u, wide) && holds(w.v, high) && holds(w.u + (count - 1) * w.du, wide) &&
+                 holds(w.v + (count - 1) * w.dv, high)))
+    return r;
+  r = within(r, w.u, w.du, wide);
+  return within(r, w.v, w.dv, high);
 }
 
 // A run of pixels of the picture into the line, in the form of the line.
 template <line_form Form>
 inline void write_run(std::uint8_t* to, const source_pixels& from, const walk_of_line& w, std::int64_t count,
                       bool repeat) {
-  // Not turned and at its own size, in the display's own form: the row is one block.
-  constexpr bool native = Form == (sixteen_bits ? line_form::rgb565 : line_form::xrgb8888);
+  if constexpr (copies_in_blocks<Form>)
+    if (w.du == whole_step && w.dv == 0) return copy_straight<Form>(to, from, w, count, repeat);
   if (repeat)
     copy_repeated<Form>(to, from, w, count);
-  else if (native && w.du == whole_step && w.dv == 0)
-    std::memcpy(to, from.rows + static_cast<std::size_t>(w.v >> 16) * from.stride +
-                        static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel,
-                static_cast<std::size_t>(count) * bytes_of_a_pixel);
   else
     copy_run<Form>(to, from, w, count);
 }
 
 inline void copy_placed(painted_line& line, const source_pixels& from, const placement& where) {
   if (where.scale.count <= 0) return;
+  if (!where.repeat && passes_by(line, from.width, from.height, where)) return;
   walk_of_line w = walked(line, where);
   const steps_inside r = covered(line, w, from, where.repeat);
   if (r.first >= r.last) return;
@@ -314,6 +410,117 @@ inline void copy_placed(painted_line& line, const source_pixels& from, const pla
   with_form(line_access::form(line), [&](auto form) {
     write_run<form()>(to, from, w, r.last - r.first, where.repeat);
   });
+}
+
+// ---- a band at once ---------------------------------------------------------------------------------
+
+// The lines of a widget that LVGL draws in one go: columns [left, right) of lines [top, bottom), of a widget
+// `width` by `height`. `first` is the pixel of column left of line top, and the lines lie `row_bytes` apart.
+struct pixel_band {
+  std::uint8_t* first;
+  std::size_t row_bytes;
+  line_form form;
+  int left, right, top, bottom, width, height;
+};
+
+// The narrowest strip that a band is cut into.
+inline constexpr int narrowest_strip = 16;
+
+// How wide a strip of a band may be, so that the rows of the picture it reads stay in a data cache of
+// `cache` bytes: a turned line crosses more rows the longer it is, the steeper the turn and the smaller the
+// picture is drawn. No cache, or no turn: the whole band.
+inline int strip_width(std::size_t cache, std::size_t stride, const placement& where, int whole) {
+  const std::int64_t steep = std::abs(sine_of(where.turn.tenths));
+  if (cache == 0 || stride == 0 || steep == 0) return whole;
+  const std::int64_t rows = static_cast<std::int64_t>(cache / stride);
+  const std::int64_t across = rows * where.scale.count * whole_step / (steep * LV_SCALE_NONE);
+  return static_cast<int>(std::clamp<std::int64_t>(across, std::min(narrowest_strip, whole), whole));
+}
+
+// The number of each line of a band, divided by `by`, rounded down, without a division for each line.
+struct rows_divided {
+  std::int64_t whole, rest, step_whole, step_rest, by;
+  rows_divided(std::int64_t first, std::int64_t step, std::int64_t divisor)
+      : whole(floor_div(first, divisor)),
+        rest(first - whole * divisor),
+        step_whole(floor_div(step, divisor)),
+        step_rest(step - step_whole * divisor),
+        by(divisor) {}
+  void next() {
+    whole += step_whole, rest += step_rest;
+    if (rest >= by) rest -= by, ++whole;
+  }
+};
+
+// The walk of the first column of every line of a band over a picture, as walked() gives it for one line.
+struct walk_of_band {
+  rows_divided u, v;
+  std::int64_t pivot_u, pivot_v;
+  std::int32_t du, dv;
+};
+
+inline walk_of_band walked(const pixel_band& band, const placement& where) {
+  const std::int64_t cos = sine_of(where.turn.tenths + 90 * tenths_in_a_degree);
+  const std::int64_t sin = sine_of(where.turn.tenths);
+  const std::int64_t size = where.scale.count;
+  const std::int64_t dx = 2 * (std::int64_t{band.left} - where.at.x) + 1;
+  const std::int64_t dy = 2 * (std::int64_t{band.top} - where.at.y) + 1;
+  const auto step = [&](std::int64_t by) {
+    return static_cast<std::int32_t>(by) * LV_SCALE_NONE / where.scale.count;
+  };
+  return {{(cos * dx + sin * dy) * LV_SCALE_NONE, 2 * sin * LV_SCALE_NONE, 2 * size},
+          {(cos * dy - sin * dx) * LV_SCALE_NONE, 2 * cos * LV_SCALE_NONE, 2 * size},
+          std::int64_t{where.pivot.x} * whole_step, std::int64_t{where.pivot.y} * whole_step, step(cos), step(-sin)};
+}
+
+// Whether no pixel of columns [first, last] of the band can lie over the picture, told by its four corners:
+// the walk only rises or only falls along a line and down a column.
+inline bool passes_by(walk_of_band walk, int first, int last, int lines, const source_pixels& from) {
+  const std::int64_t n = lines - 1;
+  const auto down = [n](const rows_divided& r) {
+    return n * r.step_whole + (r.rest + n * r.step_rest) / r.by;
+  };
+  const auto outside = [](std::int64_t top, std::int64_t fall, std::int64_t left, std::int64_t right,
+                          std::int64_t limit) {
+    const std::int64_t low = top + std::min<std::int64_t>(fall, 0) + std::min(left, right);
+    const std::int64_t high = top + std::max<std::int64_t>(fall, 0) + std::max(left, right);
+    return high < 0 || low >= limit;
+  };
+  return outside(walk.u.whole + walk.pivot_u, down(walk.u), std::int64_t{first} * walk.du,
+                 std::int64_t{last} * walk.du, std::int64_t{from.width} * whole_step) ||
+         outside(walk.v.whole + walk.pivot_v, down(walk.v), std::int64_t{first} * walk.dv,
+                 std::int64_t{last} * walk.dv, std::int64_t{from.height} * whole_step);
+}
+
+// Columns [first, last) of the band, counted from its left, one line after another.
+inline void copy_strip(const pixel_band& band, const source_pixels& from, bool repeat, walk_of_band walk,
+                       int first, int last) {
+  const std::size_t pixel = bytes_of(band.form);
+  std::uint8_t* row = band.first + static_cast<std::size_t>(first) * pixel;
+  for (int y = band.top; y < band.bottom; ++y, row += band.row_bytes, walk.u.next(), walk.v.next()) {
+    const painted_line line =
+      line_access::make(row, band.form, y, band.left + first, band.left + last, band.width, band.height);
+    walk_of_line w{walk.u.whole + walk.pivot_u + std::int64_t{first} * walk.du,
+                   walk.v.whole + walk.pivot_v + std::int64_t{first} * walk.dv, walk.du, walk.dv};
+    const steps_inside r = covered(line, w, from, repeat);
+    if (r.first >= r.last) continue;
+    w.u += r.first * w.du, w.v += r.first * w.dv;
+    with_form(band.form, [&](auto form) {
+      write_run<form()>(row + static_cast<std::size_t>(r.first) * pixel, from, w, r.last - r.first, repeat);
+    });
+  }
+}
+
+// What copy_placed() puts into each line of a band, set up once for the band and written strip by strip.
+inline void copy_band(const pixel_band& band, const source_pixels& from, const placement& where, int strip) {
+  if (where.scale.count <= 0) return;
+  const walk_of_band walk = walked(band, where);
+  const int columns = band.right - band.left, lines = band.bottom - band.top;
+  for (int first = 0; first < columns; first += strip) {
+    const int last = std::min(first + strip, columns);
+    if (where.repeat || !passes_by(walk, first, last - 1, lines, from))
+      copy_strip(band, from, where.repeat, walk, first, last);
+  }
 }
 
 // ---- the node ---------------------------------------------------------------------------------------
@@ -330,9 +537,9 @@ inline void finish_drawing(lv_layer_t* layer, lv_display_t* display) {
   }
 }
 
-// Calls `each` with every line of the widget that the event's layer draws.
+// Calls `each` with the band of the widget that the event's layer draws, once what lies under it is drawn.
 template <class Each>
-inline void paint_lines(lv_event_t* e, Each each) {
+inline void paint_band(lv_event_t* e, Each each) {
   lv_layer_t* layer = lv_event_get_layer(e);
   const std::optional<line_form> form = line_form_of(layer->color_format);
   if (!form) {
@@ -347,13 +554,23 @@ inline void paint_lines(lv_event_t* e, Each each) {
   if (piece.x1 > piece.x2 || piece.y1 > piece.y2) return;
   finish_drawing(layer, lv_obj_get_display(lv_event_get_current_target_obj(e)));
   if (lv_draw_layer_alloc_buf(layer) == nullptr) return;
-  for (int y = piece.y1; y <= piece.y2; ++y) {
-    painted_line line = line_access::make(
-      static_cast<std::uint8_t*>(lv_draw_buf_goto_xy(layer->draw_buf, static_cast<std::uint32_t>(piece.x1 - layer->buf_area.x1),
-                                                     static_cast<std::uint32_t>(y - layer->buf_area.y1))),
-      *form, y - area.y1, piece.x1 - area.x1, piece.x2 - area.x1 + 1, area.x2 - area.x1 + 1, area.y2 - area.y1 + 1);
-    each(line);
-  }
+  each(pixel_band{static_cast<std::uint8_t*>(lv_draw_buf_goto_xy(
+                    layer->draw_buf, static_cast<std::uint32_t>(piece.x1 - layer->buf_area.x1),
+                    static_cast<std::uint32_t>(piece.y1 - layer->buf_area.y1))),
+                  layer->draw_buf->header.stride, *form, piece.x1 - area.x1, piece.x2 - area.x1 + 1,
+                  piece.y1 - area.y1, piece.y2 - area.y1 + 1, area.x2 - area.x1 + 1, area.y2 - area.y1 + 1});
+}
+
+// Calls `each` with every line of that band.
+template <class Each>
+inline void paint_lines(lv_event_t* e, Each each) {
+  paint_band(e, [&](const pixel_band& band) {
+    std::uint8_t* row = band.first;
+    for (int y = band.top; y < band.bottom; ++y, row += band.row_bytes) {
+      painted_line line = line_access::make(row, band.form, y, band.left, band.right, band.width, band.height);
+      each(line);
+    }
+  });
 }
 
 template <class... Deps>
@@ -427,6 +644,8 @@ void painted(F, const T&...) = delete(
 // pixel is the picture's nearest one. Columns that the picture does not reach keep what they hold.
 template <int Width, int Height>
 void copy_turned(painted_line& line, const pixels<Width, Height>& picture, const placement& where) {
+  static_assert(Width <= detail::most_copied_pixels && Height <= detail::most_copied_pixels,
+                "crui::copy_turned copies a picture of at most 32767 pixels a side");
   detail::copy_placed(line, {picture.rows().data(), pixels<Width, Height>::stride(), Width, Height}, where);
 }
 

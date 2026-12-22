@@ -1,0 +1,86 @@
+#pragma once
+
+// Editor stub of crui/collage.hpp: pictures laid in one collage, placed, sized and turned together.
+//
+//   constinit crui::collage_pictures<2> pictures;
+//   constinit crui::state zoom{crui::scale{256}};
+//
+//   pictures.put(0, tile, {-128, -128});
+//   crui::group(crui::collage({.scale = crui::bind(zoom)}, pictures))
+
+#include <crui/detail/missing.hpp>
+#include <crui/display.hpp>
+#include <crui/pixels.hpp>
+#include <crui/state.hpp>
+#include <crui/tree.hpp>
+#include <crui/units.hpp>
+
+#include <concepts>
+#include <cstddef>
+
+namespace crui::detail {
+template <>
+inline constexpr bool included<"crui/collage.hpp"> = true;
+}  // namespace crui::detail
+
+namespace crui {
+
+/// The pictures of a crui::collage, a fixed number of slots that the program fills. Slot 0 is drawn first.
+/// A slot keeps the address of its picture's pixels, so the picture must stay while it is shown.
+template <std::size_t N>
+  requires detail::collage_slots<N> && detail::included<"crui/collage.hpp">
+class collage_pictures<N> {
+ public:
+  collage_pictures() = default;
+  collage_pictures(const collage_pictures&) = delete("a crui::collage keeps the address of its pictures");
+  collage_pictures& operator=(const collage_pictures&) = delete("a crui::collage keeps the address of its pictures");
+
+  /// Shows `picture` in `slot`, its top left corner at `at` of the collage.
+  template <int Width, int Height>
+  void put(std::size_t, const pixels<Width, Height>&, point) {}
+  template <int Width, int Height>
+  void put(std::size_t, const pixels<Width, Height>&&, point) =
+    delete("the collage keeps the address of the picture: it must outlive the call");
+  /// The same, the picture going on in every direction.
+  template <int Width, int Height>
+  void put_repeated(std::size_t, const pixels<Width, Height>&, point) {}
+  template <int Width, int Height>
+  void put_repeated(std::size_t, const pixels<Width, Height>&&, point) =
+    delete("the collage keeps the address of the picture: it must outlive the call");
+  void hide(std::size_t) {}
+  /// Draws the collage again: call it when the pixels of a shown picture have changed.
+  void changed() {}
+};
+
+namespace detail {
+template <class T>
+struct collage_follows {
+  constexpr collage_follows() = default;
+  template <class U>
+    requires std::same_as<U, T>
+  constexpr collage_follows(binding<U>) {}
+};
+template <std::size_t N>
+struct collage_node {};
+template <std::size_t N>
+inline constexpr bool is_structural<collage_node<N>> = true;
+}  // namespace detail
+
+/// Where a collage lies: its point (0, 0) at the widget's middle moved by .x and .y, sized and turned about it.
+struct collage_options {
+  detail::collage_follows<crui::scale> scale{};
+  detail::collage_follows<crui::decidegrees> turn{};
+  detail::collage_follows<length> x{};
+  detail::collage_follows<length> y{};
+};
+
+/// Shows the pictures in one collage in the widget that holds it.
+template <std::size_t N>
+constexpr detail::collage_node<N> collage(collage_options, const collage_pictures<N>&) {
+  return {};
+}
+template <std::size_t N>
+void collage(collage_options, const collage_pictures<N>&&) =
+  delete("crui::collage keeps the address of its pictures: declare them at namespace scope");
+
+}  // namespace crui

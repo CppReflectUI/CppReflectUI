@@ -21,6 +21,7 @@
 #include <crui/one_of.hpp>
 #include <crui/painted.hpp>
 #include <crui/pixels.hpp>
+#include <crui/collage.hpp>
 #include <crui/shown.hpp>
 #include <crui/pointer.hpp>
 #include <crui/repeat.hpp>
