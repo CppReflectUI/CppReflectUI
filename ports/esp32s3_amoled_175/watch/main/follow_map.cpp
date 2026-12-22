@@ -41,7 +41,8 @@ constexpr int zoom = 15;  // streets show, and a tile is about 800 m at latitude
 constexpr TickType_t looks_again = pdMS_TO_TICKS(500);
 // The handshake of TLS runs on this task's stack, which lies in the external RAM.
 constexpr std::uint32_t task_stack  = 12 * 1024;
-constexpr UBaseType_t task_priority = 2;
+// Below the task that draws, so that a fetch never takes its core from a frame.
+constexpr UBaseType_t task_priority = tskIDLE_PRIORITY;
 
 // The fetched files are stored on the card too, and read from there before the server is asked, so a place
 // seen before shows after a restart with no network. A tile a week old is asked about again. The store holds
