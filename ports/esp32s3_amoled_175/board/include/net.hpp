@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <ctime>
 #include <optional>
 #include <span>
 
@@ -34,8 +35,10 @@ class session {
   session& operator=(const session&) = delete;
 
   // Fetches `url` into `into` and says how many bytes came. Nothing when the board is not online, the
-  // server does not say 200, or the answer does not fit.
-  std::optional<std::size_t> get(const char* url, std::span<std::uint8_t> into);
+  // server does not say 200, or the answer does not fit. With `since` the server is asked to send the file
+  // only if it changed after that time: one that did not is answered with 304 and no bytes.
+  std::optional<std::size_t> get(const char* url, std::span<std::uint8_t> into,
+                                 std::optional<std::time_t> since = std::nullopt);
 
   // The status of the last answer, and 0 when none came: the board was not online, or no connection was made
   // or it broke.
@@ -46,7 +49,8 @@ class session {
 
  private:
   void forget();  // ends the connection
-  std::optional<std::size_t> ask(const char* url, std::span<std::uint8_t> into);  // one request
+  std::optional<std::size_t> ask(const char* url, std::span<std::uint8_t> into,
+                                 std::optional<std::time_t> since);  // one request
 
   const char* agent_;
   void* client_ = nullptr;
