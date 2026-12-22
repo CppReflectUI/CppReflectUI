@@ -10,19 +10,22 @@
   "value": 46584717452
  },
  "esp32s3_flash": {
-  "commit": "165bfc41e90beb739a2d45f7ebad5e92bde9b240",
-  "date": "2026-12-18",
-  "value": 971647
+  "accepted": "The watch grew by features the owner asked for: the phone link, the applications, Wi-Fi weather and the map with its tile rooms (up to PR 442). Accepted by the owner on 2026-12-22.",
+  "commit": "b80dcaf16f16d09a71d9d1b873010e69e6839209",
+  "date": "2026-12-22",
+  "value": 2307941
  },
  "esp32s3_psram": {
-  "commit": "165bfc41e90beb739a2d45f7ebad5e92bde9b240",
-  "date": "2026-12-18",
-  "value": 110592
+  "accepted": "The watch grew by features the owner asked for: the phone link, the applications, Wi-Fi weather and the map with its tile rooms (up to PR 442). Accepted by the owner on 2026-12-22.",
+  "commit": "b80dcaf16f16d09a71d9d1b873010e69e6839209",
+  "date": "2026-12-22",
+  "value": 1308352
  },
  "esp32s3_ram": {
-  "commit": "165bfc41e90beb739a2d45f7ebad5e92bde9b240",
-  "date": "2026-12-18",
-  "value": 174000
+  "accepted": "The watch grew by features the owner asked for: the phone link, the applications, Wi-Fi weather and the map with its tile rooms (up to PR 442). Accepted by the owner on 2026-12-22.",
+  "commit": "b80dcaf16f16d09a71d9d1b873010e69e6839209",
+  "date": "2026-12-22",
+  "value": 196316
  },
  "fonts_drawn": {
   "commit": "b8c1c5bf33c7636b8a3ebcd7ffa3a1f4e5a3a4e7",
