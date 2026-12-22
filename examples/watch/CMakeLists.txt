@@ -45,7 +45,7 @@ foreach(file IN LISTS copied)
 endforeach()
 
 # The parts of the watch's port to the ESP32-S3 that know no board are checked on the desk: what the satellite
-# receiver's text says, what the weather service answers, and what a card's first sector tells.
+# receiver's text says, what the weather service answers, and what a card's first sector tells, and the map's tile files.
 set(port ${PROJECT_SOURCE_DIR}/ports/esp32s3_amoled_175)
 add_executable(board_place_text ${port}/board/tests/place_text.cpp ${port}/board/place_text.cpp)
 target_include_directories(board_place_text PRIVATE ${port}/board/include)
@@ -61,9 +61,12 @@ target_compile_features(board_png_rows PRIVATE cxx_std_26)
 # The tile arithmetic of the map knows no screen either.
 add_executable(watch_tiles tests/tiles.cpp tiles.cpp)
 target_compile_features(watch_tiles PRIVATE cxx_std_26)  # the editor check reads the file with these flags
+add_executable(board_tile_store ${port}/watch/tests/tile_store.cpp ${port}/watch/main/tile_store.cpp)
+target_include_directories(board_tile_store PRIVATE ${port}/watch/main ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(board_tile_store PRIVATE cxx_std_26)
 add_executable(board_card_sector ${port}/board/tests/card_sector.cpp)
 target_include_directories(board_card_sector PRIVATE ${port}/board)
-foreach(check board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report)
+foreach(check board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()

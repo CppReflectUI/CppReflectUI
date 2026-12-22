@@ -3,6 +3,7 @@
 #include "png_rows.hpp"
 #include "screens/pages.hpp"
 #include "shell.hpp"
+#include "tile_store.hpp"
 #include "tiles.hpp"
 
 #include "esp_heap_caps.h"
@@ -12,6 +13,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
+#include <card.hpp>
 #include <net.hpp>
 #include <place.hpp>
 
@@ -40,8 +42,12 @@ constexpr TickType_t looks_again = pdMS_TO_TICKS(500);
 constexpr std::uint32_t task_stack  = 12 * 1024;
 constexpr UBaseType_t task_priority = 2;
 
-// The files that were fetched, kept so that a tile is asked for once while the watch runs: each in memory of
-// its own size, up to a sum, so a map that is moved about and back asks for nothing. A tile of a town was 14
+// The fetched files are stored on the card too, and read from there before the server is asked, so a place
+// seen before shows after a restart with no network.
+constexpr const char* stored_in = "/card/tiles";
+
+// The files that were fetched or read from the card, kept so that a tile is asked for once while the watch
+// runs: each in memory of its own size, up to a sum, so a map that is moved about and back asks for nothing. A tile of a town was 14
 // to 41 KB.
 constexpr std::size_t largest_file = 64 * 1024;
 constexpr std::size_t kept_files   = 96;
@@ -61,6 +67,7 @@ constinit std::array<kept, kept_files> files{};
 // the fetching task. The page is touched by the drawing task alone.
 constinit watch::map_point home{};
 constinit bool home_is_new = false;
+constinit bool has_home    = false;
 constinit watch::map_point wanted{};
 constinit bool is_wanted = false;
 
@@ -117,15 +124,34 @@ void keep(const watch::tile& which, std::size_t bytes) {
   xSemaphoreGive(guard);
 }
 
-// Whether the tile is kept, fetching it when it is not.
-bool have(board::session& osm, const watch::tile& which) {
+// Whether the tile is kept now, reading it from the card when only that has it. No request is made.
+bool have_stored(const watch::tile& which) {
   if (kept* held = kept_of(which)) return held->stamp = views, true;
+  const auto came = tile_store::read(stored_in, which, {arrived, largest_file});
+  if (came) keep(which, *came);
+  return came.has_value();
+}
+
+// Whether the tile is kept, fetching it when neither memory nor the card has it.
+bool have(board::session& osm, const watch::tile& which) {
+  if (have_stored(which)) return true;
   char address[longest_address];
   std::snprintf(address, sizeof address, tile_address, which.zoom, static_cast<long>(which.x),
                 static_cast<long>(which.y));
   const auto came = osm.get(address, {arrived, largest_file});
-  if (came) keep(which, *came);
-  return came.has_value();
+  if (!came) return false;
+  keep(which, *came);
+  if (!tile_store::keep(stored_in, which, {arrived, *came})) ESP_LOGW(tag, "a tile was not stored on the card");
+  return true;
+}
+
+// Reads what the card has of the view into memory. The console says how many, never which: a tile's number
+// tells the place.
+void load(const watch::tile_view& view) {
+  int loaded = 0;
+  for (const watch::placed_tile& placed : view)
+    if (placed.exists && kept_of(placed.which) == nullptr) loaded += have_stored(placed.which);
+  if (loaded != 0) ESP_LOGI(tag, "%d tiles read from the card", loaded);
 }
 
 int missing(const watch::tile_view& view) {
@@ -151,6 +177,7 @@ void say_where(const std::optional<board::place>& here) {
   xSemaphoreTake(guard, portMAX_DELAY);
   home_is_new = home_is_new || !(at == home);
   home        = at;
+  has_home    = true;
   xSemaphoreGive(guard);
 }
 
@@ -166,10 +193,20 @@ std::optional<watch::map_point> where_it_rests() {
   return rests ? std::optional{at} : std::nullopt;
 }
 
+// Where the wearer is, when that is known: the view a map opens at.
+std::optional<watch::map_point> where_home_is() {
+  xSemaphoreTake(guard, portMAX_DELAY);
+  const auto at = has_home ? std::optional{home} : std::nullopt;
+  xSemaphoreGive(guard);
+  return at;
+}
+
 // One look: true when there was nothing to do or the view is whole.
 bool look(board::session& osm) {
   say_where(board::last_place());
   const auto centre = where_it_rests();
+  // The card first, with no network and before the map is opened, so that it opens with its tiles.
+  if (const auto view = centre ? centre : where_home_is()) load(watch::tiles_at(*view, watch::across));
   if (!map_is_open.load() || !centre || !board::online()) return true;
   return fill(osm, watch::tiles_at(*centre, watch::across)) || !map_is_open.load();
 }
