@@ -105,6 +105,8 @@ Decided 2026-12-15, in an interview over the questions above.
 
 Slices: the recorder and steps on the host with the Markdown report (built: `include/crui/scenario.hpp`, `tools/scenario_report.py`); the board's trace, the serial runner, reset detection and frame budgets; the HTML report; the skill, the definition of done and the hook; the MCP tools.
 
+State on 2026-12-22. The watch's journeys are scenarios in `examples/watch/scenarios/` (face, launcher, map, route, messages), one ctest each; `main.cpp` still checks the player, the agenda and the small applications. `tools/scenario_report.py --html` writes a page of steps and results; pictures and frame-time charts are not built, because no line of a scenario carries them. Decision 2 is not met as written: a scenario cannot reach a page's widgets by id from outside the page's file, so it finds them by the text they show (`crui::widget_with_text`) or by what a press would reach (`crui::widget_at`). The scenarios are not built for the board; `crui::encode_png` takes about 870 KB of LVGL's heap for one picture of the watch, more than the board's pool, so those expectations need the board's own capture (section (e)).
+
 ## (e) A picture of the screen from the board itself (2026-12-18)
 
 The question: a test on the ESP32-S3 AMOLED 1.75 board ends with a picture of what the panel shows, with nobody at the desk. A frame is 466 x 466 pixels of RGB565, 434,312 bytes.

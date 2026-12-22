@@ -55,6 +55,8 @@ RESULT a tap 1 passed 1 failed
 
 `--run <program> <arguments>`, at the end of the command, runs the program and reads what it prints; `--check` then also fails when the program ends with another status than 0. `--log run.log` keeps the lines read, and `--html report.html` writes the report as one HTML page that needs no other file. The page holds the steps and their results, no pictures.
 
+The watch example keeps its scenarios beside it, in [examples/watch/scenarios](../examples/watch/scenarios), one file for each journey and one test for each scenario.
+
 ## Follow a widget on the screen
 
 `crui::track seen{widget};` follows a widget as the user sees it. Each time LVGL has drawn and the widget stands elsewhere, has another size, or was hidden or shown, the track keeps a `crui::sighting`: the time, the `crui::area` on the screen, and whether it is hidden. Expectations read the track:

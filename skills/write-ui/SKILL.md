@@ -100,6 +100,6 @@ CppReflectUI turns a mistake into a compile error whose message says how to fix 
 
 Reproduce it before explaining it: [CLAUDE.md](../../CLAUDE.md), "A bug the user sees or touches".
 
-- Drive the pointer in the program's own test and end with a capture of the screen, as `swipe_there_and_back` in [examples/watch/main.cpp](../../examples/watch/main.cpp) does.
+- Drive the pointer in the program's own test and end with a capture of the screen, as `a_swipe_back_during_a_slide` in [examples/watch/scenarios/face.cpp](../../examples/watch/scenarios/face.cpp) does.
 - On a board, [tools/board_screen.py](../../tools/board_screen.py) moves a finger and takes a picture over the console.
 - A widget whose children can lie outside it, even while they slide, scrolls under a finger and takes the swipe: give it `.scroll_dir = "none"`. The holder of `crui::shown` does that itself.
