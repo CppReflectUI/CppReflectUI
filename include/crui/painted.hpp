@@ -170,12 +170,15 @@ class painted_line {
 };
 
 // Where a picture lies on a painted widget: its pixel `pivot` at the widget's place `at`, sized by
-// `scale` and turned clockwise by `turn` about that place.
+// `scale` and turned clockwise by `turn` about that place, in tenths of a degree so that a twist turns
+// smoothly. With `repeat` the picture goes on in every direction, a pixel `width` further being the same
+// pixel again: a ground of squares.
 struct placement {
   point at{};
   point pivot{};
   crui::scale scale{};
-  crui::angle turn{};
+  crui::decidegrees turn{};
+  bool repeat = false;
 };
 
 }  // namespace crui
@@ -194,11 +197,22 @@ struct line_access {
 inline constexpr std::int32_t whole_step = 1 << 16;
 
 // The sine of a whole number of degrees in those numbers, exactly 1 and -1 where it is.
-inline std::int32_t sine_of(std::int32_t degrees) {
+inline std::int32_t sine_of_degrees(std::int32_t degrees) {
   const std::int32_t s = lv_trigo_sin(static_cast<std::int16_t>(degrees % 360));
   if (s >= LV_TRIGO_SIN_MAX - 1) return whole_step;
   if (s <= 1 - LV_TRIGO_SIN_MAX) return -whole_step;
   return s * (whole_step >> LV_TRIGO_SHIFT);
+}
+
+inline constexpr std::int32_t tenths_in_a_degree = 10;
+inline constexpr std::int32_t tenths_in_a_turn = 360 * tenths_in_a_degree;
+
+// The sine of a number of tenths of a degree, between the sines of the two whole degrees around it.
+inline std::int32_t sine_of(std::int32_t tenths) {
+  const std::int32_t at = ((tenths % tenths_in_a_turn) + tenths_in_a_turn) % tenths_in_a_turn;
+  const std::int32_t degree = at / tenths_in_a_degree, part = at % tenths_in_a_degree;
+  const std::int32_t from = sine_of_degrees(degree);
+  return from + (sine_of_degrees(degree + 1) - from) * part / tenths_in_a_degree;
 }
 
 constexpr std::int64_t floor_div(std::int64_t a, std::int64_t b) { return a / b - (a % b != 0 && (a % b < 0) != (b < 0)); }
@@ -226,8 +240,8 @@ struct walk_of_line {
 // The place in the picture of the middle of the line's first pixel, and the step per column: the
 // widget's place turned back and sized back about `where.at`.
 inline walk_of_line walked(const painted_line& line, const placement& where) {
-  const std::int64_t cos = sine_of(where.turn.degrees % 360 + 90);
-  const std::int64_t sin = sine_of(where.turn.degrees);
+  const std::int64_t cos = sine_of(where.turn.tenths + 90 * tenths_in_a_degree);
+  const std::int64_t sin = sine_of(where.turn.tenths);
   const std::int64_t size = where.scale.count;
   // Twice the way from `at` to the middle of the pixel, so that it is a whole number.
   const std::int64_t dx = 2 * (std::int64_t{line.left()} - where.at.x) + 1;
@@ -253,25 +267,52 @@ inline void copy_run(std::uint8_t* to, const source_pixels& from, walk_of_line w
                             static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel);
 }
 
+// The same, over a picture that goes on in every direction: the place wraps to the picture.
+template <line_form Form>
+inline void copy_repeated(std::uint8_t* to, const source_pixels& from, walk_of_line w, std::int64_t count) {
+  constexpr std::size_t step = bytes_of(Form);
+  const std::int64_t wide = from.width, high = from.height;
+  for (std::int64_t k = 0; k < count; ++k, to += step, w.u += w.du, w.v += w.dv) {
+    const std::int64_t u = (w.u >> 16) % wide, v = (w.v >> 16) % high;
+    store_pixel<Form>(to, from.rows + static_cast<std::size_t>(v < 0 ? v + high : v) * from.stride +
+                            static_cast<std::size_t>(u < 0 ? u + wide : u) * bytes_of_a_pixel);
+  }
+}
+
+// The columns of the line that the picture covers. A repeated picture covers them all.
+inline steps_inside covered(const painted_line& line, const walk_of_line& w, const source_pixels& from,
+                            bool repeat) {
+  steps_inside r{0, line.right() - line.left()};
+  if (repeat) return r;
+  r = within(r, w.u, w.du, std::int64_t{from.width} * whole_step);
+  return within(r, w.v, w.dv, std::int64_t{from.height} * whole_step);
+}
+
+// A run of pixels of the picture into the line, in the form of the line.
+template <line_form Form>
+inline void write_run(std::uint8_t* to, const source_pixels& from, const walk_of_line& w, std::int64_t count,
+                      bool repeat) {
+  // Not turned and at its own size, in the display's own form: the row is one block.
+  constexpr bool native = Form == (sixteen_bits ? line_form::rgb565 : line_form::xrgb8888);
+  if (repeat)
+    copy_repeated<Form>(to, from, w, count);
+  else if (native && w.du == whole_step && w.dv == 0)
+    std::memcpy(to, from.rows + static_cast<std::size_t>(w.v >> 16) * from.stride +
+                        static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel,
+                static_cast<std::size_t>(count) * bytes_of_a_pixel);
+  else
+    copy_run<Form>(to, from, w, count);
+}
+
 inline void copy_placed(painted_line& line, const source_pixels& from, const placement& where) {
   if (where.scale.count <= 0) return;
   walk_of_line w = walked(line, where);
-  steps_inside r{0, line.right() - line.left()};
-  r = within(r, w.u, w.du, std::int64_t{from.width} * whole_step);
-  r = within(r, w.v, w.dv, std::int64_t{from.height} * whole_step);
+  const steps_inside r = covered(line, w, from, where.repeat);
   if (r.first >= r.last) return;
   w.u += r.first * w.du, w.v += r.first * w.dv;
   std::uint8_t* to = line_access::at(line, line.left() + static_cast<int>(r.first));
-  const std::int64_t count = r.last - r.first;
   with_form(line_access::form(line), [&](auto form) {
-    // Not turned and at its own size, in the display's own form: the row is one block.
-    constexpr bool native = form() == (sixteen_bits ? line_form::rgb565 : line_form::xrgb8888);
-    if (native && w.du == whole_step && w.dv == 0)
-      std::memcpy(to, from.rows + static_cast<std::size_t>(w.v >> 16) * from.stride +
-                        static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel,
-                  static_cast<std::size_t>(count) * bytes_of_a_pixel);
-    else
-      copy_run<form()>(to, from, w, count);
+    write_run<form()>(to, from, w, r.last - r.first, where.repeat);
   });
 }
 
