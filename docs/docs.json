@@ -146,7 +146,8 @@
     {
       "title": "Tools",
       "pages": [
-        "editor-support.md"
+        "editor-support.md",
+        "resources.md"
       ]
     },
     {
