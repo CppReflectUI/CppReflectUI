@@ -18,7 +18,8 @@ The text between them belongs to this tool. The keys are:
 - `count.<what>`: counted in the repository each time, never stored (COUNTED): `test_sources_more_than`
   (the C++ files at the top of tests/, rounded down to a multiple of SOURCES_STEP and below the count), `reference_pictures` (tests/ref/*.png), `cost_probes` (the
   compile probes of tools/metrics/probes.json), `presets_push` and `presets_nightly` (the presets of
-  CMakePresets.json that .github/workflows/ci.yml and nightly.yml name).
+  CMakePresets.json that .github/workflows/ci.yml and nightly.yml name), `watch_screens` (the pages that
+  examples/watch/screens/pages.hpp declares).
 - `migration.<toolkit>.works` and `migration.<toolkit>.concepts`: the concepts of a toolkit in
   docs/migration/coverage.json that work, and all of them, as tools/migration_matrix.py counts them.
 - Any other key is a field of tools/metrics/numbers.json: `arm_m4.<program>.<field>` from the
@@ -88,7 +89,13 @@ def compile_probes(root: pathlib.Path) -> int:
     return sum(1 for p in probes if p["kind"] == "compile")
 
 
+def watch_screens(root: pathlib.Path) -> int:
+    pages_hpp = (root / "examples" / "watch" / "screens" / "pages.hpp").read_text(encoding="utf-8")
+    return len(re.findall(r"^extern const crui::page ", pages_hpp, re.M))
+
+
 COUNTED = {
+    "count.watch_screens": watch_screens,
     "count.test_sources_more_than": lambda root: more_than(len(list((root / "tests").glob("*.cpp"))), SOURCES_STEP),
     "count.reference_pictures": lambda root: len([f for f in (root / "tests" / "ref").glob("*.png") if not f.stem.endswith("_err")]),
     "count.cost_probes": compile_probes,
