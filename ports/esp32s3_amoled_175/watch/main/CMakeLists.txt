@@ -3,3 +3,5 @@ set(watch ${CMAKE_CURRENT_LIST_DIR}/../../../../examples/watch)
 file(GLOB pages ${watch}/shell.cpp ${watch}/tiles.cpp ${watch}/messages.cpp ${watch}/screens/*.cpp ${watch}/design/font_*.cpp)
 idf_component_register(SRCS main.cpp forecast.cpp follow_weather.cpp png_rows.cpp png_inflate.cpp follow_map.cpp tile_store.cpp ${pages} INCLUDE_DIRS ${watch}
                        PRIV_REQUIRES board esp_rom LDFRAGMENTS linker.lf)
+# The settings of the watch: the facts of this chip.
+cppreflectui_settings(${COMPONENT_LIB} ../cppreflectui.json)
