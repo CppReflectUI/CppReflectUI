@@ -65,11 +65,18 @@ struct limit_settings {
   pixel_count compile_time_image{128 * 128};
 };
 
+/// Facts of the chip the program runs on.
+struct hardware_settings {
+  /// The data cache that memory outside the chip is read through.
+  byte_count data_cache{0};
+};
+
 /// The settings of a project.
 struct config {
   allow_settings allow{};
   rule_settings rules{};
   limit_settings limits{};
+  hardware_settings hardware{};
 };
 
 /// The tag of the settings: crui::cfg<crui::override>.

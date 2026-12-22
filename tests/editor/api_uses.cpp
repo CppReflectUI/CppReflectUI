@@ -72,6 +72,7 @@ static_assert(crui::settings_file<crui::override>.size == 0);
 constexpr crui::allow_settings no_threads{.threads = false};
 constexpr crui::rule_settings plain_styles{.raw_style_values = true};
 constexpr crui::limit_settings small_pictures{.compile_time_image = crui::pixel_count{64 * 64}};
+constexpr crui::hardware_settings a_cached_chip{.data_cache = crui::byte_count{64 * 1024}};
 constexpr crui::byte_count stack{4096};
 constexpr crui::settings_unit kib = crui::byte_count::units[1];
 static_assert(!no_threads.threads && plain_styles.raw_style_values && stack.value == 4096 && kib.factor == 1024);
