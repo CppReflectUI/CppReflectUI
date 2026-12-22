@@ -7,6 +7,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "nvs.h"
 
 #include <charconv>
 #include <span>
@@ -14,6 +15,7 @@
 #include <utility>
 #include <algorithm>
 #include <array>
+#include <chrono>
 
 namespace board {
 namespace {
@@ -34,7 +36,7 @@ constexpr std::size_t length_bytes      = 4;
 constexpr std::size_t most_text         = 1'024;
 constexpr int most_pieces               = 12;  // of most_text, in one look
 constexpr std::size_t longest_sentence  = 100;  // NMEA allows 82
-constexpr std::uint32_t task_stack      = 4'096;
+constexpr std::uint32_t task_stack      = 6'144;  // the write to flash runs in this task
 constexpr UBaseType_t task_priority     = 3;
 
 constinit i2c_master_dev_handle_t asked   = nullptr;
@@ -74,7 +76,7 @@ constinit int reports    = 0;  // the sentences that carry the place (GGA)
 constinit int fixes      = 0;  // of them, the ones that say the receiver has a fix
 constinit int sky_lines  = 0;  // the sentences that list satellites (GSV)
 constinit int in_view    = 0;  // satellites the receiver expects in the sky, summed over the systems
-constinit int heard      = 0;  // of them, the ones with a signal
+constinit int heard_in_looks = 0;  // of them, the ones with a signal
 constinit int strongest  = 0;  // in dB-Hz
 
 // The field `number` of a sentence, counted from 0 for its name; the checksum is cut off the last.
@@ -93,16 +95,11 @@ int number_of(std::string_view text) {
   return value;
 }
 
-// A GSV sentence names up to four satellites, four fields each, from field 4 on; the fourth is the signal.
-constexpr int first_satellite = 4, fields_a_satellite = 4, satellites_a_sentence = 4, signal_field = 3;
-
-void count_the_satellites(std::string_view sentence) {
-  if (number_of(field(sentence, 2)) == 1) in_view += number_of(field(sentence, 3));
-  for (int i = 0; i < satellites_a_sentence; ++i) {
-    const int signal = number_of(field(sentence, first_satellite + i * fields_a_satellite + signal_field));
-    heard     += signal > 0;
-    strongest  = std::max(strongest, signal);
-  }
+void count_the_satellites(const char* line) {
+  const listed told  = listed_in(line);
+  in_view           += told.expected;
+  heard_in_looks    += told.heard;
+  strongest          = std::max(strongest, told.strongest);
 }
 
 constexpr int quality_field = 6;  // of a GGA sentence: 0 says no fix
@@ -119,7 +116,7 @@ void take_a_line(const char* line) {
     }
     if (kind == "GSV"sv) {
       ++sky_lines;
-      count_the_satellites(text);
+      count_the_satellites(line);
     }
   }
   read_sentence(line);
@@ -127,8 +124,8 @@ void take_a_line(const char* line) {
 
 void say_what_is_heard(int looks) {
   ESP_LOGI(tag, "in %d looks: %d sentences, %d place reports, %d of them with a fix; %d satellite lists: %d "
-                "expected, %d heard, the strongest %d dB-Hz", looks, sentences, reports, fixes, sky_lines, in_view, heard, strongest);
-  sentences = reports = fixes = sky_lines = in_view = heard = strongest = 0;
+                "expected, %d heard, the strongest %d dB-Hz", looks, sentences, reports, fixes, sky_lines, in_view, heard_in_looks, strongest);
+  sentences = reports = fixes = sky_lines = in_view = heard_in_looks = strongest = 0;
 }
 
 void split_into_lines(std::span<const std::uint8_t> text) {
@@ -179,6 +176,45 @@ void say_a_change(int& told) {
   told = now;
 }
 
+// The last place is kept in flash, as one number, so that the watch has a place to show after a restart with
+// no sky in sight. The console never says the numbers.
+constexpr const char* kept_in = "place";
+constexpr const char* kept_as = "at";
+
+std::optional<place> read_the_kept_place() {
+  nvs_handle_t store = 0;
+  if (nvs_open(kept_in, NVS_READONLY, &store) != ESP_OK) return std::nullopt;
+  std::int64_t both = 0;
+  const bool read   = nvs_get_i64(store, kept_as, &both) == ESP_OK;
+  nvs_close(store);
+  return read ? std::optional{unpacked(both)} : std::nullopt;
+}
+
+bool write_the_kept_place(place at) {
+  nvs_handle_t store = 0;
+  if (nvs_open(kept_in, NVS_READWRITE, &store) != ESP_OK) return false;
+  const bool written = nvs_set_i64(store, kept_as, packed(at)) == ESP_OK && nvs_commit(store) == ESP_OK;
+  nvs_close(store);
+  return written;
+}
+
+std::chrono::seconds since_the_start() {
+  return std::chrono::duration_cast<std::chrono::seconds>(
+    std::chrono::milliseconds{pdTICKS_TO_MS(xTaskGetTickCount())});
+}
+
+void keep_the_place(std::optional<place>& kept, std::chrono::seconds& written_at) {
+  const auto here = where();
+  if (!here) return;
+  restore(*here);  // shown once the fix is lost, written or not
+  if (!worth_keeping(kept, *here, since_the_start() - written_at)) return;
+  const bool written = write_the_kept_place(*here);
+  written_at         = since_the_start();
+  if (written) kept = here;
+  ESP_LOGI(tag, "the place was %skept, stack never used: %u bytes", written ? "" : "not ",
+           static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+}
+
 // The receiver misses a question while it is busy, and was silent for the first half second of one start in
 // several: it is asked until it answers, and a board without one is asked for good, once a second.
 void wait_for_the_receiver() {
@@ -199,12 +235,15 @@ void receiver(void*) {
   int told   = -1;
   int looks  = 0;
   int silent = 0;
+  std::optional<place> kept = read_the_kept_place();
+  std::chrono::seconds kept_at{-keeps_no_more_often};  // the first move after a restart is written at once
   for (;;) {
     const std::size_t bytes = read_what_waits();
     silent                  = bytes == 0 ? silent + 1 : 0;
     if (silent != 0 && silent % silent_looks == 0) wake();
     if (++looks % says_every == 0 && !where()) say_what_is_heard(says_every);
     say_a_change(told);
+    keep_the_place(kept, kept_at);
     vTaskDelay(looks_again);
   }
 }
@@ -225,6 +264,10 @@ bool start_place() {
   asked   = device(bus, asked_at);
   answers = device(bus, answers_at);
   written = device(bus, written_at);
+  if (const auto kept = read_the_kept_place()) {
+    restore(*kept);
+    ESP_LOGI(tag, "a kept place was read");
+  }
   return asked != nullptr && answers != nullptr && written != nullptr &&
          xTaskCreate(receiver, "place", task_stack, nullptr, task_priority, nullptr) == pdPASS;
 }

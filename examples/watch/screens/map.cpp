@@ -1,5 +1,5 @@
 // The map: nine tiles around the wearer as one sheet under the round face, a dot where the wearer is, and
-// whose map it is. The platform fetches the tiles and writes their pixels. A finger moves the map, a double
+// whose map it is. Beside the clock stand bars for the satellites the watch hears. The platform fetches the tiles and writes their pixels. A finger moves the map, a double
 // tap brings it nearer, the bezel changes the zoom both ways, one tap brings the map back to the wearer,
 // and a finger that stays still opens the navigation.
 
@@ -14,6 +14,7 @@
 #include <crui/crui.hpp>
 #include <crui/gesture.hpp>
 #include <crui/look.hpp>
+#include <crui/painted.hpp>
 #include <crui/pixels.hpp>
 #include <crui/shown.hpp>
 #include <crui/task.hpp>
@@ -49,8 +50,9 @@ constinit map_picture tiles[tile_count]{
 
 // Where the wearer is, and how far from there the middle of the face lies: a finger moves the map, so the
 // centre goes the other way.
-constinit map_point told{};  // the place as the platform told it, at the platform's zoom
-constinit map_point home{};  // the same place at the zoom shown
+constinit map_point told{};     // the place as the platform told it, at the platform's zoom
+constinit map_point home{};     // the same place at the zoom shown
+constinit bool placed = false;  // whether a place was told
 constinit crui::state pan_x{crui::length{0 * px}};
 constinit crui::state pan_y{crui::length{0 * px}};
 // How many zooms nearer than the platform's the map is: a step of the bezel is a zoom, and a double tap
@@ -98,6 +100,39 @@ constexpr crui::length shift_of(std::int64_t at) {
 // The dot stays on the wearer's place while the map moves under the face.
 constinit crui::state dot_x{crui::length{0 * px}};
 constinit crui::state dot_y{crui::length{0 * px}};
+
+// What the page knows of the place: none told yet, one that was kept, or where the wearer is now.
+constinit bool fixed = false;
+constinit crui::state place_is_told{false};
+constinit crui::state live_is_hidden{true};
+constinit crui::state kept_is_hidden{true};
+constinit crui::state heard{crui::counter{}};
+
+void mark_the_place() {
+  place_is_told  = placed;
+  live_is_hidden = !(placed && fixed);
+  kept_is_hidden = !(placed && !fixed);
+}
+
+// Four bars, one more for each of these counts of satellites heard: a place takes four, and from there
+// each three more.
+constexpr int bar_counts[] = {1, 4, 7, 10};
+constexpr int bar_wide     = tok.size.map_bar_wide->raw();
+constexpr int bar_step     = bar_wide + tok.size.map_bar_gap->raw();
+constexpr int bar_low      = tok.size.map_bar_low->raw();
+constexpr int bar_rise     = tok.size.map_bar_rise->raw();
+constexpr int bar_tallest  = bar_low + bar_rise * (static_cast<int>(std::size(bar_counts)) - 1);
+constexpr int bars_wide =
+  bar_step * static_cast<int>(std::size(bar_counts)) - tok.size.map_bar_gap->raw();
+
+void paint_the_bars(crui::painted_line& line, crui::counter count) {
+  for (int x = line.left(); x < line.right(); ++x) {
+    const auto bar = static_cast<std::size_t>(x / bar_step);
+    if (bar >= std::size(bar_counts) || x % bar_step >= bar_wide) continue;
+    if (line.y() < bar_tallest - bar_low - static_cast<int>(bar) * bar_rise) continue;
+    line.put(x, count.value >= bar_counts[bar] ? tok.color.map_ink : tok.color.map_ink_off);
+  }
+}
 
 map_point centre_now() {
   return {.zoom = home.zoom, .x = home.x + pan_x.get().raw(), .y = home.y + pan_y.get().raw()};
@@ -149,6 +184,7 @@ crui::task<> say_the_zoom() {
 }
 
 void zoom_by(int asked) {
+  if (!placed) return;
   const int steps = std::clamp(nearer + asked, farthest, nearest) - nearer;
   nearer += steps;
   home =
@@ -234,21 +270,58 @@ constexpr auto map = crui::group(
   ),
   crui::group({
     .clickable  = false,
+    .hidden     = crui::bind(live_is_hidden),
     .scrollable = false,
     .x          = crui::bind(dot_x),
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place">,
   }),
-  crui::label({
-    .hidden = crui::bind(zoom_is_said),
-    .text   = crui::bind(clock),
-    .style  = crui::look<"map-now"> | label_text,
+  crui::group({
+    .clickable  = false,
+    .hidden     = crui::bind(kept_is_hidden),
+    .scrollable = false,
+    .x          = crui::bind(dot_x),
+    .y          = crui::bind(dot_y),
+    .style      = crui::look<"map-place-kept">,
   }),
+  crui::row(
+    {
+      .clickable  = false,
+      .hidden     = crui::bind(zoom_is_said),
+      .scrollable = false,
+      .size       = {crui::size_content, crui::size_content},
+      .style      = crui::look<"map-now">,
+    },
+    crui::label({.text = crui::bind(clock), .style = label_text}),
+    crui::group(
+      {
+        .clickable  = false,
+        .scrollable = false,
+        .size       = {bars_wide * px, bar_tallest * px},
+        .style      = crui::look<"map-grid">,
+      },
+      crui::painted(&paint_the_bars, heard)
+    ),
+    crui::label({.text = crui::bind(heard, "{}"), .style = label_text})
+  ),
   crui::label({
     .hidden = crui::bind(zoom_unsaid),
     .text   = crui::bind(zoom_said),
     .style  = crui::look<"map-zoom"> | label_text,
   }),
+  crui::column(
+    {
+      .clickable  = false,
+      .hidden     = crui::bind(place_is_told),
+      .scrollable = false,
+      .size       = {crui::size_content, crui::size_content},
+      .style      = crui::look<"map-none">,
+    },
+    crui::label({.text = "NO PLACE YET", .style = crui::look<"map-note"> | label_text}),
+    crui::label(
+      {.text = "Looking for satellites", .style = crui::look<"map-note-muted"> | caption_text}
+    )
+  ),
   crui::arc({
     .bg_angles = {credit_from, credit_to},
     .clickable = false,
@@ -281,6 +354,7 @@ crui::task<> follow_the_finger(crui::obj page) {
 void start(crui::held<map> page) {
   draw_the_ground();
   view_follows.start();
+  place();  // hides the tiles that hold nothing yet, a place or none
   const auto face = page->get<"map">();
   crui::spawn(follow_the_finger(face), face);
   crui::spawn(follow_a_hold(face), face);
@@ -293,9 +367,17 @@ constinit const crui::page map_page = crui::page_of<map, {.on_shown = &start}>;
 map_picture& map_tile(int slot) { return tiles[static_cast<std::size_t>(slot)]; }
 
 void set_map_home(map_point where) {
-  told = where;
-  home = at_zoom(told, told.zoom + nearer);
+  told   = where;
+  home   = at_zoom(told, told.zoom + nearer);
+  placed = true;
+  mark_the_place();
   place();
+}
+
+void set_map_signal(signal_told said) {
+  heard = crui::counter{said.heard};
+  fixed = said.fix;
+  mark_the_place();
 }
 
 map_point map_centre() { return centre_now(); }

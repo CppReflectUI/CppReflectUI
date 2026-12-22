@@ -144,7 +144,7 @@ bool fill(board::session& osm, const watch::tile_view& view) {
   return true;
 }
 
-// Hands the page the wearer's place, when the receiver has one and it is another than before.
+// Hands the page the wearer's place, when there is one and it is another than before.
 void say_where(const std::optional<board::place>& here) {
   if (!here) return;
   const watch::map_point at = watch::point_of(here->latitude, here->longitude, zoom);
@@ -168,7 +168,7 @@ std::optional<watch::map_point> where_it_rests() {
 
 // One look: true when there was nothing to do or the view is whole.
 bool look(board::session& osm) {
-  say_where(board::where());
+  say_where(board::last_place());
   const auto centre = where_it_rests();
   if (!map_is_open.load() || !centre || !board::online()) return true;
   return fill(osm, watch::tiles_at(*centre, watch::across)) || !map_is_open.load();
@@ -329,6 +329,7 @@ bool follow_the_map() {
 
 void show_the_map(bool open) {
   if (map_is_open.exchange(open) != open) ESP_LOGI(tag, "the map is %s", open ? "open" : "closed");
+  if (open) watch::set_map_signal({.heard = board::heard(), .fix = board::where().has_value()});
   if (guard == nullptr || xSemaphoreTake(guard, 0) != pdTRUE) return;
   hand_over();
   xSemaphoreGive(guard);

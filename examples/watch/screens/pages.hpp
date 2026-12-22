@@ -79,6 +79,14 @@ void set_weather(weather_told told);
 using map_picture = crui::pixels<tile_pixels, tile_pixels>;
 map_picture& map_tile(int slot);
 void set_map_home(map_point where);
+// What the satellite receiver says: how many satellites it hears, which the page shows as bars and a
+// number, and whether it has a fix. Without one the place last told is one that was kept, and the page
+// draws its dot hollow. Until a place is told the page says that there is none.
+struct signal_told {
+  int heard;
+  bool fix;
+};
+void set_map_signal(signal_told told);
 map_point map_centre();
 void map_holds(int slot, tile which);
 
