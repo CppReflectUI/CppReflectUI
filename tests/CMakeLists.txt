@@ -1473,6 +1473,7 @@ if(Python3_FOUND)
                    --reference ${PROJECT_SOURCE_DIR}/docs/reference/${CPPREFLECTUI_REFERENCE_FILE})
   add_test(NAME look_groups_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_look_groups.py)
   add_test(NAME stack_budget_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_stack_budget.py)
+  add_test(NAME resource_report_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_resource_report.py)
   # No header does compile-time work where it is read (CLAUDE.md, the two rules on namespace scope).
   add_test(NAME eager_check COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_eager.py)
   add_test(NAME eager_check_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_eager.py)
