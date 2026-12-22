@@ -1,6 +1,6 @@
 # A watch on a round display
 
-A whole application to read before you start your own: nine screens of a watch on a round display, turned by a bezel and moved by a finger.
+A whole application to read before you start your own: a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
 Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>`, `<crui/collage.hpp>`, `<crui/painted.hpp>` and `<crui/pixels.hpp>` in the code of this page.
@@ -1064,21 +1064,66 @@ The timer runs down the same way and puts its screen in front when the time is u
 Breathing is a task its ring owns: it ends when the page goes.
 The others are the [timer](../examples/watch/screens/timer.cpp), the [alarm](../examples/watch/screens/alarm.cpp), the [torch](../examples/watch/screens/torch.cpp), the [weather](../examples/watch/screens/weather.cpp), [breathing](../examples/watch/screens/breath.cpp), the [water](../examples/watch/screens/water.cpp), the [die](../examples/watch/screens/dice.cpp), the [calculator](../examples/watch/screens/sums.cpp) and [about](../examples/watch/screens/about.cpp).
 
-## Run it
+## Try it on your desk
+
+You need GCC 16.2 or newer (the preset calls it `gcc-16` and `g++-16`), CMake 3.30 or newer, Ninja, and SDL2 for the window. CMake fetches LVGL. The watch is on `main`, newer than release 0.2.0.
+
+```sh
+git clone https://github.com/CppReflectUI/CppReflectUI && cd CppReflectUI
+cmake -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON --preset host-v96
+cmake --build --preset host-v96 --target watch_window
+./build/host-v96/examples/watch/watch_window
+```
+
+The mouse is the finger and the mouse wheel is the bezel.
+
+Without SDL2, the watch runs with no window: its test turns the knob, swipes through the screens and writes their pictures to `build/host-v96/examples/watch/watch_out/`.
 
 ```sh
 cmake --preset host-v96 && cmake --build --preset host-v96 --target watch
 ctest --preset host-v96 -R example_watch
 ```
 
-The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` and build the target `watch_window`.
+## Build it on this board
+
+The board is the [Waveshare ESP32-S3-Touch-AMOLED-1.75](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75): a round touch AMOLED of 466 by 466 pixels. It has no encoder, so a finger that slides along the rim of the face is the bezel. Flashing replaces the program the board holds.
+
+You need ESP-IDF at commit `5b795ce66ff460733a2b44a0c0dae1172a8222a3`, whose tools include GCC 16.2 for the chip, and Git, Python 3, CMake 3.30 or newer and Ninja. These are the steps of the image the nightly build uses ([its Dockerfile](../.github/ci-image/esp32s3/Dockerfile) also lists the Linux packages). Run them once, outside the CppReflectUI checkout:
+
+```sh
+git init esp-idf && cd esp-idf
+git remote add origin https://github.com/espressif/esp-idf.git
+git fetch --depth 1 origin 5b795ce66ff460733a2b44a0c0dae1172a8222a3
+git checkout --detach FETCH_HEAD
+git submodule update --init --recursive --depth 1
+export IDF_PATH="$PWD"
+"$IDF_PATH/tools/idf_tools.py" --non-interactive install required --targets=esp32s3
+"$IDF_PATH/tools/idf_tools.py" --non-interactive install-python-env
+```
+
+Then, in the CppReflectUI checkout, with the board on USB:
+
+```sh
+. "$IDF_PATH/export.sh"
+idf.py -C ports/esp32s3_amoled_175/watch -B build/esp32s3-watch build flash monitor
+```
+
+The build downloads LVGL, at the release CppReflectUI pins, and the board's drivers, at the versions the project's `dependencies.lock` pins. `idf.py` takes `-p <port>` when it does not find the board by itself. `tools/esp32s3-run.sh` builds without flashing and prints the sizes of the program.
+
+What the board fills in needs something beside it:
+
+- The time of day and the notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows. Until then the clock stands still.
+- The weather and the map need Wi-Fi: `python3 tools/board_wifi.py <port>` (it needs pyserial) asks for the network and sends it to the watch, which keeps it in its flash, not encrypted.
+- They also need a place, which comes from the satellite receiver that only the -G version of the board has.
+
+[Targets](targets.md#a-real-board) says more about the port.
 
 ## What is not here yet
 
 - Three screens of the mock-up are not built: the gallery of faces, the game and the animated face.
 - A reply to a message: it can be dismissed and closed, not answered.
-- The weather stands still until the phone's companion application writes it, and the alarm and the timer show their screen without a sound.
+- On the desk the weather stands still, and the alarm and the timer show their screen without a sound. The board fetches the weather and plays the sound.
 - The calculator's keys are 70 px, below the 94 px a finger gets elsewhere: sixteen keys and the result do not fit the round face otherwise.
-- The browser page and a board with a round display.
+- A browser page.
 
 The [status page](https://cppreflectui.github.io/status.html) lists what is planned, and the example's [readme](../examples/watch/README.md) what each missing screen waits for.

@@ -102,6 +102,35 @@
 
 <!-- ======================================================================= -->
 
+<section class="band" id="watch">
+  <div class="wrap">
+    <div class="head">
+      <div class="no">Watch</div>
+      <div>
+        <h2>A watch on a round display.</h2>
+        <p><!-- number: count.watch_screens -->21<!-- /number --> screens, turned by a bezel and moved by a finger, on a round face of 466 px. The same pages run in a desktop window and on the Waveshare ESP32-S3-Touch-AMOLED-1.75.</p>
+      </div>
+    </div>
+
+    <figure class="screen">
+      <div class="frame">
+        <img src="docs/media/watch-face.png" width="466" height="466" alt="The watch face: the time 10:09, the date and three values inside a ring.">
+        <img src="docs/media/watch-applications.png" width="466" height="466" alt="The launcher: tiles with icons on a grid, the stopwatch at the centre.">
+        <img src="docs/media/watch-map.png" width="466" height="466" alt="The map: an invented town with a dot at its centre.">
+      </div>
+      <figcaption>Drawn by CppReflectUI from examples/watch, on the host: the watch face, the launcher and the map. The values and the town stand in for what a device would tell.</figcaption>
+    </figure>
+
+    <div class="actions">
+      <a class="btn primary" href="docs/watch.html#try-it-on-your-desk">Try it on your desk</a>
+      <a class="btn" href="docs/watch.html#build-it-on-this-board">Build it on this board</a>
+      <a class="btn" href="docs/watch.html">How it is written</a>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+
 <section class="band tint" id="tutorial">
   <div class="wrap">
     <div class="head">
@@ -534,7 +563,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <li><strong>Project settings</strong> in one JSON file for the whole program: <code>"allow": {"threads": false}</code> makes every part of CppReflectUI that needs threads a compile error that names the key</li>
         <li><strong>Editor support</strong>: completion, documentation and marks on mistakes in clangd, from one CMake line</li>
         <li><strong>Example ports</strong>: 85 of LVGL's own examples, pixel for pixel with the C original, and two UIs of other frameworks: a <a href="#port-slint">Slint printer panel</a> and a <a href="#port-qt">Qt treadmill panel</a></li>
-        <li><strong>A whole application</strong>: <a href="docs/watch.html">a watch on a round display</a>, nine screens turned by a bezel and moved by a finger, each with a picture a test compares</li>
+        <li><strong>A whole application</strong>: <a href="docs/watch.html">a watch on a round display</a>, <!-- number: count.watch_screens -->21<!-- /number --> screens turned by a bezel and moved by a finger, each with a picture a test compares</li>
         <li><strong>A tutorial</strong>: <a href="docs/tutorial.html">a coffee machine in seven built programs</a>, from a list of drinks to a service page with a Day and Dark switch, each a program whose picture a test compares</li>
         <li><strong>A real board</strong>: <a href="docs/targets.html">the watch runs on a round AMOLED with touch</a>, an ESP32-S3 board, with its pages unchanged</li>
         <li><strong>Firmware</strong>: the build for a Cortex-M4 keeps its contracts with <code>quick_enforce</code> (a violation stops the device), a program may link with <code>-flto</code>, and CppReflectUI builds with LVGL's flex layout left out</li>

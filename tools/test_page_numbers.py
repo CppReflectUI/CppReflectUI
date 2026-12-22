@@ -81,6 +81,12 @@ class Counted(unittest.TestCase):
         self.assertEqual(nb.counted("migration.qt.works", self.root), 2)
         self.assertEqual(nb.counted("migration.qt.concepts", self.root), 3)
 
+    def test_watch_screens_are_the_declared_pages(self):
+        write(self.root, "examples/watch/screens/pages.hpp",
+              "extern const crui::page face_page;\n// extern const crui::page not_one;\n"
+              "extern const crui::page map_page;\n")
+        self.assertEqual(nb.counted("count.watch_screens", self.root), 2)
+
     def test_an_unknown_counted_key_has_no_value(self):
         for key in ("count.examples", "migration.qt.planned", "migration.flutter.works"):
             with self.assertRaisesRegex(KeyError, "no such number"):

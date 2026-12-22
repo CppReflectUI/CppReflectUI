@@ -7,6 +7,11 @@ A C++26 framework over [LVGL](https://github.com/lvgl/lvgl) for embedded user in
 
 Public preview: GCC 16.2 or newer only.
 
+| [![The watch face: the time 10:09, the date and three values inside a ring](docs/media/watch-face.png)](docs/watch.md) | [![The launcher: tiles with icons on a grid, the stopwatch at the centre](docs/media/watch-applications.png)](docs/watch.md) | [![A map of an invented town with a dot at its centre](docs/media/watch-map.png)](docs/watch.md) |
+|---|---|---|
+
+[A watch on a round display](docs/watch.md), written with CppReflectUI: [try it on your desk, or build it on a board](#a-watch-on-a-round-display).
+
 <!-- snippet: examples/quick_start/main.cpp readme -->
 ```cpp
 constinit crui::state speed{0 * km / h};
@@ -31,6 +36,28 @@ constexpr auto ui = crui::column(
 ![The screen this code draws: the title Speed, a dial at half its range with "120 km/h" inside it, and a Reset button](docs/media/quick-start.png)
 
 The dial and its label follow `speed`, and the button's handler `reset` sets it. This is the [quick start](docs/quick-start.md): a test runs it and compares its picture with the one above, byte for byte.
+
+## A watch on a round display
+
+<!-- number: count.watch_screens -->21<!-- /number --> screens, turned by a bezel and moved by a finger, on a round face of 466 px: a launcher, a map, notifications, a timer and more. Its pages are the same on a desk and on the board, and [the watch's page](docs/watch.md) walks through the code. The pictures above are drawn by its test.
+
+**Try it on your desk.** You need GCC 16.2 or newer (`g++-16`), CMake 3.30 or newer, Ninja and SDL2. The mouse is the finger and the wheel is the bezel.
+
+```sh
+git clone https://github.com/CppReflectUI/CppReflectUI && cd CppReflectUI
+cmake -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON --preset host-v96
+cmake --build --preset host-v96 --target watch_window
+./build/host-v96/examples/watch/watch_window
+```
+
+**Build it on this board:** the [Waveshare ESP32-S3-Touch-AMOLED-1.75](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75). You need ESP-IDF at commit `5b795ce66ff460733a2b44a0c0dae1172a8222a3`, which brings GCC 16.2 for the chip ([how to install it](docs/watch.md#build-it-on-this-board)). With the board on USB:
+
+```sh
+. "$IDF_PATH/export.sh"
+idf.py -C ports/esp32s3_amoled_175/watch -B build/esp32s3-watch build flash monitor
+```
+
+The time and notifications come from a paired iPhone, weather and map need Wi-Fi and the board's -G version with a satellite receiver: [what needs what](docs/watch.md#build-it-on-this-board). Questions about the board are welcome in [an issue](https://github.com/CppReflectUI/CppReflectUI/issues/new?template=feedback.yml).
 
 ## Why CppReflectUI
 

@@ -95,7 +95,7 @@ if(CPPREFLECTUI_BUILD_TESTS AND TARGET mp-units::mp-units)
   cppreflectui_skip_analyzer(examples/coffee)
 endif()
 
-# The watch on a round display: three screens, turned by a bezel.
+# The watch on a round display: turned by a bezel and moved by a finger.
 if(CPPREFLECTUI_BUILD_TESTS OR CPPREFLECTUI_BUILD_WINDOW_EXAMPLES)
   add_subdirectory(examples/watch)
   cppreflectui_skip_analyzer(examples/watch)

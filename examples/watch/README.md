@@ -1,6 +1,6 @@
 # The watch
 
-Nine screens of a watch on a round display of 466 px, built from the mock-up in [design/watch](../../design/watch/README.md). A rotary encoder is the bezel.
+A watch on a round display of 466 px, built from the mock-up in [design/watch](../../design/watch/README.md). A rotary encoder is the bezel.
 
 | Screen | Picture | What the bezel does |
 |---|---|---|
@@ -68,9 +68,11 @@ ctest --preset host-v96 -R example_watch
 
 The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` and build the target `watch_window`.
 
+It also runs on a board, an ESP32-S3 with a round AMOLED touch display, where a finger that slides along the rim is the bezel: [try it on your desk, or build it on the board](../../docs/watch.md#try-it-on-your-desk).
+
 ## What is not here yet
 
 - The other three screens of the mock-up (face gallery, game, animated face): each waits for a feature of the framework that the mock-up's readme names.
 - A reply to a message: it can be dismissed and closed, not answered.
-- The browser page and the board (an ESP32-S3 with a round AMOLED touch display of 466 px), where a finger drawn along the edge of the face will be the bezel.
+- The browser page.
 - The ring of the volume jumps to its value; in the mock-up it moves there in `duration-enter`.

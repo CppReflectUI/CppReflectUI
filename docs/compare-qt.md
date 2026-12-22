@@ -31,7 +31,7 @@ Qt for MCUs says that "the QML layer is intended only for visual presentation" a
 - **A stable API.** Version 0.x.
 - **Desktop and mobile applications.** The target is a device screen over LVGL. LVGL draws what it draws; CppReflectUI adds no renderer, 3D or shaders of its own.
 - **Components, translations and a recycling list.** A part with its own state and slots, `qsTr`, and a `ListView` that reuses its rows are on the [roadmap](https://cppreflectui.github.io/status.html#roadmap).
-- **A real board.** The slice runs on a Cortex-M4 in an emulator, and no hardware has been tried.
+- **Proven hardware.** One board has been tried: the watch runs on an [ESP32-S3 with a round touch display](targets.md#a-real-board). The Cortex-M4 slice runs in an emulator only.
 - **A vendor.** Qt sells licences, support and training. CppReflectUI has a [funding and support path](contributing.md), and one author.
 
 ## When to choose Qt
