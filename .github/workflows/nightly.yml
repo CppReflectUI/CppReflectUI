@@ -1,7 +1,9 @@
 name: nightly
 
-# The long checks, every night and on demand. A failed night comments on the one open issue of its kind, or opens it;
-# a night that passed closes it (tools/nightly_issue.py).
+# The long checks, every night and on demand. A night is failed when a check could not run or found a fault: a failed
+# night comments on the one open issue of the checks, or opens it, and a night that passed closes it
+# (tools/nightly_issue.py). A mutant that survived is no failure: the mutants have a score and an issue of their own
+# (tools/mutation_night.py).
 on:
   schedule:
     - cron: '17 2 * * *'
@@ -670,15 +672,71 @@ jobs:
             mutation-report.json
             mutation.log
 
-  # The next night mutates what changed after this run. Only a run that judged every mutant
-  # of every header, with no survivor left to triage, moves the base. A run with an explicit
-  # `since` leaves it where it is.
-  mutation-base:
+  # The night's mutants as one result (tools/mutation_night.py): the score in the summary and on the branch `metrics`, the
+  # survivors on their issue. A survivor fails nothing. A shard that could not run fails its own job, and the job `report`
+  # says so on the issue of the checks; what the other shards found is listed here all the same.
+  mutation-report:
     needs: [mutation-plan, mutation]
     if: >-
-      ${{ always() && needs.mutation-plan.result == 'success'
-      && (needs.mutation.result == 'success' || needs.mutation.result == 'skipped')
-      && inputs.since == '' }}
+      ${{ always() && needs.mutation-plan.result == 'success' && needs.mutation-plan.outputs.any == 'true'
+      && needs.mutation.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: metrics
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      complete: ${{ steps.night.outputs.complete }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: mutation-*
+          path: reports
+      - name: The branch of the history
+        run: |
+          git fetch origin metrics:metrics || true
+          if git rev-parse --verify -q metrics > /dev/null; then
+            git worktree add metrics metrics
+          else
+            git worktree add --orphan -b metrics metrics
+          fi
+      - name: Sum the night, list the survivors
+        id: night
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PLAN: ${{ needs.mutation-plan.outputs.matrix }}
+          # Only a run on main that mutates since the base records its score: another one measures something else.
+          RECORD: ${{ (github.ref == 'refs/heads/main' && inputs.since == '') && '--record' || '' }}
+        run: |
+          python3 tools/mutation_night.py --plan "$PLAN" --reports reports --history metrics/mutation.jsonl \
+            --commit "$GITHUB_SHA" --date "$(date -u +%F)" --run-url "$RUN_URL" --repo "$REPO" ${RECORD:+"$RECORD"} \
+            --summary "$GITHUB_STEP_SUMMARY" --github-output "$GITHUB_OUTPUT"
+      - name: Push the history
+        run: |
+          cd metrics
+          if [ -z "$(git status --porcelain mutation.jsonl)" ]; then exit 0; fi
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mutation.jsonl
+          git commit -m "metrics: the mutation score of $(date -u +%F) at ${GITHUB_SHA::7}"
+          git push origin metrics
+
+  # The next night mutates what changed after this run. The base moves when nothing had to be mutated, or when every
+  # shard judged every one of its mutants and the survivors are listed on their issue: no line goes unjudged, and no
+  # survivor is forgotten. A run with an explicit `since` leaves it where it is.
+  mutation-base:
+    needs: [mutation-plan, mutation, mutation-report]
+    if: >-
+      ${{ always() && needs.mutation-plan.result == 'success' && inputs.since == ''
+      && (needs.mutation-plan.outputs.any == 'false'
+      || (needs.mutation.result == 'success' && needs.mutation-report.result == 'success'
+      && needs.mutation-report.outputs.complete == 'true')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -689,41 +747,11 @@ jobs:
           git tag -f nightly-mutation-base "${GITHUB_SHA}"
           git push --force origin refs/tags/nightly-mutation-base
 
-  # The issue of the mutants: a failed run comments on the open one or opens it, a night that passed closes it. A run
-  # with nothing to mutate (skipped) says nothing about survivors and closes nothing, and neither does a run by hand
-  # that passed, which may be partial.
-  mutation-report:
-    needs: [mutation]
-    if: >-
-      ${{ always() && (needs.mutation.result == 'failure'
-      || (needs.mutation.result == 'success' && github.event_name == 'schedule')) }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Comment on the issue, open it, or close it
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          VERDICT: ${{ needs.mutation.result == 'failure' && 'failed' || 'clean' }}
-        run: |
-          cat > mutation-issue-text.md <<'TEXT'
-          Mutation testing of the changed lines of include/crui found mutants that the tests do not kill, or ran out of time before it judged them all.
-
-          Each shard of the run has a summary with the survivors (file, line, the mutant) and an artifact, mutation-<header>, with mutation-report.json and the log.
-
-          Triage every survivor: write a test that kills it, or add it to tools/mutation_accepted.json with the reason it is equivalent (the program means the same) or arid (nothing observable depends on it). A shard that ran out of time says "N of M mutants were judged; the rest were not reached" in its summary. To continue, run the workflow again by hand (workflow_dispatch) with since=nightly-mutation-base, or raise --time-budget in the mutation job (the job limit is 350 minutes). The base tag nightly-mutation-base does not move until a night is clean, so nothing it did not reach is lost.
-          TEXT
-          python3 tools/nightly_issue.py mutation "$VERDICT" --repo "$REPO" --run-url "$RUN_URL" --text mutation-issue-text.md
-
   # One issue for the failed nights, so that it is not only an email to whoever pushed last: a failed night comments on
   # the open one, or opens it; a night in which no job failed closes it. Every job that another job waits for is listed,
   # image jobs too: when one of them fails, the jobs after it are skipped, and the night must not look clean.
   report:
-    needs: [image, image-arm, image-wasm, image-editor, host, fuzz-json, arm, image-esp32s3, esp32s3, editor-quick-fix, web-host, web, web-browser, cost-plan, cost, cost-collect]
+    needs: [image, image-arm, image-wasm, image-editor, host, fuzz-json, arm, image-esp32s3, esp32s3, editor-quick-fix, web-host, web, web-browser, cost-plan, cost, cost-collect, mutation-plan, mutation, mutation-report, mutation-base]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     permissions:

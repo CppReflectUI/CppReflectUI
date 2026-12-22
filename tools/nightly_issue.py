@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""One open issue for each kind of nightly failure: comment on it, open it, or close it.
+"""One open issue for each kind of nightly news: comment on it, open it, or close it.
 
-    python3 tools/nightly_issue.py <checks|mutation> <failed|clean|auto> --repo OWNER/NAME --run-url URL
+    python3 tools/nightly_issue.py checks <failed|clean|auto> --repo OWNER/NAME --run-url URL
         [--date YYYY-MM-DD] [--needs JSON] [--text FILE] [--issues FILE] [--dry-run]
+
+The kind `mutation` is not judged on this command line: it is a record of the mutants that survived, which
+tools/mutation_night.py writes through `post_record`. A survivor is no failure of a night, and a night that
+found none does not close the issue: the mutants of an earlier night are not judged again.
 
 A kind is a line of `KINDS`: a hidden marker that the tool writes as the first line of the body of an
 issue it opens, and the title of that issue. The open issue of a kind is the open issue whose body
@@ -43,17 +47,24 @@ FAILED, CLEAN, AUTO = "failed", "clean", "auto"
 VERDICTS = (FAILED, CLEAN, AUTO)
 STAYS_OPEN = ("This issue stays open while the nightly run fails. Each failed night adds a comment. "
               "The first night that passes closes it.")
+MUTANTS_STAY = ("This issue is the record of the mutants that survived the nightly run. No night closes it: each "
+                "night judges only the lines changed since the night before, so a mutant listed here is not judged "
+                "again. Close it when every mutant in its comments is answered by a test or by an entry of "
+                "tools/mutation_accepted.json.")
 
 
 @dataclasses.dataclass(frozen=True)
 class Kind:
     marker: str
     title: str
+    # False for a kind that is a record: no verdict of a night closes its issue.
+    closes_when_clean: bool = True
 
 
 KINDS = {
     "checks": Kind(marker="<!-- nightly: checks -->", title="Nightly checks: what fails on main"),
-    "mutation": Kind(marker="<!-- nightly: mutation -->", title="Mutants survived the nightly run"),
+    "mutation": Kind(marker="<!-- nightly: mutation -->", title="Mutants survived the nightly run",
+                     closes_when_clean=False),
 }
 
 
@@ -166,6 +177,23 @@ def run(argv, **options):
         raise SystemExit(f"nightly_issue: {shlex.join(argv[:COMMAND_WORDS])} failed: {failure_detail(failure)}") from failure
 
 
+def post_record(kind, repo, issues, comments, intro, open_new):
+    """Comments `comments` on the oldest open issue of `kind`. With none open, opens one and comments on it,
+    when `open_new`; else does nothing. Returns the number of the issue, or None."""
+    numbers = open_issues_of(kind, issues)
+    if numbers:
+        number = numbers[0]
+    elif open_new:
+        body = "\n\n".join((kind.marker, MUTANTS_STAY, intro))
+        created = run(command_of(Action(OPEN, None, body), repo, kind), capture_output=True).stdout
+        number = int(created.strip().rsplit("/", 1)[1])  # gh prints the address of the new issue
+    else:
+        return None
+    for comment in comments:
+        run(command_of(Action(COMMENT, number, comment), repo, kind))
+    return number
+
+
 def load_issues(repo, issues_file):
     if issues_file:
         return json.loads(pathlib.Path(issues_file).read_text())
@@ -180,7 +208,7 @@ def today():
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("kind", choices=sorted(KINDS))
+    parser.add_argument("kind", choices=sorted(name for name, kind in KINDS.items() if kind.closes_when_clean))
     parser.add_argument("verdict", choices=VERDICTS)
     parser.add_argument("--repo", required=True, help="OWNER/NAME of the repository that holds the issues")
     parser.add_argument("--run-url", required=True, help="the page of the workflow run, named in each comment")
