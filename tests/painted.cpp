@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <vector>
 
 namespace {
 
@@ -360,6 +361,65 @@ void a_sheet_that_is_see_through_is_still_painted(crui::application&) {
   check(guards_hold());
 }
 
+// ---- a band at once ---------------------------------------------------------------------------------
+
+// A band copied at once, in strips of any width, holds what copying its lines one by one puts there.
+void a_band_holds_what_its_lines_hold(crui::application&) {
+  using namespace crui::detail;
+  constexpr int wide = 97, high = 23, spare = 3;
+  std::uint32_t seed = 1;
+  const auto between = [&](int from, int to) {
+    seed = seed * 1664525U + 1013904223U;
+    return from + static_cast<int>((seed >> 8) % static_cast<std::uint32_t>(to - from + 1));
+  };
+  const source_pixels from{picture.rows().data(), picture.stride(), tile, tile};
+  const std::array forms{line_form::rgb565, line_form::rgb565_swapped, line_form::rgb888, line_form::xrgb8888};
+  int differ = 0, touched = 0;
+  for (int pass = 0; pass < 3000; ++pass) {
+    const line_form shape = forms[static_cast<std::size_t>(pass) % forms.size()];
+    const std::size_t row = wide * bytes_of(shape) + spare;
+    std::vector<std::uint8_t> lines(row * high, 0x5a), at_once(row * high, 0x5a);
+    const bool upright = pass % 5 == 0, own = pass % 3 == 0, repeat = pass % 7 == 0;
+    const crui::placement where{
+      .at     = {between(-20, 120), between(-20, 60)},
+      .pivot  = {between(-4, 20), between(-4, 20)},
+      .scale  = crui::scale{own ? 256 : between(30, 2000)},
+      .turn   = crui::decidegrees{upright ? 900 * between(0, 3) : between(-3600, 3600)},
+      .repeat = repeat
+    };
+    const int left = between(0, 30), top = between(0, 30), columns = between(1, wide), rows = between(1, high);
+    for (int y = 0; y < rows; ++y) {
+      crui::painted_line line = line_access::make(lines.data() + static_cast<std::size_t>(y) * row, shape, top + y, left,
+                                            left + columns, 200, 200);
+      copy_placed(line, from, where);
+    }
+    copy_band({at_once.data(), row, shape, left, left + columns, top, top + rows, 200, 200}, from, where,
+              between(1, wide));
+    if (lines != at_once) ++differ;
+    if (lines != std::vector<std::uint8_t>(row * high, 0x5a)) ++touched;
+  }
+  check(differ == 0);
+  check(touched > 1000);  // the rounds do copy something
+}
+
+// A strip reads no more rows of its picture than the data cache holds.
+void a_strip_fits_the_data_cache(crui::application&) {
+  using crui::detail::strip_width;
+  constexpr std::size_t cache = 64 * 1024, stride = 512;  // 128 rows
+  const auto at = [](int turn, int size) {
+    return crui::placement{.scale = crui::scale{size}, .turn = crui::decidegrees{turn}};
+  };
+  check(strip_width(cache, stride, at(0, 256), 466) == 466);
+  check(strip_width(cache, stride, at(1800, 256), 466) == 466);
+  check(strip_width(0, stride, at(900, 256), 466) == 466);
+  check(strip_width(cache, stride, at(900, 256), 466) == 128);
+  check(strip_width(cache, stride, at(2700, 512), 466) == 256);
+  check(strip_width(cache, stride, at(900, 128), 466) == 64);
+  check(strip_width(cache, stride, at(300, 256), 466) == 256);
+  check(strip_width(cache, stride, at(900, 16), 466) == crui::detail::narrowest_strip);
+  check(strip_width(cache, stride, at(900, 16), 7) == 7);
+}
+
 }  // namespace
 
 int main() {
@@ -386,6 +446,8 @@ int main() {
     pictures_that_meet_leave_no_seam(app);
     a_picture_that_repeats_fills_the_sheet(app);
     tenths_of_a_degree_turn_smoothly(app);
+    a_band_holds_what_its_lines_hold(app);
+    a_strip_fits_the_data_cache(app);
     a_sheet_that_is_see_through_is_still_painted(app);
     a_snapshot_holds_what_is_painted(app);
     if (failures != before) std::printf("in color format %d\n", static_cast<int>(each));

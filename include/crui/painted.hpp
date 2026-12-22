@@ -32,6 +32,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <optional>
@@ -409,6 +410,117 @@ inline void copy_placed(painted_line& line, const source_pixels& from, const pla
   with_form(line_access::form(line), [&](auto form) {
     write_run<form()>(to, from, w, r.last - r.first, where.repeat);
   });
+}
+
+// ---- a band at once ---------------------------------------------------------------------------------
+
+// The lines of a widget that LVGL draws in one go: columns [left, right) of lines [top, bottom), of a widget
+// `width` by `height`. `first` is the pixel of column left of line top, and the lines lie `row_bytes` apart.
+struct pixel_band {
+  std::uint8_t* first;
+  std::size_t row_bytes;
+  line_form form;
+  int left, right, top, bottom, width, height;
+};
+
+// The narrowest strip that a band is cut into.
+inline constexpr int narrowest_strip = 16;
+
+// How wide a strip of a band may be, so that the rows of the picture it reads stay in a data cache of
+// `cache` bytes: a turned line crosses more rows the longer it is, the steeper the turn and the smaller the
+// picture is drawn. No cache, or no turn: the whole band.
+inline int strip_width(std::size_t cache, std::size_t stride, const placement& where, int whole) {
+  const std::int64_t steep = std::abs(sine_of(where.turn.tenths));
+  if (cache == 0 || stride == 0 || steep == 0) return whole;
+  const std::int64_t rows = static_cast<std::int64_t>(cache / stride);
+  const std::int64_t across = rows * where.scale.count * whole_step / (steep * LV_SCALE_NONE);
+  return static_cast<int>(std::clamp<std::int64_t>(across, std::min(narrowest_strip, whole), whole));
+}
+
+// The number of each line of a band, divided by `by`, rounded down, without a division for each line.
+struct rows_divided {
+  std::int64_t whole, rest, step_whole, step_rest, by;
+  rows_divided(std::int64_t first, std::int64_t step, std::int64_t divisor)
+      : whole(floor_div(first, divisor)),
+        rest(first - whole * divisor),
+        step_whole(floor_div(step, divisor)),
+        step_rest(step - step_whole * divisor),
+        by(divisor) {}
+  void next() {
+    whole += step_whole, rest += step_rest;
+    if (rest >= by) rest -= by, ++whole;
+  }
+};
+
+// The walk of the first column of every line of a band over a picture, as walked() gives it for one line.
+struct walk_of_band {
+  rows_divided u, v;
+  std::int64_t pivot_u, pivot_v;
+  std::int32_t du, dv;
+};
+
+inline walk_of_band walked(const pixel_band& band, const placement& where) {
+  const std::int64_t cos = sine_of(where.turn.tenths + 90 * tenths_in_a_degree);
+  const std::int64_t sin = sine_of(where.turn.tenths);
+  const std::int64_t size = where.scale.count;
+  const std::int64_t dx = 2 * (std::int64_t{band.left} - where.at.x) + 1;
+  const std::int64_t dy = 2 * (std::int64_t{band.top} - where.at.y) + 1;
+  const auto step = [&](std::int64_t by) {
+    return static_cast<std::int32_t>(by) * LV_SCALE_NONE / where.scale.count;
+  };
+  return {{(cos * dx + sin * dy) * LV_SCALE_NONE, 2 * sin * LV_SCALE_NONE, 2 * size},
+          {(cos * dy - sin * dx) * LV_SCALE_NONE, 2 * cos * LV_SCALE_NONE, 2 * size},
+          std::int64_t{where.pivot.x} * whole_step, std::int64_t{where.pivot.y} * whole_step, step(cos), step(-sin)};
+}
+
+// Whether no pixel of columns [first, last] of the band can lie over the picture, told by its four corners:
+// the walk only rises or only falls along a line and down a column.
+inline bool passes_by(walk_of_band walk, int first, int last, int lines, const source_pixels& from) {
+  const std::int64_t n = lines - 1;
+  const auto down = [n](const rows_divided& r) {
+    return n * r.step_whole + (r.rest + n * r.step_rest) / r.by;
+  };
+  const auto outside = [](std::int64_t top, std::int64_t fall, std::int64_t left, std::int64_t right,
+                          std::int64_t limit) {
+    const std::int64_t low = top + std::min<std::int64_t>(fall, 0) + std::min(left, right);
+    const std::int64_t high = top + std::max<std::int64_t>(fall, 0) + std::max(left, right);
+    return high < 0 || low >= limit;
+  };
+  return outside(walk.u.whole + walk.pivot_u, down(walk.u), std::int64_t{first} * walk.du,
+                 std::int64_t{last} * walk.du, std::int64_t{from.width} * whole_step) ||
+         outside(walk.v.whole + walk.pivot_v, down(walk.v), std::int64_t{first} * walk.dv,
+                 std::int64_t{last} * walk.dv, std::int64_t{from.height} * whole_step);
+}
+
+// Columns [first, last) of the band, counted from its left, one line after another.
+inline void copy_strip(const pixel_band& band, const source_pixels& from, bool repeat, walk_of_band walk,
+                       int first, int last) {
+  const std::size_t pixel = bytes_of(band.form);
+  std::uint8_t* row = band.first + static_cast<std::size_t>(first) * pixel;
+  for (int y = band.top; y < band.bottom; ++y, row += band.row_bytes, walk.u.next(), walk.v.next()) {
+    const painted_line line =
+      line_access::make(row, band.form, y, band.left + first, band.left + last, band.width, band.height);
+    walk_of_line w{walk.u.whole + walk.pivot_u + std::int64_t{first} * walk.du,
+                   walk.v.whole + walk.pivot_v + std::int64_t{first} * walk.dv, walk.du, walk.dv};
+    const steps_inside r = covered(line, w, from, repeat);
+    if (r.first >= r.last) continue;
+    w.u += r.first * w.du, w.v += r.first * w.dv;
+    with_form(band.form, [&](auto form) {
+      write_run<form()>(row + static_cast<std::size_t>(r.first) * pixel, from, w, r.last - r.first, repeat);
+    });
+  }
+}
+
+// What copy_placed() puts into each line of a band, set up once for the band and written strip by strip.
+inline void copy_band(const pixel_band& band, const source_pixels& from, const placement& where, int strip) {
+  if (where.scale.count <= 0) return;
+  const walk_of_band walk = walked(band, where);
+  const int columns = band.right - band.left, lines = band.bottom - band.top;
+  for (int first = 0; first < columns; first += strip) {
+    const int last = std::min(first + strip, columns);
+    if (where.repeat || !passes_by(walk, first, last - 1, lines, from))
+      copy_strip(band, from, where.repeat, walk, first, last);
+  }
 }
 
 // ---- the node ---------------------------------------------------------------------------------------
