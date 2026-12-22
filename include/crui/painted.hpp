@@ -70,13 +70,16 @@ constexpr unsigned packed565(lv_color_t c) {
   return static_cast<unsigned>((c.red >> 3) << 11 | (c.green >> 2) << 5 | c.blue >> 3);
 }
 
-// An opaque colour of five, six or five bits as LVGL widens it: the high bits again below.
+// An opaque colour of five, six or five bits widened as LVGL's drawing of a picture widens it, rounded to the
+// nearest of the 256 steps, so that a copy and an image are the same pixels.
+inline constexpr unsigned widen5 = 2106;  // LVGL's factors, in 256ths: 255 / 31 and 255 / 63
+inline constexpr unsigned widen6 = 1037;
 constexpr lv_color_t widened565(unsigned p) {
   const unsigned r = p >> 11 & 0x1fU, g = p >> 5 & 0x3fU, b = p & 0x1fU;
   lv_color_t c{};
-  c.red = static_cast<std::uint8_t>(r << 3 | r >> 2);
-  c.green = static_cast<std::uint8_t>(g << 2 | g >> 4);
-  c.blue = static_cast<std::uint8_t>(b << 3 | b >> 2);
+  c.red   = static_cast<std::uint8_t>(r * widen5 >> 8);
+  c.green = static_cast<std::uint8_t>(g * widen6 >> 8);
+  c.blue  = static_cast<std::uint8_t>(b * widen5 >> 8);
   return c;
 }
 

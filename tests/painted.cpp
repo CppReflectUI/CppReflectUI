@@ -234,7 +234,7 @@ void a_copy_at_its_own_size_is_the_image(crui::application&) {
   auto root = crui::mount<turned>(crui::screen_active());
   check(root.has_value());
   draw_now();
-  check(std::ranges::equal(seen, by_image, near));
+  check(std::ranges::equal(seen, by_image, [](unsigned a, unsigned b) { return ((a ^ b) & 0xffffff) == 0; }));
 }
 
 constinit crui::state<crui::decidegrees> tenths{crui::decidegrees{0}};
