@@ -17,6 +17,7 @@
 #include <crui/gesture.hpp>
 #include <crui/look.hpp>
 #include <crui/painted.hpp>
+#include <crui/collage.hpp>
 #include <crui/pixels.hpp>
 #include <crui/shown.hpp>
 #include <crui/task.hpp>
@@ -71,27 +72,21 @@ constinit int nearer   = 0;
 constexpr int furthest =
   8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
 
-// The collage is painted: each tile that the platform has written and the view wants, where it lies on the map.
-// `drawn` counts the changes that no other state of the collage says, such as a tile that was written.
-constinit crui::state drawn{crui::counter{}};
 struct written {
   tile which;
   bool any;
 };
 constinit written held[tile_count]{};
-struct collage_tile {
-  std::int64_t x;  // its north west corner, in the map's pixels at the zoom shown
-  std::int64_t y;
-  bool shown;
-};
-constinit collage_tile collage[tile_count]{};
-
 // Where a tile has not come the map shows squares of two of its own colours, as maps do: one small
 // picture, repeated over the face, that moves with the map.
 constexpr int check  = tok.size.map_check->raw();
 constexpr int checks = 2 * check;  // the picture: two squares by two
 constinit crui::pixel_room<checks, checks> ground_room;
 constinit crui::pixels<checks, checks> ground{ground_room};
+
+// The collage of the map: the ground under all, then each tile that the platform has written and the view
+// wants, where it lies from the anchor.
+constinit crui::collage_pictures<1 + tile_count> pictures;
 
 void draw_the_ground() {
   for (int y = 0; y < checks; ++y)
@@ -176,53 +171,39 @@ crui::point on_the_face(map_point where) {
   };
 }
 
-void place() {
-  const map_point centre = centre_now();
-  const tile_view view   = tiles_at(centre, across);
-  for (std::size_t slot = 0; slot < view.size(); ++slot)
-    collage[slot] = {
-      .x     = centre.x - across / 2 + view[slot].left,
-      .y     = centre.y - across / 2 + view[slot].top,
-      .shown = view[slot].exists && held[slot].any && held[slot].which == view[slot].which,
-    };
-  const crui::point dot = on_the_face(home);
-  dot_x                 = crui::length{dot.x * px};
-  dot_y                 = crui::length{dot.y * px};
-  drawn                 = crui::counter{drawn.get().value + 1};
-}
-
 // The pixel of the repeated ground that lies at a point of the map.
 int in_the_ground(std::int64_t at) { return static_cast<int>(((at % checks) + checks) % checks); }
 
-void paint_the_sheet(
-  crui::painted_line& line, crui::length x, crui::length y, crui::scale grown,
-  crui::decidegrees turn, crui::counter /*what else was drawn*/
-) {
-  const crui::point at{across / 2 + x.raw(), across / 2 + y.raw()};
-  // No ground where the tiles cover the face: all nine there and not drawn smaller, they reach beyond the
-  // round face however it is turned.
-  if (grown.count < own_size || !std::ranges::all_of(collage, &collage_tile::shown))
-    crui::copy_turned(
-      line,
-      ground,
-      {.at     = at,
-       .pivot  = {in_the_ground(anchor.x), in_the_ground(anchor.y)},
-       .scale  = grown,
-       .turn   = turn,
-       .repeat = true}
-    );
-  for (int slot = 0; slot < tile_count; ++slot)
-    if (collage[slot].shown)
-      crui::copy_turned(
-        line,
-        tiles[slot],
-        {.at = at,
-         .pivot =
-           {static_cast<std::int32_t>(anchor.x - collage[slot].x),
-            static_cast<std::int32_t>(anchor.y - collage[slot].y)},
-         .scale = grown,
-         .turn  = turn}
-      );
+// Puts the tile of `slot` on the collage, if it has come. True when it did.
+bool lay(std::size_t slot, const placed_tile& wanted, map_point centre) {
+  if (!wanted.exists || !held[slot].any || held[slot].which != wanted.which) {
+    pictures.hide(1 + slot);
+    return false;
+  }
+  pictures.put(
+    1 + slot,
+    tiles[slot],
+    {static_cast<std::int32_t>(centre.x - across / 2 + wanted.left - anchor.x),
+     static_cast<std::int32_t>(centre.y - across / 2 + wanted.top - anchor.y)}
+  );
+  return true;
+}
+
+void place() {
+  const map_point centre = centre_now();
+  const tile_view view   = tiles_at(centre, across);
+  int laid               = 0;
+  for (std::size_t slot = 0; slot < view.size(); ++slot)
+    laid += lay(slot, view[slot], centre) ? 1 : 0;
+  // No ground where the tiles cover the face: all there and not drawn smaller, they reach beyond the round
+  // face however it is turned.
+  if (size.get().count < own_size || laid < tile_count)
+    pictures.put_repeated(0, ground, {-in_the_ground(anchor.x), -in_the_ground(anchor.y)});
+  else
+    pictures.hide(0);
+  const crui::point dot = on_the_face(home);
+  dot_x                 = crui::length{dot.x * px};
+  dot_y                 = crui::length{dot.y * px};
 }
 
 // Makes what the middle of the face shows the anchor, no further from home than `furthest` each way.
@@ -334,7 +315,13 @@ constexpr auto map = crui::group(
       .size          = {across * px, across * px},
       .style         = crui::look<"map-grid">,
     },
-    crui::painted(&paint_the_sheet, at_x, at_y, size, heading, drawn)
+    crui::collage(
+      {.scale = crui::bind(size),
+       .turn  = crui::bind(heading),
+       .x     = crui::bind(at_x),
+       .y     = crui::bind(at_y)},
+      pictures
+    )
   ),
   crui::group({
     .clickable  = false,
