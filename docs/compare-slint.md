@@ -30,7 +30,7 @@ A Slint screen is a component in a `.slint` file, compiled by Slint's own compil
 - **Other renderers and platforms.** Slint runs on mobile and desktop with its own renderers. CppReflectUI draws with LVGL, runs on a desktop only as a development host, and has no phone target.
 - **A broad compiler choice.** GCC 16.2 or newer, for C++26 reflection.
 - **Components, translations and a recycling list.** Slint's `component`, `@children` and `@tr` have no full counterpart yet: see [Coming from Slint](from-slint.md).
-- **A real board and a stable API.** The slice runs in an emulator, and this is version 0.x.
+- **Proven hardware and a stable API.** One board has been tried, an [ESP32-S3 with a round touch display](targets.md#a-real-board); the Cortex-M4 slice runs in an emulator only, and this is version 0.x.
 - **A vendor with paid support.** Slint sells commercial licences; CppReflectUI has [a funding and support path](contributing.md).
 
 ## When to choose Slint
