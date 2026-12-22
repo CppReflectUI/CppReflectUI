@@ -15,6 +15,7 @@ sys.path.insert(0, str(TOOLS))
 
 import mutation  # noqa: E402
 import mutation_accepted as accepted_file  # noqa: E402
+import mutation_mapping as mapping  # noqa: E402
 import mutation_plan as plan  # noqa: E402
 import mutation_summary as summary  # noqa: E402
 
@@ -405,6 +406,31 @@ class Result(unittest.TestCase):
             mutation.TREE = old
         self.assertEqual(result, ({"killed": 0, "survived": 0, "invalid": 0}, [], []))
         self.assertEqual((tree / "h.hpp").read_text(), "original")
+
+
+class MappingCallsItsHeader(unittest.TestCase):
+    """Every test that judges a header includes it, directly or through others: else no mutant of the header can
+    change what the test does (detail/png.hpp was judged by the tests of the decoder)."""
+
+    def test_every_listed_test_includes_its_header(self):
+        config = json.loads(plan.CONFIG.read_text())
+        self.assertEqual(mapping.mistakes(config, plan.ROOT), [])
+
+    def test_a_test_that_does_not_include_the_header_is_named(self):
+        root = pathlib.Path(tempfile.mkdtemp())
+        files = {"include/crui/a.hpp": "", "include/crui/b.hpp": '#include "a.hpp"\n', "tests/direct.cpp": "#include <crui/b.hpp>\n",
+                 "tests/other.cpp": "// #include <crui/a.hpp>\n", "tests/fail/a_bad.cpp": "int x;\n",
+                 "tests/fail/missing_header_a.cpp": "int x;\n",
+                 "tests/CMakeLists.txt": "cppreflectui_test(direct)\ncppreflectui_test(other)\n"}
+        for name, text in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text)
+        config = {"headers": {"include/crui/a.hpp": {"tests": "^direct$|fail_a_|fail_missing_header_a",
+                                                     "targets": "direct other nowhere"}}}
+        self.assertEqual(mapping.mistakes(config, root), [
+            "include/crui/a.hpp: fail_a_bad does not include it",
+            "include/crui/a.hpp: other does not include it",
+            "include/crui/a.hpp: the sources of the target nowhere were not found"])
 
 
 if __name__ == "__main__":
