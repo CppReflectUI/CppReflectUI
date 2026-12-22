@@ -518,9 +518,9 @@ constexpr auto list = crui::group(
 
 A message that arrives is shown at once, over whatever screen is open (unless POP-UPS is switched off in the quick settings, when it only joins the list), and stays in the list when it is closed. DISMISS takes it off the list and the platform tells the phone, which clears it there. The board's side of this is `ports/esp32s3_amoled_175`: Apple's notification service over Bluetooth LE.
 
-## The map: a sheet the page paints
+## The map: a collage of its tiles
 
-The map is one sheet that the page paints ([Images](images.md#a-sheet-the-program-paints)) from nine tiles, each a `crui::pixels` ([Images](images.md#a-picture-the-program-writes)), so that two fingers size and turn it as one thing.
+The map is one collage ([Images](images.md#pictures-in-one-collage)) from nine tiles, each a `crui::pixels` ([Images](images.md#a-picture-the-program-writes)), so that two fingers size and turn it as one thing.
 The page knows no network and no file format, and it owns the centre of the view: a platform tells it where the wearer is, asks where the centre is now, decodes each tile there into the picture of its slot and says so.
 
 ![A map of an invented town, a dot at its centre, the time and the satellite signal above and the credit below](media/watch-map.png)
@@ -545,8 +545,8 @@ constinit map_picture tiles[tile_count]{
   map_picture{rooms[8]},
 };
 
-// Where the wearer is, and how the sheet of the map lies on the face: the point `anchor` of the map stands
-// `at_x`, `at_y` from the middle, and the sheet is sized and turned about it. While no finger is on the map
+// Where the wearer is, and how the collage of the map lies on the face: the point `anchor` of the map stands
+// `at_x`, `at_y` from the middle, and the collage is sized and turned about it. While no finger is on the map
 // the offset is nothing and the anchor is what the middle of the face shows.
 constinit map_point told{};  // the place as the platform told it, at the platform's zoom
 constinit map_point home{};  // the same place at the zoom shown
@@ -564,20 +564,20 @@ constinit int nearer   = 0;
 constexpr int furthest =
   8 * tile_pixels;  // from home each way: a walk of a few kilometres at the zoom of streets
 
-// The sheet is painted: each tile that the platform has written and the view wants, where it lies on the map.
-// `drawn` counts the changes that no other state of the sheet says, such as a tile that was written.
+// The collage is painted: each tile that the platform has written and the view wants, where it lies on the map.
+// `drawn` counts the changes that no other state of the collage says, such as a tile that was written.
 constinit crui::state drawn{crui::counter{}};
 struct written {
   tile which;
   bool any;
 };
 constinit written held[tile_count]{};
-struct sheet_tile {
+struct collage_tile {
   std::int64_t x;  // its north west corner, in the map's pixels at the zoom shown
   std::int64_t y;
   bool shown;
 };
-constinit sheet_tile sheet[tile_count]{};
+constinit collage_tile collage[tile_count]{};
 
 // Where a tile has not come the map shows squares of two of its own colours, as maps do: one small
 // picture, repeated over the face, that moves with the map.
@@ -632,9 +632,9 @@ void paint_the_bars(crui::painted_line& line, crui::counter count) {
   }
 }
 
-constexpr int own_size = crui::scale{}.count;  // of a sheet drawn as large as it is
+constexpr int own_size = crui::scale{}.count;  // of a collage drawn as large as it is
 
-// The sheet's turn and size as the numbers that take a place of the map to the face.
+// The collage's turn and size as the numbers that take a place of the map to the face.
 struct turned_by {
   double cos;
   double sin;
@@ -673,7 +673,7 @@ void place() {
   const map_point centre = centre_now();
   const tile_view view   = tiles_at(centre, across);
   for (std::size_t slot = 0; slot < view.size(); ++slot)
-    sheet[slot] = {
+    collage[slot] = {
       .x     = centre.x - across / 2 + view[slot].left,
       .y     = centre.y - across / 2 + view[slot].top,
       .shown = view[slot].exists && held[slot].any && held[slot].which == view[slot].which,
@@ -694,7 +694,7 @@ void paint_the_sheet(
   const crui::point at{across / 2 + x.raw(), across / 2 + y.raw()};
   // No ground where the tiles cover the face: all nine there and not drawn smaller, they reach beyond the
   // round face however it is turned.
-  if (grown.count < own_size || !std::ranges::all_of(sheet, &sheet_tile::shown))
+  if (grown.count < own_size || !std::ranges::all_of(collage, &collage_tile::shown))
     crui::copy_turned(
       line,
       ground,
@@ -705,14 +705,14 @@ void paint_the_sheet(
        .repeat = true}
     );
   for (int slot = 0; slot < tile_count; ++slot)
-    if (sheet[slot].shown)
+    if (collage[slot].shown)
       crui::copy_turned(
         line,
         tiles[slot],
         {.at = at,
          .pivot =
-           {static_cast<std::int32_t>(anchor.x - sheet[slot].x),
-            static_cast<std::int32_t>(anchor.y - sheet[slot].y)},
+           {static_cast<std::int32_t>(anchor.x - collage[slot].x),
+            static_cast<std::int32_t>(anchor.y - collage[slot].y)},
          .scale = grown,
          .turn  = turn}
       );
@@ -820,7 +820,7 @@ constexpr auto map = crui::group(
   },
   crui::group(
     {
-      .id            = "sheet",
+      .id            = "collage",
       .clickable     = false,
       .ignore_layout = true,
       .scrollable    = false,

@@ -14,10 +14,12 @@ static_assert(defaults.allow.allocation && defaults.allow.threads && defaults.al
               defaults.allow.floating_point);
 static_assert(!defaults.rules.raw_style_values && !defaults.rules.raw_integer_state);
 static_assert(defaults.limits.compile_time_image.value == 128 * 128);
+static_assert(defaults.hardware.data_cache.value == 0);
 
 // The order of the keys is free, and $schema is for editors.
 constexpr char full_doc[] = R"({
   "limits": {"compile_time_image": {"unit": "px", "value": 4096}},
+  "hardware": {"data_cache": {"value": 64, "unit": "KiB"}},
   "$schema": "https://example.invalid/settings.schema.json",
   "rules": {"raw_integer_state": true},
   "allow": {"threads": false, "floating_point": false}
@@ -28,6 +30,7 @@ static_assert(!full.allow.threads && !full.allow.floating_point);
 static_assert(full.allow.allocation && full.allow.files);
 static_assert(full.rules.raw_integer_state && !full.rules.raw_style_values);
 static_assert(full.limits.compile_time_image.value == 4096);
+static_assert(full.hardware.data_cache.value == 64 * 1024);
 
 // Bytes, in each unit, and a fraction that gives whole bytes.
 struct sizes {

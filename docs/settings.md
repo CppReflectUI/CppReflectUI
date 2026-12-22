@@ -6,7 +6,7 @@ Header: `<crui/crui.hpp>`, the core.
 
 ## The file
 
-The file has three sections. `allow` says what the program may use: everything is allowed by default. `rules` relaxes the library's own strictness: everything is strict by default. `limits` bounds what the compiler does.
+The file has four sections. `allow` says what the program may use: everything is allowed by default. `rules` relaxes the library's own strictness: everything is strict by default. `limits` bounds what the compiler does. `hardware` states facts of the chip, so that the library can choose how to work on it; it changes speed and never what is drawn.
 
 This is the preset for a microcontroller:
 

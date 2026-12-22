@@ -30,6 +30,12 @@
      "settings": [
        {"key": "compile_time_image", "type": "amount", "default": {"value": 16384, "unit": "px"}, "units": ["px"],
         "description": "The largest picture that the compiler decodes. Decoding costs compile time: about a second for 48 x 48, many for a whole screen."}
+     ]},
+    {"key": "hardware",
+     "description": "Facts of the chip. Nothing is assumed by default.",
+     "settings": [
+       {"key": "data_cache", "type": "amount", "default": {"value": 0, "unit": "B"}, "units": ["B", "KiB", "MiB"],
+        "description": "The data cache that memory outside the chip is read through, such as 64 KiB on an ESP32-S3. The library reads large pictures in pieces that fit it. 0: no such cache."}
      ]}
   ]
 }
