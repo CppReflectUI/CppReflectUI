@@ -60,6 +60,8 @@ class store {
   void save();
 
   std::size_t tiles() const { return count_; }
+  // Of them, the ones whose time of fetching is not known.
+  std::size_t of_unknown_age() const;
 
  private:
   entry* find(const watch::tile& which) const;

@@ -108,6 +108,10 @@ void store::add(const entry& one) {
   changed_        = true;
 }
 
+std::size_t store::of_unknown_age() const {
+  return static_cast<std::size_t>(std::ranges::count(room_.first(count_), seconds{0}, &entry::fetched));
+}
+
 std::optional<std::size_t> store::read(const watch::tile& which, std::span<std::uint8_t> into, seconds now) {
   std::FILE* file = std::fopen(file_of(root_, which.zoom, which.x, which.y).data(), "rb");
   if (file == nullptr) return std::nullopt;

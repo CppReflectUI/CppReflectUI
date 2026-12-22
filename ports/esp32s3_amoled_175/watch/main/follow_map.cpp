@@ -271,7 +271,8 @@ void fetcher(void*) {
   board::session osm{our_name};
   watch::tile_misses misses;
   stored->open();
-  ESP_LOGI(tag, "%u tiles on the card", static_cast<unsigned>(stored->tiles()));
+  ESP_LOGI(tag, "%u tiles on the card, %u of an unknown age", static_cast<unsigned>(stored->tiles()),
+           static_cast<unsigned>(stored->of_unknown_age()));
   for (;;) {
     save_now_and_then();
     if (look(osm)) {

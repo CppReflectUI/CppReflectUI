@@ -38,9 +38,10 @@ int asks_again_after_a_week() {
   std::array<entry, 8> index{};
   tile_store::store store{root, index, room_for_two};
   store.open();  // no index was written: the file is found, and its age is not known
-  if (store.tiles() != 1 || store.due(one, then) != 0u) return 11;
+  if (store.tiles() != 1 || store.of_unknown_age() != 1 || store.due(one, then) != 0u) return 11;
   if (store.due(one, 0) || store.due(two, then)) return 12;
   store.renewed(one, then);
+  if (store.of_unknown_age() != 0) return 16;
   if (store.due(one, then + fresh_for)) return 13;
   if (store.due(one, then + fresh_for + 1) != then) return 14;
   store.save();
