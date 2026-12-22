@@ -119,8 +119,15 @@ std::optional<std::size_t> store::read(const watch::tile& which, std::span<std::
   const bool whole       = std::fgetc(file) == EOF && !std::ferror(file);
   std::fclose(file);
   if (!whole || came == 0) return std::nullopt;
-  if (entry* one = find(which); one != nullptr && now != 0) one->shown = now, changed_ = true;
+  if (find(which) == nullptr)
+    add({.zoom = which.zoom, .x = which.x, .y = which.y, .bytes = static_cast<std::uint32_t>(came),
+         .fetched = 0, .shown = 0});
+  shown(which, now);
   return came;
+}
+
+void store::shown(const watch::tile& which, seconds now) {
+  if (entry* one = find(which); one != nullptr && now != 0) one->shown = now, changed_ = true;
 }
 
 bool store::keep(const watch::tile& which, std::span<const std::uint8_t> file, seconds now) {

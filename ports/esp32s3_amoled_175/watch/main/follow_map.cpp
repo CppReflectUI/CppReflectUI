@@ -212,7 +212,9 @@ bool fill(board::session& osm, const watch::tile_view& view) {
   if (const int lacks = missing(view)) ESP_LOGI(tag, "%d tiles to fetch", lacks);
   for (const watch::placed_tile& placed : view) {
     if (!map_is_open.load()) return false;
-    if (placed.exists && !have(osm, placed.which)) return false;
+    if (!placed.exists) continue;
+    if (!have(osm, placed.which)) return false;
+    stored->shown(placed.which, now());
   }
   stored->save();  // a fetched tile's age is kept at once
   return true;

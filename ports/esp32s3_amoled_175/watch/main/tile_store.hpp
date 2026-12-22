@@ -42,7 +42,8 @@ class store {
   void open();
 
   // Reads the tile's file into `into`, notes that it was shown at `now`, and says its bytes. Nothing when it
-  // is not stored or does not fit.
+  // is not stored or does not fit. A file that the index does not list, as after a restart before the index
+  // was written, is listed with an unknown age.
   std::optional<std::size_t> read(const watch::tile& which, std::span<std::uint8_t> into, seconds now);
 
   // Stores the tile's file, under another name first: a restart that cuts the write leaves no half tile. The
@@ -52,6 +53,9 @@ class store {
   // The time to ask the server about, when the stored tile is due for asking: fetched more than `fresh_for`
   // ago, or at a time that is not known (then 0). Nothing while it is fresh, not stored, or `now` is unknown.
   std::optional<seconds> due(const watch::tile& which, seconds now) const;
+
+  // The tile is on the screen: it is not the next to go. For one that is shown from memory, with no read.
+  void shown(const watch::tile& which, seconds now);
 
   // The server said that the stored tile has not changed.
   void renewed(const watch::tile& which, seconds now);

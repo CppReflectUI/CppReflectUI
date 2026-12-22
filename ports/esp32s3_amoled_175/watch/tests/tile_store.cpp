@@ -52,6 +52,21 @@ int asks_again_after_a_week() {
   return 0;
 }
 
+// A restart before the index was written leaves a file that the index does not list.
+int lists_a_file_it_did_not_know() {
+  std::array<entry, 8> index{};
+  tile_store::store writer{root, index, 100};
+  writer.open();
+  if (!writer.keep(three, first, then)) return 17;  // and no save
+  std::array<entry, 8> read_back{};
+  tile_store::store store{root, read_back, 100};
+  store.open();
+  if (store.tiles() != 1 || !store.read(three, into, then) || store.tiles() != 2) return 18;
+  if (store.due(three, then) != 0u) return 19;
+  std::remove("board_tile_store_files/14/50/100.png");
+  return 0;
+}
+
 int lets_the_tile_shown_longest_ago_go() {
   std::array<entry, 8> index{};
   tile_store::store store{root, index, room_for_two};
@@ -73,6 +88,7 @@ int main() {
   std::filesystem::remove_all(root);
   if (const int wrong = stores_and_reads()) return wrong;
   if (const int wrong = asks_again_after_a_week()) return wrong;
+  if (const int wrong = lists_a_file_it_did_not_know()) return wrong;
   if (const int wrong = lets_the_tile_shown_longest_ago_go()) return wrong;
   std::array<entry, 2> index{};
   tile_store::store nowhere{"board_tile_store_no/such/folder", index, room_for_two};
