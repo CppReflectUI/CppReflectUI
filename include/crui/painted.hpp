@@ -279,29 +279,40 @@ inline void copy_repeated(std::uint8_t* to, const source_pixels& from, walk_of_l
   }
 }
 
+// The columns of the line that the picture covers. A repeated picture covers them all.
+inline steps_inside covered(const painted_line& line, const walk_of_line& w, const source_pixels& from,
+                            bool repeat) {
+  steps_inside r{0, line.right() - line.left()};
+  if (repeat) return r;
+  r = within(r, w.u, w.du, std::int64_t{from.width} * whole_step);
+  return within(r, w.v, w.dv, std::int64_t{from.height} * whole_step);
+}
+
+// A run of pixels of the picture into the line, in the form of the line.
+template <line_form Form>
+inline void write_run(std::uint8_t* to, const source_pixels& from, const walk_of_line& w, std::int64_t count,
+                      bool repeat) {
+  // Not turned and at its own size, in the display's own form: the row is one block.
+  constexpr bool native = Form == (sixteen_bits ? line_form::rgb565 : line_form::xrgb8888);
+  if (repeat)
+    copy_repeated<Form>(to, from, w, count);
+  else if (native && w.du == whole_step && w.dv == 0)
+    std::memcpy(to, from.rows + static_cast<std::size_t>(w.v >> 16) * from.stride +
+                        static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel,
+                static_cast<std::size_t>(count) * bytes_of_a_pixel);
+  else
+    copy_run<Form>(to, from, w, count);
+}
+
 inline void copy_placed(painted_line& line, const source_pixels& from, const placement& where) {
   if (where.scale.count <= 0) return;
   walk_of_line w = walked(line, where);
-  steps_inside r{0, line.right() - line.left()};
-  if (!where.repeat) {
-    r = within(r, w.u, w.du, std::int64_t{from.width} * whole_step);
-    r = within(r, w.v, w.dv, std::int64_t{from.height} * whole_step);
-  }
+  const steps_inside r = covered(line, w, from, where.repeat);
   if (r.first >= r.last) return;
   w.u += r.first * w.du, w.v += r.first * w.dv;
   std::uint8_t* to = line_access::at(line, line.left() + static_cast<int>(r.first));
-  const std::int64_t count = r.last - r.first;
   with_form(line_access::form(line), [&](auto form) {
-    // Not turned and at its own size, in the display's own form: the row is one block.
-    constexpr bool native = form() == (sixteen_bits ? line_form::rgb565 : line_form::xrgb8888);
-    if (where.repeat)
-      copy_repeated<form()>(to, from, w, count);
-    else if (native && w.du == whole_step && w.dv == 0)
-      std::memcpy(to, from.rows + static_cast<std::size_t>(w.v >> 16) * from.stride +
-                        static_cast<std::size_t>(w.u >> 16) * bytes_of_a_pixel,
-                  static_cast<std::size_t>(count) * bytes_of_a_pixel);
-    else
-      copy_run<form()>(to, from, w, count);
+    write_run<form()>(to, from, w, r.last - r.first, where.repeat);
   });
 }
 
