@@ -4,6 +4,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -88,6 +89,31 @@ class CommandLine(unittest.TestCase):
 
     def test_without_check_the_status_is_zero(self):
         self.assertEqual(self.run_tool("\n".join(RUN)).returncode, 0)
+
+    def test_run_reads_what_a_program_prints_and_keeps_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "run.log")
+            program = "print('SCENARIO a'); print('PASS ok'); print('RESULT a 1 passed 0 failed')"
+            done = self.run_tool("", "--check", "--log", log, "--run", sys.executable, "-c", program)
+            self.assertEqual(done.returncode, 0, done.stdout)
+            with open(log, encoding="utf-8") as file:
+                self.assertIn("PASS ok", file.read())
+
+    def test_a_program_that_ends_with_another_status_fails_the_check(self):
+        program = "print('SCENARIO a'); print('RESULT a 0 passed 0 failed'); raise SystemExit(3)"
+        done = self.run_tool("", "--check", "--run", sys.executable, "-c", program)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("status 3", done.stdout)
+
+    def test_the_html_page_is_written_with_its_text_escaped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = os.path.join(folder, "report.html")
+            self.run_tool("SCENARIO <b>\nSTEP 1 go\nFAIL a < b\nRESULT <b> 0 passed 1 failed", "--html", page)
+            with open(page, encoding="utf-8") as file:
+                text = file.read()
+        self.assertIn("&lt;b&gt;", text)
+        self.assertIn("did not hold: a &lt; b", text)
+        self.assertNotIn("<b>", text)
 
 
 if __name__ == "__main__":

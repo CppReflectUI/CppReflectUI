@@ -53,6 +53,8 @@ RESULT a tap 1 passed 1 failed
 
 `python3 tools/scenario_report.py run.txt` makes a Markdown report of the lines: a table of the scenarios, then each scenario's steps with what held and what did not. With `--check` it exits with 1 when an expectation failed, when a scenario did not say its result (a device that restarted in the middle), or when it found no scenario.
 
+`--run <program> <arguments>`, at the end of the command, runs the program and reads what it prints; `--check` then also fails when the program ends with another status than 0. `--log run.log` keeps the lines read, and `--html report.html` writes the report as one HTML page that needs no other file. The page holds the steps and their results, no pictures.
+
 ## Follow a widget on the screen
 
 `crui::track seen{widget};` follows a widget as the user sees it. Each time LVGL has drawn and the widget stands elsewhere, has another size, or was hidden or shown, the track keeps a `crui::sighting`: the time, the `crui::area` on the screen, and whether it is hidden. Expectations read the track:
