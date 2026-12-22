@@ -318,6 +318,30 @@ void put_the_two() {
 - On a chip that reads large pictures through a data cache, state it in the settings (`hardware.data_cache`, see [Project settings](settings.md)): a turned collage is then copied in strips that fit it. The pixels are the same.
 - A picture is at most 32767 pixels a side. Nothing is allocated, and no picture of the widget is kept.
 
+### The pictures as its children
+
+When the program knows its pictures where it writes the tree, they are the collage's children instead of slots it fills. Each is written as a `crui::image`, and the first is drawn first. LVGL gets no image widget for them: the collage copies their pixels itself.
+
+<!-- snippet: tests/collage.cpp children -->
+```cpp
+constexpr auto declared_screen = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare},
+  crui::collage({.scale = crui::bind(zoom), .turn = crui::bind(heading), .x = crui::bind(moved), .y = crui::bind(lowered)},
+              crui::image({.inner_align = "tile", .src = crui::bind(ground)}),
+              crui::image({.src = crui::bind(corner), .x = -tile * px, .y = -tile * px}),
+              crui::image({.hidden = crui::bind(lost), .src = crui::bind(marker), .x = crui::bind(marker_x),
+                           .y = crui::bind(marker_y)}))
+);
+```
+
+- A picture takes `.src`, `.x`, `.y`, `.hidden` and `.inner_align = "tile"`, in the alphabetical order of all properties. Anything else is a compile error that names it: to size or turn the pictures use `.scale` and `.turn` of the collage.
+- `.src` is `crui::bind` of a `crui::pixels`. The collage draws the widget again after `changed()` of that picture, with no call to the collage.
+- `.x` and `.y` are the picture's top left corner from the collage's point (0, 0), in pixels: a constant, or a state or a computed of a `crui::length`. A percentage or `crui::size_content` is refused as a constant and must not be what such a state holds.
+- `.hidden` is `true`, `false` or follows a state.
+- `.inner_align = "tile"` makes the picture go on in every direction, as `put_repeated` does.
+- The collage is the one child of its kind in a widget, and other widgets lie over what it paints: put them beside it, `crui::group({...}, crui::collage(...), crui::label({...}))`.
+- Use `crui::collage_pictures` when the pictures are chosen while the program runs.
+
 `examples/watch` shows its map so.
 
 ## Rules and limits

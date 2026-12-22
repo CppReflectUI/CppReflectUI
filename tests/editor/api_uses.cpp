@@ -294,6 +294,11 @@ constinit crui::state collage_pan{0 * px};
 constexpr auto collage_tree = crui::group(crui::collage(
   {.scale = crui::bind(collage_zoom), .turn = crui::bind(collage_turn), .x = crui::bind(collage_pan), .y = crui::bind(collage_pan)},
   collage_of_charts));
+constinit crui::state collage_lost{false};
+constexpr auto collage_of_images = crui::group(crui::collage(
+  {.scale = crui::bind(collage_zoom)},
+  crui::image({.inner_align = "tile", .src = crui::bind(chart)}),
+  crui::image({.hidden = crui::bind(collage_lost), .src = crui::bind(chart), .x = crui::bind(collage_pan), .y = -4 * px})));
 constexpr crui::collage_options collage_at_rest{};
 inline void lay_the_collage() {
   collage_of_charts.put(0, chart, {0, 0});

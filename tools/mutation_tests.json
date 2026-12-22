@@ -141,7 +141,7 @@
       "targets": "collage collage_cache"
     },
     "include/crui/pixels.hpp": {
-      "tests": "^pixels$|^painted$|^collage$|^collage_cache$|missing_header_pixel|fail_pixels|^example_pixels",
+      "tests": "^pixels$|^painted$|^collage$|^collage_cache$|missing_header_pixel|fail_pixels|^fail_collage_image_|^example_pixels",
       "targets": "pixels painted collage collage_cache example_pixels"
     },
     "include/crui/image.hpp": {

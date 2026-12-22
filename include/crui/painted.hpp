@@ -296,9 +296,6 @@ struct source_pixels {
   int height;
 };
 
-// The largest side of a picture that is copied: its places in 16.16 then stay within 32 bits.
-inline constexpr int most_copied_pixels = 32767;
-
 // A place or a step of a picture that repeats, brought to its first copy: 0 up to `span`.
 constexpr std::int64_t wrapped(std::int64_t at, std::int64_t span) { return (at % span + span) % span; }
 
