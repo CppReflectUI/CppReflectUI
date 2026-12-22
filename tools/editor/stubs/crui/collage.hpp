@@ -7,6 +7,7 @@
 //
 //   pictures.put(0, tile, {-128, -128});
 //   crui::group(crui::collage({.scale = crui::bind(zoom)}, pictures))
+//   crui::group(crui::collage({.scale = crui::bind(zoom)}, crui::image({.src = crui::bind(tile)})))
 
 #include <crui/detail/missing.hpp>
 #include <crui/display.hpp>
@@ -64,6 +65,10 @@ template <std::size_t N>
 struct collage_node {};
 template <std::size_t N>
 inline constexpr bool is_structural<collage_node<N>> = true;
+template <std::size_t N>
+struct collage_images_node {};
+template <std::size_t N>
+inline constexpr bool is_structural<collage_images_node<N>> = true;
 }  // namespace detail
 
 /// Where a collage lies: its point (0, 0) at the widget's middle moved by .x and .y, sized and turned about it.
@@ -82,5 +87,13 @@ constexpr detail::collage_node<N> collage(collage_options, const collage_picture
 template <std::size_t N>
 void collage(collage_options, const collage_pictures<N>&&) =
   delete("crui::collage keeps the address of its pictures: declare them at namespace scope");
+
+/// The same with the pictures as its children, the first drawn first: each a crui::image with only .src (a
+/// crui::bind of a crui::pixels), .x, .y, .hidden and .inner_align = "tile".
+template <tree_node... Pictures>
+  requires(sizeof...(Pictures) > 0)
+constexpr detail::collage_images_node<sizeof...(Pictures)> collage(collage_options, const Pictures&...) {
+  return {};
+}
 
 }  // namespace crui

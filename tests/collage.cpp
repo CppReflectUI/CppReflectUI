@@ -1,5 +1,6 @@
 // editor-check: skip, the test reads the watchers of a state, which the stubs do not declare
 // crui::collage: the widget shows the pictures where the program put them, as crui::copy_turned places them.
+// The pictures written as its children draw what the same pictures in slots draw.
 // Built twice: with no data cache in the settings, and with one so small that a turned collage is copied in
 // strips.
 
@@ -169,6 +170,173 @@ void an_unmounted_collage_follows_nothing() {
   check(followed_by_nothing());
 }
 
+// ---- the pictures written as its children ----------------------------------------------------------
+
+constinit crui::pixel_room<tile, tile> ground_room, tile_room, marker_room;
+constinit crui::pixels ground{ground_room}, corner{tile_room}, marker{marker_room};
+constinit crui::state marker_x{0 * px};
+constinit crui::state marker_y{0 * px};
+constinit crui::state lost{false};
+constinit crui::collage_pictures<3> in_slots;
+
+//! [children]
+constexpr auto declared_screen = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare},
+  crui::collage({.scale = crui::bind(zoom), .turn = crui::bind(heading), .x = crui::bind(moved), .y = crui::bind(lowered)},
+              crui::image({.inner_align = "tile", .src = crui::bind(ground)}),
+              crui::image({.src = crui::bind(corner), .x = -tile * px, .y = -tile * px}),
+              crui::image({.hidden = crui::bind(lost), .src = crui::bind(marker), .x = crui::bind(marker_x),
+                           .y = crui::bind(marker_y)}))
+);
+//! [children]
+constexpr auto slots_screen = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare},
+  crui::collage({.scale = crui::bind(zoom), .turn = crui::bind(heading), .x = crui::bind(moved), .y = crui::bind(lowered)},
+              in_slots)
+);
+
+// Each pixel of each picture another colour, so that one out of place shows.
+void paint_the_three() {
+  for (int y = 0; y < tile; ++y)
+    for (int x = 0; x < tile; ++x) {
+      const auto u = static_cast<std::uint32_t>(x * 16), v = static_cast<std::uint32_t>(y * 16);
+      ground.put(x, y, crui::rgb(0x400000U | u << 8 | v));
+      corner.put(x, y, crui::rgb(0xff0000U | u << 8 | v));
+      marker.put(x, y, crui::rgb(u << 16 | 0xff00U | v));
+    }
+  ground.changed();
+  corner.changed();
+  marker.changed();
+}
+
+void rest() {
+  zoom = crui::scale{256};
+  heading = crui::decidegrees{0};
+  moved = 0 * px;
+  lowered = 0 * px;
+  marker_x = 0 * px;
+  marker_y = 0 * px;
+  lost = false;
+}
+
+template <const auto& Tree>
+std::array<std::uint32_t, across * across> picture_of() {
+  auto root = crui::mount<Tree>(crui::screen_active());
+  check(root.has_value());
+  look();
+  return seen;
+}
+
+bool declared_is_as_in_slots() {
+  in_slots.put_repeated(0, ground, {0, 0});
+  in_slots.put(1, corner, {-tile, -tile});
+  in_slots.put(2, marker, {marker_x.get().raw(), marker_y.get().raw()});
+  if (lost.get()) in_slots.hide(2);
+  return picture_of<declared_screen>() == picture_of<slots_screen>();
+}
+
+void the_children_draw_what_the_slots_draw() {
+  paint_the_three();
+  rest();
+  check(declared_is_as_in_slots());
+  check(seen[0] != 0x000000);  // the ground covers the widget
+  marker_x = 5 * px;
+  marker_y = -3 * px;
+  check(declared_is_as_in_slots());
+  moved = 4 * px;
+  lowered = -6 * px;
+  zoom = crui::scale{384};
+  check(declared_is_as_in_slots());
+  heading = crui::decidegrees{300};
+  check(declared_is_as_in_slots());
+  zoom = crui::scale{100};
+  heading = crui::decidegrees{900};
+  check(declared_is_as_in_slots());
+  lost = true;
+  check(declared_is_as_in_slots());
+  rest();
+}
+
+// Draws what was marked, and only that, and says whether the display was then sent what the screen holds. A
+// change that marks nothing leaves the display with the picture from before.
+bool display_follows(std::array<std::uint32_t, across * across>& before) {
+  lv_refr_now(nullptr);
+  const auto shown = sent;
+  look();
+  const bool follows = shown == seen && shown != before;
+  before = shown;
+  return follows;
+}
+
+void each_change_draws_the_children_again() {
+  paint_the_three();
+  rest();
+  auto root = crui::mount<declared_screen>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  lv_refr_now(nullptr);
+  auto before = sent;
+  marker_x = 5 * px;
+  check(display_follows(before));
+  marker_y = 7 * px;
+  check(display_follows(before));
+  lost = true;
+  check(display_follows(before));
+  lost = false;
+  check(display_follows(before));
+  moved = 4 * px;
+  check(display_follows(before));
+  lowered = 2 * px;
+  check(display_follows(before));
+  zoom = crui::scale{512};
+  check(display_follows(before));
+  heading = crui::decidegrees{300};
+  check(display_follows(before));
+  for (auto* picture : {&ground, &corner, &marker}) {
+    picture->fill(crui::rgb(0x102030));
+    picture->changed();
+    check(display_follows(before));
+  }
+  rest();
+}
+
+bool pictures_followed_by_nothing() {
+  using crui::detail::graph_access;
+  return graph_access::watchers(marker_x).empty() && graph_access::watchers(marker_y).empty() &&
+         graph_access::watchers(lost).empty() && graph_access::watchers(ground.source()).empty() &&
+         graph_access::watchers(corner.source()).empty() && graph_access::watchers(marker.source()).empty();
+}
+
+std::size_t heap_used() {
+  lv_mem_monitor_t monitor;
+  lv_mem_monitor(&monitor);
+  return monitor.total_size - monitor.free_size;
+}
+
+// The bytes of LVGL's heap that the mounted tree takes.
+template <const auto& Tree>
+std::size_t heap_of() {
+  const std::size_t before = heap_used();
+  auto root = crui::mount<Tree>(crui::screen_active());
+  check(root.has_value());
+  return heap_used() - before;
+}
+
+// No widget for a picture, nothing on the heap beyond what the slots take, and nothing followed afterwards.
+void the_children_cost_no_widget_and_let_go() {
+  rest();
+  heap_of<declared_screen>();  // the first mount makes what LVGL keeps
+  heap_of<slots_screen>();
+  check(heap_of<declared_screen>() == heap_of<slots_screen>());
+  auto root = crui::mount<declared_screen>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  check(lv_obj_get_child_count(root->root().raw()) == 0);
+  check(!pictures_followed_by_nothing() && !followed_by_nothing());
+  root->unmount();
+  check(pictures_followed_by_nothing() && followed_by_nothing());
+}
+
 void with_the_screen_mounted() {
   auto root = crui::mount<screen>(crui::screen_active());
   check(root.has_value());
@@ -204,5 +372,8 @@ int main() {
   with_the_screen_mounted();
   a_computed_size_is_followed();
   an_unmounted_collage_follows_nothing();
+  the_children_draw_what_the_slots_draw();
+  each_change_draws_the_children_again();
+  the_children_cost_no_widget_and_let_go();
   return failures == 0 ? 0 : 1;
 }
