@@ -32,7 +32,7 @@ constexpr UBaseType_t task_priority   = 2;
 constinit QueueHandle_t fetched = nullptr;  // room for one: a newer answer replaces an older one not yet taken
 
 bool fetch_once() {
-  const auto here = board::where();
+  const auto here = board::last_place();
   if (!here || !board::online()) return false;
   static char address[longest_address];
   static char answer[longest_answer];
