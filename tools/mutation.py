@@ -28,6 +28,10 @@ successful run, one header at a time (tools/mutation_plan.py), with
   --report FILE           write the counts and the survivors as JSON
   --accepted FILE         survivors that are triaged (tools/mutation_accepted.json)
 
+A survivor and an unfinished run are results, written in the report, and the tool ends with 0. It ends
+with another status only when it could not do its work: the copy does not configure, the tests do not
+pass on the unchanged header, or the tool itself fails. tools/mutation_night.py sums the reports.
+
 Needs: build/_tools/venv with universalmutator (python3 -m venv build/_tools/venv &&
 build/_tools/venv/bin/pip install universalmutator).
 """
@@ -389,14 +393,6 @@ def print_result(args, row):
         print("  survived:", s)
 
 
-def exit_code(row):
-    """1 for a survivor that needs a triage, 2 when the time budget left mutants unjudged
-    (the nightly run must not move its base past lines it did not cover), else 0."""
-    if row["survivors"]:
-        return 1
-    return 0 if row["complete"] else 2
-
-
 def main():
     args = parse_args()
     header = TREE / args.header
@@ -416,7 +412,7 @@ def main():
     counts, survivors, triaged = judge_all(args, original, mutants, accepted_for(args.accepted, args.header))
     row = result_row(args, counts, survivors, triaged, sum(counts.values()), len(mutants))
     print_result(args, row)
-    return exit_code(row)
+    return 0
 
 
 if __name__ == "__main__":

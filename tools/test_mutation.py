@@ -2,6 +2,8 @@
 """Unit tests of the nightly parts of tools/mutation.py, tools/mutation_plan.py and
 tools/mutation_summary.py: python3 tools/test_mutation.py"""
 
+import contextlib
+import io
 import json
 import pathlib
 import re
@@ -9,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 TOOLS = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
@@ -16,6 +19,7 @@ sys.path.insert(0, str(TOOLS))
 import mutation  # noqa: E402
 import mutation_accepted as accepted_file  # noqa: E402
 import mutation_mapping as mapping  # noqa: E402
+import mutation_night as night  # noqa: E402
 import mutation_plan as plan  # noqa: E402
 import mutation_summary as summary  # noqa: E402
 
@@ -362,12 +366,6 @@ class Result(unittest.TestCase):
                 "killed": 9, "survived": 0, "accepted": 1, "invalid": 0, "survivors": []}
         return {**base, **kw}
 
-    def test_exit_codes(self):
-        self.assertEqual(mutation.exit_code(self.row()), 0)
-        self.assertEqual(mutation.exit_code(self.row(survivors=["line 1: a  ->  b"])), 1)
-        self.assertEqual(mutation.exit_code(self.row(complete=False, judged=4)), 2)
-        self.assertEqual(mutation.exit_code(self.row(complete=False, survivors=["s"])), 1)
-
     def test_result_row_counts_accepted_survivors_apart(self):
         class Args:
             header = "h"
@@ -406,6 +404,119 @@ class Result(unittest.TestCase):
             mutation.TREE = old
         self.assertEqual(result, ({"killed": 0, "survived": 0, "invalid": 0}, [], []))
         self.assertEqual((tree / "h.hpp").read_text(), "original")
+
+
+def shard(name, header="include/crui/a.hpp"):
+    return {"name": name, "header": header}
+
+
+def report(header="include/crui/a.hpp", killed=3, survived=1, complete=True):
+    judged = killed + survived
+    return {"header": header, "since": "abc", "mutants": judged if complete else judged + 5, "judged": judged,
+            "complete": complete, "killed": killed, "survived": survived, "accepted": 2, "invalid": 4,
+            "survivors": [f"line {n}: a  ->  b" for n in range(1, survived + 1)]}
+
+
+class Night(unittest.TestCase):
+    """The reports of the shards summed (tools/mutation_night.py)."""
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.history = self.root / "mutation.jsonl"
+        self.output = self.root / "output"
+        self.summary = self.root / "summary"
+
+    def write_reports(self, **rows):
+        for name, row in rows.items():
+            directory = self.root / "reports" / f"mutation-{name}"
+            directory.mkdir(parents=True)
+            (directory / "mutation-report.json").write_text(json.dumps(row))
+
+    def run_night(self, names, record=True):
+        """Runs the tool with GitHub replaced by a list of the commands it would give."""
+        calls = []
+
+        def run(argv, **options):
+            calls.append(argv)
+            stdout = "[]" if argv[:3] == ["gh", "issue", "list"] else "https://github.com/o/r/issues/7\n"
+            return subprocess.CompletedProcess(argv, 0, stdout=stdout)
+
+        args = ["--plan", json.dumps({"include": [shard(n) for n in names]}), "--reports", str(self.root / "reports"),
+                "--history", str(self.history), "--commit", "0123456789", "--date", "2026-12-23", "--run-url", "URL",
+                "--repo", "o/r", "--summary", str(self.summary), "--github-output", str(self.output)]
+        printed = io.StringIO()
+        with mock.patch.object(night.nightly_issue, "run", run), contextlib.redirect_stdout(printed):
+            status = night.main(args + (["--record"] if record else []))
+        return status, calls, printed.getvalue()
+
+    def comments(self, calls):
+        return [argv[-1] for argv in calls if argv[:3] == ["gh", "issue", "comment"]]
+
+    def test_survivors_fail_nothing_and_are_listed_with_their_file_and_line(self):
+        self.write_reports(a=report())
+        status, calls, _ = self.run_night(["a"])
+        self.assertEqual(status, 0)
+        self.assertEqual(self.output.read_text(), "complete=true\n")
+        self.assertEqual([argv[2] for argv in calls], ["list", "create", "comment"])
+        self.assertIn("include/crui/a.hpp:1: a  ->  b", self.comments(calls)[0])
+        self.assertIn("75.0% (3 killed, 1 survived, 2 accepted", self.summary.read_text())
+        self.assertEqual(json.loads(self.history.read_text())["score"], 75.0)
+
+    def test_a_shard_out_of_time_is_said_and_the_base_stays(self):
+        self.write_reports(a=report(complete=False))
+        _, calls, _ = self.run_night(["a"])
+        self.assertIn("Out of time: a: 4 of 9 mutants were judged", self.comments(calls)[0])
+        self.assertEqual(self.output.read_text(), "complete=false\n")
+
+    def test_a_planned_shard_with_no_report_is_named_and_records_no_score(self):
+        self.write_reports(a=report())
+        _, calls, _ = self.run_night(["a", "b"])
+        self.assertIn("No report, so not in the score: b.", self.comments(calls)[0])
+        self.assertEqual(self.output.read_text(), "complete=false\n")
+        self.assertFalse(self.history.exists())
+
+    def test_the_only_artifact_of_a_run_lies_in_the_directory_itself(self):
+        (self.root / "reports").mkdir()
+        (self.root / "reports" / "mutation-report.json").write_text(json.dumps(report()))
+        self.run_night(["a"])
+        self.assertEqual(self.output.read_text(), "complete=true\n")
+
+    def test_a_night_with_no_survivor_opens_no_issue(self):
+        self.write_reports(a=report(survived=0))
+        _, calls, printed = self.run_night(["a"])
+        self.assertEqual([argv[2] for argv in calls], ["list"])
+        self.assertEqual(printed, "")
+
+    def test_a_fall_of_the_score_is_said_and_fails_nothing(self):
+        self.history.write_text(json.dumps({"date": "2026-12-22", "commit": "fedcba9876", "score": 80.0}) + "\n")
+        self.write_reports(a=report())
+        status, calls, printed = self.run_night(["a"])
+        self.assertEqual(status, 0)
+        for text in (printed, self.summary.read_text(), self.comments(calls)[0]):
+            self.assertIn("The score fell: 75.0% tonight, 80.0% on 2026-12-22 (commit fedcba9)", text)
+
+    def test_a_run_that_records_nothing_leaves_the_history(self):
+        self.write_reports(a=report())
+        self.run_night(["a"], record=False)
+        self.assertFalse(self.history.exists())
+
+    def test_the_parts_of_a_header_are_one_header_and_almost_all_survivors_are_suspect(self):
+        self.write_reports(a=report(killed=1, survived=5), b=report(killed=0, survived=5))
+        self.run_night(["a", "b"])
+        self.assertIn("Suspected mapping mistake: include/crui/a.hpp: 10 of 11", self.summary.read_text())
+
+    def test_few_mutants_or_some_kills_are_not_suspect(self):
+        self.assertEqual(night.suspects({"h": {"killed": 0, "survived": 9, "survivors": []}}), [])
+        self.assertEqual(night.suspects({"h": {"killed": 2, "survived": 9, "survivors": []}}), [])
+
+    def test_a_long_list_is_cut_into_comments_that_keep_every_survivor(self):
+        survivors = [f"line {n}: {'x' * 90}  ->  y" for n in range(200)]
+        blocks = night.survivor_blocks({"h": {"survivors": survivors}}, 1000)
+        comments = night.comments_of("head", blocks, limit=2500)
+        self.assertGreater(len(comments), 1)
+        self.assertTrue(all(len(c) <= 2500 for c in comments))
+        self.assertEqual(sum(c.count("  ->  y") for c in comments), 200)
+        self.assertTrue(all(c.count("```") % 2 == 0 for c in comments))
 
 
 class MappingCallsItsHeader(unittest.TestCase):

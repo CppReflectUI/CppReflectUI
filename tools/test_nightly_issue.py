@@ -216,16 +216,20 @@ class Main(unittest.TestCase):
 
     def test_a_failed_night_with_no_open_issue_opens_one_with_the_text_in_its_body_only(self):
         text = self.write("text.txt", "How to triage.\n")
-        out, _, _ = self.call("mutation", "failed", "--text", text)
-        self.assertTrue(out.startswith("gh issue create --repo owner/name --title 'Mutants survived the nightly run' --body "))
+        out, _, _ = self.call("checks", "failed", "--text", text)
+        self.assertTrue(out.startswith("gh issue create --repo owner/name --title 'Nightly checks: what fails on main' --body "))
         self.assertIn("How to triage.", out)
-        out, _, _ = self.call("mutation", "failed", "--text", text, issues=[issue(4, MUTATION)])
+        out, _, _ = self.call("checks", "failed", "--text", text, issues=[issue(4, CHECKS)])
         self.assertNotIn("How to triage.", out)
 
     def test_a_clean_night_with_no_open_issue_prints_nothing_to_run(self):
-        out, err, ran = self.call("mutation", "clean", issues=[issue(4, CHECKS)])
+        out, err, ran = self.call("checks", "clean", issues=[issue(4, MUTATION)])
         self.assertEqual((out, ran), ("", []))
         self.assertIn("nothing to do", err)
+
+    def test_the_command_line_judges_no_record(self):
+        with self.assertRaises(SystemExit):
+            self.call("mutation", "clean", issues=[issue(4, MUTATION)])
 
     def test_auto_closes_the_issue_when_no_job_failed(self):
         needs = json.dumps({"host": {"result": "success"}, "web": {"result": "skipped"}})
