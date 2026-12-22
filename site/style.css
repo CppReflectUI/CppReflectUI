@@ -302,6 +302,8 @@ code, pre, kbd { font-family: var(--mono); }
 .screen .frame::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
 .screen .frame::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
 .screen img { image-rendering: auto; border: 1px solid var(--line); width: 320px; }
+/* The watch's face is round: the corners of its square pictures are not on the panel. */
+#watch .screen img { border-radius: 50%; max-width: 100%; height: auto; }
 .screen figcaption, .cap {
   font: 400 0.78rem/var(--lh-small) var(--mono); color: var(--muted); margin-block-start: var(--sp-3);
 }
