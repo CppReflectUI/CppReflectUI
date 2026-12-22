@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <optional>
 #include <span>
 
@@ -43,8 +44,14 @@ constexpr std::uint32_t task_stack  = 12 * 1024;
 constexpr UBaseType_t task_priority = 2;
 
 // The fetched files are stored on the card too, and read from there before the server is asked, so a place
-// seen before shows after a restart with no network.
-constexpr const char* stored_in = "/card/tiles";
+// seen before shows after a restart with no network. A tile a week old is asked about again. The store holds
+// 256 MB; a tile of a town is some 27 KB, so the index has room for more tiles than that is.
+constexpr const char* stored_in         = "/card/tiles";
+constexpr std::uint64_t stored_bytes    = 256ULL * 1024 * 1024;
+constexpr std::size_t stored_tiles      = 12'000;
+constexpr TickType_t saves_the_index    = pdMS_TO_TICKS(60'000);
+constexpr std::time_t clock_is_set_from = 1'767'225'600;  // 2026-01-01: before that nothing set the watch's clock
+constexpr int not_modified              = 304;
 
 // The files that were fetched or read from the card, kept so that a tile is asked for once while the watch
 // runs: each in memory of its own size, up to a sum, so a map that is moved about and back asks for nothing. A tile of a town was 14
@@ -74,6 +81,13 @@ constinit bool is_wanted = false;
 constinit std::atomic<bool> map_is_open{false};
 constinit std::uint8_t* arrived = nullptr;  // room for the file that is being fetched
 constinit std::uint32_t views   = 0;
+// The fetching task's alone.
+constinit std::optional<tile_store::store> stored;
+
+tile_store::seconds now() {
+  const std::time_t told = std::time(nullptr);
+  return told < clock_is_set_from ? 0 : static_cast<tile_store::seconds>(told);
+}
 
 static_assert(watch::map_picture::stride() == static_cast<std::size_t>(watch::tile_pixels) * 2,
               "png_rows writes rows with no padding");
@@ -127,22 +141,55 @@ void keep(const watch::tile& which, std::size_t bytes) {
 // Whether the tile is kept now, reading it from the card when only that has it. No request is made.
 bool have_stored(const watch::tile& which) {
   if (kept* held = kept_of(which)) return held->stamp = views, true;
-  const auto came = tile_store::read(stored_in, which, {arrived, largest_file});
+  const auto came = stored->read(which, {arrived, largest_file}, now());
   if (came) keep(which, *came);
   return came.has_value();
 }
 
-// Whether the tile is kept, fetching it when neither memory nor the card has it.
-bool have(board::session& osm, const watch::tile& which) {
-  if (have_stored(which)) return true;
+// Asks the server for the tile, into `arrived`; with `since` only for one that changed after that time.
+std::optional<std::size_t> ask(board::session& osm, const watch::tile& which, std::optional<std::time_t> since) {
   char address[longest_address];
   std::snprintf(address, sizeof address, tile_address, which.zoom, static_cast<long>(which.x),
                 static_cast<long>(which.y));
-  const auto came = osm.get(address, {arrived, largest_file});
-  if (!came) return false;
-  keep(which, *came);
-  if (!tile_store::keep(stored_in, which, {arrived, *came})) ESP_LOGW(tag, "a tile was not stored on the card");
+  return osm.get(address, {arrived, largest_file}, since);
+}
+
+// Drops the tile from memory, for a newer file of it to take its place.
+void drop(const watch::tile& which) {
+  xSemaphoreTake(guard, portMAX_DELAY);
+  if (kept* old = kept_of(which)) {
+    heap_caps_free(old->file);
+    kept_sum -= old->bytes;
+    *old = {};
+  }
+  xSemaphoreGive(guard);
+}
+
+void take(const watch::tile& which, std::size_t bytes) {
+  drop(which);
+  keep(which, bytes);
+  if (!stored->keep(which, {arrived, bytes}, now())) ESP_LOGW(tag, "a tile was not stored on the card");
+}
+
+// Asks whether a stored tile that is a week old has changed. A changed one shows when it is next decoded.
+// False when the server was asked and did not answer.
+bool refresh(board::session& osm, const watch::tile& which) {
+  const auto due = stored->due(which, now());
+  if (!due) return true;
+  const std::optional<std::time_t> since =
+    *due == 0 ? std::nullopt : std::optional<std::time_t>{static_cast<std::time_t>(*due)};
+  if (const auto came = ask(osm, which, since)) return take(which, *came), true;
+  if (osm.answered() != not_modified) return false;
+  stored->renewed(which, now());
   return true;
+}
+
+// Whether the tile is kept and not too old, fetching it when neither memory nor the card has it.
+bool have(board::session& osm, const watch::tile& which) {
+  if (have_stored(which)) return refresh(osm, which);
+  const auto came = ask(osm, which, std::nullopt);
+  if (came) take(which, *came);
+  return came.has_value();
 }
 
 // Reads what the card has of the view into memory. The console says how many, never which: a tile's number
@@ -167,7 +214,16 @@ bool fill(board::session& osm, const watch::tile_view& view) {
     if (!map_is_open.load()) return false;
     if (placed.exists && !have(osm, placed.which)) return false;
   }
+  stored->save();  // a fetched tile's age is kept at once
   return true;
+}
+
+// The index also notes when a tile was shown, which is written now and then.
+void save_now_and_then() {
+  static constinit TickType_t saved = 0;
+  if (xTaskGetTickCount() - saved < saves_the_index) return;
+  saved = xTaskGetTickCount();
+  stored->save();
 }
 
 // Hands the page the wearer's place, when there is one and it is another than before.
@@ -214,7 +270,10 @@ bool look(board::session& osm) {
 void fetcher(void*) {
   board::session osm{our_name};
   watch::tile_misses misses;
+  stored->open();
+  ESP_LOGI(tag, "%u tiles on the card", static_cast<unsigned>(stored->tiles()));
   for (;;) {
+    save_now_and_then();
     if (look(osm)) {
       misses.came();
       vTaskDelay(looks_again);
@@ -243,6 +302,9 @@ constinit std::uint32_t uses = 0;
 constinit bool may_decode    = false;  // a pass of the loop decodes one file: a decode takes the time of frames
 
 bool make_room() {
+  auto* index = static_cast<tile_store::entry*>(extra(stored_tiles * sizeof(tile_store::entry)));
+  if (index == nullptr) return false;
+  stored.emplace(stored_in, std::span{index, stored_tiles}, stored_bytes);
   arrived = static_cast<std::uint8_t*>(extra(largest_file));
   for (opened& o : open_tiles) o.pixels = static_cast<std::uint16_t*>(extra(tile_bytes));
   return arrived != nullptr && std::ranges::all_of(open_tiles, [](const opened& o) { return o.pixels != nullptr; });

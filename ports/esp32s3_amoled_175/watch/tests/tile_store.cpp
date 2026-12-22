@@ -3,24 +3,79 @@
 #include <array>
 #include <cstdio>
 #include <filesystem>
-int main() {
-  using watch::tile;
-  const char* root = "board_tile_store_files";
-  std::filesystem::remove_all(root);
-  std::array<std::uint8_t, 8> into{};
-  const tile there{.zoom = 15, .x = 100, .y = 200};
-  if (tile_store::read(root, there, into)) return 1;
-  const std::array<std::uint8_t, 4> first{1, 2, 3, 4}, second{5, 6, 7, 8};
-  if (!tile_store::keep(root, there, first)) return 2;
-  if (tile_store::read(root, there, into) != 4u || into[0] != 1 || into[3] != 4) return 3;
-  if (!tile_store::keep(root, there, second)) return 4;
-  if (tile_store::read(root, there, into) != 4u || into[0] != 5) return 5;
-  if (tile_store::read(root, tile{.zoom = 15, .x = 100, .y = 201}, into)) return 6;
-  // A file larger than the room for it is not read in part.
+
+namespace {
+
+using tile_store::entry;
+using tile_store::fresh_for;
+using watch::tile;
+
+constexpr const char* root = "board_tile_store_files";
+constexpr tile one{.zoom = 15, .x = 100, .y = 200}, two{.zoom = 15, .x = 100, .y = 201},
+  three{.zoom = 14, .x = 50, .y = 100};
+constexpr std::array<std::uint8_t, 4> first{1, 2, 3, 4}, second{5, 6, 7, 8};
+constexpr std::uint64_t room_for_two = 8;
+constexpr tile_store::seconds then = 1'000'000;
+
+std::array<std::uint8_t, 8> into{};
+
+int stores_and_reads() {
+  std::array<entry, 8> index{};
+  tile_store::store store{root, index, room_for_two};
+  store.open();
+  if (store.read(one, into, then)) return 1;
+  if (!store.keep(one, first, then)) return 2;
+  if (store.read(one, into, then) != 4u || into[0] != 1 || into[3] != 4) return 3;
+  if (!store.keep(one, second, then) || store.tiles() != 1) return 4;
+  if (store.read(one, into, then) != 4u || into[0] != 5) return 5;
   std::array<std::uint8_t, 3> small{};
-  if (tile_store::read(root, there, small)) return 7;
-  if (std::filesystem::exists("board_tile_store_files/NEW.TMP")) return 8;
-  if (tile_store::keep("board_tile_store_no/such/folder", there, first)) return 9;
+  if (store.read(one, small, then)) return 6;
+  if (std::filesystem::exists("board_tile_store_files/NEW.TMP")) return 7;
+  return 0;
+}
+
+int asks_again_after_a_week() {
+  std::array<entry, 8> index{};
+  tile_store::store store{root, index, room_for_two};
+  store.open();  // no index was written: the file is found, and its age is not known
+  if (store.tiles() != 1 || store.due(one, then) != 0u) return 11;
+  if (store.due(one, 0) || store.due(two, then)) return 12;
+  store.renewed(one, then);
+  if (store.due(one, then + fresh_for)) return 13;
+  if (store.due(one, then + fresh_for + 1) != then) return 14;
+  store.save();
+  std::array<entry, 8> read_back{};
+  tile_store::store again{root, read_back, room_for_two};
+  again.open();
+  if (again.tiles() != 1 || again.due(one, then)) return 15;
+  return 0;
+}
+
+int lets_the_tile_shown_longest_ago_go() {
+  std::array<entry, 8> index{};
+  tile_store::store store{root, index, room_for_two};
+  store.open();
+  if (!store.keep(two, first, then + 1)) return 21;
+  if (!store.read(one, into, then + 2)) return 22;  // the first is now the newer of the two
+  if (!store.keep(three, first, then + 3)) return 23;
+  if (store.tiles() != 2 || store.read(two, into, then) || !store.read(one, into, then)) return 24;
+  std::array<entry, 1> small{};
+  tile_store::store narrow{root, small, room_for_two};
+  narrow.open();
+  if (narrow.tiles() != 1) return 25;
+  return 0;
+}
+
+}  // namespace
+
+int main() {
+  std::filesystem::remove_all(root);
+  if (const int wrong = stores_and_reads()) return wrong;
+  if (const int wrong = asks_again_after_a_week()) return wrong;
+  if (const int wrong = lets_the_tile_shown_longest_ago_go()) return wrong;
+  std::array<entry, 2> index{};
+  tile_store::store nowhere{"board_tile_store_no/such/folder", index, room_for_two};
+  if (nowhere.keep(one, first, then)) return 30;
   std::puts("ok");
   return 0;
 }
