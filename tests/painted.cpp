@@ -237,6 +237,46 @@ void a_copy_at_its_own_size_is_the_image(crui::application&) {
   check(std::ranges::equal(seen, by_image, near));
 }
 
+constinit crui::state<crui::decidegrees> tenths{crui::decidegrees{0}};
+void draw_repeated(crui::painted_line& line, crui::decidegrees turn) {
+  crui::copy_turned(line, picture, {.at = {10, 10}, .pivot = {3, 5}, .turn = turn, .repeat = true});
+}
+
+// A picture that repeats: the whole sheet is the picture over and over, about the place it is turned from.
+constexpr auto repeated = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare(crui::rgb(0x000000))},
+  crui::group(
+    {.scroll_dir = "none", .size = {sheet * px, sheet * px}, .x = sheet_at * px, .y = sheet_at * px,
+     .style = bare(crui::rgb(under))},
+    crui::painted(&draw_repeated, tenths)
+  )
+);
+
+void a_picture_that_repeats_fills_the_sheet(crui::application&) {
+  auto root = crui::mount<repeated>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  const auto mod = [](int n) { return ((n % tile) + tile) % tile; };
+  tenths = crui::decidegrees{0};
+  draw_now();
+  // The picture's pixel (3, 5) lies at (10, 10): pixel (x, y) shows the picture's (x - 7, y - 5) in the tile.
+  check(wrong_pixels([&](int x, int y) { return place_in_picture{mod(x - 7), mod(y - 5)}; }) == 0);
+  tenths = crui::decidegrees{900};  // a quarter turn about (10, 10)
+  draw_now();
+  check(wrong_pixels([&](int x, int y) { return place_in_picture{mod(3 + (y - 10)), mod(5 - (x - 10) - 1)}; }) == 0);
+  check(guards_hold());
+}
+
+// A turn of a few tenths of a degree is no turn at all of a small picture, and ten of them are a degree.
+void tenths_of_a_degree_turn_smoothly(crui::application&) {
+  using crui::detail::sine_of;
+  check(sine_of(0) == 0 && sine_of(900) == crui::detail::whole_step && sine_of(-900) == -crui::detail::whole_step);
+  check(sine_of(3600) == 0 && sine_of(1800 + 3600) == 0);
+  check(sine_of(5) > 0 && sine_of(5) < sine_of(10) && sine_of(10) < sine_of(15));
+  check(sine_of(10) == crui::detail::sine_of_degrees(1));
+  check(sine_of(-5) < 0);
+}
+
 // Four solid pictures that meet, turned and sized: no pixel between them keeps what was there before.
 constinit crui::state<crui::angle> round{crui::angle{0}};
 constinit crui::state<crui::scale> grown{crui::scale{256}};
@@ -344,6 +384,8 @@ int main() {
     a_picture_is_copied_turned_and_sized(app);
     a_copy_at_its_own_size_is_the_image(app);
     pictures_that_meet_leave_no_seam(app);
+    a_picture_that_repeats_fills_the_sheet(app);
+    tenths_of_a_degree_turn_smoothly(app);
     a_sheet_that_is_see_through_is_still_painted(app);
     a_snapshot_holds_what_is_painted(app);
     if (failures != before) std::printf("in color format %d\n", static_cast<int>(each));

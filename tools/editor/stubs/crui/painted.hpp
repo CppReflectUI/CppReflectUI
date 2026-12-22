@@ -39,12 +39,14 @@ class painted_line {
 };
 
 /// Where a picture lies on a painted widget: its pixel `pivot` at the widget's place `at`, sized by
-/// `scale` and turned clockwise by `turn` about that place.
+/// `scale` and turned clockwise by `turn` about that place, in tenths of a degree. With `repeat` the picture
+/// goes on in every direction.
 struct placement {
   point at{};
   point pivot{};
   crui::scale scale{};
-  crui::angle turn{};
+  crui::decidegrees turn{};
+  bool repeat = false;
 };
 
 /// Copies into the line what the picture shows there, placed, sized and turned.

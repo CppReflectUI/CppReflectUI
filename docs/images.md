@@ -271,7 +271,7 @@ constexpr auto ui = crui::box(
 ```
 
 - A line has the columns `left()` to `right() - 1` of line `y()` of a widget of `width()` by `height()` pixels. `put(x, colour)` sets one of them and `fill(colour)` all.
-- `crui::copy_turned(line, picture, placement)` copies a `crui::pixels`: its pixel `pivot` lies at the widget's place `at`, sized by `scale` (256 is its own size) and turned clockwise by `turn`. Each pixel is the picture's nearest one. Columns the picture does not reach keep what they hold.
+- `crui::copy_turned(line, picture, placement)` copies a `crui::pixels`: its pixel `pivot` lies at the widget's place `at`, sized by `scale` (256 is its own size) and turned clockwise by `turn`, in tenths of a degree (an angle in degrees converts). With `repeat` the picture goes on in every direction, as a ground of squares does. Each pixel is the picture's nearest one. Columns the picture does not reach keep what they hold.
 - The function changes nothing: LVGL draws a screen in parts, so it may run more than once for a line.
 - The pixels are written in the form LVGL draws in, also when that is RGB565 with its two bytes swapped, so a program cannot write the wrong one.
 - The painted area is the widget's whole rectangle. A border is painted over, and rounded corners do not cut it.
