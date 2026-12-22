@@ -15,6 +15,7 @@
 #include <crui/mode_look.hpp>
 #include <crui/crui.hpp>
 #include <crui/one_of.hpp>
+#include <crui/collage.hpp>
 #include <crui/shown.hpp>
 #include <crui/pointer.hpp>
 #include <crui/repeat.hpp>

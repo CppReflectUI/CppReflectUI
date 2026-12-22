@@ -136,6 +136,10 @@
       "tests": "^painted$|missing_header_painted|^fail_painted_",
       "targets": "painted"
     },
+    "include/crui/collage.hpp": {
+      "tests": "^collage$|missing_header_collage|^fail_collage_",
+      "targets": "collage"
+    },
     "include/crui/pixels.hpp": {
       "tests": "^pixels$|^painted$|missing_header_pixel|fail_pixels|^example_pixels",
       "targets": "pixels painted example_pixels"

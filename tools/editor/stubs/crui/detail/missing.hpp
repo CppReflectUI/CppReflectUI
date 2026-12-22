@@ -192,6 +192,22 @@ template <class F, class... States>
   requires detail::not_read<"crui/painted.hpp", F, States...>
 stub::anything painted(F, const States&...) = delete("crui::painted is in <crui/painted.hpp>: add #include <crui/painted.hpp>");
 
+// crui/collage.hpp
+namespace detail {
+template <std::size_t N>
+concept collage_slots = N > 0;
+}  // namespace detail
+
+template <std::size_t N>
+  requires detail::collage_slots<N>
+class collage_pictures {
+  static_assert(detail::header_missing<decltype(N)>, "crui::collage_pictures is in <crui/collage.hpp>: add #include <crui/collage.hpp>");
+};
+
+template <class... A>
+  requires detail::not_read<"crui/collage.hpp", A...>
+stub::anything collage(A&&...) = delete("crui::collage is in <crui/collage.hpp>: add #include <crui/collage.hpp>");
+
 // crui/pixels.hpp
 namespace detail {
 inline constexpr int most_pixels_a_side = 65'535;

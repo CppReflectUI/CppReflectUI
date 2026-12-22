@@ -73,6 +73,7 @@ inline constexpr fallback fallbacks[] = {
     {"encoded_image"sv, "crui/encoded_image.hpp"sv},
     {"pixels"sv, "crui/pixels.hpp"sv},       {"pixel_room"sv, "crui/pixels.hpp"sv},
     {"painted"sv, "crui/painted.hpp"sv},
+    {"collage"sv, "crui/collage.hpp"sv},         {"collage_pictures"sv, "crui/collage.hpp"sv},
     {"runtime"sv, "crui/runtime.hpp"sv},     {"one_of"sv, "crui/one_of.hpp"sv},
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"touch"sv, "crui/touch.hpp"sv},
@@ -307,6 +308,23 @@ template <class F, class... States>
 void painted(F, const States&...) {
   static_assert(detail::header_missing<F>, "crui::painted is in <crui/painted.hpp>: add #include <crui/painted.hpp>");
 }
+
+// crui/collage.hpp
+namespace detail {
+template <std::size_t N>
+concept collage_slots = N > 0;
+}  // namespace detail
+
+template <std::size_t N>
+  requires detail::collage_slots<N>
+class collage_pictures {
+  static_assert(detail::header_missing<std::integral_constant<std::size_t, N>>,
+                "crui::collage_pictures is in <crui/collage.hpp>: add #include <crui/collage.hpp>");
+};
+
+template <class... A>
+  requires detail::not_read<"crui/collage.hpp", A...>
+void collage(A&&...) = delete("crui::collage is in <crui/collage.hpp>: add #include <crui/collage.hpp>");
 
 // crui/encoder.hpp
 // The largest queue of an encoder: LVGL takes a queue in one read, sample after sample.

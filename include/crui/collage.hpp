@@ -16,6 +16,7 @@
 // The collage's point (0, 0) lies at the middle of the widget, moved by .x and .y, and .scale and .turn size and
 // turn the collage about it. Slot 0 is drawn first. A change of a state or of the pictures draws the widget
 // again. The library works out how to read the pictures from the settings' hardware section.
+// Declare the pictures at namespace scope: the tree and every slot keep addresses.
 
 #include <crui/detail/missing.hpp>
 #include <crui/detail/settings.hpp>
@@ -27,6 +28,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 #include <type_traits>
 
 namespace crui::detail {
@@ -48,8 +50,12 @@ namespace crui {
 // The pictures of a crui::collage, a fixed number of slots that the program fills. A slot keeps the address of
 // its picture's pixels, so the picture must stay while it is shown.
 template <std::size_t N>
-  requires(N > 0)
-class collage_pictures {
+  requires detail::collage_slots<N> && detail::included<"crui/collage.hpp">
+class collage_pictures<N> {
+  // Named through N: a state names crui::cfg, which a project may set after this header.
+  using revision_state =
+      state<counter, typename detail::settings<std::integral_constant<std::size_t, N>>::tag>;
+
  public:
   collage_pictures() = default;
   collage_pictures(const collage_pictures&) = delete("a crui::collage keeps the address of its pictures");
@@ -79,10 +85,12 @@ class collage_pictures {
   }
 
   // Draws the collage again: call it when the pixels of a shown picture have changed.
-  void changed() { drawn_ = counter{drawn_.get().value + 1}; }
+  void changed() {
+    drawn_ = counter{static_cast<std::int32_t>(static_cast<std::uint32_t>(drawn_.get().value) + 1U)};
+  }
 
   // What a collage follows and reads.
-  constexpr const state<counter>& revision() const { return drawn_; }
+  constexpr const revision_state& revision() const { return drawn_; }
   const std::array<detail::collage_slot, N>& slots() const { return slots_; }
 
  private:
@@ -95,15 +103,46 @@ class collage_pictures {
   }
 
   std::array<detail::collage_slot, N> slots_{};
-  state<counter> drawn_{counter{0}};
+  revision_state drawn_{counter{0}};
 };
+
+namespace detail {
+
+template <class T>
+inline constexpr std::string_view collage_follows_what{};
+template <>
+inline constexpr std::string_view collage_follows_what<crui::scale> =
+    "crui: the .scale of a crui::collage follows a size, a crui::scale. Bind a state of one: "
+    "`constinit crui::state zoom{crui::scale{256}};`, then .scale = crui::bind(zoom).";
+template <>
+inline constexpr std::string_view collage_follows_what<crui::decidegrees> =
+    "crui: the .turn of a crui::collage follows tenths of a degree, a crui::decidegrees. Bind a state of one: "
+    "`constinit crui::state heading{crui::decidegrees{0}};`, then .turn = crui::bind(heading).";
+template <>
+inline constexpr std::string_view collage_follows_what<length> =
+    "crui: the .x and .y of a crui::collage follow how far it is moved, a length. Bind a state of one: "
+    "`constinit crui::state pan{0 * crui::px};`, then .x = crui::bind(pan).";
+
+// A binding of an option of a collage: of another type it says what to bind.
+template <class T>
+struct collage_follows {
+  binding<T> bound{};
+
+  constexpr collage_follows() = default;
+  template <class U>
+  constexpr collage_follows(binding<U> b) : bound{b.source, b.ops} {
+    static_assert(std::same_as<U, T>, collage_follows_what<T>);
+  }
+};
+
+}  // namespace detail
 
 // Where a collage lies: its point (0, 0) at the widget's middle moved by .x and .y, sized and turned about it.
 struct collage_options {
-  binding<crui::scale> scale{};
-  binding<crui::decidegrees> turn{};
-  binding<length> x{};
-  binding<length> y{};
+  detail::collage_follows<crui::scale> scale{};
+  detail::collage_follows<crui::decidegrees> turn{};
+  detail::collage_follows<length> x{};
+  detail::collage_follows<length> y{};
 };
 
 }  // namespace crui
@@ -112,7 +151,8 @@ namespace crui::detail {
 
 // The number a bound state holds, or `unset` when none is bound.
 template <class T>
-std::int32_t number_of(const binding<T>& b, std::int32_t unset) {
+std::int32_t number_of(const collage_follows<T>& option, std::int32_t unset) {
+  const binding<T>& b = option.bound;
   return b.source != nullptr ? b.ops().number(b.source) : unset;
 }
 
@@ -145,7 +185,8 @@ struct collage_node {
     }
 
     template <class T>
-    void follow(const binding<T>& b, dependency_node& node) {
+    void follow(const collage_follows<T>& option, dependency_node& node) {
+      const binding<T>& b = option.bound;
       if (b.source != nullptr) follow(b.ops().watchers(b.source), node);
     }
 
