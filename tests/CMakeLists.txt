@@ -602,6 +602,12 @@ foreach(place put:-1:0 put:16:0 put:17:0 put:0:-1 put:0:16 put:0:17 row:0:-1 row
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 endforeach()
 cppreflectui_test(painted)
+# A column outside the line being painted ends the program.
+foreach(column before after further)
+  add_test(NAME painted_violation_${column}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:painted> -DCASE=${column}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 cppreflectui_test(collage)
 # The same collage with a data cache so small that a turned collage is copied in strips.
 add_executable(collage_cache collage.cpp)
@@ -1781,6 +1787,8 @@ cppreflectui_compile_fail(missing_header_encoded_image "crui::encoded_image is i
 cppreflectui_compile_fail(missing_header_painted "crui::painted is in <crui/painted.hpp>: add #include <crui/painted.hpp>")
 cppreflectui_compile_fail(painted_wrong_function "crui::painted takes a function of a line and the values of the states")
 cppreflectui_compile_fail(painted_not_a_state "crui::painted follows states: each argument after the function is a crui::state or a crui::computed")
+cppreflectui_compile_fail(painted_line_copied "a painted line is only good while the function it was given to runs")
+cppreflectui_compile_fail(painted_line_assigned "a painted line is only good while the function it was given to runs")
 cppreflectui_compile_fail(missing_header_collage "crui::collage is in <crui/collage.hpp>: add #include <crui/collage.hpp>")
 cppreflectui_compile_fail(missing_header_collage_pictures "crui::collage_pictures is in <crui/collage.hpp>: add #include <crui/collage.hpp>")
 cppreflectui_compile_fail(collage_no_slots "collage_slots")
