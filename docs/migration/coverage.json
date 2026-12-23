@@ -51,7 +51,7 @@
         {"concept": "Image with a PNG or JPEG", "status": "works", "answer": "crui::image_file and crui::encoded_image"},
         {"concept": "Image with an SVG, AnimatedImage", "status": "planned", "answer": "Not built", "gap": "svg-animated"},
         {"concept": "FontLoader and a font family", "status": "works", "answer": "crui::typeface, made by the compiler from a TrueType file"},
-        {"concept": "Loader, StackView", "status": "works", "answer": "crui::shown shows the page of a state inside a tree, with crui::transition for a page that slides in and out, and crui::when a tree while a flag is true. crui::one_of holds one of several trees for a root"},
+        {"concept": "Loader, StackView", "status": "works", "answer": "crui::shown shows the page of a state inside a tree, with crui::transition for a page that slides in and out, and crui::when a tree while a flag is true. crui::one_of holds one of several trees for a root. crui::navigator is a StackView's history: go, back and replace, one gesture that goes back, and .on_left when a screen leaves"},
         {"concept": "A Qt Quick Controls style, a theme", "status": "works", "answer": "crui::theme, and the Signal themes"},
         {"concept": "A style for a part in a state", "status": "works", "answer": "crui::on, in a node or a theme"},
         {"concept": "Switch the look at run time", "status": "partial", "answer": "display.follow(state, {...}) switches the theme in place, and .look = crui::mode_look<\"tile\"> follows the mode; the treadmill port still mounts the tree again for each look", "gap": "runtime-theming"},

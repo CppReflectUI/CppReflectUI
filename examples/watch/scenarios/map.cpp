@@ -57,7 +57,7 @@ crui::task<> a_finger_moves_the_map(crui::scenario& s, stage on) {
   co_await move_it(on, -1);
   co_await move_it(on, -1);
   const map_point gone{home.zoom, home.x + 2 * map_reads * a_way_a_read, home.y};
-  s.expect("The map stays on the screen", current.get() == screen::map);
+  s.expect("The map stays on the screen", nav.current() == screen::map);
   s.expect("It moved by the way of the finger", map_centre() == gone);
   s.expect("The way is longer than a tile", 2 * map_reads * a_way_a_read > tile_pixels);
   s.expect("The screen shows another place", differ(picture_of(on), there));
@@ -76,7 +76,7 @@ crui::task<> the_menu_brings_the_place_back(crui::scenario& s, stage on) {
   const map_point moved_to = map_centre();
   s.expect("The map moved", moved_to != home);
   co_await tap(on, centre);
-  s.expect("A tap leaves it where it is", current.get() == screen::map && map_centre() == moved_to);
+  s.expect("A tap leaves it where it is", nav.current() == screen::map && map_centre() == moved_to);
   s.step("Hold a finger on the map and tap HERE");
   co_await in_the_menu(s, on, "HERE");
   s.expect("The map is back at the place", map_centre() == home);
@@ -175,14 +175,14 @@ crui::task<> an_edge_swipe_moves_no_map(crui::scenario& s, stage on) {
   s.expect("The quick settings are over the map", shows(on, "QUICK SETTINGS"));
   s.step("Swipe up from the bottom edge");
   co_await pull_up(on);
-  s.expect("The map is back", current.get() == screen::map);
+  s.expect("The map is back", nav.current() == screen::map);
   s.step("Swipe up twice more, and press the bezel");
   co_await pull_up(on);
   s.expect("The face is shown", shows(on, date.get()));
   co_await pull_up(on);
-  s.expect("Then the applications", current.get() == screen::applications);
+  s.expect("Then the applications", nav.current() == screen::applications);
   co_await press_the_bezel(on);
-  s.expect("The map opens again", current.get() == screen::map);
+  s.expect("The map opens again", nav.current() == screen::map);
   s.expect("Its centre has not moved", map_centre() == before);
   s.done();
 }

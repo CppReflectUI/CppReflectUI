@@ -79,7 +79,11 @@ def our_includes(header: str) -> set[str]:
 
 
 def load_table() -> tuple[dict[str, list[str]], set[str]]:
-    """The opt-in names, each with the headers that declare it, and the names of the core."""
+    """The opt-in names, each with the headers that declare it, and the names of the core.
+
+    An overload that a header adds to a name of a header it includes (crui::shown of a navigator) is no
+    reason to include it: the name stays the other header's.
+    """
     by_header = json.loads(TABLE.read_text())
     core = our_includes(CORE) | {CORE}
     core_names = {name for header, names in by_header.items() if header in core for name in names}
@@ -88,6 +92,8 @@ def load_table() -> tuple[dict[str, list[str]], set[str]]:
         for name in names:
             if header not in core and name not in core_names:
                 opt_in.setdefault(name, []).append(header)
+    for name, headers in opt_in.items():
+        opt_in[name] = [h for h in headers if not our_includes(h) & (set(headers) - {h})]
     return opt_in, core_names
 
 

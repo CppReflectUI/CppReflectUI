@@ -133,9 +133,9 @@ void pull_up(crui::application& app, crui::pointer<>& finger, int after = settle
 // applications.
 bool leave_it(crui::application& app, crui::pointer<>& finger) {
   pull_up(app, finger);
-  if (current.get() != screen::home || side.get() != beside::face) return false;
+  if (nav.current() != screen::home || side.get() != beside::face) return false;
   pull_up(app, finger);
-  return current.get() == screen::applications;
+  return nav.current() == screen::applications;
 }
 
 // The pictures of the face, of the quick settings that a swipe from the top edge brings, and of the
@@ -310,7 +310,7 @@ int play_the_music(
   knob.turn(crui::counter{music - alerts});
   steps(app, settled);
   tap(app, finger, centre);
-  if (current.get() != screen::media) return 31;
+  if (nav.current() != screen::media) return 31;
   if (!crui::write_png(screen, "watch_media.png")) return 3;
   knob.turn(crui::counter{1});
   steps(app, 2);
@@ -335,7 +335,7 @@ int read_the_agenda(
   knob.turn(crui::counter{dates - music});
   steps(app, settled);
   tap(app, finger, centre);
-  if (current.get() != screen::agenda) return 50;
+  if (nav.current() != screen::agenda) return 50;
   if (agenda_day() != today || agenda_entry() != 1) return 51;
   if (!crui::write_png(screen, "watch_agenda.png")) return 3;
   knob.turn(crui::counter{1});
@@ -356,13 +356,13 @@ int read_the_agenda(
   if (agenda_day() != today + 1) return 55;
   swipe(app, finger, 1);
   swipe(app, finger, 1);
-  if (agenda_day() != today - 1 || current.get() != screen::agenda) return 56;
+  if (agenda_day() != today - 1 || nav.current() != screen::agenda) return 56;
   if (!crui::write_png(screen, "watch_agenda_yesterday.png")) return 3;
   // A wearer who leaves while the day changes finds the next day when they come back.
   drag(app, finger, centre, -1, 0, sliding);
   if (!leave_it(app, finger)) return 57;
   tap(app, finger, centre);
-  if (current.get() != screen::agenda || agenda_day() != today) return 58;
+  if (nav.current() != screen::agenda || agenda_day() != today) return 58;
   // And the day changes again: the change that ran while they were away has ended.
   swipe(app, finger, 1);
   if (agenda_day() != today - 1) return 60;
@@ -376,7 +376,7 @@ bool open_the_next(
   knob.turn(crui::counter{1});
   steps(app, settled);
   tap(app, finger, centre);
-  return heading_application() == which && current.get() == opens[static_cast<std::size_t>(which)];
+  return heading_application() == which && nav.current() == opens[static_cast<std::size_t>(which)];
 }
 
 // The three buttons of a row stand a tile and space-3 apart, the middle one in the middle of the
@@ -441,7 +441,7 @@ int run_the_timer(
 // Half a minute on, the timer has half of it left, give or take the two taps.
 bool half_is_left() { return timer_seconds() <= 30 && timer_seconds() >= 28 && !timer_is_up(); }
 bool time_is_up() {
-  return current.get() == screen::timer && timer_is_up() && timer_seconds() == 0;
+  return nav.current() == screen::timer && timer_is_up() && timer_seconds() == 0;
 }
 
 int let_the_timer_run(crui::application& app, crui::pointer<>& finger) {
@@ -500,7 +500,7 @@ bool rings(bool wanted) { return alarm_rings() == wanted && rings_now() == wante
 int hear_the_alarm(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   clock = "07:55";
   steps(app, settled);
-  if (current.get() != screen::alarm || !rings(true)) return 97;
+  if (nav.current() != screen::alarm || !rings(true)) return 97;
   if (!crui::write_png(screen, "watch_alarm.png")) return 3;
   tap(app, finger, middle);
   clock = "10:09";

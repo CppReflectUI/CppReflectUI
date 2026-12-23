@@ -26,6 +26,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<crui/list.hpp>` | `crui::each`, `crui::each_visible`, `crui::list`, `crui::list_error`, `crui::row_view`, `crui::visible_options` |
 | `<crui/look.hpp>` | `crui::design`, `crui::design_of`, `crui::draw`, `crui::drawn_font`, `crui::font_object`, `crui::font_of`, `crui::look`, `crui::look_of` |
 | `<crui/mode_look.hpp>` | `crui::mode_designs`, `crui::mode_designs_of`, `crui::mode_look` |
+| `<crui/navigator.hpp>` | `crui::navigator`, `crui::swipe_from` |
 | `<crui/one_of.hpp>` | `crui::held`, `crui::not_mounted`, `crui::one_of` |
 | `<crui/painted.hpp>` | `crui::copy_turned`, `crui::painted`, `crui::painted_line`, `crui::placement` |
 | `<crui/pixels.hpp>` | `crui::pixel_room`, `crui::pixels` |

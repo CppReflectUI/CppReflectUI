@@ -28,15 +28,15 @@ crui::task<> the_route_and_the_way_back(crui::scenario& s, stage on) {
     "The key back to the map takes the place of the guidance",
     shows(on, "MAP") && !shows(on, "KING STREET")
   );
-  s.expect("The hold opened nothing else", current.get() == screen::navigation);
+  s.expect("The hold opened nothing else", nav.current() == screen::navigation);
   s.step("Tap MAP");
   co_await tap_on(s, on, "MAP");
-  s.expect("The map is back", current.get() == screen::map && !shows(on, "KING STREET"));
+  s.expect("The map is back", nav.current() == screen::map && !shows(on, "KING STREET"));
   co_await to_the_route(s, on);
   s.step("Swipe up from the bottom edge, twice");
   co_await pull_up(on);
   co_await pull_up(on);
-  s.expect("The watch shows the applications", current.get() == screen::applications);
+  s.expect("The watch shows the applications", nav.current() == screen::applications);
   s.done();
 }
 
@@ -57,10 +57,10 @@ crui::task<> the_choices_over_the_route(crui::scenario& s, stage on) {
   s.expect("The face is on the screen", shows(on, date.get()));
   s.step("Swipe up from the bottom edge");
   co_await pull_up(on);
-  s.expect("The watch shows the applications", current.get() == screen::applications);
+  s.expect("The watch shows the applications", nav.current() == screen::applications);
   s.step("Tap the map's tile at the centre");
   co_await tap(on, centre);
-  s.expect("A tap opens the map again", current.get() == screen::map);
+  s.expect("A tap opens the map again", nav.current() == screen::map);
   co_await to_the_route(s, on);
   s.done();
 }

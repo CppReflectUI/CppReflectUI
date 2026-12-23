@@ -262,6 +262,19 @@ template <class... A>
   requires detail::not_read<"crui/gesture.hpp", A...>
 stub::anything dragged(A&&...) = delete("crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
 
+// crui/navigator.hpp
+template <class E>
+class navigator {
+  static_assert(detail::header_missing<E>, "crui::navigator is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>");
+
+ public:
+  constexpr explicit navigator(E) {}
+};
+
+template <class... A>
+  requires detail::not_read<"crui/navigator.hpp", A...>
+stub::anything swipe_from(A&&...) = delete("crui::swipe_from is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>");
+
 // crui/shown.hpp
 namespace detail {
 template <class Pattern, class T>

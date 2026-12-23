@@ -18,6 +18,7 @@
 #include <crui/look.hpp>
 #include <crui/mode_look.hpp>
 #include <crui/crui.hpp>
+#include <crui/navigator.hpp>
 #include <crui/one_of.hpp>
 #include <crui/painted.hpp>
 #include <crui/pixels.hpp>

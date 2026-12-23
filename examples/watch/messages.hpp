@@ -41,7 +41,7 @@ inline constinit crui::state<const char*> message_kind{""};
 inline constinit crui::state<const char*> message_title{""};
 inline constinit crui::state<const char*> message_text{""};
 
-// Leaves the open message for the screen it was opened from. It stays in the list.
+// Closes the open message, also when another screen lies over it. It stays in the list.
 void put_message_away();
 
 // Where `id` stands in the list, if it is there.

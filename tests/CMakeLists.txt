@@ -211,6 +211,13 @@ add_test(NAME shown_direction COMMAND shown_direction A:${CMAKE_CURRENT_SOURCE_D
                                                       A:${CMAKE_CURRENT_SOURCE_DIR}/ref/shown_direction_back.png
                                                       A:${CMAKE_CURRENT_SOURCE_DIR}/ref/shown_direction_top.png)
 cppreflectui_test(shown_kept)
+# A screen with a history: crui::navigator, its pages and the gesture that goes back.
+cppreflectui_test(navigator)
+foreach(case close_home close_no_screen go_no_screen replace_no_screen home_no_screen state_page_on_left)
+  add_test(NAME navigator_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:navigator> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # On a display with room for pictures and a panel that shows them, pages slide as pictures.
 cppreflectui_test(shown_pictures)
 # A display with room for whole frames hands its panel each frame in one piece.
@@ -1137,6 +1144,10 @@ add_test(NAME example_mounting COMMAND example_mounting)
 add_executable(example_pages ${PROJECT_SOURCE_DIR}/examples/pages/main.cpp)
 target_link_libraries(example_pages PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
 add_test(NAME example_pages COMMAND example_pages)
+# Screens with a history: go, replace, close, and the gesture that goes back.
+add_executable(example_navigation ${PROJECT_SOURCE_DIR}/examples/navigation/main.cpp)
+target_link_libraries(example_navigation PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+add_test(NAME example_navigation COMMAND example_navigation)
 
 # The example of docs/themes.md. Its pictures are the ones on the page.
 add_executable(example_theme ${PROJECT_SOURCE_DIR}/examples/theme/main.cpp)
@@ -1364,10 +1375,10 @@ add_test(NAME reference_data
 # docs/which-header.md read. The names are the same for both LVGL versions.
 add_executable(lv_headers_reference ${PROJECT_SOURCE_DIR}/tools/reference/headers.cpp)
 target_link_libraries(lv_headers_reference PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
-# One constant evaluation over every name of CppReflectUI: 45 to 60 million steps, so a budget of its own
+# One constant evaluation over every name of CppReflectUI: 115 to 130 million steps, so a budget of its own
 # at about twice that, as lv_reference has. Not for the analyzer: nothing in it runs.
 set_source_files_properties(${PROJECT_SOURCE_DIR}/tools/reference/headers.cpp
-                            PROPERTIES COMPILE_OPTIONS "-fno-analyzer;-fconstexpr-ops-limit=120000000")
+                            PROPERTIES COMPILE_OPTIONS "-fno-analyzer;-fconstexpr-ops-limit=250000000")
 add_test(NAME headers_data
          COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:lv_headers_reference>
                  -DEXPECTED=${PROJECT_SOURCE_DIR}/docs/reference/headers.json
@@ -1853,6 +1864,22 @@ cppreflectui_compile_fail(shown_transition_two_properties "contract predicate is
 cppreflectui_compile_fail(page_of_wrong_hook "crui::page_of<ui, \\{.on_shown = ..., .on_front = ...\\}>: the function of .on_shown takes the crui::held of another tree than the page.s. Write void f\\(crui::held<.*a>\\)")
 cppreflectui_compile_fail(shown_on_front_wrong_shape "crui::shown: .on_shown and .on_front take a function void f\\(crui::held<tree>\\), where tree is the tree of the arm")
 cppreflectui_compile_fail(shown_on_front_other_tree "the function of .on_front takes the crui::held of another tree than its arm shows. Write void f\\(crui::held<.*a>\\)")
+# .on_left, and crui::navigator (crui/navigator.hpp).
+cppreflectui_compile_fail_message(shown_on_left_state static_assert "crui::shown: .on_left runs when a screen leaves the history of a crui::navigator, and a state has no history. Show a crui::navigator (crui/navigator.hpp), or follow the state with a crui::effect.")
+cppreflectui_compile_fail_message(navigator_no_back static_assert "crui::shown(nav, ...) needs the gesture that goes back, one for every screen: crui::shown(nav, {.back = crui::swipe_from(\"bottom\", tok.layout.edge)}, ...).")
+cppreflectui_compile_fail_message(navigator_no_options deleted "crui::shown(nav, ...) needs the gesture that goes back, one for every screen: crui::shown(nav, {.back = crui::swipe_from(\"bottom\", tok.layout.edge)}, ...).")
+cppreflectui_compile_fail_message(navigator_missing_screen static_assert "crui::shown does not cover: home. Add an arm for each; crui::is<value>() shows nothing for it.")
+cppreflectui_compile_fail_message(navigator_not_an_enum static_assert "crui::navigator takes an enum that names the screens: enum class screen { map, home }; constinit crui::navigator nav{screen::home};")
+cppreflectui_compile_fail(navigator_home_no_screen "contract predicate is false in constant expression")
+cppreflectui_compile_fail(navigator_home_no_screen_folded "contract predicate is false in constant expression")
+cppreflectui_compile_fail_message(navigator_assigned deleted "a crui::navigator is not set, so that every screen has a way back: nav.go(s) shows s over the screen that stands, nav.replace(s) in its place")
+cppreflectui_compile_fail_message(navigator_set deleted "a crui::navigator is not set, so that every screen has a way back: nav.go(s) shows s over the screen that stands, nav.replace(s) in its place")
+cppreflectui_compile_fail_message(navigator_bound deleted "crui: a property does not take the screen itself. Say what it shows for each screen with a crui::computed, and bind that: constinit crui::computed on_the_map{[](screen s) { return s == screen::map; }, nav};, then crui::bind(on_the_map).")
+cppreflectui_compile_fail_message(navigator_unknown_edge constexpr "crui::swipe_from has no edge 'botom'. Its edges: left, top, right, bottom.")
+cppreflectui_compile_fail_message(navigator_no_depth constexpr "crui::swipe_from: the depth of the edge is more than nothing: crui::swipe_from(\"bottom\", 24 * crui::px).")
+cppreflectui_compile_fail_message(navigator_page_on_left_in_arm static_assert "crui::shown: a page of another file takes its .on_left in its own file: constinit const crui::page home_page = crui::page_of<ui, {.on_left = &f}>;")
+cppreflectui_compile_fail_message(missing_header_navigator static_assert "crui::navigator is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>")
+cppreflectui_compile_fail_message(missing_header_swipe_from deleted "crui::swipe_from is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>")
 cppreflectui_compile_fail(page_of_wrong_front "the function of .on_front takes the crui::held of another tree than the page.s")
 cppreflectui_compile_fail(when_not_bool "crui::when follows a crui::state or a crui::computed of a bool")
 # The children as arguments: a wrong one is named, with the form that works.

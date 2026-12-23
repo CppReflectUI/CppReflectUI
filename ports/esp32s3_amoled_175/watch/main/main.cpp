@@ -185,7 +185,7 @@ constexpr auto map_looks_again = 30 * ms;
 crui::task<> follow_the_map_page() {
   for (;;) {
     co_await crui::sleep(map_looks_again);
-    show_the_map(watch::current.get() == watch::screen::map);
+    show_the_map(watch::nav.current() == watch::screen::map);
   }
 }
 

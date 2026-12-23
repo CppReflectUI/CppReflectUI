@@ -17,7 +17,7 @@ A watch on a round display of 466 px, built from the mock-up in [design/watch](.
 | Media player | ![The player](../../docs/media/watch-media.png) | A turn is the next track, or the one before |
 | Agenda | ![Today's entries](../../docs/media/watch-agenda.png) | A turn brings the next entry to the centre |
 
-The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next, and a turn of the bezel on the face is the volume at once. A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge takes them away. A swipe up that starts at the bottom edge of the face brings the launcher, and a swipe down from the top edge sends it back; in an application the same swipe up shows the face first.
+The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next, and a turn of the bezel on the face is the volume at once. A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge goes back from every screen (`crui::navigator`). On the face that swipe brings the launcher, which a swipe down from the top edge sends back too. An application takes the launcher's place, so the way back from it is the face; a message comes over the open screen, so the way back from it is that screen.
 
 ## The launcher
 
@@ -53,7 +53,7 @@ Everything a finger uses is 94 px in both directions: 9 mm on the board's panel,
 |---|---|
 | `design/tokens.json` | The watch's sizes and looks, read over Signal's dark file |
 | `design/font_*.cpp` | One font each, drawn by the compiler with the characters the watch shows |
-| `state.hpp` | Which screen is shown, how a swipe changes it, and the volume |
+| `state.hpp` | The screens and their history (`crui::navigator`), how a swipe changes them, and the volume |
 | `screens/*.cpp` | One page each |
 | `shell.cpp` | The frame that slides a page in when the screen changes |
 | `scenarios/*.cpp` | The watch as its wearer meets it, one file for each journey, in [scenarios](../../docs/scenarios.md) |

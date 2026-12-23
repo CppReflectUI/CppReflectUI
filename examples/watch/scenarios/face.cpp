@@ -52,7 +52,7 @@ crui::task<> the_torch_from_its_tile(crui::scenario& s, stage on) {
   s.step("Swipe down from the top edge and tap the torch's tile");
   co_await pull_down(on);
   co_await tap(on, torch_tile);
-  s.expect("The torch opens", current.get() == screen::torch);
+  s.expect("The torch opens", nav.current() == screen::torch);
   s.expect("It is lit", torch_is_on() && !shows(on, "TAP FOR LIGHT"));
   s.step("Swipe up from the bottom edge");
   co_await pull_up(on);
@@ -121,7 +121,7 @@ crui::task<> the_pages_beside_the_face(crui::scenario& s, stage on) {
   crui::track list{crui::widget_with_text(on.display, "NOTIFICATIONS")};
   s.step("Swipe to the left");
   co_await swipe(on, -1);
-  s.expect("The face is back", shows(on, date.get()) && current.get() == screen::home);
+  s.expect("The face is back", shows(on, date.get()) && nav.current() == screen::home);
   s.expect("The notifications left to the left", list.moved().x < 0 && list.one_way());
   s.done();
 }

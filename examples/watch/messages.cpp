@@ -15,25 +15,17 @@ constinit message open_copy{};
 constinit std::array<message_id, most_messages> waiting{};
 constinit std::size_t waiting_count = 0;
 
-// The screen a message was opened from, which putting it away goes back to.
-constinit screen before_message{screen::applications};
-
 void show(const message& m) {
   open_copy     = m;
   message_kind  = open_copy.kind;
   message_title = open_copy.title;
   message_text  = open_copy.text;
-  if (current.get() == screen::notification) return;
-  before_message = current.get();
-  current        = screen::notification;
+  nav.go(screen::notification);
 }
 
 }  // namespace
 
-void put_message_away() {
-  if (current.get() != screen::notification) return;
-  current = before_message;
-}
+void put_message_away() { nav.close(screen::notification); }
 
 std::optional<std::size_t> place_of(message_id id) {
   for (std::size_t at = 0; at < messages.size(); ++at)
