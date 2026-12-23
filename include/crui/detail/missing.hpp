@@ -78,6 +78,7 @@ inline constexpr fallback fallbacks[] = {
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"touch"sv, "crui/touch.hpp"sv},
     {"shown"sv, "crui/shown.hpp"sv},         {"when"sv, "crui/shown.hpp"sv},
+    {"navigator"sv, "crui/navigator.hpp"sv}, {"swipe_from"sv, "crui/navigator.hpp"sv},
     {"swiped"sv, "crui/gesture.hpp"sv},      {"hold"sv, "crui/gesture.hpp"sv},
     {"dragged"sv, "crui/gesture.hpp"sv},
     {"encoder"sv, "crui/encoder.hpp"sv},     {"turned"sv, "crui/encoder.hpp"sv},
@@ -243,6 +244,19 @@ struct tree_arm {
   static_assert(header_missing<T>, "crui::is<...>(tree) is an arm of crui::shown, in <crui/shown.hpp>: add #include <crui/shown.hpp>");
 };
 }  // namespace detail
+
+// crui/navigator.hpp
+template <class E>
+class navigator {
+  static_assert(detail::header_missing<E>, "crui::navigator is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>");
+
+ public:
+  constexpr explicit navigator(E);
+};
+
+template <class... A>
+  requires detail::not_read<"crui/navigator.hpp", A...>
+void swipe_from(A&&...) = delete("crui::swipe_from is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>");
 
 // crui/pointer.hpp
 inline constexpr std::size_t most_pointer_samples = 256;

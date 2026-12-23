@@ -17,6 +17,7 @@
 #include <crui/one_of.hpp>
 #include <crui/collage.hpp>
 #include <crui/shown.hpp>
+#include <crui/navigator.hpp>
 #include <crui/pointer.hpp>
 #include <crui/repeat.hpp>
 #include <crui/runtime.hpp>

@@ -94,6 +94,10 @@ class CheckIncludes(unittest.TestCase):
         found = check({"main.cpp": "#include <crui/crui.hpp>\nauto b = crui::bind(&row::name);\n"})
         self.assertEqual(found, ["crui::bind(&row::field) needs #include <crui/list.hpp>"])
 
+    def test_an_overload_in_a_header_that_includes_the_first_belongs_to_the_first(self):
+        self.assertEqual(TABLE["shown"], ["crui/shown.hpp"])  # crui/navigator.hpp adds one of its own
+        self.assertIn("crui/list.hpp", TABLE["each"])
+
     def test_exact_reports_an_unused_header_and_all_hpp(self):
         unused = check({"main.cpp": "#include <crui/crui.hpp>\n#include <crui/theme.hpp>\n"}, exact=True)
         self.assertEqual(unused, ["<crui/theme.hpp> is included and not used"])

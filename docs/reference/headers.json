@@ -20,6 +20,7 @@
   "crui/look.hpp": ["look", "design_of", "design", "drawn_font", "font_object", "look_of", "font_of", "draw"],
   "crui/match.hpp": ["is", "otherwise", "match"],
   "crui/mode_look.hpp": ["mode_look", "mode_designs_of", "mode_designs"],
+  "crui/navigator.hpp": ["navigator", "swipe_from", "bind", "shown"],
   "crui/one_of.hpp": ["one_of", "not_mounted", "held"],
   "crui/options.hpp": ["option_list", "option_text", "options_of"],
   "crui/owned.hpp": ["owned", "weak"],

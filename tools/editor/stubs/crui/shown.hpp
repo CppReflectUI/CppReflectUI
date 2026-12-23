@@ -42,6 +42,7 @@ struct page {
   lv_obj_t* (*root)(const void* memory);
   void (*on_shown)(detail::shown_slot& slot);
   void (*on_front)(detail::shown_slot& slot);
+  void (*on_left)();
 };
 
 
@@ -76,6 +77,8 @@ struct arm_options {
   shown_hook on_shown;
   /// Called each time the page comes to the front: after .on_shown when it was just built.
   shown_hook on_front;
+  /// Under a crui::navigator: called when the screen leaves the history, not when another lies over it.
+  void (*on_left)() = nullptr;
   /// How this page comes in and goes, in place of the ones of crui::shown: crui::is<page::service>(ui, {.enter = from_top}).
   transition_spec enter{};
   transition_spec leave{};
@@ -87,6 +90,7 @@ struct arm_options {
 struct page_options {
   shown_hook on_shown;
   shown_hook on_front;
+  void (*on_left)() = nullptr;
 };
 
 }  // namespace detail
@@ -95,7 +99,7 @@ struct page_options {
 /// crui::page_of<ui, {.on_shown = &start, .on_front = &look}>.
 template <const auto& Tree, detail::page_options Hooks = {}>
   requires tree_node<decltype(Tree)>
-inline constexpr page page_of{sizeof(mounted<Tree>), alignof(mounted<Tree>), &Tree, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+inline constexpr page page_of{sizeof(mounted<Tree>), alignof(mounted<Tree>), &Tree, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
 
 namespace detail {
 
@@ -107,7 +111,10 @@ struct tree_arm<Pattern, T> {
 };
 
 template <class S>
-concept shown_source = dependency<S> && (std::is_enum_v<value_of<S>> || std::same_as<value_of<S>, bool>);
+inline constexpr bool is_navigator = false;
+
+template <class S>
+concept shown_source = dependency<S> && !is_navigator<S> && (std::is_enum_v<value_of<S>> || std::same_as<value_of<S>, bool>);
 
 template <class S, class... Arms>
 struct shown_node {

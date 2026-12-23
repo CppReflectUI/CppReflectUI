@@ -121,6 +121,7 @@ struct transition_spec {
 struct page_options {
   shown_hook on_shown;
   shown_hook on_front;
+  void (*on_left)() = nullptr;
 };
 
 // What an arm takes beside its tree: crui::is<page::home>(home_ui, {.on_shown = &start, .on_front = &look}).
@@ -130,6 +131,9 @@ struct arm_options {
   // Called each time the page comes to the front: when it was just built, after .on_shown, and
   // when a page that was still built comes back.
   shown_hook on_front;
+  // Called when the screen leaves the history of a crui::navigator (crui/navigator.hpp), not when another
+  // one lies over it. It takes no handle: a screen under another one has no widgets.
+  void (*on_left)() = nullptr;
   // How this page comes in and goes, in place of the ones of crui::shown: a page that comes from
   // the top while the others slide sideways. Left out, the page takes the transitions of
   // crui::shown. The ones for a change back are .enter and .leave when left out here.
@@ -245,9 +249,13 @@ consteval std::string_view shown_problem() {
   }
 }
 
+// Whether S is a crui::navigator, which crui/navigator.hpp shows with functions of its own.
+template <class S>
+inline constexpr bool is_navigator = false;
+
 // A state or a computed that crui::shown follows: of an enum or a bool.
 template <class S>
-concept shown_source = dependency<S> && (std::is_enum_v<value_of<S>> || std::same_as<value_of<S>, bool>);
+concept shown_source = dependency<S> && !is_navigator<S> && (std::is_enum_v<value_of<S>> || std::same_as<value_of<S>, bool>);
 
 // ---- the focus -----------------------------------------------------------------------
 
@@ -307,6 +315,7 @@ struct page {
   lv_obj_t* (*root)(const void* memory);
   void (*on_shown)(detail::shown_slot& slot);     // after it is built, or null
   void (*on_front)(detail::shown_slot& slot);     // each time it comes to the front, or null
+  void (*on_left)();                              // when its screen leaves the history of a crui::navigator, or null
 };
 
 namespace detail {
@@ -488,7 +497,8 @@ consteval page page_for() {
           &page_abandon<Tree>,
           &page_root<Tree>,
           page_hook_of<Tree, Hooks, ^^page_options::on_shown>(),
-          page_hook_of<Tree, Hooks, ^^page_options::on_front>()};
+          page_hook_of<Tree, Hooks, ^^page_options::on_front>(),
+          Hooks.on_left};
 }
 
 }  // namespace detail
@@ -1259,14 +1269,25 @@ inline bool make_glass(shown_core& c) {
   return true;
 }
 
+// Whether no page of another file has an .on_left, which a state would never call: only a
+// crui::navigator has a history.
+inline bool no_page_waits_for_a_history(const shown_plan& plan) {
+  for (std::size_t k = 0; k < plan.arms; ++k)
+    if (plan.pages[k] != nullptr && plan.pages[k]->on_left != nullptr) return false;
+  return true;
+}
+
 // Starts the node: its slots, its glass, the page of the state's value, and its watcher.
 inline bool start_shown(shown_core& c, std::span<shown_slot> slots, std::byte* room, watch_list& watchers) {
   if (!give_slots(c, slots, room) || !make_glass(c)) return false;
   // A page that slides lies partly outside the holder, which LVGL takes for content to scroll to: a finger
   // that moved then scrolled the holder, and LVGL sends no swipe once a scroll has started.
   lv_obj_set_scrollable(c.holder, false);
-  c.changed = &shown_changed;
-  c.run = &shown_run;
+  if (c.changed == nullptr) {  // a crui::navigator brings its own two functions
+    contract_assert(no_page_waits_for_a_history(*c.plan));
+    c.changed = &shown_changed;
+    c.run = &shown_run;
+  }
   watchers.append(c);
   const std::size_t k = c.plan->arm_now(c.plan->source);
   c.current = k;
@@ -1360,8 +1381,22 @@ struct shown_node {
     return {};
   }
 
+  // .on_left of an arm where it can never run, as an error, or nothing.
+  template <std::size_t K, const auto& Tree, std::size_t... Path>
+  static consteval std::string left_problem() {
+    if (is_null(arm<K, Tree, Path...>().options.on_left)) return {};
+    if (!is_navigator<S>)
+      return "crui::shown: .on_left runs when a screen leaves the history of a crui::navigator, and a state has no history. "
+             "Show a crui::navigator (crui/navigator.hpp), or follow the state with a crui::effect.";
+    if constexpr (has_page<K, Tree, Path...>())
+      return "crui::shown: a page of another file takes its .on_left in its own file: "
+             "constinit const crui::page home_page = crui::page_of<ui, {.on_left = &f}>;";
+    return {};
+  }
+
   template <std::size_t K, const auto& Tree, std::size_t... Path>
   static consteval std::string hook_problem() {
+    if (const auto left = left_problem<K, Tree, Path...>(); !left.empty()) return left;
     const auto shown = one_hook_problem<K, ^^arm_options::on_shown, Tree, Path...>(".on_shown");
     return shown.empty() ? one_hook_problem<K, ^^arm_options::on_front, Tree, Path...>(".on_front") : shown;
   }
@@ -1452,7 +1487,11 @@ struct shown_node {
   // The arm of the value of the state.
   template <const auto& Tree, std::size_t... Path>
   static std::size_t arm_now(const void* source) {
-    const value_type v = static_cast<const S*>(source)->get();
+    return arm_of<Tree, Path...>(static_cast<const S*>(source)->get());
+  }
+
+  template <const auto& Tree, std::size_t... Path>
+  static std::size_t arm_of(value_type v) {
     std::size_t found = no_arm;
     template for (constexpr auto k : indices<arm_count>) {
       using pattern = typename tree_arm_pattern<arm_type<k, Tree, Path...>>::type;
@@ -1611,7 +1650,7 @@ void shown(const S&, const detail::shown_options& = {}) = delete(
     "crui::shown follows a crui::state or a crui::computed of an enum or a bool: crui::shown(current, ...). "
     "For a number or a text, make a crui::computed of an enum from it.");
 template <class S, class... A>
-  requires(detail::children_given<A...> && !detail::shown_source<S>)
+  requires(detail::children_given<A...> && !detail::shown_source<S> && !detail::is_navigator<S>)
 void shown(const S&, const A&...) = delete(
     "crui::shown follows a crui::state or a crui::computed of an enum or a bool: crui::shown(current, ...). "
     "For a number or a text, make a crui::computed of an enum from it.");

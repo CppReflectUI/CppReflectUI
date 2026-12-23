@@ -30,6 +30,7 @@
 #include <crui/scenario.hpp>
 #include <crui/scaled_font.hpp>
 #include <crui/shown.hpp>
+#include <crui/navigator.hpp>
 #include <crui/signal.hpp>
 #include <crui/signal_lamps.hpp>
 #include <crui/signal_gesture.hpp>
@@ -489,6 +490,27 @@ constexpr auto two_ways_pages =
 constexpr auto sliding_pages = crui::group[crui::shown(current_page, {.alive = 2, .enter = slide_in, .leave = slide_out})[
     crui::is<screen_page::main>(main_page), crui::is<screen_page::popup_page>(popup_page), crui::otherwise()]];
 static_assert(crui::page_of<popup>.size > 0);
+
+// crui::navigator: the screens with a history.
+constinit crui::navigator nav{screen_page::main};
+static_assert(std::same_as<decltype(nav), crui::navigator<screen_page>> && crui::dependency<crui::navigator<screen_page>>);
+static_assert(std::same_as<decltype(nav.current()), screen_page>);
+constinit crui::computed on_main{[](screen_page p) { return p == screen_page::main; }, nav};
+void popup_left() {}
+void open_popup() { nav.go(screen_page::popup_page); }
+constexpr auto history_ui = crui::group(crui::shown(
+    nav,
+    {.alive = 2, .back = crui::swipe_from("bottom", 24 * px), .enter = slide_in, .leave = slide_out, .on_back_at_home = &open_popup},
+    crui::is<screen_page::main>(ui), crui::is<screen_page::popup_page>(popup, {.on_left = &popup_left}), crui::otherwise()));
+constinit const crui::page popup_page_left = crui::page_of<popup, {.on_left = &popup_left}>;
+void navigate() {
+  nav.go(screen_page::popup_page);
+  nav.replace(screen_page::popup_page);
+  nav.close(screen_page::popup_page);
+  nav.back();
+  nav.home();
+  static_cast<void>(nav.get() == screen_page::main && on_main.get());
+}
 
 // The same with the children as arguments: properties first, then each child.
 constexpr auto pager_call = crui::group(crui::shown(
