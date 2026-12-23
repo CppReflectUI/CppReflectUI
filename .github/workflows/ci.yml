@@ -97,6 +97,14 @@ jobs:
           ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: ctest --preset ${{ matrix.preset }} -LE compile-fail -j "$(nproc)"
+      # What the watch's scenarios said, step by step, on the page of the job.
+      - name: The report of the watch's scenarios
+        if: always() && matrix.preset == 'host-v96'
+        run: |
+          runs=build/host-v96/examples/watch/scenario_runs
+          if ls "$runs"/*.log > /dev/null 2>&1; then
+            python3 -B tools/scenario_report.py "$runs"/*.log >> "$GITHUB_STEP_SUMMARY"
+          fi
       # A picture test compares a picture that a program wrote with one in the repository. When
       # one fails, the pictures of the run are kept, so that a new or changed picture can be read
       # and committed without a local build.

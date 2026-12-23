@@ -17,6 +17,29 @@ add_executable(watch main.cpp)
 target_link_libraries(watch PRIVATE watch_pages)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/watch_out)
 add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/watch_out)
+# The watch as its wearer meets it: one test for each scenario of scenarios/, each in a process of its
+# own, so that the tests can run side by side. Each leaves what its scenario said in
+# scenario_runs/<name>.log, which CI makes into the report of the job.
+add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
+               scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
+               scenarios/messages.cpp)
+target_link_libraries(watch_scenarios PRIVATE watch_pages)
+set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_swipe_back
+    launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
+    launcher_finger_way launcher_tap launcher_memory map_place map_drag map_here map_zoom map_menu map_names
+    map_edges map_pinch map_twist route_and_back route_choices message_dismiss message_arrives message_list
+    message_mute)
+add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios})
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  set(runs ${CMAKE_CURRENT_BINARY_DIR}/scenario_runs)
+  file(MAKE_DIRECTORY ${runs})
+  foreach(scenario ${scenarios})
+    add_test(NAME watch_scenario_${scenario}
+             COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
+                     --log ${runs}/${scenario}.log --run $<TARGET_FILE:watch_scenarios> ${scenario})
+  endforeach()
+endif()
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)

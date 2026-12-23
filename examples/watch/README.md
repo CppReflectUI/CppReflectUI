@@ -56,17 +56,24 @@ Everything a finger uses is 94 px in both directions: 9 mm on the board's panel,
 | `state.hpp` | Which screen is shown, how a swipe changes it, and the volume |
 | `screens/*.cpp` | One page each |
 | `shell.cpp` | The frame that slides a page in when the screen changes |
-| `main.cpp` | The checks: it turns a knob and swipes a finger, and writes the pictures |
+| `scenarios/*.cpp` | The watch as its wearer meets it, one file for each journey, in [scenarios](../../docs/scenarios.md) |
+| `main.cpp` | Writes the pictures, and checks the screens that have no scenario yet |
 | `platform/window.cpp` | The same watch in a desktop window: the mouse is the finger, the wheel is the bezel |
 
 ## Run it
 
 ```sh
 cmake --preset host-v96 && cmake --build --preset host-v96 --target watch
-ctest --preset host-v96 -R example_watch
+ctest --preset host-v96 -R 'example_watch|watch_scenario'
 ```
 
-The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` and build the target `watch_window`.
+To read one journey as a report:
+
+```sh
+python3 tools/scenario_report.py --run ./build/host-v96/examples/watch/watch_scenarios route_and_back
+```
+
+The window needs SDL2: configure with `-DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON` and build the target `watch_window`. That option changes how LVGL draws in the whole build tree, so the picture tests of that tree fail until it is off again.
 
 It also runs on a board, an ESP32-S3 with a round AMOLED touch display, where a finger that slides along the rim is the bezel: [try it on your desk, or build it on the board](../../docs/watch.md#try-it-on-your-desk).
 

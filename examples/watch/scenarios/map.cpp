@@ -1,0 +1,204 @@
+// The map: its place, a finger that moves it, the bezel that zooms, the menu and the size of the street
+// names. The map's centre is a named state: no widget shows where the map is.
+
+#include "scenarios.hpp"
+
+#include "../screens/pages.hpp"
+#include "../town.hpp"
+
+namespace watch::scenarios {
+
+namespace {
+
+constexpr int map_reads = 12;  // of one drag; two drags are more than a tile
+// Reads of 10 ms past the three seconds the menu stays.
+constexpr crui::duration menu_closes = 3400 * ms;
+constexpr int too_many_turns         = 40;
+
+// The menu's keys that have no text of their own to tap stand in two rows of three around the middle.
+crui::task<> move_it(stage on, int way) {
+  co_await drag(on, {.from = centre, .across_by = way, .pace = slow, .moves = map_reads});
+}
+
+// A long press opens the menu, and a tap on the key that reads `key` chooses it.
+crui::task<> in_the_menu(crui::scenario& s, stage on, std::string_view key) {
+  co_await press_long(on, centre);
+  co_await tap_on(s, on, key);
+}
+
+crui::task<> the_map_shows_the_place(crui::scenario& s, stage on) {
+  co_await open_the_launcher(s, on, 1);
+  s.step("Press the bezel on the map's tile, before any place is told");
+  co_await press_the_bezel(on);
+  set_map_signal({.heard = 0, .fix = false});
+  co_await crui::sleep(settled);
+  s.expect("The map says that there is no place yet", shows(on, "NO PLACE YET"));
+  s.step("A place arrives, without a fix");
+  set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
+  on.write_the_tiles();
+  set_map_signal({.heard = 2, .fix = false});
+  co_await crui::sleep(settled);
+  s.expect("It no longer says so", !shows(on, "NO PLACE YET"));
+  s.expect("Two satellites are heard", shows(on, "2"));
+  const picture kept = picture_of(on);
+  s.step("The fix comes back");
+  set_map_signal({.heard = 9, .fix = true});
+  co_await crui::sleep(settled);
+  s.expect("Nine satellites are heard", shows(on, "9"));
+  s.expect("The place is drawn another way", differ(picture_of(on), kept));
+  s.done();
+}
+
+crui::task<> a_finger_moves_the_map(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  const map_point home = map_centre();
+  const picture there  = picture_of(on);
+  s.step("Drag the map to the left, twice");
+  co_await move_it(on, -1);
+  co_await move_it(on, -1);
+  const map_point gone{home.zoom, home.x + 2 * map_reads * a_way_a_read, home.y};
+  s.expect("The map stays on the screen", current.get() == screen::map);
+  s.expect("It moved by the way of the finger", map_centre() == gone);
+  s.expect("The way is longer than a tile", 2 * map_reads * a_way_a_read > tile_pixels);
+  s.expect("The screen shows another place", differ(picture_of(on), there));
+  s.step("Drag it back");
+  co_await move_it(on, 1);
+  co_await move_it(on, 1);
+  s.expect("The map is where it was", map_centre() == home);
+  s.done();
+}
+
+crui::task<> the_menu_brings_the_place_back(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  const map_point home = map_centre();
+  s.step("Drag the map and tap it");
+  co_await move_it(on, -1);
+  const map_point moved_to = map_centre();
+  s.expect("The map moved", moved_to != home);
+  co_await tap(on, centre);
+  s.expect("A tap leaves it where it is", current.get() == screen::map && map_centre() == moved_to);
+  s.step("Hold a finger on the map and tap HERE");
+  co_await in_the_menu(s, on, "HERE");
+  s.expect("The map is back at the place", map_centre() == home);
+  s.expect("The menu is closed", !shows(on, "HERE"));
+  s.step("Move it away and double tap");
+  co_await move_it(on, -1);
+  const map_point away = map_centre();
+  for (int i = 0; i < 2; ++i) {
+    on.finger.press(centre);
+    co_await crui::sleep(one_read);
+    on.finger.release();
+    co_await crui::sleep(one_read);
+  }
+  co_await crui::sleep(settled);
+  s.expect("The same ground is one zoom nearer", map_centre() == at_zoom(away, away.zoom + 1));
+  s.step("Choose HERE");
+  co_await in_the_menu(s, on, "HERE");
+  s.expect("The place is at that zoom", map_centre() == at_zoom(home, home.zoom + 1));
+  s.done();
+}
+
+crui::task<> the_bezel_zooms(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  const map_point home = map_centre();
+  s.step("Turn the bezel a step back");
+  co_await turn(on, -1);
+  s.expect("The map is a zoom further out", map_centre() == at_zoom(home, home.zoom - 1));
+  s.expect("The map says ZOOM 14", shows(on, "ZOOM 14"));
+  s.step("Turn far back, then far forward");
+  co_await turn(on, -too_many_turns);
+  const int farthest = map_centre().zoom;
+  co_await turn(on, too_many_turns);
+  const int nearest = map_centre().zoom;
+  s.expect("It stops further out", farthest < home.zoom - 1);
+  s.expect("And nearer", nearest > home.zoom);
+  s.step("Turn back to where it started");
+  co_await turn(on, home.zoom - nearest);
+  s.expect("The map is where it was", map_centre() == home);
+  s.done();
+}
+
+crui::task<> the_menu_opens_and_closes(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  co_await crui::sleep(at_rest);
+  const picture before = picture_of(on);
+  s.step("Hold a finger on the map");
+  co_await press_long(on, centre);
+  s.expect(
+    "The menu is over the map", shows(on, "HERE") && shows(on, "NORTH") && shows(on, "ROUTE")
+  );
+  s.expect("The screen looks different", differ(picture_of(on), before));
+  s.step("Tap beside the keys");
+  co_await tap(on, {across / 2, across / 8});
+  s.expect("The menu is gone and the map is as it was", same(picture_of(on), before));
+  s.step("Open it again and wait");
+  co_await press_long(on, centre);
+  co_await crui::sleep(menu_closes);
+  s.expect("It closed by itself", !shows(on, "HERE") && same(picture_of(on), before));
+  s.done();
+}
+
+crui::task<> the_names_are_sized(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  const map_point home    = map_centre();
+  const map_point further = at_zoom(home, home.zoom - 1);
+  s.step("Open the menu and choose 2X");
+  co_await in_the_menu(s, on, "2X");
+  s.expect("The names are twice as large", map_names_chosen() == map_names::twice);
+  s.expect("The tiles come from one zoom further out", map_centre() == further);
+  s.step("Choose 1.5X");
+  co_await in_the_menu(s, on, "1.5X");
+  s.expect("The names are half as large again", map_names_chosen() == map_names::half_again);
+  s.expect("From the same zoom", map_centre() == further);
+  s.step("Leave the map for the face, and open it again");
+  co_await press_long(on, centre);
+  const picture chosen = picture_of(on);
+  co_await tap(on, {across / 2, across / 8});
+  co_await pull_up(on);
+  co_await pull_up(on);
+  co_await press_the_bezel(on);
+  co_await press_long(on, centre);
+  s.expect("The size is kept", map_names_chosen() == map_names::half_again);
+  s.expect("The menu marks it as before", same(picture_of(on), chosen));
+  s.step("Choose 1X");
+  co_await tap_on(s, on, "1X");
+  s.expect("The names are as the tiles have them", map_names_chosen() == map_names::as_drawn);
+  s.expect("The map is at its own zoom again", map_centre() == home);
+  s.done();
+}
+
+crui::task<> an_edge_swipe_moves_no_map(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  const map_point before = map_centre();
+  s.step("Swipe down from the top edge");
+  co_await pull_down(on);
+  s.expect("The quick settings are over the map", shows(on, "QUICK SETTINGS"));
+  s.step("Swipe up from the bottom edge");
+  co_await pull_up(on);
+  s.expect("The map is back", current.get() == screen::map);
+  s.step("Swipe up twice more, and press the bezel");
+  co_await pull_up(on);
+  s.expect("The face is shown", shows(on, date.get()));
+  co_await pull_up(on);
+  s.expect("Then the applications", current.get() == screen::applications);
+  co_await press_the_bezel(on);
+  s.expect("The map opens again", current.get() == screen::map);
+  s.expect("Its centre has not moved", map_centre() == before);
+  s.done();
+}
+
+constexpr entry journeys[] = {
+  {"map_place", "The map shows the place", &the_map_shows_the_place},
+  {"map_drag", "A finger moves the map", &a_finger_moves_the_map},
+  {"map_here", "The menu brings the place back", &the_menu_brings_the_place_back},
+  {"map_zoom", "The bezel zooms the map", &the_bezel_zooms},
+  {"map_menu", "The menu of the map opens and closes", &the_menu_opens_and_closes},
+  {"map_names", "The wearer chooses the size of the street names", &the_names_are_sized},
+  {"map_edges", "A swipe from an edge moves no map", &an_edge_swipe_moves_no_map},
+};
+
+}  // namespace
+
+std::span<const entry> map_scenarios() { return journeys; }
+
+}  // namespace watch::scenarios

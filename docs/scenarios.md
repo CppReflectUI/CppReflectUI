@@ -53,6 +53,10 @@ RESULT a tap 1 passed 1 failed
 
 `python3 tools/scenario_report.py run.txt` makes a Markdown report of the lines: a table of the scenarios, then each scenario's steps with what held and what did not. With `--check` it exits with 1 when an expectation failed, when a scenario did not say its result (a device that restarted in the middle), or when it found no scenario.
 
+`--run <program> <arguments>`, at the end of the command, runs the program and reads what it prints; `--check` then also fails when the program ends with another status than 0. `--log run.log` keeps the lines read, and `--html report.html` writes the report as one HTML page that needs no other file. The page holds the steps and their results, no pictures.
+
+The watch example keeps its scenarios beside it, in [examples/watch/scenarios](../examples/watch/scenarios), one file for each journey and one test for each scenario.
+
 ## Follow a widget on the screen
 
 `crui::track seen{widget};` follows a widget as the user sees it. Each time LVGL has drawn and the widget stands elsewhere, has another size, or was hidden or shown, the track keeps a `crui::sighting`: the time, the `crui::area` on the screen, and whether it is hidden. Expectations read the track:
@@ -102,6 +106,8 @@ crui::task<> a_box_that_moves(crui::scenario& s, crui::obj box) {
 ```
 
 A scenario needs no id in the program to find its widget: `crui::widget_at(display, point)` is the widget that a press at the point would reach, as LVGL's pointer finds it, so `crui::track seen{crui::widget_at(display, middle)};` follows what is under the finger. It is false where nothing takes a press.
+
+A scenario also finds what the user reads: `crui::widget_with_text(display, "ROUTE")` is the label that shows the text and can be seen, the front-most one if several do. A label that is hidden, lies on something hidden, or lies wholly outside what it lies on does not count; what is drawn over it is not looked at. So `static_cast<bool>(crui::widget_with_text(display, "ROUTE"))` says that the word is on the screen, and `crui::track seen{crui::widget_with_text(display, "ROUTE")};` follows it, and its `first().where` is where to tap. The text is the whole text of the label, so an icon or a part of a sentence is not found this way.
 
 A track keeps 64 sightings in itself and allocates nothing; `crui::track<200> seen{widget};` keeps more. When it is full, its last place holds the newest sighting, so `moved()` stays true and `full()` says that steps are missing. A track of fewer than two places is a compile error. A track stops when its widget is deleted and keeps what it saw. It must not outlive the display of its widget.
 

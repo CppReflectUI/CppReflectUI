@@ -300,6 +300,31 @@ inline obj widget_at(const display& on, point at) {
   return obj{};
 }
 
+namespace detail {
+
+// The front-most label on `o` or below it that shows `text` and can be seen.
+inline lv_obj_t* label_with_text(lv_obj_t* o, std::string_view text) {
+  for (std::uint32_t i = lv_obj_get_child_count(o); i > 0; --i)
+    if (lv_obj_t* found = label_with_text(lv_obj_get_child(o, static_cast<std::int32_t>(i - 1)), text)) return found;
+  const bool shows = lv_obj_check_type(o, &lv_label_class) && lv_obj_is_visible(o) && lv_label_get_text(o) == text;
+  return shows ? o : nullptr;
+}
+
+}  // namespace detail
+
+// The label on a display that shows `text`, the front-most one if several do: in the layers above the
+// screen first, then on the screen, then below it. A label counts when the user can see it: it is not
+// hidden, nor is what it lies on, and part of it lies inside what it lies on. It does not count what is
+// drawn over it. An obj that is false where no label shows the text. A scenario asks it what the user reads,
+// and where to tap.
+inline obj widget_with_text(const display& on, std::string_view text) {
+  lv_display_t* d = on.raw();
+  for (lv_obj_t* layer : {lv_display_get_layer_sys(d), lv_display_get_layer_top(d), lv_display_get_screen_active(d),
+                          lv_display_get_layer_bottom(d)})
+    if (lv_obj_t* found = detail::label_with_text(layer, text)) return obj{found};
+  return obj{};
+}
+
 // Runs an application whose clock the program moves until the scenario is done: `tick` of time and
 // one step, at most `most` times. False if the scenario did not end by then.
 inline bool play(application& app, const scenario& s, duration tick, int most) {

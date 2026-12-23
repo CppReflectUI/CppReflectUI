@@ -261,6 +261,37 @@ void finds_what_is_under_a_finger(crui::display& display, crui::obj button, crui
   check(crui::widget_at(display, middle(button)) == button);
 }
 
+// What a user reads: the label that shows a text, only while it can be seen, and the front-most one.
+void finds_a_label_by_its_text(crui::application& app, crui::display& display) {
+  const auto draw = [&] { app.advance(a_while), app.step(); };  // LVGL lays out as it draws
+  auto screen = display.screen();
+  auto holder = crui::obj::create(screen);
+  lv_obj_set_size(holder.raw(), across, down);
+  auto under = crui::obj{lv_label_create(holder.raw())};
+  lv_label_set_text(under.raw(), "ROUTE");
+  draw();
+  check(crui::widget_with_text(display, "ROUTE") == under);
+  check(!crui::widget_with_text(display, "ROUT") && !crui::widget_with_text(display, "ROUTE "));
+  auto over = crui::obj{lv_label_create(holder.raw())};
+  lv_label_set_text(over.raw(), "ROUTE");
+  draw();
+  check(crui::widget_with_text(display, "ROUTE") == over);
+  lv_obj_set_hidden(over.raw(), true);
+  check(crui::widget_with_text(display, "ROUTE") == under);
+  lv_obj_set_hidden(holder.raw(), true);
+  check(!crui::widget_with_text(display, "ROUTE"));
+  lv_obj_set_hidden(holder.raw(), false);
+  auto above = crui::obj{lv_label_create(lv_display_get_layer_top(display.raw()))};
+  lv_label_set_text(above.raw(), "ROUTE");
+  draw();
+  check(crui::widget_with_text(display, "ROUTE") == above);  // the layer above the screen first
+  lv_obj_delete(above.raw());
+  lv_obj_set_pos(under.raw(), 0, 2 * down);  // outside what it lies on
+  draw();
+  check(!crui::widget_with_text(display, "ROUTE"));
+  lv_obj_delete(holder.raw());
+}
+
 }  // namespace
 
 int main() {
@@ -283,5 +314,6 @@ int main() {
   a_full_track_keeps_the_newest(app, box);
   lets_go(app, display);
   finds_what_is_under_a_finger(display, button, box);
+  finds_a_label_by_its_text(app, display);
   return failures;
 }

@@ -977,7 +977,11 @@ Each font is drawn by the compiler in one file of its own, with only the charact
 
 ## How it is checked
 
-`examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through every screen, checks what each one shows, and writes the pictures.
+`examples/watch/scenarios/` tells the watch as its wearer meets it, in [scenarios](scenarios.md): the face and its swipes, the launcher, the map and its menu, the route and the way back, and a message that arrives.
+Each step is a sentence and so is each expectation, and each scenario is a test of its own, `watch_scenario_<name>`.
+The job's page on CI shows the report of a run.
+
+`examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through the screens and writes the pictures, and it checks the screens that have no scenario yet (the player, the agenda and the small applications).
 A second test for each picture compares it with the one on this page, so a page cannot show what the program no longer draws.
 The same pages run in a desktop window, where the mouse is the finger and the wheel is the bezel (`platform/window.cpp`).
 

@@ -715,6 +715,7 @@ int use_application() {
   if (seen.size() > 0 && (seen.first() != seen.last() || seen[0] != seen.first() || seen.moved() != crui::point{})) return 17;
   static_cast<void>(crui::sighting{}.hidden);
   static_cast<void>(crui::widget_at(plain, crui::point{}) == plain.screen());
+  static_cast<void>(crui::widget_with_text(plain, "text") == plain.screen());
   static_assert(crui::longest_scenario_line > 0);
   seen.restart();
   told.measure("places", 1, "places");
