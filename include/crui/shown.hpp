@@ -431,14 +431,20 @@ consteval void (*page_hook_of())(shown_slot&) {
 
 // The block of a page with CPPREFLECTUI_PAGE_MEMORY: what LVGL allocates while the page is built, summed
 // from its tree. For each widget LVGL's struct and its list of children and events, and an allowance for
-// what hangs on it; for each property set, an allowance for the styles, handlers and watchers it brings.
+// what hangs on it; for each property set, an allowance for the styles, handlers and watchers it brings; for
+// each style of a part or a state, LVGL's entry for it; for each text, its copy.
 // The allowances are in pointers, so that they follow the target. Fitted to the peaks of the watch's
-// pages, 64-bit (2026-12-16): the sum is 1.06 to 1.32 times each page's peak. tests/watch_page_memory.cpp
+// pages, 64-bit (2026-12-24): the sum is 1.05 to 1.44 times each page's peak. tests/watch_page_memory.cpp
 // holds every page between its peak and one and a half times it. A page that needs more spills into the
 // shared pool, which is slower to give back and counted, never wrong.
 inline constexpr std::size_t page_pointers_of_a_widget = 12;
 inline constexpr std::size_t page_pointers_of_a_property = 8;
+inline constexpr std::size_t page_pointers_of_a_layer = 3;  // a style for a part or a state: LVGL's entry in the widget's list
 inline constexpr std::size_t page_pointers_of_a_structure = 48;  // crui::each and its like: a view, its watchers and handlers
+
+// The characters of a text that follows a state, its zero included: LVGL copies it as it does a constant one,
+// and only the program knows how long it gets.
+inline constexpr std::size_t page_characters_of_a_followed_text = 32;
 
 // The bytes LVGL takes to copy a constant text; 0 for a value that is no text, or that follows a state.
 template <class A>
@@ -451,11 +457,24 @@ consteval std::size_t copied_bytes(const A& a) {
   return 0;
 }
 
+// The same for the text of a widget, which may follow a state.
+template <class A>
+consteval std::size_t text_bytes(const A& a) {
+  if (a.set && a.follows != 0) return page_block_bytes(page_characters_of_a_followed_text);
+  return copied_bytes(a);
+}
+
+// The styles for a part or a state that a widget's own style and its look bring.
+template <class N>
+consteval std::size_t layer_bytes(const N& n) {
+  return n.p.style.has ? n.p.style.value.layers.count * page_pointers_of_a_layer * sizeof(void*) : 0;
+}
+
 // The texts that LVGL copies for a widget: its text, and a dropdown's or a roller's options.
 template <class N>
-consteval std::size_t constant_text_bytes(const N& n) {
+consteval std::size_t copied_text_bytes(const N& n) {
   std::size_t bytes = 0;
-  if constexpr (requires { n.p.text; }) bytes += copied_bytes(n.p.text);
+  if constexpr (requires { n.p.text; }) bytes += text_bytes(n.p.text);
   if constexpr (requires { n.p.options; }) bytes += copied_bytes(n.p.options);
   return bytes;
 }
@@ -482,7 +501,7 @@ consteval std::size_t page_block_of(const node<W, Kids...>& n) {
     widget_sizes<std::conditional_t<sizeof...(Kids) == SIZE_MAX, void, override>>, W.sv());
   std::size_t bytes = page_block_bytes(struct_bytes) + page_block_bytes(spec_attr_size<std::conditional_t<sizeof...(Kids) == SIZE_MAX, void, override>>) +
                       (page_pointers_of_a_widget + set_members_of(n).size() * page_pointers_of_a_property) * sizeof(void*) +
-                      constant_text_bytes(n);
+                      layer_bytes(n) + copied_text_bytes(n);
   template for (constexpr auto k : kid_members<kids<Kids...>>) bytes += page_block_of(n.kids.[:k:]);
   return bytes;
 }
