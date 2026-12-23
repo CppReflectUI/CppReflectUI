@@ -770,10 +770,13 @@ int main() {
   crui::encoder knob{display};  // before the widgets: they join its focus order as they are made
   crui::pointer finger{display};
   if (!watch::start(display.screen())) return 1;
+  watch::steps(app, 5);  // past the first refresh
+  if (!crui::write_png(display.screen(), "watch_face_unknown.png")) return 3;
   watch::receive_samples();
   watch::set_sample_weather();
+  watch::set_sample_day();
   watch::set_sample_wifi();
-  watch::steps(app, 5);  // past the first refresh
+  watch::steps(app, 5);
   if (display.screen().get<"width">() != watch::across) return 2;
 
   if (const int wrong = watch::picture_the_face(app, knob, finger, display.screen())) return wrong;

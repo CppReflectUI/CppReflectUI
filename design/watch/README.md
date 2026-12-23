@@ -10,7 +10,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 
 | # | Screen | State | What it shows | What it waits for |
 |---|---|---|---|---|
-| 1 | Watch face | Final | The time, the date, three complications (the steps, the weather, which opens its screen, and the battery), the day's activity as the ring; while a song, the timer or the stopwatch runs, a tile for each takes the place of the complications and opens its screen | Nothing |
+| 1 | Watch face | Final | The time, the date, three complications (the steps, the weather, which opens its screen, and the battery), the day's steps against their goal as the ring; a value that nothing has measured shows `--`, and the battery's caption says CHARGING on a charger; while a song, the timer or the stopwatch runs, a tile for each takes the place of the complications and opens its screen | Nothing |
 | 2 | Quick settings | Built | Six tiles for the whole watch (the phone's link, pop-ups of notifications, the mute, the torch, brightness, the Wi-Fi); they come down over any screen by a swipe from the top edge; the bezel moves the focus, a press presses | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
 | 4 | Launcher | Built, moved a tile at a time | Fourteen applications laid like bricks on a grid larger than the face, in rows of five, four and five, each of which opens a screen that works; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A page that follows the finger, for the drag: a swipe moves the grid by one tile until then |

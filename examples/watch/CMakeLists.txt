@@ -26,7 +26,7 @@ add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/
                scenarios/messages.cpp scenarios/buttons.cpp
                scenarios/music.cpp scenarios/running.cpp scenarios/wifi.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
-set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_swipe_back
+set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_battery face_steps face_unknown face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
     launcher_finger_way launcher_tap launcher_memory map_place map_drag map_here map_zoom map_menu map_names
     map_edges map_pinch map_twist route_and_back route_choices message_dismiss message_arrives message_list
@@ -48,7 +48,7 @@ endif()
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
-  foreach(picture face face_running quick_settings volume applications launcher_moving map map_menu navigation navigation_menu
+  foreach(picture face face_unknown face_running quick_settings volume applications launcher_moving map map_menu navigation navigation_menu
                   map_options messages notification
                   media agenda agenda_yesterday back pairing message weather timer stopwatch alarm torch breath
                   water dice sums about
