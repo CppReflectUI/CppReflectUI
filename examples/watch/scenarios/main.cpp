@@ -29,7 +29,7 @@ constinit crui::frame<watch::across, watch::across> frame;
 
 // One step of the clock, and the steps after which a scenario that has not ended is given up.
 constexpr crui::duration tick = 10 * ms;
-constexpr int most_steps      = 20000;
+constexpr int most_steps      = 100000;  // a thousand seconds: a song pauses for ten minutes
 // Past the longest sleep a task of the watch takes on its own (a menu's three seconds), so that a
 // scenario leaves no task asleep when the program ends.
 constexpr int settling_steps = 500;
@@ -76,7 +76,8 @@ std::vector<entry> every_scenario() {
         route_scenarios(),
         message_scenarios(),
         button_scenarios(),
-        music_scenarios()})
+        music_scenarios(),
+        running_scenarios()})
     all.insert(all.end(), journey.begin(), journey.end());
   return all;
 }

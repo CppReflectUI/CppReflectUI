@@ -945,6 +945,81 @@ constexpr auto map = crui::group(
 - Which tiles lie around a point is plain arithmetic in `tiles.hpp`, checked on the desk by `watch_tiles`.
 - On the board the nine rooms lie in external memory, and the tiles come from OpenStreetMap over Wi-Fi, where the map shows its credit.
 
+## What runs, on the face
+
+A song, the timer and the stopwatch go on when the wearer leaves their screens. While one of them runs, the face shows a tile for it in place of the three numbers, with the time that counts: how far the song is, what the timer has left, how long the stopwatch has run. A press on a tile opens its screen. The numbers come back when nothing runs. A paused song keeps its tile for five minutes.
+
+![The face with a song, the timer and the stopwatch running](media/watch-face-running.png)
+
+<!-- snippet: examples/watch/screens/running.hpp running -->
+```cpp
+// The song: whether it plays, how far it is, and whether the face shows it. A song that is paused stays there
+// for a while.
+inline constinit crui::state song_plays{false};
+inline constinit crui::state<const char*> song_played{"1:44"};
+inline constinit crui::state song_on_the_face{false};
+
+// The timer: whether it runs down, and the time left.
+inline constinit crui::state timer_runs{false};
+inline constinit crui::state<const char*> timer_left{"05:00"};
+
+// The stopwatch: whether it runs, and the minutes and seconds so far.
+inline constinit crui::state stopwatch_on{false};
+inline constinit crui::state<const char*> stopwatch_ran{"00:00"};
+```
+
+<!-- snippet: examples/watch/screens/face.cpp face-running -->
+```cpp
+// What runs takes the place of the complications: a tile for each, which opens its screen.
+constexpr auto is_off = [](bool on) {
+  return !on;
+};
+constinit crui::computed no_song{is_off, song_on_the_face};
+constinit crui::computed no_timer{is_off, timer_runs};
+constinit crui::computed no_stopwatch{is_off, stopwatch_on};
+constinit crui::computed song_rests{is_off, song_plays};
+constinit crui::computed something_runs{
+  [](bool song, bool timer, bool stopwatch) { return song || timer || stopwatch; },
+  song_on_the_face,
+  timer_runs,
+  stopwatch_on
+};
+constinit crui::computed nothing_runs{is_off, something_runs};
+
+template <screen Opens, auto& Hidden, auto& Reading>
+  requires crui::dependency<std::remove_cvref_t<decltype(Hidden)>> &&
+           crui::dependency<std::remove_cvref_t<decltype(Reading)>>
+constexpr auto running(crui::tree_node auto... icons) {
+  return crui::button(
+    {
+      .hidden     = crui::bind(Hidden),
+      .style      = crui::look<"tile">,
+      .on_clicked = [] { nav.go(Opens); },
+    },
+    icons...,
+    crui::label({.text = crui::bind(Reading), .style = label_text})
+  );
+}
+
+constexpr auto lit = crui::look<"lit"> | control_icons;
+
+constexpr auto what_runs = crui::group(
+  {
+    .hidden = crui::bind(nothing_runs),
+    .size   = {crui::size_content, crui::size_content},
+    .style  = crui::look<"tile-row">,
+  },
+  running<screen::media, no_song, song_played>(
+    crui::icon<"music-notes">({.hidden = crui::bind(song_rests), .style = lit}),
+    crui::icon<"pause">({.hidden = crui::bind(song_plays), .style = lit})
+  ),
+  running<screen::timer, no_timer, timer_left>(crui::icon<"hourglass">({.style = lit})),
+  running<screen::stopwatch, no_stopwatch, stopwatch_ran>(crui::icon<"timer">({.style = lit}))
+);
+```
+
+The screens write the states and the face follows them, so neither knows the other. The scenario `running_all` starts all three, reads the face and opens the timer and the stopwatch from it.
+
 ## The music
 
 The player shows the track, its artist, how far it has played and how long it is. A press pauses and plays. A swipe to the left is the next track and one to the right the track before. The ring is the volume, and a turn of the bezel changes it. The page knows no board: a platform tells it what plays and takes what the wearer asked for, and without one the page shows tracks of its own.
@@ -1003,13 +1078,28 @@ The time moves as an animation of its state, a minute at a time: an animation fo
 ```cpp
 // How long the watch has run, in tenths of a second.
 constinit crui::state ran{crui::counter{0}};
-constinit crui::state running{false};
-constinit crui::computed stopped{[](bool runs) { return !runs; }, running};
+constinit crui::computed stopped{[](bool runs) { return !runs; }, stopwatch_on};
 
 constexpr unsigned tenths_a_second  = 10;
 constexpr unsigned seconds_a_minute = 60;
 constexpr unsigned minutes_shown    = 100;  // two digits of minutes
 constexpr crui::counter a_minute{static_cast<int>(seconds_a_minute * tenths_a_second)};
+
+// The face shows no tenths, so its text changes once a second.
+char face_reading[sizeof "00:00"]{"00:00"};
+void show_on_the_face(unsigned seconds) {
+  char next[sizeof face_reading];
+  std::snprintf(
+    next,
+    sizeof next,
+    "%02u:%02u",
+    seconds / seconds_a_minute % minutes_shown,
+    seconds % seconds_a_minute
+  );
+  if (std::strcmp(next, face_reading) == 0) return;
+  std::memcpy(face_reading, next, sizeof next);
+  stopwatch_ran = face_reading;
+}
 
 char reading[sizeof "00:00.0"];
 constinit crui::state<const char*> shown{"00:00.0"};
@@ -1025,6 +1115,7 @@ void show(crui::counter t) {
     tenths % tenths_a_second
   );
   shown = reading;
+  show_on_the_face(tenths / tenths_a_second);
 }
 constinit crui::effect reading_follows{&show, ran};
 
@@ -1032,23 +1123,23 @@ constinit crui::effect reading_follows{&show, ran};
 // clock, so no tenth is lost between two frames. A stop ends the minute that runs. The task
 // belongs to the whole program: the watch runs on while its page is away.
 crui::task<> run() {
-  while (running.get()) {
+  while (stopwatch_on.get()) {
     const crui::counter a_minute_on{ran.get().value + a_minute.value};
     co_await crui::first(
       crui::animate(ran, a_minute_on, static_cast<int>(seconds_a_minute) * crui::sec),
-      crui::changed(running)
+      crui::changed(stopwatch_on)
     );
   }
 }
 
 void start_or_stop() {
-  running = !running.get();
-  if (running.get()) crui::spawn(run());
+  stopwatch_on = !stopwatch_on.get();
+  if (stopwatch_on.get()) crui::spawn(run());
 }
 
 void set_back() {
-  running = false;
-  ran     = crui::counter{0};
+  stopwatch_on = false;
+  ran          = crui::counter{0};
 }
 
 constexpr auto stopwatch = crui::group(
@@ -1065,7 +1156,7 @@ constexpr auto stopwatch = crui::group(
       ),
       crui::button(
         {.style = crui::look<"square-fill">, .on_clicked = &start_or_stop},
-        crui::icon<"play">({.hidden = crui::bind(running), .style = control_icons}),
+        crui::icon<"play">({.hidden = crui::bind(stopwatch_on), .style = control_icons}),
         crui::icon<"pause">({.hidden = crui::bind(stopped), .style = control_icons})
       )
     )

@@ -477,6 +477,62 @@ void focus_moves_past_the_widgets_outside(crui::obj screen) {
   lv_group_delete(g);
 }
 
+// A page that comes gives the focus to its first button that is not hidden, itself or by what it lies in.
+enum class rest { first, second };
+constinit crui::state<rest> resting{rest::first};
+constexpr auto all_hidden = crui::group(crui::button({.hidden = true}), crui::button({.hidden = true}));
+constexpr auto one_hidden = crui::group(crui::group({.hidden = true}, crui::button()), crui::button());
+constexpr auto rests = crui::group(
+  crui::shown(resting, crui::is<rest::first>(all_hidden), crui::is<rest::second>(one_hidden)));
+
+void focus_passes_the_hidden_widgets(crui::obj screen) {
+  lv_group_t* g = lv_group_create();
+  lv_group_set_default(g);
+  auto w = crui::mount<rests>(screen);
+  check(w.has_value());
+  lv_obj_t* holder = w.root().raw();
+  resting          = rest::second;
+  crui::settle();
+  check(lv_group_get_focused(g) == lv_obj_get_child(lv_obj_get_child(holder, 0), 1));
+  w.unmount();
+  lv_group_set_default(nullptr);
+  lv_group_delete(g);
+}
+
+// A page that comes is shown from its top, also when the focus goes to a button far below it.
+enum class sheet { short_one, long_one };
+constinit crui::state<sheet> sheets{sheet::short_one};
+constexpr auto short_sheet = crui::group(crui::button());
+constexpr auto long_sheet = crui::group(crui::button({.y = 500 * px}));
+constexpr auto two_sheets = crui::group(
+  crui::shown(sheets, crui::is<sheet::short_one>(short_sheet), crui::is<sheet::long_one>(long_sheet)));
+
+void a_page_comes_from_its_top(crui::obj screen) {
+  lv_group_t* g = lv_group_create();
+  lv_group_set_default(g);
+  lv_obj_t* outside = lv_button_create(screen.raw());  // alone in a group, a new button has the focus at once
+  auto w = crui::mount<two_sheets>(screen);
+  check(w.has_value());
+  lv_group_focus_obj(lv_obj_get_child(lv_obj_get_child(w.root().raw(), 0), 0));
+  sheets = sheet::long_one;
+  crui::settle();
+  lv_obj_t* root = lv_obj_get_child(w.root().raw(), 0);
+  lv_obj_t* far_button = lv_obj_get_child(root, 0);
+  const auto scrolled = [root] {  // LVGL scrolls to the focus with an animation
+    lv_tick_inc(1000);
+    lv_anim_refr_now();
+    return lv_obj_get_scroll_y(root);
+  };
+  check(lv_group_get_focused(g) == far_button);
+  check(scrolled() == 0);
+  lv_obj_send_event(far_button, LV_EVENT_FOCUSED, nullptr);  // the bezel comes to it later: it scrolls as ever
+  check(scrolled() > 0);
+  w.unmount();
+  lv_obj_delete(outside);
+  lv_group_set_default(nullptr);
+  lv_group_delete(g);
+}
+
 }  // namespace
 
 int main() {
@@ -499,6 +555,8 @@ int main() {
   the_root_deleted_from_outside(screen);
   focus_moves_to_the_new_page(screen);
   focus_moves_past_the_widgets_outside(screen);
+  focus_passes_the_hidden_widgets(screen);
+  a_page_comes_from_its_top(screen);
   a_handle_sees_another_tree_in_its_slot(screen);
   a_page_replaces_one_that_lvgl_still_holds(screen, display);
   a_page_without_room_is_not_shown(screen);

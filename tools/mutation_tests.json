@@ -65,6 +65,10 @@
       "parts": 3,
       "jobs": 1
     },
+    "include/crui/detail/focus.hpp": {
+      "tests": "^encoder$|^shown$",
+      "targets": "encoder shown"
+    },
     "include/crui/detail/follow.hpp": {
       "tests": "^bind_layout$|^state$|^values$|^watchers$|fail_bind",
       "targets": "bind_layout state values watchers"

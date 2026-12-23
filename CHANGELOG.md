@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `examples/watch`: while a song, the timer or the stopwatch runs, the face shows a tile for each in place of its numbers, and a press opens that screen; a paused song keeps its tile for five minutes
+- `crui::encoder`: a press goes to no hidden widget. The focus moves on to the next one that can be seen, and without one the press is lost
+- `crui::shown`: a new page that takes the focus gives it to its first widget that is not hidden, and is shown from its top wherever that widget lies
 - `examples/watch`: on the ESP32-S3 board the player plays the MP3 files of the card's `music` folder, decoded with micro-mp3, and shows their title, artist and time. A swipe to the side is the next or the previous track, and the bezel is the volume, which the ring shows. A ring or a chime pauses the song and it goes on. The board's FAT reads long file names in UTF-8. Without music the page says so. `tools/board_music.py` sends songs to the card in the watch over USB
 - `examples/watch`: the time of day over a long message lies on a ground as wide as the face, so no scrolled text shows beside it
 - `examples/watch` on the ESP32-S3 board takes the time of day from a time server over Wi-Fi too, so the clock runs with no phone near. The time zone comes from the iPhone or from the weather's answer, and is kept for the next start

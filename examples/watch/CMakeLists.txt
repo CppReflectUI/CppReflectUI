@@ -23,14 +23,15 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
                scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
                scenarios/messages.cpp scenarios/buttons.cpp
-               scenarios/music.cpp)
+               scenarios/music.cpp scenarios/running.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
 set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
     launcher_finger_way launcher_tap launcher_memory map_place map_drag map_here map_zoom map_menu map_names
     map_edges map_pinch map_twist route_and_back route_choices message_dismiss message_arrives message_list
     message_mute button_readable message_way_back message_over_torch message_long
-    music_pause_and_next music_previous music_volume music_goes_on music_none)
+    music_pause_and_next music_previous music_volume music_goes_on music_none
+    running_song running_paused running_all)
 add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios})
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
@@ -45,7 +46,7 @@ endif()
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
-  foreach(picture face quick_settings volume applications launcher_moving map map_menu navigation navigation_menu
+  foreach(picture face face_running quick_settings volume applications launcher_moving map map_menu navigation navigation_menu
                   map_options messages notification
                   media agenda agenda_yesterday back pairing message weather timer stopwatch alarm torch breath
                   water dice sums about)

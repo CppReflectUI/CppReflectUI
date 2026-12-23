@@ -2,6 +2,7 @@
 // nothing, also while another screen is open. When the time is up its screen comes to the front.
 #include "now.hpp"
 #include "pages.hpp"
+#include "running.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
@@ -32,14 +33,12 @@ constexpr crui::counter at_first{5};
 constinit crui::state minutes{at_first};  // what the wearer set
 constinit crui::state left{
   crui::counter{at_first.value * static_cast<int>(seconds_a_minute)}
-};  // seconds
-constinit crui::state running{false};
+};                                // seconds
 constinit crui::state up{false};  // the time is up, until the wearer says so
-constinit crui::computed stopped{[](bool runs) { return !runs; }, running};
+constinit crui::computed stopped{[](bool runs) { return !runs; }, timer_runs};
 constinit crui::computed heading{[](bool is_up) { return is_up ? "TIME IS UP" : "TIMER"; }, up};
 
 char reading[sizeof "00:00"];
-constinit crui::state<const char*> shown{"05:00"};
 
 void show(crui::counter seconds) {
   const auto all = static_cast<unsigned>(seconds.value);
@@ -50,7 +49,7 @@ void show(crui::counter seconds) {
     all / seconds_a_minute % minutes_shown,
     all % seconds_a_minute
   );
-  shown = reading;
+  timer_left = reading;
 }
 constinit crui::effect reading_follows{&show, left};
 
@@ -61,7 +60,7 @@ void wind_up() {
 
 // A step of the bezel is a minute more or less, while the timer stands.
 void turned(crui::counter steps) {
-  if (running.get()) return;
+  if (timer_runs.get()) return;
   const int to = minutes.get().value + steps.value;
   minutes      = crui::counter{
     to < shortest.value  ? shortest.value
@@ -75,24 +74,24 @@ void turned(crui::counter steps) {
 // stop ends the minute that runs. The task belongs to the whole program: the timer runs on while
 // its page is away, and shows its screen when the time is up.
 crui::task<> run() {
-  while (running.get() && left.get().value > 0) {
+  while (timer_runs.get() && left.get().value > 0) {
     const int a_minute = static_cast<int>(seconds_a_minute);
     const int span     = left.get().value < a_minute ? left.get().value : a_minute;
     co_await crui::first(
       crui::animate(left, crui::counter{left.get().value - span}, span * crui::sec),
-      crui::changed(running)
+      crui::changed(timer_runs)
     );
   }
-  if (!running.get()) co_return;
-  running = false;
-  up      = true;
+  if (!timer_runs.get()) co_return;
+  timer_runs = false;
+  up         = true;
   nav.replace(screen::timer);
 }
 
 void start_or_stop() {
   if (up.get()) return wind_up();
-  running = !running.get();
-  if (running.get()) crui::spawn(run());
+  timer_runs = !timer_runs.get();
+  if (timer_runs.get()) crui::spawn(run());
 }
 
 constexpr auto timer = crui::group(
@@ -106,7 +105,7 @@ constexpr auto timer = crui::group(
   crui::group(
     {.style = crui::look<"safe">},
     crui::label({.text = crui::bind(heading), .style = crui::look<"muted"> | label_text}),
-    crui::label({.text = crui::bind(shown), .style = distance_text}),
+    crui::label({.text = crui::bind(timer_left), .style = distance_text}),
     crui::group(
       {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
       crui::button(
@@ -115,7 +114,7 @@ constexpr auto timer = crui::group(
       ),
       crui::button(
         {.style = crui::look<"square-fill">, .on_clicked = &start_or_stop},
-        crui::icon<"play">({.hidden = crui::bind(running), .style = control_icons}),
+        crui::icon<"play">({.hidden = crui::bind(timer_runs), .style = control_icons}),
         crui::icon<"pause">({.hidden = crui::bind(stopped), .style = control_icons})
       ),
       crui::button(

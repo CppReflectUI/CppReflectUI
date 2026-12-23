@@ -219,6 +219,15 @@ crui::task<> a_long_message_is_read(crui::scenario& s, stage on) {
   receive(letter, true);
   co_await crui::sleep(settled);
   s.expect("It is shown from its title again", shows(on, letter.title) && starts_at_its_title(on));
+  s.step("Put it away, look at the player from the face, and the message arrives again");
+  put_message_away();
+  set_music({.title = "SLOW RIVER", .artist = "", .played = {}, .length = {}, .playing = true});
+  co_await crui::sleep(settled);
+  co_await press_the_bezel(on);
+  co_await pull_up(on);
+  receive(letter, true);
+  co_await crui::sleep(settled);
+  s.expect("It is shown from its title then too", starts_at_its_title(on));
   s.step("Drag it up to its end");
   for (int i = 0; i < 2; ++i) co_await drag(on, {.from = centre, .down_by = -long_way});
   s.expect("Its answers are in sight", place_on(on, "CLOSE").y < across);

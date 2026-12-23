@@ -6,6 +6,7 @@
 
 #include "now.hpp"
 #include "pages.hpp"
+#include "running.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
@@ -16,6 +17,7 @@
 #include <crui/icons.hpp>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
+#include <crui/task.hpp>
 
 #include <algorithm>
 #include <array>
@@ -55,13 +57,11 @@ constinit std::array<char, time_bytes> length_shown{"3:41"};
 
 constinit crui::state<const char*> title{title_text_shown.data()};
 constinit crui::state<const char*> artist{artist_text_shown.data()};
-constinit crui::state<const char*> played{played_shown.data()};
 constinit crui::state<const char*> length{length_shown.data()};
 constinit crui::state part{crui::counter{47}};  // played, in percent of the length
-constinit crui::state playing{true};
-constinit crui::state silent{false};  // the platform found no music
-constinit crui::state heard{true};    // and the other way round, for what only a track has
-constinit crui::computed paused{[](bool p) { return !p; }, playing};
+constinit crui::state silent{false};            // the platform found no music
+constinit crui::state heard{true};  // and the other way round, for what only a track has
+constinit crui::computed paused{[](bool p) { return !p; }, song_plays};
 
 constinit std::size_t chosen    = 0;  // of the page's own tracks
 constinit bool told_by_platform = false;
@@ -93,18 +93,42 @@ void show_time(
   label = copy.data();
 }
 
+//! [kept-on-the-face]
+// How long the face shows a song that is paused.
+constexpr crui::duration kept_on_the_face = 300 * crui::sec;
+
+// A song that plays again before the time is over stays. The task belongs to the whole program: the
+// player is away by then.
+crui::task<> leave_the_face() {
+  const auto over = co_await crui::first(
+    crui::sleep(kept_on_the_face).then([] { return true; }),
+    crui::changed(song_plays).then([] { return false; })
+  );
+  if (over) song_on_the_face = false;
+}
+
+void play_or_pause(bool plays) {
+  if (plays == song_plays.get()) return;
+  song_plays = plays;
+  if (plays)
+    song_on_the_face = true;
+  else
+    crui::spawn(leave_the_face());
+}
+//! [kept-on-the-face]
+
 void show(const music_told& track) {
   const bool known = track.length > 0s;
   silent           = false;
   heard            = true;
   show_text(title, title_text_shown, *track.title != 0 ? track.title : "UNKNOWN TRACK");
   show_text(artist, artist_text_shown, track.artist);
-  show_time(played, played_shown, track.played, true);
+  show_time(song_played, played_shown, track.played, true);
   show_time(length, length_shown, track.length, known);
   const auto done =
     known ? std::min(track.played, track.length) * whole_track.value / track.length : 0;
-  part    = crui::counter{static_cast<int>(done)};
-  playing = track.playing;
+  part = crui::counter{static_cast<int>(done)};
+  play_or_pause(track.playing);
 }
 
 // `by` tracks on, or back when it is negative; after the last comes the first.
@@ -116,7 +140,7 @@ void skip(int by) {
   const int count = static_cast<int>(tracks.size());
   chosen = static_cast<std::size_t>(((static_cast<int>(chosen) + by) % count + count) % count);
   music_told next = tracks[chosen];
-  next.playing    = playing.get();
+  next.playing    = song_plays.get();
   show(next);
 }
 
@@ -128,8 +152,8 @@ void swiped_aside(crui::swipe way) {
 }
 
 void press_play() {
-  playing = !playing.get();
-  if (told_by_platform) wished.play = playing.get();
+  play_or_pause(!song_plays.get());
+  if (told_by_platform) wished.play = song_plays.get();
 }
 
 constexpr auto player = crui::group(
@@ -162,19 +186,19 @@ constexpr auto player = crui::group(
   }),
   crui::group(
     {.height = crui::size_content, .hidden = crui::bind(silent), .style = crui::look<"times">},
-    crui::label({.text = crui::bind(played), .style = crui::look<"muted"> | caption_text}),
+    crui::label({.text = crui::bind(song_played), .style = crui::look<"muted"> | caption_text}),
     crui::label({.text = crui::bind(length), .style = crui::look<"muted"> | caption_text})
   ),
   // Filled while it plays, with the icon of what a press does.
   crui::button(
     {
-      .checked    = crui::bind(playing),
+      .checked    = crui::bind(song_plays),
       .hidden     = crui::bind(silent),
       .style      = crui::look<"tile">,
       .on_clicked = &press_play,
     },
     crui::icon<"pause">({.hidden = crui::bind(paused), .style = control_icons}),
-    crui::icon<"play">({.hidden = crui::bind(playing), .style = control_icons})
+    crui::icon<"play">({.hidden = crui::bind(song_plays), .style = control_icons})
   )
 );
 //! [player]
@@ -202,7 +226,7 @@ constexpr auto media = crui::group(
 
 }  // namespace
 
-bool music_plays() { return playing.get(); }
+bool music_plays() { return song_plays.get(); }
 const char* track_title() { return title.get(); }
 
 void set_music(const music_told& told) {
@@ -218,7 +242,8 @@ void set_no_music() {
   wished           = {};
   silent           = true;
   heard            = false;
-  playing          = false;
+  play_or_pause(false);
+  song_on_the_face = false;
   show_text(title, title_text_shown, "NO MUSIC");
   show_text(artist, artist_text_shown, "");
 }
