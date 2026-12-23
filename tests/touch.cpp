@@ -8,12 +8,14 @@
 #include <crui/pointer.hpp>
 
 #include "check.hpp"
+#include "full_heap.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <span>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -40,6 +42,7 @@ static_assert(std::is_same_v<decltype(crui::touch{std::declval<crui::display&>()
 static_assert(!std::is_copy_constructible_v<crui::touch<>> && !std::is_move_constructible_v<crui::touch<>>);
 static_assert(crui::detail::touch_capacity<256> && !crui::detail::touch_capacity<257> && !crui::detail::touch_capacity<0>);
 static_assert(crui::touch<>::fingers == 2);
+static_assert(crui::detail::touch_capacity<1> && crui::detail::touch_capacity<2>);
 
 // A report that numbers nothing: each point is the finger it is nearest to.
 constexpr crui::detail::fingers both{.at = {point{50, 50}, point{200, 60}}, .down = {true, true}};
@@ -58,6 +61,36 @@ constexpr crui::detail::fingers second_only{.at = {point{50, 50}, point{200, 60}
 static_assert(crui::detail::paired(second_only, std::array{point{199, 61}, point{190, 70}}).at ==
               std::array{point{190, 70}, point{199, 61}});
 static_assert(crui::detail::paired({}, std::array{point{9, 9}}).down == std::array{true, false});  // a first finger is finger 0
+
+// How far apart, squared, and what a report costs: both ways count.
+static_assert(crui::detail::apart({10, 20}, {13, 24}) == 25 && crui::detail::apart({13, 24}, {10, 20}) == 25);
+static_assert(crui::detail::cost(both, std::array{point{53, 54}, point{200, 61}}) == 26);
+static_assert(crui::detail::cost(second_only, std::array{point{0, 0}, point{203, 64}}) == 25);
+static_assert(crui::detail::nearest_finger(both, point{125, 55}) == 0);  // as near to both: the first
+// Two orders that cost the same: the points stay as the chip listed them.
+constexpr crui::detail::fingers level{.at = {point{0, 0}, point{10, 0}}, .down = {true, true}};
+static_assert(crui::detail::paired(level, std::array{point{5, 5}, point{5, -5}}).at == std::array{point{5, 5}, point{5, -5}});
+static_assert(crui::detail::paired(level, std::array{point{5, -5}, point{5, 5}}).at == std::array{point{5, -5}, point{5, 5}});
+// Of more points than fingers, two different ones are taken, the pair with the least way; of pairs that cost
+// the same, the first.
+constexpr crui::detail::fingers close_by{.at = {point{0, 0}, point{1, 0}}, .down = {true, true}};
+static_assert(crui::detail::paired(close_by, std::array{point{0, 0}, point{100, 0}, point{200, 0}}).at ==
+              std::array{point{0, 0}, point{100, 0}});
+static_assert(crui::detail::paired(level, std::array{point{0, 0}, point{10, 5}, point{10, -5}}).at ==
+              std::array{point{0, 0}, point{10, 5}});
+static_assert(crui::detail::paired(level, std::array{point{0, 0}, point{50, 0}, point{30, 0}, point{10, 0}}).at ==
+              std::array{point{0, 0}, point{10, 0}});
+static_assert(crui::detail::paired(level, std::array{point{0, 0}, point{90, 0}, point{10, 0}, point{40, 0}}).at ==
+              std::array{point{0, 0}, point{10, 0}});
+
+// A board that only takes a feed, or only gives it back, is no feeder.
+struct only_attached {
+  void attach(crui::touch_feed) {}
+};
+struct only_detached {
+  void detach(crui::touch_feed) {}
+};
+static_assert(!crui::touch_feeder<only_attached> && !crui::touch_feeder<only_detached>);
 
 int hold_result = -1;
 constexpr int hold_ms = 400;
@@ -275,6 +308,7 @@ void a_host_numbers_its_fingers(crui::application& app, crui::touch<>& panel) {
 void only_two_fingers(crui::application& app, crui::touch<>& panel) {
   reset();
   check(!panel.press(2, {10, 10}) && !panel.move(2, {10, 10}) && !panel.release(2));
+  check(!panel.press(3, {10, 10}) && !panel.move(3, {10, 10}) && !panel.release(3));
   check(!panel.feed(2, {10, 10}, crui::contact::pressed));
   check(panel.move(0, {10, 10}));
   read(app);
@@ -351,13 +385,307 @@ void a_platform_feeds_a_touch(crui::application& app, crui::display& display, cr
   check(desk.attached == 2);
 }
 
+// A point in the sheet beside the tile.
+constexpr point beside{250, 200};
+
+std::uint32_t handlers_of(crui::obj widget) { return lv_obj_get_event_count(widget.raw()); }
+
+// One finger goes down at `at` and up again, one read each.
+void tap(crui::application& app, crui::touch<>& panel, point at) {
+  panel.press(0, at);
+  read(app);
+  panel.release(0);
+  read(app);
+}
+
+// The pointer stays in the display when a finger is past an edge of it.
+void the_pointer_stays_in_the_display(crui::application& app, crui::touch<>& panel) {
+  reset();
+  panel.press(0, {400, 300});
+  read(app);
+  check(pointer_of(panel) == point{319, 239});
+  lift_all(app, panel);
+  panel.press(0, {-5, -7});
+  read(app);
+  check(pointer_of(panel) == point{0, 0});
+  lift_all(app, panel);
+}
+
+// The pressed widget goes while the finger is down on it: nothing of it is touched afterwards.
+void the_pressed_widget_is_deleted(crui::application& app, crui::touch<>& panel) {
+  reset();
+  auto doomed = crui::screen_active().add<"obj">();
+  lv_obj_set_size(doomed.raw(), 40, 40);
+  lv_obj_set_pos(doomed.raw(), 260, 0);
+  read(app);
+  panel.press(0, {270, 10});
+  read(app);
+  check(pressed(doomed));
+  lv_obj_delete(doomed.raw());
+  write_over_what_is_free();
+  read(app);
+  lift_all(app, panel);
+  tap(app, panel, beside);
+  check(tile_clicks == 0);
+}
+
+// What the touch hangs on the pressed widget leaves it with the release, with a lost press, and with the
+// touch itself.
+void nothing_stays_on_the_widget(crui::application& app, crui::display& display, crui::touch<>& panel, crui::obj tile) {
+  reset();
+  tap(app, panel, middle(tile));  // the first press makes the list of the widget's handlers
+  const std::uint32_t at_rest = handlers_of(tile);
+  panel.press(0, middle(tile));
+  read(app);
+  check(handlers_of(tile) == at_rest + 1);
+  panel.release(0);
+  read(app);
+  check(handlers_of(tile) == at_rest);
+  lv_obj_set_press_lock(tile.raw(), false);
+  panel.press(0, middle(tile));
+  read(app);
+  panel.move(0, beside);  // off the tile: the press is lost
+  read(app);
+  read(app);
+  check(handlers_of(tile) == at_rest);
+  lift_all(app, panel);
+  lv_obj_set_press_lock(tile.raw(), true);
+  {
+    crui::touch other{display};
+    other.press(0, middle(tile));
+    read(app);
+    check(handlers_of(tile) == at_rest + 1);
+  }
+  check(handlers_of(tile) == at_rest);
+  read(app);
+}
+
+// A widget disabled under the finger is told of no release: the next press takes the handler off it.
+void a_press_that_ends_unsaid(crui::application& app, crui::touch<>& panel, crui::obj tile) {
+  reset();
+  tap(app, panel, middle(tile));
+  const std::uint32_t at_rest = handlers_of(tile);
+  panel.press(0, middle(tile));
+  read(app);
+  lv_obj_add_state(tile.raw(), LV_STATE_DISABLED);
+  panel.release(0);
+  read(app);
+  lv_obj_remove_state(tile.raw(), LV_STATE_DISABLED);
+  tap(app, panel, beside);
+  check(handlers_of(tile) == at_rest);
+}
+
+// A mouse on the pressed widget is not the panel: its release ends nothing of the finger's press, so a
+// second finger still ends it. One mouse is made before the panel and one after it.
+void another_pointer_ends_nothing(crui::application& app, crui::touch<>& panel, crui::pointer<>& early,
+                                  crui::pointer<>& late, crui::obj tile) {
+  for (crui::pointer<>* mouse : {&early, &late}) {
+    reset();
+    const point at = middle(tile);
+    panel.press(0, at);
+    read(app);
+    mouse->press(at);
+    read(app);
+    mouse->release();
+    read(app);
+    const int of_the_mouse = tile_clicks;
+    panel.press(1, {at.x + 20, at.y});
+    read(app);
+    lift_all(app, panel);
+    check(tile_clicks == of_the_mouse);
+  }
+}
+
+// A click that was held back and never came is not owed to the next press: that press is said to the
+// widget from its start.
+void the_next_press_is_heard(crui::application& app, crui::touch<>& panel, crui::obj tile) {
+  reset();
+  const point at = middle(tile);
+  panel.press(0, at);
+  read(app);
+  panel.press(1, {at.x + 20, at.y});
+  read(app);
+  lv_obj_set_disabled(tile.raw(), true);  // a disabled widget hears no click of the release
+  lift_all(app, panel);
+  lv_obj_set_disabled(tile.raw(), false);
+  int presses = 0;
+  lv_event_dsc_t* counting = lv_obj_add_event_cb(
+      tile.raw(), [](lv_event_t* e) { ++*static_cast<int*>(lv_event_get_user_data(e)); }, LV_EVENT_PRESSED, &presses);
+  tap(app, panel, at);
+  check(presses == 1 && tile_clicks == 1);
+  lv_obj_remove_event_dsc(tile.raw(), counting);
+}
+
+// A widget that changes while one finger is down on it is still told of the second.
+void a_widget_that_changes_is_still_told_of_two(crui::application& app, crui::touch<>& panel, crui::obj tile) {
+  reset();
+  const point at = middle(tile);
+  panel.press(0, at);
+  read(app);
+  const std::int32_t width = lv_obj_get_width(tile.raw());
+  lv_obj_set_width(tile.raw(), width + 2);  // its size and its styles change
+  read(app);
+  panel.press(1, {at.x + 20, at.y});
+  read(app);
+  lift_all(app, panel);
+  check(tile_clicks == 0);
+  lv_obj_set_width(tile.raw(), width);
+  read(app);
+}
+
+// What a press of the panel says to a widget.
+struct heard {
+  int pressed = 0;
+  int pressing = 0;
+  int long_pressed = 0;
+  int released = 0;
+  int short_clicked = 0;
+  int single_clicked = 0;
+  int clicked = 0;
+  bool held = false;  // whether it was still pressed at the last read it was held in
+
+  static void listen(lv_event_t* e) {
+    auto& self = *static_cast<heard*>(lv_event_get_user_data(e));
+    switch (lv_event_get_code(e)) {
+      case LV_EVENT_PRESSED: ++self.pressed; break;
+      case LV_EVENT_PRESSING:
+        ++self.pressing;
+        self.held = lv_obj_has_state(lv_event_get_current_target_obj(e), LV_STATE_PRESSED);
+        break;
+      case LV_EVENT_LONG_PRESSED: ++self.long_pressed; break;
+      case LV_EVENT_RELEASED: ++self.released; break;
+      case LV_EVENT_SHORT_CLICKED: ++self.short_clicked; break;
+      case LV_EVENT_SINGLE_CLICKED: ++self.single_clicked; break;
+      case LV_EVENT_CLICKED: ++self.clicked; break;
+      default: break;
+    }
+  }
+};
+
+// A press that two fingers took over clicks nothing in any way, and every other event still arrives: the
+// widget is told of the press, of its time and of its release, and the handlers that held the clicks back
+// are gone with the release or with the next press.
+void a_taken_press_says_everything_but_a_click(crui::application& app, crui::touch<>& panel, crui::obj tile) {
+  reset();
+  heard on_tile;
+  heard around;
+  lv_obj_add_event_cb(tile.raw(), &heard::listen, LV_EVENT_ALL, &on_tile);
+  lv_obj_t* sheet = lv_obj_get_parent(tile.raw());
+  lv_obj_add_event_cb(sheet, &heard::listen, LV_EVENT_ALL, &around);
+  lv_obj_set_event_bubble(tile.raw(), true);
+  read(app);
+  tap(app, panel, middle(tile));
+  const std::uint32_t on_the_widget = handlers_of(tile);
+  const std::uint32_t on_the_panel = lv_indev_get_event_count(panel.raw());
+  for (int i = 0; i * read_ms < 2 * hold_ms; ++i) read(app);  // past a streak of clicks
+  const point at = middle(tile);
+  on_tile = {};
+  around = {};
+  panel.press(0, at);
+  read(app);
+  panel.press(1, {at.x + 30, at.y});
+  read(app);
+  const int pressing = on_tile.pressing;
+  check(!on_tile.held);  // the widget's own handler sees it no longer pressed, at once
+  read(app);
+  check(on_tile.pressing == pressing + 1);
+  lift_all(app, panel);
+  check(on_tile.pressed == 1 && on_tile.released == 1);
+  check(on_tile.short_clicked == 0 && on_tile.single_clicked == 0 && on_tile.clicked == 0);
+  check(around.single_clicked == 0);
+  check(lv_indev_get_event_count(panel.raw()) == on_the_panel);
+
+  // Held for long: LVGL sends no short click and no single click, so the next press takes the handler off.
+  for (int i = 0; i * read_ms < 2 * hold_ms; ++i) read(app);
+  on_tile = {};
+  panel.press(0, at);
+  read(app);
+  panel.press(1, {at.x + 30, at.y});
+  for (int i = 0; i * read_ms < 2 * hold_ms; ++i) read(app);
+  check(on_tile.long_pressed == 1);
+  lift_all(app, panel);
+  check(on_tile.released == 1 && on_tile.clicked == 0);
+  check(lv_indev_get_event_count(panel.raw()) == on_the_panel);
+  on_tile = {};
+  around = {};
+  tap(app, panel, at);
+  check(on_tile.pressed == 1 && around.pressed == 1);
+  check(on_tile.short_clicked == 1 && on_tile.single_clicked == 1 && on_tile.clicked == 1);
+  check(handlers_of(tile) == on_the_widget && lv_indev_get_event_count(panel.raw()) == on_the_panel);
+  lv_obj_remove_event_cb_with_user_data(tile.raw(), &heard::listen, &on_tile);
+  lv_obj_remove_event_cb_with_user_data(sheet, &heard::listen, &around);
+  lv_obj_set_event_bubble(tile.raw(), false);
+}
+
+// Asked twice for one press, the click is held back by one handler on each side.
+void asked_twice_holds_back_once(crui::touch<>& panel, crui::obj tile) {
+  lv_obj_t* button = tile.raw();
+  const std::uint32_t on_the_widget = handlers_of(tile);
+  const std::uint32_t on_the_panel = lv_indev_get_event_count(panel.raw());
+  crui::detail::hold_back_the_click(panel.raw(), button);
+  crui::detail::hold_back_the_click(panel.raw(), button);
+  check(handlers_of(tile) == on_the_widget + 1);
+  check(lv_indev_get_event_count(panel.raw()) == on_the_panel + 1);
+  lv_indev_remove_event_cb_with_user_data(panel.raw(), &crui::detail::eat_click_cb, nullptr);
+  lv_obj_remove_event_cb_with_user_data(button, &crui::detail::eat_streak_cb, nullptr);
+}
+
+// A picture that is the newest already is no sample, so it takes no place in the queue; a new one is read
+// at the next step.
+void the_same_picture_is_no_sample(crui::application& app, crui::display& display) {
+  reset();
+  crui::touch<2> small{display};
+  check(small.press(0, {30, 30}) && small.press(0, {30, 30}) && small.press(0, {30, 30}));
+  check(small.press(1, {90, 90}));
+  read(app);
+  small.release(0);
+  small.release(1);
+  read(app);
+  check(small.press(0, {40, 40}));
+  app.advance(1 * ms);
+  app.step();
+  check(lv_indev_get_state(small.raw()) == LV_INDEV_STATE_PRESSED);
+  small.release(0);
+  read(app);
+}
+
+// A device with no read function is no touch, whatever it keeps.
+void a_device_with_no_read_is_no_touch() {
+  lv_indev_t* bare = lv_indev_create();
+  int kept = 0;
+  lv_indev_set_driver_data(bare, &kept);
+  check(crui::detail::touch_of(bare) == nullptr);
+  lv_indev_delete(bare);
+}
+
+// Two feeds are one when they lead to one touch.
+void feeds_compare_by_their_touch(crui::display& display) {
+  crui::touch first{display};
+  crui::touch second{display};
+  const crui::touch_feed one = first.handle();
+  const crui::touch_feed other = second.handle();
+  check(one == first.handle() && !(one == other) && !(other == one));
+}
+
+// A feed that leads to no touch must not be fed.
+int violation(std::string_view which) {
+  const crui::touch_feed nothing;
+  bool said = false;
+  if (which == "feed_of_nothing") said = nothing(0, {1, 1}, crui::contact::pressed);
+  if (which == "report_of_nothing") said = nothing.seen({});
+  std::printf("no contract violation: %d\n", said ? 1 : 0);
+  return 0;
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+  if (argc == 2) return violation(argv[1]);
   crui::application app;
   crui::display display{app, frame};
   auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
+  crui::pointer early{display};
   crui::touch panel{display};
   crui::pointer mouse{display};
   read(app);  // the layout: the widgets get their places
@@ -374,6 +702,18 @@ int main() {
   a_pointer_is_no_touch(mouse);
   a_full_queue_keeps_landings_and_lifts(app, display);
   a_platform_feeds_a_touch(app, display, tile);
+  the_pointer_stays_in_the_display(app, panel);
+  the_pressed_widget_is_deleted(app, panel);
+  nothing_stays_on_the_widget(app, display, panel, tile);
+  a_press_that_ends_unsaid(app, panel, tile);
+  another_pointer_ends_nothing(app, panel, early, mouse, tile);
+  a_taken_press_says_everything_but_a_click(app, panel, tile);
+  asked_twice_holds_back_once(panel, tile);
+  the_same_picture_is_no_sample(app, display);
+  a_device_with_no_read_is_no_touch();
+  feeds_compare_by_their_touch(display);
+  the_next_press_is_heard(app, panel, tile);
+  a_widget_that_changes_is_still_told_of_two(app, panel, tile);
 
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;

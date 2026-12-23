@@ -140,6 +140,12 @@ foreach(case nothing_moves limits_out_of_order limit_in_percent)
 endforeach()
 # Two fingers (crui/touch.hpp): the arithmetic of a pinch and a twist, and a touch read by read.
 cppreflectui_test(touch)
+# Feeding a feed that leads to no touch ends the program.
+foreach(case feed_of_nothing report_of_nothing)
+  add_test(NAME touch_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:touch> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 cppreflectui_test(pinch)
 cppreflectui_test(dragged_two)
 # A scale with no size or with its limits the wrong way round, and a percentage under two fingers, end the program.

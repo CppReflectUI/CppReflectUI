@@ -248,21 +248,6 @@ constexpr auto quiet = crui::group(
 constinit crui::mounted<quiet> late;        // what a handler mounts
 constinit lv_obj_t* to_end = nullptr;  // what a handler deletes
 
-// Writes over everything LVGL's heap has free. LVGL's own heap leaves a freed widget readable, so
-// a pass that went on with a deleted widget would get away with it: after this it does not.
-void write_over_what_is_free() {
-  constexpr std::size_t largest = std::size_t{1} << 23;
-  constexpr int filler = 0xFF;
-  std::vector<void*> blocks;
-  for (std::size_t size = largest; size >= sizeof(void*); size /= 2) {
-    while (void* block = lv_malloc(size)) {
-      std::memset(block, filler, size);
-      blocks.push_back(block);
-    }
-  }
-  for (void* block : blocks) lv_free(block);
-}
-
 void end_it() {
   lv_obj_delete(std::exchange(to_end, nullptr));
   write_over_what_is_free();
