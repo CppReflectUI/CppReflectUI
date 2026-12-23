@@ -165,7 +165,9 @@ All of it from 2026-12-23.
 
 ## Steps
 
-- The driver of the motion chip QMI8658 in [SensorLib](https://github.com/lewisxhe/SensorLib/blob/master/src/SensorQMI8658.hpp) has a pedometer in the chip: configured with CTRL9 command 0x0D in two parts, reset with 0x0F, enabled with bit 4 of CTRL8, a count of 24 bits. The chip is at 0x6B or 0x6A. Mark: `source`, 2026-12-23. The range and the rate it needs, and whether this board's version of the chip has it, are not confirmed.
+- The motion chip QMI8658 counts steps by itself. Its registers, the two commands that set the counter (0x0D, twice) and a setting for walking are in [SensorLib](https://github.com/lewisxhe/SensorLib/tree/master/src/sensor/imu/qmi8658) (MIT): 50 samples in a window, 100 mg from peak to peak, a peak of 116 mg, a step within 2 s and not before 0.3 s, 8 steps in a row before the count begins. The count is three bytes from 0x5A. Mark: `source`, 2026-12-23.
+- SensorLib's example keeps the gyroscope on beside the accelerometer, as the vendor's code does. The board runs the accelerometer alone, at 125 samples a second and 4 g.
+- Measured on the board, 2026-12-23: the chip answers with its kind 0x05, takes the setting, and counts on while the board restarts. At rest it reads 1.16 g, a constant offset that is not corrected. Whether it counts a walk was not measured yet.
 
 ## A route from a service, 2026-12-23
 
