@@ -70,8 +70,8 @@
       "targets": "bind_layout state values watchers"
     },
     "include/crui/detail/missing.hpp": {
-      "tests": "fail_missing_header|^lists$|^look$|^one_of$|^theme$|^headers_data$|^pointer$|fail_pointer|^gesture$|^shown$|^for_each$|^resolved_tokens|fail_resolver",
-      "targets": "lists look one_of theme lv_headers_reference pointer gesture shown for_each resolved_tokens resolved_tokens_values",
+      "tests": "fail_missing_header|^pixels$|^painted$|^touch$|fail_painted_|fail_pixel|fail_touch_|^lists$|^look$|^one_of$|^theme$|^headers_data$|^pointer$|fail_pointer|^gesture$|^shown$|^for_each$|^resolved_tokens|fail_resolver",
+      "targets": "pixels painted touch lists look one_of theme lv_headers_reference pointer gesture shown for_each resolved_tokens resolved_tokens_values",
       "parts": 3
     },
     "include/crui/one_of.hpp": {
@@ -133,7 +133,7 @@
       "targets": "input_queue pointer encoder window_app"
     },
     "include/crui/painted.hpp": {
-      "tests": "^painted$|^collage$|^collage_cache$|missing_header_painted|^fail_painted_",
+      "tests": "^painted_violation_|^painted$|^collage$|^collage_cache$|missing_header_painted|^fail_painted_",
       "targets": "painted collage collage_cache"
     },
     "include/crui/collage.hpp": {
@@ -141,7 +141,7 @@
       "targets": "collage collage_cache"
     },
     "include/crui/pixels.hpp": {
-      "tests": "^pixels$|^painted$|^collage$|^collage_cache$|missing_header_pixel|fail_pixels|^fail_collage_image_|^example_pixels",
+      "tests": "^pixels_violation_|^pixels$|^painted$|^collage$|^collage_cache$|missing_header_pixel|fail_pixel|^fail_collage_image_|^example_pixels",
       "targets": "pixels painted collage collage_cache example_pixels"
     },
     "include/crui/image.hpp": {
@@ -365,7 +365,7 @@
       "targets": "gesture gesture_internals dragged dragged_internals dragged_two touch signal_gesture"
     },
     "include/crui/touch.hpp": {
-      "tests": "^touch$|^dragged_two$|fail_touch_|fail_missing_header_touch$",
+      "tests": "^touch_violation_|^touch$|^dragged_two$|fail_touch_|fail_missing_header_touch$",
       "targets": "touch dragged_two"
     },
     "include/crui/detail/fingers.hpp": {
