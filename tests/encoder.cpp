@@ -284,6 +284,40 @@ void a_window_feeds_an_encoder(crui::application& app, crui::display& display, R
   check(!window.feed && window.detached == 1);
 }
 
+// A button that is hidden while it has the focus gets no press: the next one in sight does, and with none in
+// sight nobody, also when one appears before the button is let go.
+int presses_of_first = 0, presses_of_second = 0;
+constinit crui::state first_hidden{false};
+constinit crui::state second_hidden{false};
+constexpr auto two_buttons = crui::column(
+    crui::button({.hidden = crui::bind(first_hidden), .on_clicked = [] { ++presses_of_first; }}),
+    crui::group({.hidden = crui::bind(second_hidden)}, crui::button({.on_clicked = [] { ++presses_of_second; }})));
+
+void a_press_goes_to_what_is_seen(crui::application& app, crui::encoder<>& knob, crui::display& display) {
+  const auto press = [&] {
+    check(knob.press());
+    app.advance(40 * ms), app.step();
+  };
+  const auto release = [&] {
+    check(knob.release());
+    app.advance(40 * ms), app.step();
+  };
+  auto root = crui::mount<two_buttons>(display.screen());
+  check(root.has_value());
+  press(), release();
+  check(presses_of_first == 1 && presses_of_second == 0);
+  first_hidden = true;
+  press(), release();
+  check(presses_of_first == 1 && presses_of_second == 1);
+  second_hidden = true;  // its parent is hidden, not the button itself
+  press();
+  first_hidden = false;
+  release();
+  check(presses_of_first == 1 && presses_of_second == 1);
+  press(), release();
+  check(presses_of_first == 2 && presses_of_second == 1);
+}
+
 // LVGL keeps the device, its read timer and the focus order on its heap; CppReflectUI nothing.
 void costs_what_lvgl_takes(crui::application& app, crui::display& display) {
   const auto before = app.heap();
@@ -322,6 +356,7 @@ int main() {
   a_handler_set_at_run_time(app, knob, *root);  // last: the button keeps the handler and the turns
   root.unmount();
   a_leaving_page_takes_no_turn(app, knob, display);
+  a_press_goes_to_what_is_seen(app, knob, display);
 
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;

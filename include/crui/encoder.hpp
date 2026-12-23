@@ -15,7 +15,8 @@
 //
 // A turn moves the focus to the next or the previous widget, and a press clicks the focused widget,
 // or starts to edit it when it has a value (a slider, an arc, a roller): turns then change the value,
-// and a press ends the edit. That is LVGL's encoder, unchanged.
+// and a press ends the edit. That is LVGL's encoder, but for one thing: a press goes to no widget that
+// is hidden. The focus moves on to the next one that can be seen, and without one the press is lost.
 //
 // A widget that takes turns gets them instead, and the focus stays where it is:
 //
@@ -30,6 +31,7 @@
 // application, not from an interrupt.
 
 #include <crui/detail/missing.hpp>
+#include <crui/detail/focus.hpp>
 #include <crui/detail/input_queue.hpp>
 #include <crui/display.hpp>
 #include <crui/props.hpp>
@@ -215,7 +217,8 @@ template <std::size_t Capacity>
 class encoder<Capacity> {
   lv_indev_t* raw_;
   detail::input_queue<detail::encoder_sample, Capacity, detail::merge_turns> queue_{};
-  bool down_ = false;  // the button, as LVGL saw it last
+  bool down_ = false;  // the button, as the newest sample LVGL took has it
+  bool lost_ = false;  // this press began with nothing in sight to press
 
   void* feeder_ = nullptr;
   void (*detach_)(void* feeder, encoder_feed) = nullptr;
@@ -229,8 +232,9 @@ class encoder<Capacity> {
     auto& self = *static_cast<encoder*>(lv_indev_get_driver_data(raw));
     detail::encoder_sample now{0, self.down_};
     if (auto next = self.queue_.pop()) now = *next;
+    if (now.down && !self.down_) self.lost_ = !detail::focus_in_sight(lv_indev_get_group(raw));
     self.down_ = now.down;
-    data->state = now.down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    data->state = now.down && !self.lost_ ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
     data->key = LV_KEY_ENTER;
     data->continue_reading = !self.queue_.empty();
     if (now.steps == 0) return;

@@ -23,7 +23,7 @@ The platform pushes what happened, and LVGL reads it at the next step:
 
 ## What a turn does
 
-**It moves the focus.** A turn moves the focus to the next or the previous widget, and a press clicks the focused widget. A press on a widget with a value (a slider, an arc, a roller) starts its edit: turns then change the value, and a press ends the edit. This is LVGL's encoder, unchanged, and a device with a knob and no touch screen reaches every button with it.
+**It moves the focus.** A turn moves the focus to the next or the previous widget, and a press clicks the focused widget. A press on a widget with a value (a slider, an arc, a roller) starts its edit: turns then change the value, and a press ends the edit. A press never goes to a widget that is hidden: the focus moves on to the next one that can be seen, and without one the press is lost. The rest is LVGL's encoder, unchanged, and a device with a knob and no touch screen reaches every button with it.
 
 **A widget takes the turns.** A widget with `.on_turned` gets the turns as a `crui::counter`, signed by the direction, and the focus stays where it is:
 
