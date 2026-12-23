@@ -12,7 +12,7 @@ constexpr int readable = 45;  // WCAG 2.2, 1.4.3: 4.5 to 1
 crui::task<> the_word_under_a_finger(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Open the dice");
-  current.set(screen::dice);
+  nav.go(screen::dice);
   co_await crui::sleep(settled);
   const crui::obj word = crui::widget_with_text(on.display, "ROLL");
   s.expect("The button says ROLL", static_cast<bool>(word));

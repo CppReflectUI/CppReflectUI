@@ -13,6 +13,7 @@
 
 #include <utility>
 #include <crui/look.hpp>
+#include <crui/navigator.hpp>
 #include <crui/shown.hpp>
 
 namespace watch {
@@ -55,8 +56,15 @@ constexpr auto to_below =
 
 constexpr auto ui = crui::group(
   crui::shown(
-    current,
-    {.enter = from_below, .leave = to_above, .enter_back = from_above, .leave_back = to_below},
+    nav,
+    {
+      .back            = crui::swipe_from("bottom", tok.layout.edge),
+      .enter           = from_below,
+      .leave           = to_above,
+      .enter_back      = from_above,
+      .leave_back      = to_below,
+      .on_back_at_home = &open_the_applications,
+    },
     crui::is<screen::quick_settings>(quick_settings_page), crui::is<screen::map>(map_page),
     crui::is<screen::navigation>(navigation_page), crui::is<screen::map_options>(map_options_page),
     crui::is<screen::notification>(notification_page), crui::is<screen::media>(media_page),
@@ -72,28 +80,15 @@ constexpr auto ui = crui::group(
 //! [pages]
 
 //! [edges]
-// The two edges lie over every screen: a swipe down that starts at the top brings the quick
-// settings, and a swipe up that starts at the bottom the face or the applications. What lies
-// between them takes no finger, so the screen below gets it.
-constexpr auto edges = crui::group(
-  {.clickable = false, .scroll_dir = "none", .style = crui::look<"edges">},
-  crui::group({
-    .scroll_dir = "none",
-    .style      = crui::look<"edge">,
-    .on_swiped =
-      [](crui::swipe way) {
-        if (way == crui::swipe::down) from_the_top();
-      },
-  }),
-  crui::group({
-    .align      = "bottom_mid",
-    .scroll_dir = "none",
-    .style      = crui::look<"edge">,
-    .on_swiped  = [](crui::swipe way) {
-      if (way == crui::swipe::up) from_the_bottom();
-    },
-  })
-);
+// The top edge lies over every screen: a swipe down that starts there brings the quick settings.
+// The bottom edge, where the way back starts, is the navigator's own.
+constexpr auto top_edge = crui::group({
+  .scroll_dir = "none",
+  .style      = crui::look<"edge">,
+  .on_swiped  = [](crui::swipe way) {
+    if (way == crui::swipe::down) from_the_top();
+  },
+});
 //! [edges]
 
 constinit crui::computed not_pairing{[](const char* code) { return *code == 0; }, pairing_code};
@@ -115,8 +110,8 @@ constexpr auto pairing = crui::group(
 // them, since the shell cannot see their size.
 bool start(crui::obj screen) {
   static auto frame  = crui::mount<ui>(screen);
-  static auto swipes = crui::mount<edges>(screen);    // after the frame: they lie over it
-  static auto over   = crui::mount<pairing>(screen);  // and the code over both
+  static auto swipes = crui::mount<top_edge>(screen);  // after the frame: it lies over it
+  static auto over   = crui::mount<pairing>(screen);   // and the code over both
   return static_cast<bool>(frame) && static_cast<bool>(swipes) && static_cast<bool>(over);
 }
 

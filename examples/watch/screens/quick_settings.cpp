@@ -38,11 +38,8 @@ constexpr auto tile(crui::tree_node auto icon, const char* name) {
 }
 //! [switches]
 
-// The torch's tile switches nothing here: it opens the torch, lit.
-void open_the_torch() {
-  torch_on = true;
-  show(screen::torch);
-}
+// The torch's tile switches nothing here: it opens the torch, which lights itself.
+void open_the_torch() { nav.replace(screen::torch); }
 
 constexpr auto tiles = crui::group(
   {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tiles">},

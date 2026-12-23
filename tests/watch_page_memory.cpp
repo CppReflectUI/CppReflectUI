@@ -65,11 +65,11 @@ int main() {
   if (!watch::start(display.screen())) return 1;
   settle(app);
   for (const screen_entry& s : screens) {
-    watch::current = s.value;
+    watch::nav.go(s.value);
     settle(app);
     report(std::string_view{s.name});
   }
-  watch::current = watch::screen::home;
+  watch::nav.home();
   settle(app);
   // Every page was built in its block, and LVGL freed all of each page that ended: an object LVGL made
   // while a page was built and kept afterwards would hold its block for ever.

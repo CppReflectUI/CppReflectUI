@@ -25,7 +25,7 @@ constinit crui::state guidance_is_hidden{false};
 using menu_of_the_route = held_menu<menu_is_hidden, guidance_is_hidden>;
 void show_the_map_again() {
   menu_of_the_route::close();
-  show(screen::map);
+  nav.replace(screen::map);
 }
 
 //! [navigation]
@@ -50,7 +50,7 @@ constexpr auto navigation = crui::group(
     {.id               = "guidance",
      .hidden           = crui::bind(guidance_is_hidden),
      .style            = crui::look<"safe">,
-     .on_short_clicked = [] { current = screen::map_options; }},
+     .on_short_clicked = [] { nav.replace(screen::map_options); }},
     crui::icon<"arrow-bend-up-right">({.style = crui::look<"turn"> | turn_icons}),
     crui::group(
       {

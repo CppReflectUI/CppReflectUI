@@ -3,7 +3,7 @@
 A whole application to read before you start your own: a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
-Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>`, `<crui/collage.hpp>`, `<crui/painted.hpp>` and `<crui/pixels.hpp>` in the code of this page.
+Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/look.hpp>`, `<crui/navigator.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>`, `<crui/collage.hpp>`, `<crui/painted.hpp>` and `<crui/pixels.hpp>` in the code of this page.
 
 ![The watch face: the time, the date and three complications](media/watch-face.png)
 
@@ -41,8 +41,8 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | About | ![About the watch](media/watch-about.png) | Nothing; FORGET PHONE, tapped twice, gives up the paired phone |
 
 The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next.
-A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge takes them away again.
-A swipe up that starts at the bottom edge of the face brings the launcher, and a swipe down from the top edge sends it back; in an application the same swipe up shows the face first.
+A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge goes back from every screen.
+On the face that swipe brings the launcher, which a swipe down from the top edge sends back too. An application takes the launcher's place, so the way back from it is the face; a message comes over the open screen, so the way back from it is that screen.
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source.
@@ -51,10 +51,10 @@ Every application of the launcher opens a screen that works.
 
 What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played, the weather.
 
-## The screens are an enum and a state
+## The screens are an enum and a navigator
 
-Which screen the watch shows is one `crui::state` of an enum.
-A turn, a swipe and a tap all write that state, and nothing else knows how a screen changes.
+Which screen the watch shows, and which it goes back to, is one `crui::navigator` over an enum.
+A swipe, a tap, an alarm and a message all ask it to go somewhere, and nothing writes the screen.
 
 <!-- snippet: examples/watch/state.hpp screens -->
 ```cpp
@@ -83,7 +83,8 @@ enum class screen {
   applications
 };
 
-inline constinit crui::state<screen> current{screen::home};
+// The screen the watch shows and the ones it goes back to. The home screens lie under all others.
+inline constinit crui::navigator nav{screen::home};
 
 // The home screens lie side by side: the notifications to the left of the face, the volume to its
 // right. A swipe to the side goes from one to the next.
@@ -112,77 +113,45 @@ inline void not_a_tap(crui::swipe) {}
 // The torch: a tile of the quick settings opens it, and it lights the whole face.
 inline constinit crui::state torch_on{false};
 
-// The screen the quick settings or the applications lie over: a swipe back shows it again.
-inline constinit screen under = screen::home;
-
-// Shows a screen in place of the one that stands. The torch goes out when its screen goes.
-inline void show(screen next) {
-  if (current.get() == screen::torch) torch_on = false;
-  current = next;
-}
-
 inline void show_the_face() {
   side = beside::face;
-  show(screen::home);
+  nav.home();
 }
 
 // A swipe down that starts at the top edge, on any screen: the quick settings come down over it.
-// Over the applications it is the way back to the screen they were opened from.
+// The applications came up from below, so over them it is the way back.
 inline void from_the_top() {
-  const screen now = current.get();
-  if (now == screen::quick_settings) return;
-  if (now == screen::applications) return show(under);
-  under = now;
-  show(screen::quick_settings);
+  if (nav.current() == screen::applications) return nav.back();
+  nav.go(screen::quick_settings);
 }
 
-// A swipe up that starts at the bottom edge: an application gives way to the face, and the home
-// screens to the applications. Over the quick settings it is the way back.
-inline void from_the_bottom() {
-  const screen now = current.get();
-  if (now == screen::applications) return;
-  if (now == screen::quick_settings) return show(under);
-  if (now != screen::home) return show_the_face();
-  under = screen::home;
-  show(screen::applications);
-}
+// A swipe up that starts at the bottom edge goes back from every screen. On the home screens
+// nothing is before, and it brings the applications.
+inline void open_the_applications() { nav.go(screen::applications); }
 ```
 
 [State and bindings](state.md) explains a state, and [Swipes, holds and drags](gestures.md) the swipe that `swiped` takes.
 
 ## Pages that follow the state
 
-The frame of the watch is one `crui::shown` over that state.
+The frame of the watch is one `crui::shown` over that navigator.
 Each arm names a page that is defined in a file of its own, so the frame compiles none of their trees.
 The order of the enumerators is the direction: a later screen comes up from below, and an earlier one down from above.
 So the quick settings, the first, always come down over a screen, and the launcher, the last, always comes up; no screen names a transition of its own.
 The three home screens are one page with a `crui::shown` of its own, which slides them to the side.
-The two edges that take the swipes lie over every screen, so no page knows of them:
+The strip along the bottom edge, where the way back starts, is the navigator's. The watch has one of its own along the top, for the quick settings, and no page knows of either:
 
 <!-- snippet: examples/watch/shell.cpp edges -->
 ```cpp
-// The two edges lie over every screen: a swipe down that starts at the top brings the quick
-// settings, and a swipe up that starts at the bottom the face or the applications. What lies
-// between them takes no finger, so the screen below gets it.
-constexpr auto edges = crui::group(
-  {.clickable = false, .scroll_dir = "none", .style = crui::look<"edges">},
-  crui::group({
-    .scroll_dir = "none",
-    .style      = crui::look<"edge">,
-    .on_swiped =
-      [](crui::swipe way) {
-        if (way == crui::swipe::down) from_the_top();
-      },
-  }),
-  crui::group({
-    .align      = "bottom_mid",
-    .scroll_dir = "none",
-    .style      = crui::look<"edge">,
-    .on_swiped  = [](crui::swipe way) {
-      if (way == crui::swipe::up) from_the_bottom();
-    },
-  })
-);
+// The top edge lies over every screen: a swipe down that starts there brings the quick settings.
+// The bottom edge, where the way back starts, is the navigator's own.
+constexpr auto top_edge = crui::group({
+  .scroll_dir = "none",
+  .style      = crui::look<"edge">,
+  .on_swiped  = [](crui::swipe way) {
+    if (way == crui::swipe::down) from_the_top();
+  },
+});
 ```
 
 <!-- snippet: examples/watch/shell.cpp pages -->
@@ -221,8 +190,15 @@ constexpr auto to_below =
 
 constexpr auto ui = crui::group(
   crui::shown(
-    current,
-    {.enter = from_below, .leave = to_above, .enter_back = from_above, .leave_back = to_below},
+    nav,
+    {
+      .back            = crui::swipe_from("bottom", tok.layout.edge),
+      .enter           = from_below,
+      .leave           = to_above,
+      .enter_back      = from_above,
+      .leave_back      = to_below,
+      .on_back_at_home = &open_the_applications,
+    },
     crui::is<screen::quick_settings>(quick_settings_page), crui::is<screen::map>(map_page),
     crui::is<screen::navigation>(navigation_page), crui::is<screen::map_options>(map_options_page),
     crui::is<screen::notification>(notification_page), crui::is<screen::media>(media_page),
@@ -805,7 +781,7 @@ void turn_north_up() {
 }
 void show_the_route() {
   close_the_menu();
-  show(screen::navigation);
+  nav.replace(screen::navigation);
 }
 template <map_names Chosen>
 void choose_names() {

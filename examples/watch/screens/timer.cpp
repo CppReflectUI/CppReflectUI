@@ -86,7 +86,7 @@ crui::task<> run() {
   if (!running.get()) co_return;
   running = false;
   up      = true;
-  current = screen::timer;
+  nav.replace(screen::timer);
 }
 
 void start_or_stop() {

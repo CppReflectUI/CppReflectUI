@@ -315,7 +315,7 @@ void turn_north_up() {
 }
 void show_the_route() {
   close_the_menu();
-  show(screen::navigation);
+  nav.replace(screen::navigation);
 }
 template <map_names Chosen>
 void choose_names() {

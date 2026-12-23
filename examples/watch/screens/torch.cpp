@@ -1,5 +1,5 @@
-// The torch: the whole face, lit. Opening it switches it on, a tap switches it, and leaving
-// switches it off. It is the switch of the quick settings.
+// The torch: the whole face, lit. Opening it switches it on, a tap switches it, and it goes out
+// when its screen leaves the history. It is the switch of the quick settings.
 #include "now.hpp"
 #include "pages.hpp"
 
@@ -10,6 +10,8 @@
 #include <crui/crui.hpp>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
+
+#include <utility>
 
 namespace watch {
 namespace {
@@ -34,10 +36,20 @@ constexpr auto torch = crui::group(
 );
 //! [torch]
 
-void light(crui::held<torch>) { torch_on = true; }
+// The page is built again when what lay over it goes, and the light is then as the wearer left it.
+constinit bool opened = false;
+
+void light(crui::held<torch>) {
+  if (!std::exchange(opened, true)) torch_on = true;
+}
+void put_out() {
+  opened   = false;
+  torch_on = false;
+}
 
 }  // namespace
 
-constinit const crui::page torch_page = crui::page_of<torch, {.on_shown = &light}>;
+constinit const crui::page torch_page =
+  crui::page_of<torch, {.on_shown = &light, .on_left = &put_out}>;
 
 }  // namespace watch

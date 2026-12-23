@@ -186,12 +186,13 @@ constexpr auto tile_of(const char* name) {
 
 //! [tile]
 
-// A press of the bezel, or a finger at the centre, opens the choice.
-// The notifications are a home screen, beside the face.
+// A press of the bezel, or a finger at the centre, opens the choice in the place of the
+// applications, so the way back from it is the face. The notifications are a home screen, beside
+// the face.
 void open_the_choice() {
   const screen opened = opens[static_cast<std::size_t>(chosen.get().value)];
-  if (opened == screen::home) side = beside::notifications;
-  show(opened);
+  side                = opened == screen::home ? beside::notifications : beside::face;
+  nav.replace(opened);
 }
 
 constexpr auto launcher = crui::group(

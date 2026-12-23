@@ -47,7 +47,7 @@ crui::task<> a_resting_finger_moves_nothing(crui::scenario& s, stage on) {
   on.finger.press(beside_it);
   co_await crui::sleep(a_long_rest);
   s.expect("The tile has not moved", tile.still());
-  s.expect("The watch still shows the applications", current.get() == screen::applications);
+  s.expect("The watch still shows the applications", nav.current() == screen::applications);
   s.step("Move the finger to the left");
   co_await glide(on, beside_it, -1, 0);
   s.expect("The tile went left", tile.moved().x < 0);
@@ -123,7 +123,7 @@ crui::task<> a_tap_brings_a_tile_to_the_centre(crui::scenario& s, stage on) {
   s.expect("The tile is at the centre", middle_x(tile.last().where) == middle);
   s.expect("It came straight there", tile.one_way() && tile.moved().x == middle - middle_x(before));
   s.expect("It slid, in steps shorter than half the way", tile.longest_step().x < pitch / 2);
-  s.expect("The watch still shows the applications", current.get() == screen::applications);
+  s.expect("The watch still shows the applications", nav.current() == screen::applications);
   s.step("Tap the tile that stands at the left now");
   crui::track back{crui::widget_at(on.display, {middle - pitch, middle})};
   on.finger.press({middle - pitch, middle});

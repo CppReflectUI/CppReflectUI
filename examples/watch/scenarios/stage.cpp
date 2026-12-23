@@ -110,7 +110,7 @@ crui::task<> open_the_launcher(crui::scenario& s, stage on, int further) {
   co_await pull_up(on);
   co_await turn(on, all_the_way_back, at_rest);
   if (further != 0) co_await turn(on, further, at_rest);
-  s.expect("The watch shows the applications", current.get() == screen::applications);
+  s.expect("The watch shows the applications", nav.current() == screen::applications);
 }
 
 crui::task<> open_the_map(crui::scenario& s, stage on) {
@@ -122,7 +122,7 @@ crui::task<> open_the_map(crui::scenario& s, stage on) {
   co_await crui::sleep(at_rest);
   on.write_the_tiles();
   co_await crui::sleep(settled);
-  s.expect("The map is on the screen", current.get() == screen::map);
+  s.expect("The map is on the screen", nav.current() == screen::map);
 }
 
 }  // namespace watch::scenarios

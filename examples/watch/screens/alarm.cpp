@@ -62,8 +62,8 @@ constinit bool rang = false;
 void look_at_the_clock(const char* time) {
   const bool now_is_the_time = std::string_view{time} == shown.get();
   if (now_is_the_time && is_set.get() && !rang) {
-    rings   = true;
-    current = screen::alarm;
+    rings = true;
+    nav.replace(screen::alarm);
   }
   rang = now_is_the_time;
 }

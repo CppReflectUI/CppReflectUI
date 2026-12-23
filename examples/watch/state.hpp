@@ -4,6 +4,7 @@
 // A value that one screen alone uses lives in that screen's file.
 
 #include <crui/crui.hpp>
+#include <crui/navigator.hpp>
 
 #include <utility>
 
@@ -35,7 +36,8 @@ enum class screen {
   applications
 };
 
-inline constinit crui::state<screen> current{screen::home};
+// The screen the watch shows and the ones it goes back to. The home screens lie under all others.
+inline constinit crui::navigator nav{screen::home};
 
 // The home screens lie side by side: the notifications to the left of the face, the volume to its
 // right. A swipe to the side goes from one to the next.
@@ -64,40 +66,21 @@ inline void not_a_tap(crui::swipe) {}
 // The torch: a tile of the quick settings opens it, and it lights the whole face.
 inline constinit crui::state torch_on{false};
 
-// The screen the quick settings or the applications lie over: a swipe back shows it again.
-inline constinit screen under = screen::home;
-
-// Shows a screen in place of the one that stands. The torch goes out when its screen goes.
-inline void show(screen next) {
-  if (current.get() == screen::torch) torch_on = false;
-  current = next;
-}
-
 inline void show_the_face() {
   side = beside::face;
-  show(screen::home);
+  nav.home();
 }
 
 // A swipe down that starts at the top edge, on any screen: the quick settings come down over it.
-// Over the applications it is the way back to the screen they were opened from.
+// The applications came up from below, so over them it is the way back.
 inline void from_the_top() {
-  const screen now = current.get();
-  if (now == screen::quick_settings) return;
-  if (now == screen::applications) return show(under);
-  under = now;
-  show(screen::quick_settings);
+  if (nav.current() == screen::applications) return nav.back();
+  nav.go(screen::quick_settings);
 }
 
-// A swipe up that starts at the bottom edge: an application gives way to the face, and the home
-// screens to the applications. Over the quick settings it is the way back.
-inline void from_the_bottom() {
-  const screen now = current.get();
-  if (now == screen::applications) return;
-  if (now == screen::quick_settings) return show(under);
-  if (now != screen::home) return show_the_face();
-  under = screen::home;
-  show(screen::applications);
-}
+// A swipe up that starts at the bottom edge goes back from every screen. On the home screens
+// nothing is before, and it brings the applications.
+inline void open_the_applications() { nav.go(screen::applications); }
 //! [screens]
 
 //! [state]

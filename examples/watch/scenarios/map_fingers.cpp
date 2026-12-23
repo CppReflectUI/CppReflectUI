@@ -115,9 +115,9 @@ crui::task<> a_twist_turns_the_map(crui::scenario& s, stage on) {
   s.step("Leave the map and open it again");
   co_await pull_up(on);
   co_await pull_up(on);
-  s.expect("The watch shows the applications", current.get() == screen::applications);
+  s.expect("The watch shows the applications", nav.current() == screen::applications);
   co_await press_the_bezel(on);
-  s.expect("It draws what it drew", current.get() == screen::map && same(picture_of(on), turned));
+  s.expect("It draws what it drew", nav.current() == screen::map && same(picture_of(on), turned));
   s.step("Drag a finger to the right");
   co_await drag(on, {.from = centre, .across_by = 1, .pace = slow});
   const map_point to = map_centre();
