@@ -23,6 +23,7 @@
 #include <net.hpp>
 #include <phone.hpp>
 #include <place.hpp>
+#include <power.hpp>
 #include <sound.hpp>
 
 #include <chrono>
@@ -180,6 +181,17 @@ crui::task<> follow_the_phone() {
   }
 }
 
+// How full the battery is changes slowly, and a charger is seen after a few seconds.
+constexpr auto battery_looks_again = 5000 * ms;
+crui::task<> follow_the_battery() {
+  for (;;) {
+    const auto now = board::battery_now();
+    if (now) watch::set_battery(watch::battery_told{.percent = now->percent, .charging = now->charging});
+    else watch::set_battery(std::nullopt);
+    co_await crui::sleep(battery_looks_again);
+  }
+}
+
 }  // namespace
 
 // ESP-IDF calls the program here, in a task of its own.
@@ -202,6 +214,7 @@ extern "C" void app_main() {
   follow_the_map();
   crui::spawn(follow_the_music(speaker, card));  // belongs to the whole program
   crui::spawn(follow_the_phone());
+  if (board::start_power()) crui::spawn(follow_the_battery());  // belongs to the whole program
   crui::spawn(follow_the_map_page());  // belongs to the whole program
   app.run();
 }
