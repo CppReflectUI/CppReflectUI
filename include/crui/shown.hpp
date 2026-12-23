@@ -26,11 +26,13 @@
 //     the old widgets. crui::settle() shows it at once.
 //   - The trees live in the storage of the tree that holds crui::shown, inside its crui::mounted:
 //     one region of the size of the largest. CppReflectUI allocates nothing for a switch.
-//   - If a widget of the old tree had the focus, the first widget of the new tree gets it.
+//   - If a widget of the old tree had the focus, the first widget of the new tree that is not hidden
+//     gets it.
 
 #include <crui/detail/missing.hpp>
 #include <crui/animate.hpp>
 #include <crui/computed.hpp>
+#include <crui/detail/focus.hpp>
 #include <crui/easing.hpp>
 #include <crui/detail/deferred.hpp>
 #include <crui/detail/enumerators.hpp>
@@ -272,13 +274,17 @@ inline lv_group_t* focus_below(const lv_obj_t* holder) {
   return g != nullptr && lies_below(lv_group_get_focused(g), holder) ? g : nullptr;
 }
 
-// Focuses the first widget of `g` below `root`, the root of a new tree.
+// Focuses the first widget of `g` below `root`, the root of a new tree, that is not hidden. The tree is shown
+// from its top, so the focus scrolls nothing.
 inline void focus_first(lv_group_t* g, lv_obj_t* root) {
   const std::uint32_t count = lv_group_get_obj_count(g);
   for (std::uint32_t i = 0; i < count; ++i) {
     lv_obj_t* o = lv_group_get_obj_by_index(g, i);
-    if (o == root || lies_below(o, root)) {
+    if ((o == root || lies_below(o, root)) && !is_out_of_sight(o)) {
+      const bool scrolls = lv_obj_is_scroll_on_focus(o);
+      lv_obj_set_scroll_on_focus(o, false);
       lv_group_focus_obj(o);
+      lv_obj_set_scroll_on_focus(o, scrolls);
       return;
     }
   }
