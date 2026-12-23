@@ -371,9 +371,12 @@ struct picture_painter : deferred_node {
   shown_core* core = nullptr;
 };
 
-template <const auto& Tree>
+// `InTree`: the page belongs to the tree that shows it, whose check of the text holds for it.
+template <const auto& Tree, bool InTree>
 bool page_mount(void* memory, lv_obj_t* parent) {
-  auto* tree = ::new (memory) mounted<Tree>(obj{parent});
+  mounted<Tree>* tree = nullptr;
+  if constexpr (InTree) tree = mounted_access::build_page<Tree>(memory, obj{parent});
+  else tree = ::new (memory) mounted<Tree>(obj{parent});
   if (tree->has_value()) return true;
   std::destroy_at(tree);
   return false;
@@ -492,13 +495,13 @@ consteval std::size_t page_block_need() {
     return 0;
 }
 
-template <const auto& Tree, page_options Hooks>
+template <const auto& Tree, page_options Hooks, bool InTree = false>
 consteval page page_for() {
   return {sizeof(mounted<Tree>),
           alignof(mounted<Tree>),
           page_block_need<Tree>(),
           &page_identity<Tree>,
-          &page_mount<Tree>,
+          &page_mount<Tree, InTree>,
           &page_end<Tree>,
           &page_abandon<Tree>,
           &page_root<Tree>,
@@ -516,6 +519,10 @@ template <const auto& Tree, detail::page_options Hooks = {}>
 inline constexpr page page_of = detail::page_for<Tree, Hooks>();
 
 namespace detail {
+
+// The page of a tree that an arm in the same file shows.
+template <const auto& Tree>
+inline constexpr page arm_page = page_for<Tree, page_options{}, true>();
 
 // ---- transitions ---------------------------------------------------------------------
 
@@ -1440,7 +1447,7 @@ struct shown_node {
     if constexpr (has_page<K, Tree, Path...>())
       return arm<K, Tree, Path...>().tree;
     else if constexpr (has_tree<K, Tree, Path...>())
-      return &page_of<*arm<K, Tree, Path...>().tree>;
+      return &arm_page<*arm<K, Tree, Path...>().tree>;
     else
       return nullptr;
   }
@@ -1475,9 +1482,9 @@ struct shown_node {
     template for (constexpr auto k : indices<arm_count>) {
       if constexpr (has_page<k, Tree, Path...>()) other_file = true;
       if constexpr (has_tree<k, Tree, Path...>()) {
-        size = std::max(size, page_of<*arm<k, Tree, Path...>().tree>.size);
-        align = std::max(align, page_of<*arm<k, Tree, Path...>().tree>.align);
-        block = std::max(block, page_of<*arm<k, Tree, Path...>().tree>.block);
+        size = std::max(size, arm_page<*arm<k, Tree, Path...>().tree>.size);
+        align = std::max(align, arm_page<*arm<k, Tree, Path...>().tree>.align);
+        block = std::max(block, arm_page<*arm<k, Tree, Path...>().tree>.block);
       }
     }
     if (other_file) return {0, 1, 0};

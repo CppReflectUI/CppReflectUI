@@ -98,6 +98,9 @@ struct rule_settings {
                "\"8px\" or a bare number for a dimension, \"200ms\" for a duration. Only for the time a project's files "
                "convert: tools/dtcg_fix.py rewrites a token file."}]]
   bool tokens_legacy_values = false;
+  [[=described{"Text that cannot be read, or that the compiler cannot judge: a contrast under 4.5 to 1 (3 to 1 for an "
+               "icon), in a theme that crui::display_themes names. true turns the check off."}]]
+  bool unreadable_text = false;
 };
 
 // What the compiler may do.

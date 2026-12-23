@@ -57,6 +57,8 @@ struct rule_settings {
   bool raw_integer_state = false;
   /// The forms of a token value from before the Design Tokens Format 2025.10, while a project's files convert.
   bool tokens_legacy_values = false;
+  /// Text that cannot be read, or that the compiler cannot judge. true turns the check off.
+  bool unreadable_text = false;
 };
 
 /// What the compiler may do.

@@ -16,6 +16,8 @@
 // The tree is read at compile time. Only the calls for the properties that are
 // set end up in the program; the tree itself is not stored in it.
 
+#include <crui/detail/contrast.hpp>
+#include <crui/detail/kids.hpp>
 #include <crui/owned.hpp>
 #include <crui/props.hpp>
 #include <crui/view.hpp>
@@ -38,10 +40,10 @@ struct node;
 
 namespace detail {
 
-template <class T>
-inline constexpr bool is_node = false;
 template <fixed W, class... Kids>
 inline constexpr bool is_node<node<W, Kids...>> = true;
+template <fixed W, class... Kids>
+inline constexpr bool contrast::holds_text<node<W, Kids...>> = contrast::node_holds_text<W, Kids...>;
 
 }  // namespace detail
 
@@ -74,29 +76,6 @@ concept tree_child = tree_node<T> || is_structural<std::remove_cvref_t<T>>;
 // take the calls where one of them is no child, so that no call matches both.
 template <class... A>
 concept children_given = sizeof...(A) > 0;
-
-
-template <class... Kids>
-struct kids_of {
-  struct type;
-  consteval { std::meta::define_aggregate(^^type, numbered_members('k', {^^Kids...})); }
-};
-
-// The children of a node: a struct with the members k0, k1, ..., one for each child.
-// Reflection makes it, so that all children are written into it in one step. A list
-// built child by child copied the children after each one again, and the compiler
-// walks every member of a node it copies.
-template <class... Kids>
-using kids = typename kids_of<Kids...>::type;
-
-template <class List>
-inline constexpr auto kid_members = std::define_static_array(
-    std::meta::nonstatic_data_members_of(^^List, std::meta::access_context::unchecked()));
-
-template <std::size_t I, class List>
-constexpr const auto& kid(const List& l) {
-  return l.[:kid_members<List>[I]:];
-}
 
 // The widgets that crui::for_each made, not yet the children of a parent: the parent's
 // operator[] takes each of them in turn into its own children (see splice).
@@ -748,6 +727,7 @@ enum class mount_error {
 // sizeof and alignof are constants: crui::mount_in builds one in memory of the caller's.
 namespace detail {
 struct mounted_access;
+struct checked_where_it_stands {};
 }
 
 template <const auto& Tree>
@@ -775,6 +755,16 @@ class mounted {
   // LVGL deletes the root: from unmount(), from the destructor, or from outside, also while
   // the tree is still being built.
   static void root_deleted(lv_event_t* e) { static_cast<mounted*>(lv_event_get_user_data(e))->end(); }
+
+  // Every text of the tree can be read, in the look of the display (docs/contrast.md).
+  static void check_text(obj parent) {
+    static_assert(detail::contrast::unreadable<Tree>.empty(), detail::contrast::unreadable<Tree>);
+    contract_assert(detail::contrast::was_checked_with_the_look_of<Tree>(parent.raw()) &&
+                    "the display has another theme than the one the text was checked with: name it in crui::display_themes");
+  }
+
+  // A page of crui::shown in the file of the tree that shows it: its text was checked there, where it stands.
+  mounted(obj parent, detail::checked_where_it_stands) { (void)build(parent); }
 
   // The root gets its delete handler as soon as it exists, and `gone_` is false from before
   // the build: a handler of the program that deletes the root while the tree is built ends the
@@ -809,6 +799,7 @@ class mounted {
   explicit mounted(obj parent)
     pre(parent.raw() != nullptr)
   {
+    check_text(parent);
     (void)build(parent);
   }
 
@@ -826,6 +817,7 @@ class mounted {
     pre(parent.raw() != nullptr)
     pre(gone_)
   {
+    check_text(parent);
     return build(parent);
   }
 
@@ -901,6 +893,12 @@ class mounted {
 namespace detail {
 
 struct mounted_access {
+  // Builds a page whose text the tree around it answers for.
+  template <const auto& Tree>
+  static mounted<Tree>* build_page(void* memory, obj parent) {
+    return ::new (memory) mounted<Tree>(parent, checked_where_it_stands{});
+  }
+
   // Ends `m` without deleting its widgets, which LVGL deletes next with a parent being deleted:
   // what the storage of a scope (an arm of crui::shown) does when its own tree ends.
   template <const auto& Tree>

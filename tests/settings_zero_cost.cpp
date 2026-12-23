@@ -1,4 +1,4 @@
-// A restriction changes no code: this file is compiled with no restriction and with all four
+// A restriction changes no code: this file is compiled with no restriction and with all of them
 // (tests/settings/all_forbidden.hpp included first), and the two objects must have the same
 // code and the same symbols. It uses none of what the restrictions forbid.
 #include <crui/crui.hpp>
