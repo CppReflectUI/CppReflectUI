@@ -42,7 +42,6 @@
 #include <concepts>
 #include <cstdint>
 #include <cstring>
-#include <functional>
 #include <type_traits>
 
 namespace crui {

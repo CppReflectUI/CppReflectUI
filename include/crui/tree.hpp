@@ -24,7 +24,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <memory>
 #include <new>
 #include <span>
 #include <tuple>
@@ -707,8 +706,9 @@ class storage_place {
   storage_place& operator=(const storage_place&) = delete;
   constexpr ~storage_place() {}
 
-  void* start() { return std::construct_at(&value_); }
-  void end() noexcept { std::destroy_at(&value_); }
+  // Written out: std::construct_at is in <memory>, which would cost every file of a program.
+  void* start() { return ::new (static_cast<void*>(&value_)) S(); }
+  void end() noexcept { value_.~S(); }
 };
 
 template <>
