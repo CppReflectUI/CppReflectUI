@@ -34,7 +34,7 @@
   "crui/scaled_font.hpp": ["scaled_font", "bind"],
   "crui/shown.hpp": ["shown", "when", "page", "page_of", "transition"],
   "crui/state.hpp": ["state_value", "bind"],
-  "crui/style.hpp": ["style_value", "style", "on"],
+  "crui/style.hpp": ["style_value", "style", "on", "text_ground", "contrast_unchecked"],
   "crui/task.hpp": ["task", "spawn", "sleep", "changed", "first"],
   "crui/theme.hpp": ["theme"],
   "crui/token_types.hpp": ["rgba_color", "bezier", "shadow_token", "border_token", "typography_token", "transition_token", "gradient_stop", "gradient_token"],

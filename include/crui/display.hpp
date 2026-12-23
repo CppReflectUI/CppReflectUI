@@ -317,20 +317,20 @@ struct display_access;
 class display {
  public:
   template <std::int32_t W, std::int32_t H>
-  display(application&, frame<W, H>& memory, theme_styles look = {})
+  display(application&, frame<W, H>& memory, theme_styles look = detail::theme_of_the_program<W>())
       : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_DIRECT) {
     use(look);
   }
 
   template <std::int32_t W, std::int32_t H>
-  display(application& app, frame<W, H>& memory, void (*changed)(area), theme_styles look = {})
+  display(application& app, frame<W, H>& memory, void (*changed)(area), theme_styles look = detail::theme_of_the_program<W>())
       : display(app, memory, look) {
     function_ = reinterpret_cast<void (*)()>(changed);
     call_ = &frame_function;
   }
 
   template <std::int32_t W, std::int32_t H, frame_panel P>
-  display(application& app, frame<W, H>& memory, P& panel, theme_styles look = {}) : display(app, memory, look) {
+  display(application& app, frame<W, H>& memory, P& panel, theme_styles look = detail::theme_of_the_program<W>()) : display(app, memory, look) {
     object_ = &panel;
     call_ = &frame_object<P>;
     adopt(panel);
@@ -344,7 +344,7 @@ class display {
 
   template <std::int32_t W, std::int32_t H, std::int32_t L>
   display(application&, band<W, H, L>& memory, void (*send)(area, std::span<const std::byte>),
-          theme_styles look = {})
+          theme_styles look = detail::theme_of_the_program<W>())
       : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_PARTIAL) {
     use(look);
     function_ = reinterpret_cast<void (*)()>(send);
@@ -352,7 +352,7 @@ class display {
   }
 
   template <std::int32_t W, std::int32_t H, std::int32_t L, band_panel P>
-  display(application&, band<W, H, L>& memory, P& panel, theme_styles look = {})
+  display(application&, band<W, H, L>& memory, P& panel, theme_styles look = detail::theme_of_the_program<W>())
       : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_PARTIAL) {
     use(look);
     object_ = &panel;

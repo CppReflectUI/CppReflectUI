@@ -192,6 +192,12 @@ struct style_layers {
   constexpr std::span<const style_layer> list() const { return {first, count}; }
 };
 
+// What crui::text_ground and crui::contrast_unchecked put among the layers of a style: words for the compiler, that no
+// widget gets. No part of a widget has these bits.
+inline constexpr lv_style_selector_t text_ground_selector = 0xfff0000;
+inline constexpr lv_style_selector_t contrast_unchecked_selector = 0xffe0000;
+constexpr bool states_contrast(lv_style_selector_t s) { return s >= contrast_unchecked_selector; }
+
 template <class D>
 consteval std::vector<std::meta::info> style_specs() {
   std::vector<std::meta::info> out;
@@ -327,7 +333,8 @@ constexpr bool is_set(const S& s) {
 // when LVGL's heap had no room for one; the others are still added.
 inline bool add_layers(lv_obj_t* o, style_layers layers) {
   bool all = true;
-  for (const style_layer& l : layers.list()) all = add_style(o, l.style, l.selector) && all;
+  for (const style_layer& l : layers.list())
+    if (!states_contrast(l.selector)) all = add_style(o, l.style, l.selector) && all;
   return all;
 }
 
@@ -853,6 +860,9 @@ struct part_or_state {
 // A style that holds nothing but one layer: `s` for `selector`.
 template <class D>
 consteval style_t<D> layer_of(lv_style_selector_t selector, const style_t<D>& s) {
+  if (s.layers.count != 0 && states_contrast(s.layers.first->selector))
+    fail("crui: crui::text_ground and crui::contrast_unchecked say what the text of a widget lies on, in all its states. Put them "
+         "beside crui::on, not in it: base | crui::on(\"pressed\", {...}) | crui::text_ground(tok.color.scrim).");
   if (s.layers.count != 0)
     fail("crui: a crui::on cannot hold another crui::on. Put them side by side: "
          "base | crui::on(\"knob\", {...}) | crui::on(\"knob\", \"pressed\", {...}).");
@@ -974,5 +984,54 @@ template <class D = void>
 consteval detail::style_t<D> on(detail::part_or_state name, const detail::style_t<D>& s) {
   return detail::layer_of<D>(name.value, s);
 }
+
+namespace detail {
+
+// The colours that a ground is said to have, as a constant style of LVGL's.
+template <class D>
+struct words_of_ground {
+  lv_style_const_prop_t said[3];
+};
+
+// A style that says something about the contrast of a widget's text: a layer that no widget gets.
+// The properties are a parameter of any type so that nothing here is worked out where it is read.
+template <class D, class Said>
+consteval style_t<D> contrast_statement(lv_style_selector_t selector, const Said& said) {
+  const Said* const kept = std::define_static_object(said);
+  const std::array one{style_layer{selector, std::define_static_object(const_style(kept->said))}};
+  style_t<D> out{};
+  out.layers = style_layers(std::define_static_array(one));
+  return out;
+}
+
+}  // namespace detail
+
+// What the text of a widget, and of the widgets in it, lies on, where the compiler cannot tell: a picture, a video, a
+// ground that a state gives. The compiler then checks the text against it, and nothing is drawn (docs/contrast.md):
+//   .style = tok.text.caption | crui::text_ground(tok.color.scrim)
+// With two colours, the darkest and the lightest of the ground: the text must be readable on all between them.
+template <class D = void>
+consteval detail::style_t<D> text_ground(styled<lv_color_t> darkest, styled<lv_color_t> lightest) {
+  return detail::contrast_statement<D>(
+      detail::text_ground_selector,
+      detail::words_of_ground<D>{.said = {{.prop = LV_STYLE_BG_COLOR, .value = detail::lvgl_style_value(darkest.raw())},
+                                          {.prop = LV_STYLE_BG_GRAD_COLOR, .value = detail::lvgl_style_value(lightest.raw())},
+                                          {.prop = LV_STYLE_PROP_INV, .value = {}}}});
+}
+
+template <class D = void>
+consteval detail::style_t<D> text_ground(styled<lv_color_t> ground) {
+  return text_ground<D>(ground, ground);
+}
+
+// The text of a widget, and of the widgets in it, is not checked, for a reason: the photo is the user's.
+//   .style = tok.text.caption | crui::contrast_unchecked<"the user picks the photo">
+template <detail::fixed Why>
+inline constexpr auto contrast_unchecked = [] {
+  static_assert(!Why.sv().empty(), "crui: say why the text need not be checked: crui::contrast_unchecked<\"the user picks the photo\">.");
+  using later = std::void_t<decltype(detail::fixed{Why})>;
+  return detail::contrast_statement<later>(detail::contrast_unchecked_selector,
+                                           detail::words_of_ground<later>{.said = {{.prop = LV_STYLE_PROP_INV, .value = {}}}});
+}();
 
 }  // namespace crui
