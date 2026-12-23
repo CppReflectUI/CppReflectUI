@@ -345,6 +345,8 @@ add_test(NAME unsigned_values_violation_negative
          COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:unsigned_values> -DCASE=negative
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 cppreflectui_test(application)
+# The table that the compiler checks text with says what a running LVGL gives its widgets.
+cppreflectui_test(lvgl_look)
 cppreflectui_test(theme)
 # One theme's styles take the place of another's in the widgets that exist.
 cppreflectui_test(theme_restyle)

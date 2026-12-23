@@ -69,6 +69,10 @@
       "tests": "^encoder$|^shown$",
       "targets": "encoder shown"
     },
+    "include/crui/detail/lvgl_look.hpp": {
+      "tests": "^lvgl_look$",
+      "targets": "lvgl_look"
+    },
     "include/crui/detail/follow.hpp": {
       "tests": "^bind_layout$|^state$|^values$|^watchers$|fail_bind",
       "targets": "bind_layout state values watchers"

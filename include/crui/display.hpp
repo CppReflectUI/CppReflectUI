@@ -33,6 +33,7 @@
 #include <crui/application.hpp>
 #include <crui/detail/deferred.hpp>
 #include <crui/detail/enumerators.hpp>
+#include <crui/detail/lvgl_look.hpp>
 #include <crui/detail/theme_styles.hpp>
 #include <crui/detail/watch.hpp>
 #include <crui/state.hpp>
@@ -505,6 +506,7 @@ class display {
   display(std::int32_t width, std::int32_t height, std::span<std::byte> memory, lv_display_render_mode_t mode)
       : raw_(lv_display_create(width, height)) {
     contract_assert(raw_ != nullptr);  // LVGL's heap is too small for a display
+    detail::start_lvgl_theme(raw_);
     lv_display_set_driver_data(raw_, this);
     lv_display_set_buffers(raw_, memory.data(), nullptr, static_cast<std::uint32_t>(memory.size()), mode);
     lv_display_set_flush_cb(raw_, &drawn);
