@@ -11,6 +11,7 @@
 
 #include <amoled_175.hpp>
 #include <card.hpp>
+#include <clock.hpp>
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
 #include <crui/touch.hpp>
@@ -21,6 +22,7 @@
 #include <place.hpp>
 #include <sound.hpp>
 
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -38,10 +40,10 @@ using crui::ms;
 // How often the face asks the phone's link what is new: soon enough for a code to show as the phone asks for it.
 constexpr auto look_again = 250 * ms;
 
-void write_the_time() {
+void write_the_time(std::chrono::seconds since_1970) {
   static char shown_time[sizeof "00:00"];
   static char shown_date[sizeof "WED 00 SEP"];
-  const std::time_t now = std::time(nullptr);
+  const std::time_t now = since_1970.count();
   std::tm local{};
   gmtime_r(&now, &local);
   char time_text[sizeof shown_time];
@@ -198,7 +200,7 @@ crui::task<> follow_the_phone() {
     if (watch::take_a_forgetting()) board::phone_forget();
     sound_what_is_asked();
     show_the_weather();
-    if (board::phone_told_the_time()) write_the_time();
+    if (const auto now = board::local_time()) write_the_time(*now);
   }
 }
 
@@ -217,6 +219,7 @@ extern "C" void app_main() {
   board::start_phone();
   board::start_sound();
   board::start_net();
+  board::start_clock();
   board::start_place();
   board::start_card();
   follow_the_weather();

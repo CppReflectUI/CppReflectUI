@@ -24,6 +24,14 @@ What was looked up for the watch on the ESP32-S3 board (`ports/esp32s3_amoled_17
 - Flash encryption in release mode and NVS encryption by HMAC each burn eFuses, which cannot be undone. `summary`, 2026-12-19. The network's password is therefore kept unencrypted until the owner decides otherwise.
 - ESP-IDF 6 ships `esp_http_client`, `esp_wifi`, `esp-tls` and `mbedtls`, and no cJSON. `summary`, 2026-12-19; the first four `measured` by the build.
 
+## The time of day: SNTP
+
+- ESP-IDF's `esp_netif_sntp` asks a server over SNTP and sets the system clock; by default it asks again every hour, and first after a random wait of up to 5 s. `source`: `esp_netif_sntp.h` and lwIP's `Kconfig` in ESP-IDF, read 2026-12-23.
+- SNTP gives the universal time and no time zone. `recalled`. The weather's answer with `timezone=auto` carries the zone of the place as `utc_offset_seconds`. `recalled`, 2026-12-23.
+- The names of `pool.ntp.org` are not for a program's default: the project gives a vendor zone to those who ask, open source projects too. `summary`, 2026-12-23: [The NTP Pool for vendors](https://ntppool.org/vendors).
+- `time.cloudflare.com` is a free public time server that any device may be pointed at. `summary`, 2026-12-23: [Cloudflare Time Services](https://www.cloudflare.com/time/). Its terms of use were not read.
+- SNTP is not authenticated: whoever controls the network can tell the watch a wrong time. `recalled`.
+
 ## Weather: Open-Meteo
 
 - `https://api.open-meteo.com/v1/forecast?latitude=..&longitude=..&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto` answers about 550 bytes of JSON: `"current":{...,"temperature_2m":7.6,"weather_code":2}` and `"daily":{...,"temperature_2m_max":[9.6],"temperature_2m_min":[7.6]}`, each after a `..._units` object with the same keys. `measured` from a desk, 2026-12-19.

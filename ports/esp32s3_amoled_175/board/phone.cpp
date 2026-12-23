@@ -1,6 +1,7 @@
 #include "phone.hpp"
 
 #include "ancs.hpp"
+#include "clock.hpp"
 
 #include <esp_log.h>
 #include <esp_random.h>
@@ -10,9 +11,9 @@
 #include <nvs_flash.h>
 #include <services/gap/ble_svc_gap.h>
 #include <services/gatt/ble_svc_gatt.h>
-#include <sys/time.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <ctime>
 
@@ -35,7 +36,6 @@ constexpr std::uint8_t address[6]          = {0x01, 0x57, 0x41, 0x54, 0x43, 0xc0
 constexpr std::uint32_t passkeys           = 1'000'000;
 constexpr std::size_t current_time_bytes   = 7;  // year (2), month, day, hour, minute, second
 
-std::atomic<bool> told{false};
 constexpr std::uint32_t no_code = passkeys;
 std::atomic<std::uint32_t> code{no_code};
 std::uint16_t time_handle = 0;
@@ -69,10 +69,7 @@ void set_the_clock(const os_mbuf* from) {
   local.tm_hour = t[4];
   local.tm_min  = t[5];
   local.tm_sec  = t[6];
-  // No time zone is set on the board, so its clock holds the iPhone's local time as it is.
-  const timeval now{.tv_sec = std::mktime(&local), .tv_usec = 0};
-  settimeofday(&now, nullptr);
-  told = true;
+  told_local(std::chrono::seconds{std::mktime(&local)});  // no time zone is set on the board: nothing is shifted
   ESP_LOGI(tag, "time from the iPhone: %02u:%02u:%02u", t[4], t[5], t[6]);
 }
 
@@ -187,8 +184,6 @@ void host(void*) {
 }
 
 }  // namespace
-
-bool phone_told_the_time() { return told; }
 
 std::optional<std::uint32_t> phone_pairing_code() {
   const std::uint32_t shown = code;
