@@ -60,7 +60,8 @@ constexpr auto answers = crui::group(
 
 constexpr auto notification = crui::group(
   {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &swiped_away},
-  crui::group({.scroll_dir = "ver", .style = crui::look<"message-page">}, message, answers), now
+  crui::group({.scroll_dir = "ver", .style = crui::look<"message-page">}, message, answers),
+  now_over_text
 );
 
 }  // namespace

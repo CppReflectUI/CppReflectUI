@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch`: the time of day over a long message lies on a ground as wide as the face, so no scrolled text shows beside it
 - `examples/watch` on the ESP32-S3 board takes the time of day from a time server over Wi-Fi too, so the clock runs with no phone near. The time zone comes from the iPhone or from the weather's answer, and is kept for the next start
 - `crui::navigator` (`<crui/navigator.hpp>`): the screen a program shows and the ones it goes back to. `nav.go(s)`, `nav.back()`, `nav.home()`, `nav.replace(s)` and `nav.close(s)` move in the history, and nothing sets the screen, so every screen has a way back. `crui::shown(nav, {.back = crui::swipe_from("bottom", tok.layout.edge)}, ...)` shows it, with one gesture that goes back from every screen and that no page can take; without it the program does not compile. `.on_left` of an arm or of `crui::page_of` runs when the screen leaves the history. `<crui/all.hpp>` includes the new header. See [Screens with a way back](docs/navigation.md) and `examples/navigation`
 - `examples/watch`: its screens are a `crui::navigator`. A closed message no longer comes back from under the quick settings, and the torch goes out whenever its screen is left. A message that arrives over the lit torch leaves it lit, and goes back to it. The swipe up from the bottom edge goes back from every screen: from the launcher to the face, and from a message to the screen it came over

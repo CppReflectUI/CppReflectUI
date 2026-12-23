@@ -17,4 +17,8 @@ inline constexpr auto now =
   crui::label({.text = crui::bind(clock), .style = crui::look<"now"> | label_text});
 //! [now]
 
+// The same over a page that scrolls.
+inline constexpr auto now_over_text =
+  crui::label({.text = crui::bind(clock), .style = crui::look<"now now-over-text"> | label_text});
+
 }  // namespace watch
