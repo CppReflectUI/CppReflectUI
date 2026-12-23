@@ -1,12 +1,13 @@
-// The weather: what the sky does, how warm it is, and the day's highest and lowest. The values
-// stand still: the phone's companion application will write them.
+// The weather: what the sky does, how warm it is, and the day's highest and lowest, as a platform told it.
 #include "now.hpp"
 #include "pages.hpp"
+#include "sky.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
 #include "../state.hpp"
 
+#include <crui/computed.hpp>
 #include <crui/crui.hpp>
 #include <crui/icons.hpp>
 #include <crui/look.hpp>
@@ -43,11 +44,10 @@ const sky& sky_at(int code) {
   return *std::rbegin(skies);
 }
 
-constinit crui::state<const char*> sky_now{"CLOUDY"};
-constinit crui::state<const char*> sky_picture{crui::glyph<"cloud-sun">};
-constinit crui::state warmth{crui::counter{12}};  // in degrees Celsius
-constinit crui::state highest{crui::counter{14}};
-constinit crui::state lowest{crui::counter{6}};
+constinit crui::state<const char*> sky_picture{crui::glyph<"cloud">};
+constinit crui::state highest{crui::counter{0}};
+constinit crui::state lowest{crui::counter{0}};
+constinit crui::computed no_numbers{[](bool known) { return !known; }, weather_known};
 constinit crui::state<const char*> from{""};  // who the weather is from, once it is fetched
 
 constexpr auto weather = crui::group(
@@ -57,12 +57,20 @@ constexpr auto weather = crui::group(
     crui::label({.text = crui::bind(sky_now), .style = crui::look<"muted"> | label_text}),
     crui::label({.text = crui::bind(sky_picture), .style = control_icons}),
     crui::group(
-      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"reading-row">},
+      {
+        .hidden = crui::bind(no_numbers),
+        .size   = {crui::size_content, crui::size_content},
+        .style  = crui::look<"reading-row">,
+      },
       crui::label({.text = crui::bind(warmth, "{}"), .style = reading_text}),
       crui::label({.text = "°C", .style = crui::look<"unit"> | unit_text})
     ),
     crui::group(
-      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"buttons">},
+      {
+        .hidden = crui::bind(no_numbers),
+        .size   = {crui::size_content, crui::size_content},
+        .style  = crui::look<"buttons">,
+      },
       crui::label({.text = crui::bind(highest, "HIGH {}"), .style = label_text}),
       crui::label({.text = crui::bind(lowest, "LOW {}"), .style = label_text})
     ),
@@ -85,6 +93,11 @@ void set_weather(weather_told told) {
   highest         = crui::counter{told.highest};
   lowest          = crui::counter{told.lowest};
   from            = told.from;
+  weather_known   = true;
+}
+
+void set_sample_weather() {
+  set_weather({.sky_code = 2, .now = 12, .highest = 14, .lowest = 6, .from = ""});
 }
 
 }  // namespace watch

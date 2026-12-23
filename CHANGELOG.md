@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch`: the face shows how warm it is and what the sky does in place of a pulse that nothing measures, and a press opens the weather. Until a platform has told the weather, the face and the weather's screen say so and show no number
 - `examples/watch`: while a song, the timer or the stopwatch runs, the face shows a tile for each in place of its numbers, and a press opens that screen; a paused song keeps its tile for five minutes
 - `crui::encoder`: a press goes to no hidden widget. The focus moves on to the next one that can be seen, and without one the press is lost
 - `crui::shown`: a new page that takes the focus gives it to its first widget that is not hidden, and is shown from its top wherever that widget lies

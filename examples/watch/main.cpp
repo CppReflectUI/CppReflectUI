@@ -422,7 +422,7 @@ int see_the_weather(
   set_weather({.sky_code = 61, .now = -3, .highest = 2, .lowest = -7, .from = "INVENTED"});
   steps(app, settled);
   if (!crui::write_png(screen, "watch_weather_told.png")) return 3;
-  set_weather({.sky_code = 2, .now = 12, .highest = 14, .lowest = 6, .from = ""});
+  set_sample_weather();
   return leave_it(app, finger) ? 0 : 81;
 }
 
@@ -712,6 +712,7 @@ int main() {
   crui::pointer finger{display};
   if (!watch::start(display.screen())) return 1;
   watch::receive_samples();
+  watch::set_sample_weather();
   watch::steps(app, 5);  // past the first refresh
   if (display.screen().get<"width">() != watch::across) return 2;
 
