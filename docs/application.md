@@ -13,8 +13,8 @@ This is the `main` of the [quick start](quick-start.md). It draws one picture in
 constinit crui::frame<320, 240> frame;  // the display's memory
 
 int main() {
-  crui::application app;  // LVGL starts; it stops when app goes out of scope
-  crui::display display{app, frame, crui::signal::dark};  // no panel; Signal is the look
+  crui::application app;              // LVGL starts; it stops when app goes out of scope
+  crui::display display{app, frame};  // no panel; its look is the declared one
 
   auto root = crui::mount<ui>(display.screen());  // creates the widgets, and owns them
   if (!root) return 1;

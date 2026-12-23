@@ -47,6 +47,8 @@ Where two qualities pull apart, a rule says which one wins, and why.
 | [`checked-7`](#checked-7) | Keep CppReflectUI's headers out of a precompiled header. |
 | [`checked-8`](#checked-8) | Reach LVGL's C API only through `raw()`, and only for what CppReflectUI has no form for; never to quiet an error. |
 | [`checked-9`](#checked-9) | Reach a widget of a mounted tree by its id, `root->get<"title">()`; never keep a pointer to it or search for it at run time. |
+| [`checked-10`](#checked-10) | Name the themes of the display once, in the header that every file with a tree includes. |
+| [`checked-11`](#checked-11) | Say what a text lies on where the compiler cannot tell, with `crui::text_ground`; use `crui::contrast_unchecked` only when nothing can be said. |
 | [`expressive-1`](#expressive-1) | Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value. |
 | [`expressive-2`](#expressive-2) | Name a value made from states as a `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`. |
 | [`expressive-3`](#expressive-3) | Write a sequence in time, such as wait for a click, pause, then animate, as one `crui::task` coroutine, not as callbacks and timers. |
@@ -662,7 +664,7 @@ Every file that names a font draws it again, which costs about as much compile w
 ```cpp
 int main() {
   crui::application app;
-  crui::display display{app, frame, crui::signal::dark_with_type};
+  crui::display display{app, frame};
   auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   return crui::write_png(display.screen(), "signal_type.png") ? 0 : 2;
@@ -991,6 +993,54 @@ error: constexpr message: crui: the tree has no id 'titel'. Its ids: title.
 ```
 
 Guide: [Views and ids](views.md).
+
+### checked-10
+
+**Name the themes of the display once, in the header that every file with a tree includes.**
+
+The compiler checks with them that every text can be read, in each state that a style names, and the display takes the first.
+
+<!-- snippet: examples/watch/design/design.hpp look -->
+```cpp
+// The look of the display: the compiler checks with it that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark>;
+```
+
+Checked by the compiler. The test `contrast_low` pins the message.
+
+```text
+error: static assertion failed: crui: the label 'Save' cannot be read: #888888 on #ffffff is a contrast of 3.5, and text needs 4.5 (WCAG 2.2). Give the label another text_color or bg_color.
+```
+
+Guide: [Text that can be read](contrast.md).
+
+### checked-11
+
+**Say what a text lies on where the compiler cannot tell, with `crui::text_ground`; use `crui::contrast_unchecked` only when nothing can be said.**
+
+A stated ground is still checked, and a text that is not checked keeps its reason in the code.
+
+<!-- snippet: examples/watch/screens/map.cpp credit -->
+```cpp
+  crui::widget<"arclabel">({
+    .angle_size            = credit_size,
+    .angle_start           = credit_from,
+    .dir                   = "counter_clockwise",
+    .radius                = tok.size.map_credit_radius->raw(),
+    .text                  = "© OpenStreetMap",
+    .text_horizontal_align = "center",
+    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground),
+  }),
+```
+
+Checked by the compiler. The test `contrast_picture` pins the message.
+
+```text
+error: static assertion failed: crui: the compiler cannot tell whether the label 'Berlin' can be read: a picture may lie under it. Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<"the user picks the photo">.
+```
+
+Guide: [Text that can be read](contrast.md).
 
 ## Expressive
 

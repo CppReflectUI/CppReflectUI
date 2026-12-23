@@ -933,7 +933,7 @@ constexpr auto map = crui::group(
     .radius                = tok.size.map_credit_radius->raw(),
     .text                  = "© OpenStreetMap",
     .text_horizontal_align = "center",
-    .style                 = crui::look<"map-credit"> | caption_text,
+    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground),
   }),
   menu
 );
