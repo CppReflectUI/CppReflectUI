@@ -142,3 +142,17 @@ Measured on the board, 2026-12-21, with a local trial build that was never merge
 
 - `esphome/micro-mp3` 0.6.1 (Apache 2.0, a fixed-point decoder from OpenCore) is the decoder the owner chose, from [Espressif's component registry](https://components.espressif.com/components/esphome/micro-mp3); it takes its state from the external RAM when the project asks (`CONFIG_MICRO_MP3_PREFER_PSRAM`). `source`: its `README.md`, `Kconfig` and header as downloaded by the build, read 2026-12-23.
 - Its own benchmark gives 0.076 of real time on the ESP32-S3 at 240 MHz. Mark: `summary`, 2026-12-23. Not measured on this board yet: the console says the milliseconds of decoding per second of sound every ten seconds while a song plays.
+
+## Joining a new Wi-Fi network
+
+All of it from 2026-12-23.
+
+- While the station joins a network, `esp_wifi_set_config` answers `ESP_ERR_WIFI_STATE` and `esp_wifi_scan_start` fails: "the connecting has higher priority than the scan" ([header](https://github.com/espressif/esp-idf/blob/v6.0/components/esp_wifi/include/esp_wifi.h), [station scenarios](https://github.com/espressif/esp-idf/blob/v6.0/docs/en/api-guides/wifi-driver/station-scenarios.rst)). Mark: `source`.
+- Measured on the board: a program that connects again at once after every end loses the race against its own `esp_wifi_disconnect`. With 20 ms between the two calls, as a write to the flash takes, the new network was refused with 0x3006 three times out of three. Set in the event that tells the end, it was taken every time, and the event comes within 5 ms, also in the middle of a try. A try for a network that is absent takes 4.8 s and ends with reason 201.
+- Measured on the board: a search takes 3.4 s and its list of 4 networks 150 bytes of the chip's own RAM, with 22 KB free and the largest piece at 14 KB. The link stays.
+- No RAM figure for an access point beside the station and Bluetooth was found. It is compiled out today. The access point follows the station to its channel ([overview](https://github.com/espressif/esp-idf/blob/v6.0/docs/en/api-guides/wifi-driver/overview.rst)). Mark: `source`.
+- Espressif's `network_provisioning` over Bluetooth starts a NimBLE host of its own with no input or output capability, and ends the host afterwards ([protocomm_nimble.c](https://github.com/espressif/esp-idf/blob/v6.0/components/protocomm/src/transports/protocomm_nimble.c)): it does not fit beside the bonded link to the phone. Mark: `source`.
+- Apple's [Wi-Fi Infrastructure](https://developer.apple.com/documentation/wifiinfrastructure) shares the iPhone's networks with an accessory through an app, from iOS 26.2, for an account registered in the EU and a device within it. Mark: `source`.
+- Easy Connect names only "some Android smartphones with Android 10 or higher" ([Espressif](https://docs.espressif.com/projects/esp-idf/en/v6.0/esp32s3/api-reference/network/esp_dpp.html)). Mark: `source`. Nothing was found for the iPhone. Safari has no Web Bluetooth ([WebKit](https://bugs.webkit.org/show_bug.cgi?id=101034)). Mark: `summary`.
+- An iPhone's hotspot has the switch "Maximize Compatibility" ([Apple](https://support.apple.com/en-us/111785)). Mark: `source`. That it means 2.4 GHz, which is all this chip hears: `summary`.
+- Watches with a phone's app use the phone as the keyboard; Apple Watch also takes the password on the watch, and joins no network with a login page ([Apple](https://support.apple.com/guide/watch/connect-to-wi-fi-apdff5efc8fb/26/watchos)). Mark: `source`.

@@ -10,11 +10,12 @@
 
 namespace board {
 
-// Starts Wi-Fi and joins the network the board keeps, if it keeps one. It joins again when the link is lost.
+// Starts Wi-Fi and joins the network the board keeps, if it keeps one. It joins again when the link is lost, after
+// a pause that grows to a minute while the network is out of reach.
 bool start_net();
 
-// Keeps the network's name and password on the board (in its NVS, not encrypted) and joins it. Neither is
-// written to the console.
+// Keeps the network's name and password on the board (in its NVS, not encrypted) and joins it, also while the
+// board still tries to join another. It does not wait for the network. Neither is written to the console.
 void join(const char* name, const char* password);
 
 // Whether the board has an address on the network.

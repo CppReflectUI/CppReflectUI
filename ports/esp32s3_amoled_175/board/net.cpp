@@ -2,13 +2,17 @@
 
 #include "net.hpp"
 
+#include "joining.hpp"
+
 #include "esp_crt_bundle.h"
 #include "esp_event.h"
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_netif.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
 #include "nvs.h"
 
 #include <atomic>
@@ -55,28 +59,122 @@ wifi_config_t kept() {
 }
 
 bool has_a_name(const wifi_config_t& network) { return network.sta.ssid[0] != 0; }
-constinit std::atomic<bool> said_not_joined{false};
-constinit std::atomic<bool> joins{false};  // whether a network is known, so that joining is tried
 
-void heard(void*, esp_event_base_t base, std::int32_t id, void*) {
-  if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
-    has_address = true;
-    ESP_LOGI(tag, "online");
-    return;
-  }
-  if (base != WIFI_EVENT) return;
-  if (id == WIFI_EVENT_STA_DISCONNECTED) {
-    if (has_address.exchange(false)) ESP_LOGI(tag, "offline");
-    else if (!said_not_joined.exchange(true)) ESP_LOGW(tag, "the network is not joined yet (not found, a wrong password, or only slow to answer)");
-    if (joins) esp_wifi_connect();
-  } else if (id == WIFI_EVENT_STA_START && joins) {
-    esp_wifi_connect();
-  }
+static_assert(net_reason::no_network == WIFI_REASON_NO_AP_FOUND);
+static_assert(net_reason::no_fitting_security == WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY);
+static_assert(net_reason::too_weak_security == WIFI_REASON_NO_AP_FOUND_IN_AUTHMODE_THRESHOLD);
+static_assert(net_reason::too_weak_signal == WIFI_REASON_NO_AP_FOUND_IN_RSSI_THRESHOLD);
+static_assert(net_reason::keys_not_agreed == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT);
+static_assert(net_reason::not_let_in == WIFI_REASON_AUTH_FAIL);
+static_assert(net_reason::no_answer_to_the_keys == WIFI_REASON_HANDSHAKE_TIMEOUT);
+
+// What the program and the timer want of Wi-Fi is told as events of our own, so that the task of the events
+// alone touches the rules and the radio.
+constexpr char wishes[] = "net wishes";
+enum wish : std::int32_t { wish_join, wish_rested };
+constexpr TickType_t longest_tell = pdMS_TO_TICKS(100);
+constexpr std::uint64_t second_us = 1'000'000;
+
+constinit joining rules{};
+constinit wifi_config_t given{};
+constinit esp_timer_handle_t rest_ends = nullptr;
+constinit net_trouble said             = net_trouble::none;
+
+bool tell(wish what, const void* with = nullptr, std::size_t bytes = 0) {
+  return esp_event_post(wishes, what, with, bytes, longest_tell) == ESP_OK;
+}
+
+void rest_for(int seconds) { esp_timer_start_once(rest_ends, seconds * second_us); }
+
+// A wish that finds no room in the queue is told again: without it nothing would try to join any more.
+void rest_ended(void*) {
+  if (!tell(wish_rested)) rest_for(1);
+}
+
+const char* text_of(net_trouble why) {
+  if (why == net_trouble::not_found) return "the network is not found";
+  return why == net_trouble::refused ? "the network refused the password" : "the network is not joined";
+}
+
+void say(net_trouble why) {
+  if (why != net_trouble::none && why != said) ESP_LOGW(tag, "%s; it is tried again, more and more rarely", text_of(why));
+  said = why;
+}
+
+bool set_and_join() { return esp_wifi_set_config(WIFI_IF_STA, &given) == ESP_OK && esp_wifi_connect() == ESP_OK; }
+
+// Does what the rules answer. A step the radio refuses counts as a try that ended.
+void follow(net_step step) {
+  bool done = true;
+  if (step == net_step::join) done = esp_wifi_connect() == ESP_OK;
+  if (step == net_step::set_join) done = set_and_join();
+  if (step == net_step::leave) done = esp_wifi_disconnect() == ESP_OK;
+  if (step == net_step::rest) rest_for(rules.rest_s());
+  if (!done) follow(rules.ended(net_trouble::other));
+}
+
+void link_ended(const void* data) {
+  if (has_address.exchange(false)) ESP_LOGI(tag, "offline");
+  const net_step step = rules.ended(trouble_of(static_cast<const wifi_event_sta_disconnected_t*>(data)->reason));
+  say(rules.trouble());
+  follow(step);
+}
+
+void heard_wish(std::int32_t id, const void* data) {
+  if (id == wish_rested) return follow(rules.rested());
+  given = *static_cast<const wifi_config_t*>(data);
+  said  = net_trouble::none;
+  esp_timer_stop(rest_ends);
+  follow(rules.given());
+}
+
+void heard_radio(std::int32_t id, const void* data) {
+  if (id == WIFI_EVENT_STA_START) return follow(rules.started(has_a_name(given)));
+  if (id == WIFI_EVENT_STA_DISCONNECTED) link_ended(data);
+}
+
+void has_an_address() {
+  rules.joined();
+  has_address = rules.is_joined();
+  said        = net_trouble::none;
+  if (has_address) ESP_LOGI(tag, "online");
+}
+
+void heard(void*, esp_event_base_t base, std::int32_t id, void* data) {
+  if (base == wishes) heard_wish(id, data);
+  if (base == WIFI_EVENT) heard_radio(id, data);
+  if (base == IP_EVENT) has_an_address();
 }
 
 bool listens() {
-  return esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, heard, nullptr, nullptr) == ESP_OK &&
-         esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, heard, nullptr, nullptr) == ESP_OK;
+  const esp_timer_create_args_t rest{.callback = &rest_ended, .arg = nullptr, .dispatch_method = ESP_TIMER_TASK,
+                                     .name = "net rests", .skip_unhandled_events = false};
+  const auto to = [](esp_event_base_t base, std::int32_t id) {
+    return esp_event_handler_instance_register(base, id, heard, nullptr, nullptr) == ESP_OK;
+  };
+  return esp_timer_create(&rest, &rest_ends) == ESP_OK && to(WIFI_EVENT, ESP_EVENT_ANY_ID) &&
+         to(IP_EVENT, IP_EVENT_STA_GOT_IP) && to(wishes, ESP_EVENT_ANY_ID);
+}
+
+bool has_a_stack() {
+  // Another part of the program may have made the loop of events already.
+  const esp_err_t loop = esp_event_loop_create_default();
+  if (esp_netif_init() == ESP_OK && (loop == ESP_OK || loop == ESP_ERR_INVALID_STATE)) return true;
+  ESP_LOGE(tag, "no network stack");
+  return false;
+}
+
+// Sets the kept network, if there is one.
+bool sets_the_kept() {
+  given = kept();
+  return !has_a_name(given) || esp_wifi_set_config(WIFI_IF_STA, &given) == ESP_OK;
+}
+
+bool starts_the_radio() {
+  esp_netif_create_default_wifi_sta();
+  const wifi_init_config_t radio = WIFI_INIT_CONFIG_DEFAULT();
+  return esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
+         esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK && sets_the_kept() && esp_wifi_start() == ESP_OK;
 }
 
 }  // namespace
@@ -87,19 +185,7 @@ bool start_net() {
            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
   // Wi-Fi's own lines name the network it joins: only its warnings are let through.
   esp_log_level_set("wifi", ESP_LOG_WARN);
-  // Another part of the program may have made the loop of events already.
-  const esp_err_t loop = esp_event_loop_create_default();
-  if (esp_netif_init() != ESP_OK || (loop != ESP_OK && loop != ESP_ERR_INVALID_STATE)) {
-    ESP_LOGE(tag, "no network stack");
-    return false;
-  }
-  esp_netif_create_default_wifi_sta();
-  const wifi_init_config_t radio = WIFI_INIT_CONFIG_DEFAULT();
-  wifi_config_t network = kept();
-  joins                 = has_a_name(network);
-  started = esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
-            esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK &&
-            (!joins || esp_wifi_set_config(WIFI_IF_STA, &network) == ESP_OK) && esp_wifi_start() == ESP_OK;
+  started = has_a_stack() && starts_the_radio();
   ESP_LOGI(tag, "%s; the chip's own RAM: %u free", started ? "Wi-Fi started" : "no Wi-Fi",
            static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
   return started;
@@ -116,15 +202,11 @@ void join(const char* name, const char* password) {
   // The longest name and password fill their arrays with no end: one byte less is kept.
   network.sta.ssid[sizeof network.sta.ssid - 1]         = 0;
   network.sta.password[sizeof network.sta.password - 1] = 0;
-  esp_wifi_disconnect();
-  if (!keep(network) || esp_wifi_set_config(WIFI_IF_STA, &network) != ESP_OK) {
-    ESP_LOGE(tag, "the network was not kept");
-    return;
-  }
-  said_not_joined = false;
-  joins = true;
-  ESP_LOGI(tag, "a network is kept");
-  esp_wifi_connect();
+  // Told to the wearer apart: a network that is not kept is still joined, until the next start.
+  const bool is_kept = keep(network);
+  ESP_LOG_LEVEL(is_kept ? ESP_LOG_INFO : ESP_LOG_ERROR, tag, "%s",
+                is_kept ? "the network is kept" : "the network was not kept: it is forgotten at the next start");
+  if (!tell(wish_join, &network, sizeof network)) ESP_LOGE(tag, "the network is joined at the next start only");
 }
 
 bool online() { return has_address; }
