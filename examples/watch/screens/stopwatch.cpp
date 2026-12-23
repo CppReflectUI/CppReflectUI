@@ -2,6 +2,7 @@
 // open. The square beside the start sets it back.
 #include "now.hpp"
 #include "pages.hpp"
+#include "running.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
@@ -15,6 +16,7 @@
 #include <crui/shown.hpp>
 #include <crui/task.hpp>
 #include <cstdio>
+#include <cstring>
 
 namespace watch {
 namespace {
@@ -24,13 +26,28 @@ using namespace crui::units;
 //! [stopwatch]
 // How long the watch has run, in tenths of a second.
 constinit crui::state ran{crui::counter{0}};
-constinit crui::state running{false};
-constinit crui::computed stopped{[](bool runs) { return !runs; }, running};
+constinit crui::computed stopped{[](bool runs) { return !runs; }, stopwatch_on};
 
 constexpr unsigned tenths_a_second  = 10;
 constexpr unsigned seconds_a_minute = 60;
 constexpr unsigned minutes_shown    = 100;  // two digits of minutes
 constexpr crui::counter a_minute{static_cast<int>(seconds_a_minute * tenths_a_second)};
+
+// The face shows no tenths, so its text changes once a second.
+char face_reading[sizeof "00:00"]{"00:00"};
+void show_on_the_face(unsigned seconds) {
+  char next[sizeof face_reading];
+  std::snprintf(
+    next,
+    sizeof next,
+    "%02u:%02u",
+    seconds / seconds_a_minute % minutes_shown,
+    seconds % seconds_a_minute
+  );
+  if (std::strcmp(next, face_reading) == 0) return;
+  std::memcpy(face_reading, next, sizeof next);
+  stopwatch_ran = face_reading;
+}
 
 char reading[sizeof "00:00.0"];
 constinit crui::state<const char*> shown{"00:00.0"};
@@ -46,6 +63,7 @@ void show(crui::counter t) {
     tenths % tenths_a_second
   );
   shown = reading;
+  show_on_the_face(tenths / tenths_a_second);
 }
 constinit crui::effect reading_follows{&show, ran};
 
@@ -53,23 +71,23 @@ constinit crui::effect reading_follows{&show, ran};
 // clock, so no tenth is lost between two frames. A stop ends the minute that runs. The task
 // belongs to the whole program: the watch runs on while its page is away.
 crui::task<> run() {
-  while (running.get()) {
+  while (stopwatch_on.get()) {
     const crui::counter a_minute_on{ran.get().value + a_minute.value};
     co_await crui::first(
       crui::animate(ran, a_minute_on, static_cast<int>(seconds_a_minute) * crui::sec),
-      crui::changed(running)
+      crui::changed(stopwatch_on)
     );
   }
 }
 
 void start_or_stop() {
-  running = !running.get();
-  if (running.get()) crui::spawn(run());
+  stopwatch_on = !stopwatch_on.get();
+  if (stopwatch_on.get()) crui::spawn(run());
 }
 
 void set_back() {
-  running = false;
-  ran     = crui::counter{0};
+  stopwatch_on = false;
+  ran          = crui::counter{0};
 }
 
 constexpr auto stopwatch = crui::group(
@@ -86,7 +104,7 @@ constexpr auto stopwatch = crui::group(
       ),
       crui::button(
         {.style = crui::look<"square-fill">, .on_clicked = &start_or_stop},
-        crui::icon<"play">({.hidden = crui::bind(running), .style = control_icons}),
+        crui::icon<"play">({.hidden = crui::bind(stopwatch_on), .style = control_icons}),
         crui::icon<"pause">({.hidden = crui::bind(stopped), .style = control_icons})
       )
     )
@@ -102,6 +120,6 @@ void begin(crui::held<stopwatch>) { reading_follows.start(); }
 constinit const crui::page stopwatch_page = crui::page_of<stopwatch, {.on_shown = &begin}>;
 
 int stopwatch_tenths() { return ran.get().value; }
-bool stopwatch_runs() { return running.get(); }
+bool stopwatch_runs() { return stopwatch_on.get(); }
 
 }  // namespace watch

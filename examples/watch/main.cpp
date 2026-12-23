@@ -301,8 +301,12 @@ int picture_the_messages(
   return 0;
 }
 
-// The player's one button is the lowest of its column, in the middle. A swipe to the left is the
-// next track and one to the right the first again; a tap pauses.
+constexpr int a_second = 100;  // steps of 10 ms
+// The seconds a paused song stays on the face.
+constexpr int paused_song_stays = 300;
+
+// The player's one button is the lowest of its column, in the middle: it plays, and pauses. A swipe to
+// the left is the next track and one to the right the first again.
 int play_the_music(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
@@ -311,6 +315,8 @@ int play_the_music(
   steps(app, settled);
   tap(app, finger, centre);
   if (nav.current() != screen::media) return 31;
+  if (music_plays()) return 36;
+  tap(app, finger, {across / 2, button_row});
   if (!crui::write_png(screen, "watch_media.png")) return 3;
   swipe(app, finger, -1);
   if (track_title() != "PAPER BOATS"sv) return 32;
@@ -318,7 +324,9 @@ int play_the_music(
   if (track_title() != "NIGHT DRIVE"sv || !music_plays()) return 33;
   tap(app, finger, {across / 2, button_row});
   if (music_plays()) return 34;
-  return leave_it(app, finger) ? 0 : 35;
+  const bool left = leave_it(app, finger);
+  steps(app, a_second * paused_song_stays);
+  return left ? 0 : 35;
 }
 
 // Three steps on is the agenda. It opens on today with the entry that runs at the centre. A step
@@ -383,8 +391,6 @@ constexpr int to_the_next = tok.size.target->raw() + sig.space._3->raw();
 constexpr crui::point less{across / 2 - to_the_next, button_row};
 constexpr crui::point middle{across / 2, button_row};
 constexpr crui::point more{across / 2 + to_the_next, button_row};
-
-constexpr int a_second = 100;  // steps of 10 ms
 
 // Each group of sky codes has its word: one code of each is asked.
 bool names_the_skies() {
@@ -472,6 +478,22 @@ int run_the_stopwatch(
   tap(app, finger, quieter);
   if (stopwatch_tenths() != 0) return 92;
   return leave_it(app, finger) ? 0 : 93;
+}
+
+// The song, the timer and the stopwatch on the face at once.
+int picture_what_runs(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  for (const auto& [which, start] :
+       {std::pair{watch::screen::stopwatch, louder},
+        std::pair{watch::screen::timer, middle},
+        std::pair{watch::screen::media, crui::point{across / 2, button_row}}}) {
+    nav.go(which);
+    steps(app, settled);
+    tap(app, finger, start);
+    show_the_face();
+    steps(app, settled);
+  }
+  if (!crui::write_png(screen, "watch_face_running.png")) return 3;
+  return 0;
 }
 
 // The middle of the alarm's time, which a tap makes change its minutes: the column of the screen
@@ -717,5 +739,6 @@ int main() {
   if (const int wrong = watch::read_about(app, knob, finger, display.screen())) return wrong;
   if (const int wrong = watch::picture_the_way_back(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
-  return watch::picture_a_message(app, finger, display.screen());
+  if (const int wrong = watch::picture_a_message(app, finger, display.screen())) return wrong;
+  return watch::picture_what_runs(app, finger, display.screen());
 }
