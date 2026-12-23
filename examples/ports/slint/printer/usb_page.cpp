@@ -72,13 +72,13 @@ constexpr auto ui = crui::group(
     .style = {.radius = tok.window.radius},
   }),
   crui::group(
-    {.x = (column + side) * px, .y = y_file * px},
+    {.size = {control_width * px, choice_height * px}, .x = (column + side) * px, .y = y_file * px},
     choice(
       "Select File:", "cat.jpg\ndog.jpg\nelephant.jpg\nsnake.jpg", label_font, control_width, "file"
     )
   ),
   crui::group(
-    {.x = (column + side) * px, .y = y_copies * px},
+    {.size = {item_width * px, control_height * px}, .x = (column + side) * px, .y = y_copies * px},
     spin_box("Copies", options::count, &options::fewer, &options::more, body_font)
   ),
   crui::label({

@@ -35,7 +35,7 @@ constexpr lv_color_t green{.blue = 40, .green = 200, .red = 40};
 template <const lv_color_t& Color>
 constexpr auto page_of_color(const char* text) {
   return crui::column({.size = {width * px, height * px}, .style = {.bg_color = crui::raw(Color), .bg_opa = crui::raw(crui::opa::cover)}},
-                      crui::label({.text = text}));
+                      crui::label({.text = text, .style = crui::contrast_unchecked<"the pictures tell the pages apart by these colors">}));
 }
 constexpr auto page_one = page_of_color<red>("one");
 constexpr auto page_two = page_of_color<green>("two");

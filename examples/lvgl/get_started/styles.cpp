@@ -15,7 +15,7 @@ constexpr auto base = crui::style({
                         .radius        = tok.button.radius,
                         .text_color    = tok.button.text,
                       }) |
-                      tok.button.border;
+                      tok.button.border | original_colors;
 
 constexpr auto pressed =
   crui::style({.bg_color = tok.button.pressed_top, .bg_grad_color = tok.button.pressed_bottom});

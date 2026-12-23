@@ -18,12 +18,14 @@ constexpr auto ui = crui::group(
     .one_line         = true,
     .placeholder_text = "Search...",
     .width            = 60 * pct,
+    .style            = original_colors,
   }),
   crui::textarea({
     .one_line         = true,
     .placeholder_text = "Search\xE2\x80\xA6",
     .text             = "Hello world!",
     .width            = 60 * pct,
+    .style            = original_colors,
   })
 );
 

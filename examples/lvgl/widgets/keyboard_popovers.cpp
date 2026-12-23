@@ -13,6 +13,7 @@ constexpr auto ui = crui::group(
     .placeholder_text = "Press and hold a key",
     .width            = 90 * pct,
     .y                = 10 * px,
+    .style            = original_colors,
   }),
   crui::widget<"keyboard">({
     .align    = "bottom_mid",

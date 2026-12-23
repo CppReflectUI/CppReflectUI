@@ -52,6 +52,13 @@ constexpr auto picture(int x, int y) {
   });
 }
 
+// Text lies beside and on pictures here, and some of it is fainter than crui asks for. The port keeps
+// the pictures and the colors.
+constexpr auto text_look(const auto& color, const auto& font) {
+  return crui::style({.text_color = color, .text_font = font}) |
+         crui::contrast_unchecked<"the pictures and the colors are the original's">;
+}
+
 // Text in the middle of a box, on the left of it, or at its top. The text is a string, or a binding.
 constexpr auto text_middle(const box& b, const auto& text, const auto& font, const auto& color) {
   return at(
@@ -59,7 +66,7 @@ constexpr auto text_middle(const box& b, const auto& text, const auto& font, con
     crui::label({
       .align = "center",
       .text  = text,
-      .style = {.text_color = color, .text_font = font},
+      .style = text_look(color, font),
     })
   );
 }
@@ -70,7 +77,7 @@ constexpr auto text_left(const box& b, const auto& text, const auto& font, const
     crui::label({
       .align = "left_mid",
       .text  = text,
-      .style = {.text_color = color, .text_font = font},
+      .style = text_look(color, font),
     })
   );
 }
@@ -81,7 +88,7 @@ constexpr auto text_top(const box& b, const auto& text, const auto& font, const 
     crui::label({
       .align = "top_mid",
       .text  = text,
-      .style = {.text_color = color, .text_font = font},
+      .style = text_look(color, font),
     })
   );
 }
@@ -162,7 +169,7 @@ constexpr auto big_button(
       .align = "left_mid",
       .text  = name,
       .x     = button_text_x * px,
-      .style = {.text_color = tok.label.on_button, .text_font = font},
+      .style = text_look(tok.label.on_button, font),
     })
   );
 }

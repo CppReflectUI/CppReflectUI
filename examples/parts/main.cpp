@@ -8,6 +8,11 @@
 
 using namespace crui::units;
 
+// The look that the compiler checks the text of this program with.
+template <>
+inline constexpr auto crui::display_themes<crui::override> =
+  crui::themes_of<crui::signal::dark_with_type>;
+
 namespace {
 
 constexpr auto text       = crui::signal::type_tokens.text;
@@ -83,7 +88,7 @@ constinit crui::frame<320, 240> frame;
 
 int main() {
   crui::application app;
-  crui::display display{app, frame, crui::signal::dark_with_type};
+  crui::display display{app, frame};
   auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   return 0;

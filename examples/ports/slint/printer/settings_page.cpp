@@ -81,10 +81,11 @@ constexpr auto check_box(const char* name, const On& on, void (*toggle)(), int x
 
 constexpr auto heading(const char* text, int y) {
   return crui::label({
-    .text  = text,
-    .x     = margin * px,
-    .y     = y * px,
-    .style = {.text_color = tok.color.muted, .text_font = label_font},
+    .text = text,
+    .x    = margin * px,
+    .y    = y * px,
+    .style =
+      original_colors | crui::style({.text_color = tok.color.muted, .text_font = label_font}),
   });
 }
 

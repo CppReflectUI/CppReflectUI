@@ -9,6 +9,13 @@
 
 using namespace crui::units;
 
+//! [declared]
+// The look that the compiler checks the text of this program with.
+template <>
+inline constexpr auto crui::display_themes<crui::override> =
+  crui::themes_of<crui::signal::dark_with_type>;
+//! [declared]
+
 namespace {
 
 //! [readme]
@@ -47,7 +54,7 @@ constinit crui::frame<320, 240> frame;
 //! [main]
 int main() {
   crui::application app;
-  crui::display display{app, frame, crui::signal::dark_with_type};
+  crui::display display{app, frame};
   auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   return crui::write_png(display.screen(), "signal_type.png") ? 0 : 2;

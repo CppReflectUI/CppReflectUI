@@ -12,6 +12,10 @@
 #include <cstdint>
 #include <cstdio>
 
+// The themes of this test's displays, which the check of the text reads.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::day, crui::signal::dark>;
+
 namespace {
 
 using namespace crui::units;
@@ -48,7 +52,7 @@ constinit crui::computed in_mode{[](mode m) { return m == M; }, current};
 template <mode M>
 constexpr auto segment(const char* id) {
   return crui::button({.id = id, .checked = crui::bind(in_mode<M>), .look = crui::mode_look<"choice">, .on_clicked = [] { current = M; }},
-                    crui::label({.text = id}));
+                    crui::label({.text = id, .style = crui::contrast_unchecked<"the colors only tell the modes apart">}));
 }
 
 constexpr auto ui = crui::row({.size = {200 * px, 60 * px}}, segment<mode::day>("day"), segment<mode::dark>("dark"));

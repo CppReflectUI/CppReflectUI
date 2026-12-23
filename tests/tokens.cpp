@@ -206,7 +206,8 @@ constexpr auto themed = crui::column(
         crui::label({.id = "title", .text = "Speed",
                    .style = crui::style({.text_color = T.color.text}) | T.text.title}),
         crui::label({.text = "120 km/h",
-                   .style = {.text_color = T.color.primary, .text_opa = T.opacity.muted}})]];
+                   .style = crui::style({.text_color = T.color.primary, .text_opa = T.opacity.muted}) |
+                            crui::contrast_unchecked<"the same tokens with two token sets">})]];
 
 bool same(lv_color_t a, lv_color_t b) {
   return a.red == b.red && a.green == b.green && a.blue == b.blue;

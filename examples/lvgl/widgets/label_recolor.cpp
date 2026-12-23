@@ -9,6 +9,7 @@ constexpr auto ui = crui::label({
   .align   = "center",
   .recolor = true,
   .text    = "Write a #ff0000 red# word, a #00a000 green# word, and a #0000ff blue# word.",
+  .style   = widgets::original_colors,
 });
 
 }  // namespace

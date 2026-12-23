@@ -14,6 +14,10 @@
 #include <cstddef>
 #include <cstring>
 
+// The themes of this test's displays, which the check of the text reads.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::day, crui::signal::dark>;
+
 namespace {
 
 using namespace crui::units;
@@ -189,7 +193,7 @@ void a_constructor_theme_of_another_shape() {
 // LVGL's heap has no room for the theme that the first switch makes.
 void no_room_for_the_theme() {
   crui::application app;
-  crui::display display{app, frame};
+  crui::display display{app, frame, crui::theme_styles{}};
   for (std::size_t size = std::size_t{1} << 24; size > 0; size /= 2)
     while (lv_malloc(size) != nullptr) {
     }

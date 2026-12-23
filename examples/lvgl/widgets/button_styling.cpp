@@ -14,7 +14,7 @@ constexpr auto action = crui::style({
                           .shadow_opa = opacity_step(120),
                           .text_color = tok.button.action.text,
                         }) |
-                        tok.button.action.shadow;
+                        tok.button.action.shadow | original_colors;
 
 // While pressed: darker, closer to the surface, with a ring around it.
 constexpr auto pressed = crui::style({

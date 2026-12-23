@@ -17,6 +17,9 @@ namespace printer {
 // A button has no shadow. No token says "no shadow", so the one place that does is here.
 constexpr auto no_shadow = crui::raw(0 * px);
 
+// Some texts of the original are fainter than crui asks for. The port keeps their colors.
+constexpr auto original_colors = crui::contrast_unchecked<"the colors are the original's">;
+
 // A button in one color: rounded and flat.
 constexpr auto flat_look(const auto& fill) {
   return crui::style({
@@ -205,7 +208,7 @@ constexpr auto wide_button(
   return crui::button(
     {
       .size       = {width * px, height * px},
-      .style      = across_look(from, to),
+      .style      = across_look(from, to) | original_colors,
       .on_clicked = clicked,
     },
     crui::label({
@@ -224,7 +227,7 @@ constexpr auto color_button(
   return crui::button(
     {
       .size       = {width * px, height * px},
-      .style      = across_look(tok.button.color.from, tok.button.color.to),
+      .style      = across_look(tok.button.color.from, tok.button.color.to) | original_colors,
       .on_clicked = clicked,
     },
     crui::label({
@@ -244,7 +247,7 @@ constexpr auto icon_text_button(
     {
       .id         = id,
       .size       = {110 * px, control_height * px},
-      .style      = flat_look(fill),
+      .style      = flat_look(fill) | original_colors,
       .on_clicked = clicked,
     },
     crui::group(

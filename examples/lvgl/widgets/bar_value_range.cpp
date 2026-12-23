@@ -5,7 +5,9 @@ namespace {
 using namespace widgets;
 using namespace crui::units;
 
-constexpr auto caption = crui::style({.text_color = tok.caption.text});
+constexpr auto caption =
+  crui::style({.text_color = tok.caption.text}) |
+  crui::contrast_unchecked<"LVGL's example lays the caption on the indicator">;
 
 // The usual range from 0 to 100, and one that does not start at zero.
 constexpr auto ui = crui::group(

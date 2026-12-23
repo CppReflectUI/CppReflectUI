@@ -57,6 +57,9 @@ constexpr auto side_icon(const Current& current, void (*go_to)()) {
 // ---- the pages -------------------------------------------------------------------
 
 //! [shown]
+// A page of another file is checked in that file, on a white ground.
+constexpr auto white_pages = crui::contrast_unchecked<"every page is white, as the window is">;
+
 // A sub-page slides in from the right over the page, and out again.
 constexpr auto slide_in =
   crui::transition({.x = {page_width * px, 0 * px}}, tok.motion.slide_time, tok.motion.slide);
@@ -64,7 +67,7 @@ constexpr auto slide_out =
   crui::transition({.x = {0 * px, page_width * px}}, tok.motion.slide_time, tok.motion.slide);
 
 constexpr auto pages = crui::group(
-  {.size = {page_width * px, 100 * pct}, .x = sidebar_width * px},
+  {.size = {page_width * px, 100 * pct}, .x = sidebar_width * px, .style = white_pages},
   crui::shown(
     active_page, crui::is<page::home>(home_page), crui::is<page::settings>(settings_page),
     crui::is<page::ink>(ink_page)
@@ -77,6 +80,7 @@ constexpr auto subpages = crui::group(
     .clickable = false,
     .size      = {page_width * px, 100 * pct},
     .x         = sidebar_width * px,
+    .style     = white_pages,
   },
   crui::shown(
     active_subpage, {.enter = slide_in, .leave = slide_out}, crui::is<subpage::none>(),

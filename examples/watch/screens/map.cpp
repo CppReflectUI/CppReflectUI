@@ -462,6 +462,7 @@ constexpr auto map = crui::group(
     .clickable = false,
     .style     = crui::look<"map-rim"> | crui::style({.arc_rounded = false}),
   }),
+  //! [credit]
   crui::widget<"arclabel">({
     .angle_size            = credit_size,
     .angle_start           = credit_from,
@@ -469,8 +470,9 @@ constexpr auto map = crui::group(
     .radius                = tok.size.map_credit_radius->raw(),
     .text                  = "© OpenStreetMap",
     .text_horizontal_align = "center",
-    .style                 = crui::look<"map-credit"> | caption_text,
+    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground),
   }),
+  //! [credit]
   menu
 );
 //! [map]

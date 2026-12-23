@@ -39,7 +39,7 @@ constexpr auto cities = crui::roller({
   .selected          = {2, false},
   .visible_row_count = 5,
   .width             = 160 * px,
-  .style             = card | crui::on("selected", band),
+  .style             = original_colors | card | crui::on("selected", band),
 });
 
 constexpr auto ui = crui::group(

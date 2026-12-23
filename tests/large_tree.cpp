@@ -25,22 +25,22 @@ void tapped() { ++taps; }
 
 // A button with its text: 2 widgets.
 constexpr auto action(const char* text) {
-  return crui::button({.style = {.bg_color = tok.color.primary, .bg_opa = tok.opacity.opaque,
+  return crui::button({.style = {.bg_color = tok.color.outline, .bg_opa = tok.opacity.opaque,
                                .radius = tok.card.radius},
-                     .style_pressed = {.bg_color = tok.color.outline},
+                     .style_pressed = {.bg_color = tok.color.surface},
                      .on_clicked = &tapped})[
       crui::label({.text = text, .style = {.text_color = tok.color.text}})];
 }
 
 // A number with its name: 3 widgets.
 constexpr auto reading(const char* name) {
-  return crui::row[crui::label({.text = name, .style = {.text_color = tok.color.text}}),
+  return crui::row[crui::label({.text = name, .style = {.text_color = tok.color.card}}),
                  crui::label({.text = crui::bind(taps, "{}")})];
 }
 
 // A card with a title, two readings and two actions: 12 widgets.
 constexpr auto card(const char* title) {
-  return crui::box({.style = {.bg_color = tok.color.card, .bg_opa = tok.opacity.opaque,
+  return crui::box({.style = {.bg_color = tok.color.text, .bg_opa = tok.opacity.opaque,
                             .pad_all = tok.card.padding, .radius = tok.card.radius}})[
       crui::label({.text = title}), reading("now"), reading("total"), action("-"), action("+")];
 }
@@ -125,13 +125,13 @@ void mounts_every_widget(crui::obj screen) {
   check(lv_obj_get_child_count(last_card) == 5);
   check(std::strcmp(lv_label_get_text(child(last_card, 0)), "Range") == 0);
   check(std::strcmp(lv_label_get_text(child(last_card, 4, 0)), "+") == 0);
-  check(same_color(lv_obj_get_style_bg_color(last_card, LV_PART_MAIN), *tok.color.card));
+  check(same_color(lv_obj_get_style_bg_color(last_card, LV_PART_MAIN), *tok.color.text));
 
   // A style for one state is applied for that state only.
   lv_obj_t* plus = child(last_card, 4);
-  check(same_color(lv_obj_get_style_bg_color(plus, LV_PART_MAIN), *tok.color.primary));
-  lv_obj_add_state(plus, LV_STATE_PRESSED);
   check(same_color(lv_obj_get_style_bg_color(plus, LV_PART_MAIN), *tok.color.outline));
+  lv_obj_add_state(plus, LV_STATE_PRESSED);
+  check(same_color(lv_obj_get_style_bg_color(plus, LV_PART_MAIN), *tok.color.surface));
   lv_obj_remove_state(plus, LV_STATE_PRESSED);
 
   // Every handler and every binding is wired: one click is seen by all 18 readings.

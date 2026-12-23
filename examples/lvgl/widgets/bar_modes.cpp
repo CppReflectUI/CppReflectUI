@@ -5,7 +5,9 @@ namespace {
 using namespace widgets;
 using namespace crui::units;
 
-constexpr auto caption = crui::style({.text_color = tok.caption.text});
+constexpr auto caption =
+  crui::style({.text_color = tok.caption.text}) |
+  crui::contrast_unchecked<"LVGL's example lays the caption on the indicator">;
 
 // A bar filled from its start, one filled from zero in the middle, and one that
 // shows a range. The second number of .value says whether the change is animated.

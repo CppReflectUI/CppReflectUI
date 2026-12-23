@@ -104,7 +104,7 @@ void slider_knob_pressed(crui::display& display) {
 // switch_styling and checkbox_styling: the indicator while checked.
 constexpr auto indicator_checked = crui::on("indicator", "checked", {.bg_color = crui::raw(green)});
 constexpr auto check_ui = crui::box[crui::toggle({.id = "switch", .style = indicator_checked}),
-                                  crui::checkbox({.id = "box", .style = base | indicator_checked})];
+                                  crui::checkbox({.id = "box", .style = base | indicator_checked | crui::contrast_unchecked<"the colors only tell the parts apart">})];
 
 void indicator_when_checked(crui::display& display) {
   auto root = crui::mount<check_ui>(display.screen());

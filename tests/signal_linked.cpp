@@ -15,6 +15,10 @@ static_assert(crui::detail::included<"crui/signal_fonts.hpp"> && !crui::detail::
 #include <cstdio>
 #include <string_view>
 
+// The themes of this test's displays, which the check of the text reads.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark_with_type, crui::signal::day_with_type>;
+
 namespace {
 
 using namespace crui::units;
