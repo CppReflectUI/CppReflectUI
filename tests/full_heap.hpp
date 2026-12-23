@@ -6,6 +6,7 @@
 #include <lvgl.h>
 
 #include <cstddef>
+#include <cstring>
 #include <vector>
 
 // Takes all of LVGL's heap except one block of `room` bytes, so that the next
@@ -37,3 +38,18 @@ class full_heap {
     blocks_.clear();
   }
 };
+
+// Writes over everything LVGL's heap has free. LVGL's own heap leaves a freed widget readable, so
+// a pass that went on with a deleted widget would get away with it: after this it does not.
+inline void write_over_what_is_free() {
+  constexpr std::size_t largest = std::size_t{1} << 23;
+  constexpr int filler = 0xFF;
+  std::vector<void*> blocks;
+  for (std::size_t size = largest; size >= sizeof(void*); size /= 2) {
+    while (void* block = lv_malloc(size)) {
+      std::memset(block, filler, size);
+      blocks.push_back(block);
+    }
+  }
+  for (void* block : blocks) lv_free(block);
+}

@@ -26,6 +26,7 @@ static_assert(detail::whole_root(std::uint64_t{4000000000} * 4000000000) == 4000
 
 static_assert(detail::nearest(383, parts) == 1 && detail::nearest(384, parts) == 2);
 static_assert(detail::nearest(-383, parts) == -1 && detail::nearest(-384, parts) == -2);
+static_assert(detail::nearest(1, 2) == 1 && detail::nearest(-1, 2) == -1);  // a half goes away from nothing
 
 // A direction grows clockwise on a screen, where y points down.
 static_assert(detail::tenths_of({1, 0}) == 0 && detail::tenths_of({0, 1}) == 900);
@@ -55,6 +56,26 @@ static_assert(detail::turned_by(27, 1).number == 27 && detail::turned_by(27, 1).
 
 static_assert(detail::middle_of({point{10, 20}, point{31, 20}}).x == 20 * parts + parts / 2);
 static_assert(detail::farthest({point{0, 0}, point{50, 50}}, {point{3, -4}, point{50, 62}}) == 12);
+static_assert(detail::farthest({point{0, 0}, point{50, 50}}, {point{0, 30}, point{51, 50}}) == 30);  // the first counts
+static_assert(detail::farthest({point{7, 7}, point{50, 50}}, {point{7, 7}, point{50, 50}}) == 0);
+
+// A length is in parts of a pixel, and a slope of one is 45 degrees.
+static_assert(detail::long_in_parts({3, 4}) == 5 * parts && detail::long_in_parts({0, -7}) == 7 * parts);
+static_assert(detail::tenths_of_slope(32768) == 450 * parts && detail::tenths_of_slope(0) == 0);
+
+// A size at a limit keeps no part, and one that only reaches the limit keeps its own.
+static_assert(detail::sized({same_size, 100}, 10 * parts, 40 * parts, 100, 4096).part == 0);
+static_assert(detail::sized({same_size, 0}, 41 * parts, 40 * parts, 1, same_size + 6).part == 2 * detail::scale_parts / 5);
+static_assert(detail::sized({same_size, 0}, 41 * parts, 40 * parts, same_size + 6, 4096).part == 2 * detail::scale_parts / 5);
+
+// What nobody filled in says nothing: no way, no part, no heading, a size of one between the limits of one.
+static_assert(detail::way{}.x == 0 && detail::way{}.y == 0);
+static_assert(detail::exact_place{}.x == 0 && detail::exact_place{}.y == 0);
+static_assert(detail::stepped{}.number == 0 && detail::stepped{}.part == 0);
+static_assert(detail::pair_base{}.heading == 0 && detail::pair_base{}.part_of_scale == 0);
+static_assert(detail::pair_states{}.stands == 1 && detail::pair_states{}.scale == 1 && detail::pair_states{}.low == 1 &&
+              detail::pair_states{}.high == 1 && detail::pair_states{}.tenths_a_number == 1);
+static_assert(detail::pair_step{}.scale == 0 && detail::pair_step{}.turn == 0);
 
 // The root is the largest whole number whose square is no more.
 void a_root_is_the_whole_one() {
@@ -209,6 +230,22 @@ void fingers_on_one_point_turn_nothing() {
   check(again.turn == 0 && again.then.heading == 900);  // closing up again keeps the heading
 }
 
+// A scale keeps what a step leaves over: a pinch of a hundred steps of a pixel ends where one step of the
+// whole way ends.
+void small_pinches_add_up() {
+  constexpr std::int32_t apart_at_first = 100;
+  constexpr std::int32_t steps = 100;
+  detail::pair_base base{.fingers = {point{0, 0}, point{apart_at_first, 0}}};
+  std::int32_t count = same_size;
+  for (std::int32_t i = 1; i <= steps; ++i) {
+    const detail::pair_step step = detail::pair_does(base, {point{0, 0}, point{apart_at_first + i, 0}},
+                                                     {.sizes = true, .stands = count, .scale = count, .low = 1, .high = 4096});
+    count += step.scale;
+    base = step.then;
+  }
+  check(std::abs(count - 2 * same_size) <= 1);
+}
+
 int main() {
   a_root_is_the_whole_one();
   a_direction_is_the_arc_tangent();
@@ -218,6 +255,7 @@ int main() {
   a_drag_with_no_scale_keeps_the_size();
   half_pixels_add_up();
   fingers_on_one_point_turn_nothing();
+  small_pinches_add_up();
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;
 }

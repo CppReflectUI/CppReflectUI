@@ -4,6 +4,7 @@
 // by finger, one read of LVGL for each.
 #include <crui/gesture.hpp>
 #include <crui/crui.hpp>
+#include <crui/detail/pinch.hpp>
 #include <crui/pointer.hpp>
 #include <crui/touch.hpp>
 
@@ -72,6 +73,10 @@ crui::task<> follow_a_twist(crui::obj sheet) {
 crui::task<> follow_a_pinch(crui::obj sheet) {
   co_await crui::dragged(sheet, {.scale = crui::with_pinch(zoom, smallest, largest)});
   ++drags;
+}
+
+crui::task<> move_to(crui::state<crui::length>& state, crui::length to) {
+  co_await crui::animate(state, to, 400 * ms);
 }
 
 crui::task<> follow_one_finger(crui::obj sheet) {
@@ -431,6 +436,228 @@ void a_staggered_lift_is_no_throw(crui::application& app, crui::touch<>& panel, 
   lv_obj_delete(holder.raw());
 }
 
+// Each direction of a drag, a scale and a heading are asked for one at a time: the limits that a state may
+// have, and a heading that passes 0 either way.
+static_assert(crui::detail::most_scale_count == 1 << 20);
+void limits_that_are_a_range() {
+  constexpr std::int32_t most = 1 << 20;  // what a step holds
+  static_cast<void>(crui::with_pinch(zoom, crui::scale{1}, crui::scale{most}));
+  static_cast<void>(crui::with_pinch(zoom, crui::scale{most}, crui::scale{most}));
+  static_cast<void>(crui::with_pinch(zoom, crui::scale{5}, crui::scale{5}));
+}
+
+void a_heading_goes_round() {
+  reset();
+  const auto whole = crui::with_twist(whole_degrees).axis;
+  const auto step = [&](std::int32_t by) {
+    whole.step(whole.state, by, whole.low, whole.high);
+    return whole_degrees.get();
+  };
+  check(step(0) == 0 * deg && step(1) == 1 * deg && step(-1) == 0 * deg);
+  check(step(-1) == 359 * deg && step(1) == 0 * deg);
+  const auto fine = crui::with_twist(heading).axis;
+  fine.step(fine.state, -1, fine.low, fine.high);
+  check(heading.get() == crui::decidegrees{full_turn - 1});
+  fine.step(fine.state, 1, fine.low, fine.high);
+  check(heading.get() == crui::decidegrees{0});
+}
+
+// A drag of a scale asks nothing of a direction it does not move; a percentage in a direction it does move
+// is refused when two fingers move with it (a violation case above).
+crui::task<> follow_a_scale_and_one_way(crui::obj sheet, bool sideways) {
+  co_await crui::dragged(sheet, {.scale = crui::with_pinch(zoom, smallest, largest),
+                                 .x = sideways ? crui::with_finger(across, -far * px, far * px) : crui::detail::drag_axis{},
+                                 .y = sideways ? crui::detail::drag_axis{} : crui::with_finger(down_the_sheet, -far * px, far * px)});
+  ++drags;
+}
+void a_scale_needs_one_direction_only(crui::application& app, crui::obj sheet) {
+  for (const bool sideways : {true, false}) {
+    reset();
+    auto holder = owner();
+    check(crui::spawn(follow_a_scale_and_one_way(sheet, sideways), holder));
+    read(app);
+    lv_obj_delete(holder.raw());
+  }
+}
+
+// With a way of one pixel to start after, a finger that rests has gone nowhere: the press stays a tap, with
+// one direction or the other.
+crui::task<> follow_from_the_first_pixel(crui::obj sheet, bool sideways) {
+  co_await crui::dragged(sheet, {.scale = crui::with_pinch(zoom, smallest, largest),
+                                 .starts_after = 1 * px,
+                                 .x = sideways ? crui::with_finger(across, -far * px, far * px) : crui::detail::drag_axis{},
+                                 .y = sideways ? crui::detail::drag_axis{} : crui::with_finger(down_the_sheet, -far * px, far * px)});
+  ++drags;
+}
+void a_finger_at_rest_is_a_tap(crui::application& app, crui::touch<>& panel, crui::obj sheet, crui::obj tile) {
+  for (const bool sideways : {true, false}) {
+    reset();
+    auto holder = owner();
+    check(crui::spawn(follow_from_the_first_pixel(sheet, sideways), holder));
+    panel.press(0, middle(tile));
+    for (int i = 0; i < 3; ++i) read(app);
+    lift_all(app, panel);
+    check(tile_clicks == 1 && drags == 0);
+    lv_obj_delete(holder.raw());
+  }
+}
+
+// One finger flings the sheet, each read a few milliseconds after the one before: all of it in less than the
+// 150 ms of a throw.
+void fling(crui::application& app, crui::touch<>& panel) {
+  constexpr int quick_ms = 5;
+  const auto quick = [&] {
+    app.advance(quick_ms * ms);
+    app.step();
+  };
+  panel.press(0, {60, 100});
+  quick();
+  for (int i = 1; i <= 3; ++i) {
+    panel.move(0, {60 + 30 * i, 100});
+    quick();
+  }
+  panel.release(0);
+  quick();
+}
+
+// The first fling of a program is thrown: no two fingers have left yet. It runs first, while the clock is
+// still within the 150 ms of its start.
+void the_first_fling_of_a_program_is_thrown(crui::application& app, crui::touch<>& panel, crui::obj sheet) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_two_fingers(sheet), holder));
+  fling(app, panel);
+  check(drags == 1 && left_at.x.value > 0);
+  lv_obj_delete(holder.raw());
+}
+
+// Two fingers that only tapped leave nothing behind: a fling right after them is thrown.
+void a_fling_after_two_fingers_is_thrown(crui::application& app, crui::touch<>& panel, crui::obj sheet) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_two_fingers(sheet), holder));
+  panel.press(0, {100, 100});
+  panel.press(1, {140, 100});
+  read(app);
+  read(app);
+  lift_all(app, panel);
+  check(drags == 0);
+  fling(app, panel);
+  check(drags == 1 && left_at.x.value > 0);
+  lv_obj_delete(holder.raw());
+}
+
+// Two fingers that leave together while they move throw nothing.
+void two_fingers_that_leave_together_throw_nothing(crui::application& app, crui::touch<>& panel, crui::obj sheet) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_two_fingers(sheet), holder));
+  panel.press(0, {60, 100});
+  panel.press(1, {100, 130});
+  read(app);
+  read(app);
+  for (int i = 1; i <= 4; ++i) {
+    panel.move(0, {60 + 30 * i, 100});
+    panel.move(1, {100 + 30 * i, 130});
+    read(app);
+  }
+  check(panel.seen({}));  // one report with no point: both lift at once
+  read(app);
+  check(drags == 1 && left_at.x.value == 0 && left_at.y.value == 0);
+  lv_obj_delete(holder.raw());
+}
+
+// A finger that stays after the other has a speed again once the 150 ms of a throw have passed, to the
+// millisecond.
+void a_throw_comes_back_after_its_window(crui::application& app, crui::touch<>& panel, crui::obj sheet) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_two_fingers(sheet), holder));
+  panel.press(0, {60, 100});
+  panel.press(1, {100, 100});
+  read(app);
+  read(app);
+  panel.move(0, {30, 100});
+  panel.move(1, {130, 100});
+  read(app);
+  read(app);
+  panel.release(1);
+  read(app);  // the finger leaves: 150 ms from here
+  panel.move(0, {80, 100});
+  read(app);
+  app.advance(70 * ms);
+  panel.release(0);
+  read(app);
+  check(drags == 1 && left_at.x.value > 0);
+  lv_obj_delete(holder.raw());
+}
+
+// A state that is animated while a drag holds still goes on with its animation: only the start of the drag
+// ends one.
+void an_animation_started_during_a_drag_runs(crui::application& app, crui::touch<>& panel, crui::obj sheet) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_one_finger(sheet), holder));
+  panel.press(0, {60, 100});
+  read(app);
+  panel.move(0, {100, 100});
+  read(app);
+  read(app);
+  const crui::length from = across.get();
+  check(crui::spawn(move_to(across, 500 * px), holder));
+  for (int i = 0; i < 4; ++i) read(app);
+  check(across.get() != from);
+  lift_all(app, panel);
+  lv_obj_delete(holder.raw());
+}
+
+// Fingers that close past the smallest scale place the sheet as that scale does, not as the fingers would.
+void a_pinch_below_its_limit_places_as_the_limit(crui::application& app, crui::touch<>& panel, crui::obj sheet) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_two_fingers(sheet), holder));
+  panel.press(0, {100, 100});
+  read(app);
+  panel.press(1, {140, 100});
+  read(app);
+  const exact own_before = own_point(sheet);
+  panel.seen(std::array{point{119, 100}, point{121, 100}});  // a twentieth as far apart
+  read(app);
+  read(app);
+  check(zoom.get() == smallest);
+  const exact own_now = own_point(sheet);
+  constexpr double part = 0.25;  // the smallest scale of the sheet's own
+  check(std::abs((own_now.x - 120) - (own_before.x - 120) * part) <= 1);
+  check(std::abs((own_now.y - 100) - (own_before.y - 100) * part) <= 1);
+  lift_all(app, panel);
+  lv_obj_delete(holder.raw());
+}
+
+// A twist with .y alone moves the sheet down or up by where its middle goes; the direction that nothing
+// follows stays in the middle of the widget, to the pixel.
+crui::task<> follow_a_twist_and_one_way(crui::obj sheet) {
+  co_await crui::dragged(sheet, {.turn = crui::with_twist(heading), .y = crui::with_finger(down_the_sheet, -far * px, far * px)});
+  ++drags;
+}
+void a_twist_with_one_direction_turns_about_the_middle(crui::application& app, crui::touch<>& panel, crui::obj sheet) {
+  reset();
+  auto holder = owner();
+  check(crui::spawn(follow_a_twist_and_one_way(sheet), holder));
+  const exact own_before = own_point(sheet);
+  panel.press(0, {100, 100});
+  read(app);
+  panel.press(1, {140, 100});
+  read(app);
+  panel.move(0, {120, 80});
+  panel.move(1, {120, 120});
+  read(app);
+  read(app);
+  check(heading.get() == crui::decidegrees{900});
+  check(own_point(sheet).y - 100 == own_before.x - 120);
+  lift_all(app, panel);
+  lv_obj_delete(holder.raw());
+}
+
 // The scale stops at its limits while the fingers go on, and comes back as soon as they do.
 void a_scale_stays_between_its_limits(crui::application& app, crui::touch<>& panel, crui::obj sheet) {
   reset();
@@ -663,6 +890,11 @@ void nothing_is_left(crui::application& app, crui::touch<>& panel, crui::obj she
 int violation(crui::obj sheet, std::string_view which) {
   using namespace std::string_view_literals;
   static crui::state<crui::length> share{crui::length{10 * pct}};
+  if (which == "too_large"sv) static_cast<void>(crui::with_pinch(zoom, smallest, crui::scale{(1 << 20) + 1}));
+  if (which == "negative_size"sv) static_cast<void>(crui::with_pinch(zoom, crui::scale{-1}, largest));
+  if (which == "percent_under_a_twist"sv)
+    static_cast<void>(crui::dragged(sheet, {.turn = crui::with_twist(heading),
+                                            .y = crui::with_finger(share, crui::length{0 * pct}, crui::length{50 * pct})}));
   if (which == "limits_out_of_order"sv) static_cast<void>(crui::with_pinch(zoom, largest, smallest));
   if (which == "no_size"sv) static_cast<void>(crui::with_pinch(zoom, crui::scale{0}, largest));
   if (which == "percent_under_two_fingers"sv)
@@ -685,6 +917,7 @@ int main(int argc, char** argv) {
   const crui::obj tile = root->get<"tile">();
   if (argc == 2) return violation(sheet, argv[1]);
 
+  the_first_fling_of_a_program_is_thrown(app, panel, sheet);
   a_pinch_sizes_about_the_fingers(app, panel, sheet);
   a_scale_state_below_its_limits_is_no_divisor(app, panel, sheet);
   a_twist_turns_about_the_fingers(app, panel, sheet);
@@ -695,6 +928,16 @@ int main(int argc, char** argv) {
   a_second_finger_joins_a_drag(app, panel, sheet);
   a_staggered_lift_is_no_throw(app, panel, sheet);
   a_scale_stays_between_its_limits(app, panel, sheet);
+  a_pinch_below_its_limit_places_as_the_limit(app, panel, sheet);
+  a_twist_with_one_direction_turns_about_the_middle(app, panel, sheet);
+  limits_that_are_a_range();
+  a_heading_goes_round();
+  a_scale_needs_one_direction_only(app, sheet);
+  a_finger_at_rest_is_a_tap(app, panel, sheet, tile);
+  a_fling_after_two_fingers_is_thrown(app, panel, sheet);
+  two_fingers_that_leave_together_throw_nothing(app, panel, sheet);
+  a_throw_comes_back_after_its_window(app, panel, sheet);
+  an_animation_started_during_a_drag_runs(app, panel, sheet);
   a_slow_twist_turns_whole_degrees(app, panel, sheet);
   a_pointer_drags_what_two_fingers_drag(app, mouse, sheet);
   a_state_of_the_task_may_end_the_task(app, panel, sheet);

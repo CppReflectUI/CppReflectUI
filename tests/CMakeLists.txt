@@ -140,10 +140,16 @@ foreach(case nothing_moves limits_out_of_order limit_in_percent)
 endforeach()
 # Two fingers (crui/touch.hpp): the arithmetic of a pinch and a twist, and a touch read by read.
 cppreflectui_test(touch)
+# Feeding a feed that leads to no touch ends the program.
+foreach(case feed_of_nothing report_of_nothing)
+  add_test(NAME touch_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:touch> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 cppreflectui_test(pinch)
 cppreflectui_test(dragged_two)
 # A scale with no size or with its limits the wrong way round, and a percentage under two fingers, end the program.
-foreach(case limits_out_of_order no_size percent_under_two_fingers)
+foreach(case limits_out_of_order no_size percent_under_two_fingers too_large negative_size percent_under_a_twist)
   add_test(NAME dragged_two_violation_${case}
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:dragged_two> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
@@ -585,7 +591,23 @@ target_link_libraries(image PRIVATE cppreflectui::cppreflectui cppreflectui_warn
 add_test(NAME image COMMAND image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/image.png)
 cppreflectui_test(image_alone)
 cppreflectui_test(pixels)
+# A place outside a picture, on each side of each direction, ends the program. The sides are 16.
+foreach(place put:-1:0 put:16:0 put:17:0 put:0:-1 put:0:16 put:0:17 row:0:-1 row:0:16 row:0:17)
+  string(REPLACE ":" ";" arguments "${place}")
+  list(GET arguments 0 call)
+  list(GET arguments 1 x)
+  list(GET arguments 2 y)
+  add_test(NAME pixels_violation_${call}_${x}_${y}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:pixels> "-DCASE=${call};${x};${y}"
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 cppreflectui_test(painted)
+# A column outside the line being painted ends the program.
+foreach(column before after further)
+  add_test(NAME painted_violation_${column}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:painted> -DCASE=${column}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 cppreflectui_test(collage)
 # The same collage with a data cache so small that a turned collage is copied in strips.
 add_executable(collage_cache collage.cpp)
@@ -1765,6 +1787,8 @@ cppreflectui_compile_fail(missing_header_encoded_image "crui::encoded_image is i
 cppreflectui_compile_fail(missing_header_painted "crui::painted is in <crui/painted.hpp>: add #include <crui/painted.hpp>")
 cppreflectui_compile_fail(painted_wrong_function "crui::painted takes a function of a line and the values of the states")
 cppreflectui_compile_fail(painted_not_a_state "crui::painted follows states: each argument after the function is a crui::state or a crui::computed")
+cppreflectui_compile_fail(painted_line_copied "a painted line is only good while the function it was given to runs")
+cppreflectui_compile_fail(painted_line_assigned "a painted line is only good while the function it was given to runs")
 cppreflectui_compile_fail(missing_header_collage "crui::collage is in <crui/collage.hpp>: add #include <crui/collage.hpp>")
 cppreflectui_compile_fail(missing_header_collage_pictures "crui::collage_pictures is in <crui/collage.hpp>: add #include <crui/collage.hpp>")
 cppreflectui_compile_fail(collage_no_slots "collage_slots")
@@ -1790,6 +1814,10 @@ cppreflectui_compile_fail_message(collage_place_wrong_type static_assert "crui: 
 cppreflectui_compile_fail(missing_header_pixels "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(missing_header_pixel_room "crui::pixel_room is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(pixels_temporary_room "the picture keeps the address of its room: declare the room first")
+cppreflectui_compile_fail(pixels_copied "the widgets that follow a crui::pixels keep its address")
+cppreflectui_compile_fail(pixels_assigned "the widgets that follow a crui::pixels keep its address")
+cppreflectui_compile_fail(pixel_room_no_size "pixel_size")
+cppreflectui_compile_fail(pixels_no_size "pixel_size")
 cppreflectui_compile_fail(missing_header_runtime "crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>")
 cppreflectui_compile_fail(missing_header_one_of "crui::one_of is in <crui/one_of.hpp>: add #include <crui/one_of.hpp>")
 cppreflectui_compile_fail(missing_header_pointer "crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>")

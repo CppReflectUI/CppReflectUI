@@ -14,6 +14,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstdio>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -46,6 +48,36 @@ static_assert(steps_are(9, -3, 7, 1, 4));    // 6, 3 and 0
 static_assert(steps_are(5, 0, 6, 0, 100));   // no step: all of them or none
 static_assert(steps_are(6, 0, 6, 0, 0));
 static_assert(steps_are(-1, 0, 6, 0, 0));
+static_assert(steps_are(0, 0, 6, 0, 100));   // the first place is inside
+static_assert(steps_are(-2, 1, 6, 2, 8));    // a step of one
+
+// floor_div and ceil_div against the meaning of the words, over every sign and remainder.
+consteval bool divides_down_and_up() {
+  constexpr int most = 20;
+  for (int a = -most; a <= most; ++a)
+    for (int b = -most; b <= most; ++b) {
+      if (b == 0) continue;
+      const std::int64_t down = crui::detail::floor_div(a, b), up = crui::detail::ceil_div(a, b);
+      // down is the greatest whole number not above a / b, up the least not below it.
+      const auto not_above = [&](std::int64_t q) { return b > 0 ? q * b <= a : q * b >= a; };
+      const auto not_below = [&](std::int64_t q) { return b > 0 ? q * b >= a : q * b <= a; };
+      if (!not_above(down) || not_above(down + 1) || !not_below(up) || not_below(up - 1)) return false;
+    }
+  return true;
+}
+static_assert(divides_down_and_up());
+
+// Each form of LVGL has its own line and its own size; the rest have none.
+using crui::detail::line_form;
+using crui::detail::line_form_of;
+static_assert(line_form_of(LV_COLOR_FORMAT_RGB565) == line_form::rgb565);
+static_assert(line_form_of(LV_COLOR_FORMAT_RGB565_SWAPPED) == line_form::rgb565_swapped);
+static_assert(line_form_of(LV_COLOR_FORMAT_RGB888) == line_form::rgb888);
+static_assert(line_form_of(LV_COLOR_FORMAT_XRGB8888) == line_form::xrgb8888);
+static_assert(line_form_of(LV_COLOR_FORMAT_ARGB8888) == line_form::argb8888);
+static_assert(!line_form_of(LV_COLOR_FORMAT_A8));
+static_assert(crui::detail::bytes_of(line_form::rgb565) == 2 && crui::detail::bytes_of(line_form::rgb888) == 3 &&
+              crui::detail::bytes_of(line_form::argb8888) == 4);
 
 // ---- the display ------------------------------------------------------------------------------------
 
@@ -420,12 +452,102 @@ void a_strip_fits_the_data_cache(crui::application&) {
   check(strip_width(cache, stride, at(900, 16), 7) == 7);
 }
 
+// ---- the sines a turned picture walks by -------------------------------------------------------------
+
+// Exactly 1 and -1 where the sine is, and between two whole degrees the part of the way between their sines.
+void the_sines_are_exact_where_it_matters() {
+  using crui::detail::sine_of;
+  using crui::detail::sine_of_degrees;
+  constexpr std::int32_t one = crui::detail::whole_step;
+  check(sine_of_degrees(90) == one && sine_of_degrees(270) == -one);
+  check(sine_of_degrees(0) == 0 && sine_of_degrees(180) == 0);
+  check(sine_of_degrees(89) < one && sine_of_degrees(91) < one && sine_of_degrees(269) > -one && sine_of_degrees(271) > -one);
+  check(std::abs(sine_of_degrees(30) - one / 2) <= one / 1000);
+  check(sine_of(305) == sine_of_degrees(30) + (sine_of_degrees(31) - sine_of_degrees(30)) / 2);
+  check(sine_of(-3595) == sine_of(5) && sine_of(-295) == sine_of(3305) && sine_of(-10805) == sine_of(3595));
+  check(sine_of(-8105) == sine_of(2695));  // two turns back and between two degrees
+}
+
+// ---- a part of a line -------------------------------------------------------------------------------
+
+int part_left = 0, part_right = 0, part_width = 0;
+
+// Red in the first and the last column that may be written, green between them.
+void draw_ends(crui::painted_line& line, crui::length) {
+  if (line.y() != 20) return;
+  part_left = line.left(), part_right = line.right(), part_width = line.width();
+  line.fill(green);
+  line.put(line.left(), red);
+  line.put(line.right() - 1, red);
+}
+
+constinit crui::state<crui::length> unused{crui::length{0 * px}};
+constexpr auto ends = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare(crui::rgb(0x000000))},
+  crui::group({.id = "sheet", .scroll_dir = "none", .size = {sheet * px, sheet * px}, .x = sheet_at * px, .y = sheet_at * px,
+               .style = bare(crui::rgb(under))},
+              crui::painted(&draw_ends, unused))
+);
+
+// When LVGL draws a part of the widget, the line is that part, and its columns are the widget's.
+void a_part_of_a_line_is_that_part() {
+  auto root = crui::mount<ends>(crui::screen_active());
+  check(root.has_value());
+  if (!root) return;
+  draw_now();
+  check(part_left == 0 && part_right == sheet && part_width == sheet);
+  constexpr int from = 10, to = 30;  // columns of the sheet, the last one in
+  const lv_area_t part{sheet_at + from, sheet_at, sheet_at + to, sheet_at + sheet - 1};
+  lv_obj_invalidate_area(root->get<"sheet">().raw(), &part);
+  draw_now();
+  check(part_left == from && part_right == to + 1 && part_width == sheet);
+  check(near(on_sheet(from, 20), 0xff0000) && near(on_sheet(to, 20), 0xff0000) && near(on_sheet(from + 1, 20), 0x00ff00));
+  check(near(on_sheet(to - 1, 20), 0x00ff00));
+}
+
+// A line says the width of its widget and its height, each as its own.
+int wide_width = 0, wide_height = 0;
+void measure(crui::painted_line& line, crui::length) { wide_width = line.width(), wide_height = line.height(); }
+constexpr auto wide = crui::group({.size = {sheet * px, (sheet / 2) * px}}, crui::painted(&measure, unused));
+
+void a_line_knows_the_size_of_its_widget() {
+  auto root = crui::mount<wide>(crui::screen_active());
+  check(root.has_value());
+  draw_now();
+  check(wide_width > 0 && wide_height > 0 && wide_width == 2 * wide_height);
+}
+
+// ---- a column outside the line ends the program -----------------------------------------------------
+
+std::string_view outside_column;
+
+void draw_outside(crui::painted_line& line, crui::length) {
+  if (outside_column == "before") line.put(line.left() - 1, red);
+  if (outside_column == "after") line.put(line.right(), red);
+  if (outside_column == "further") line.put(line.right() + 1, red);
+}
+
+constexpr auto outside = crui::group({.size = {sheet * px, sheet * px}}, crui::painted(&draw_outside, unused));
+
+int violation(lv_display_t* display, std::string_view which) {
+  static std::array<std::uint32_t, across * band_lines> lines;
+  lv_display_set_buffers(display, lines.data(), nullptr, sizeof lines, LV_DISPLAY_RENDER_MODE_PARTIAL);
+  lv_display_set_flush_cb(display, [](lv_display_t* on, const lv_area_t*, std::uint8_t*) { lv_display_flush_ready(on); });
+  outside_column = which;
+  auto root = crui::mount<outside>(crui::screen_active());
+  draw_now();
+  std::printf("no contract violation\n");
+  return root ? 0 : 1;
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
   crui::application app;
   lv_display_t* display = lv_display_create(across, across);
   if (display == nullptr) return 1;
+  if (argc == 2) return violation(display, argv[1]);
+  the_sines_are_exact_where_it_matters();
   band.before.fill(guard);
   band.after.fill(guard);
   for (const lv_color_format_t each : {LV_COLOR_FORMAT_NATIVE, LV_COLOR_FORMAT_RGB565, LV_COLOR_FORMAT_RGB565_SWAPPED,
@@ -450,6 +572,8 @@ int main() {
     a_strip_fits_the_data_cache(app);
     a_sheet_that_is_see_through_is_still_painted(app);
     a_snapshot_holds_what_is_painted(app);
+    a_part_of_a_line_is_that_part();
+    a_line_knows_the_size_of_its_widget();
     if (failures != before) std::printf("in color format %d\n", static_cast<int>(each));
   }
   return failures == 0 ? 0 : 1;
