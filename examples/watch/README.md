@@ -4,7 +4,7 @@ A watch on a round display of 466 px, built from the mock-up in [design/watch](.
 
 | Screen | Picture | What the bezel does |
 |---|---|---|
-| Watch face | ![The watch face](../../docs/media/watch-face.png) | A turn shows the next screen, or the one before |
+| Watch face | ![The watch face](../../docs/media/watch-face.png) | A turn is the volume at once, and shows its ring |
 | Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the five tiles, a press presses the focused one: the link to the phone, whether a notification shows at once, the mute of the speaker, the torch, the panel's brightness |
 | Volume | ![The volume ring](../../docs/media/watch-volume.png) | A turn is one step of the volume, 5 % |
 | Launcher | ![The launcher](../../docs/media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
@@ -14,7 +14,7 @@ A watch on a round display of 466 px, built from the mock-up in [design/watch](.
 | Map options | ![The options of the route](../../docs/media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Messages | ![Three messages in a list](../../docs/media/watch-messages.png) | A tap on a message opens it; DISMISS clears it on the phone too |
 | Notification | ![A message](../../docs/media/watch-notification.png) | A turn moves the focus between the two answers |
-| Media player | ![The player](../../docs/media/watch-media.png) | A turn is the next track, or the one before |
+| Media player | ![The player](../../docs/media/watch-media.png) | A turn is one step of the volume, and the ring shows it; a swipe to the left is the next track, one to the right the track before; a press pauses and plays. On the board it plays the MP3 files of the card |
 | Agenda | ![Today's entries](../../docs/media/watch-agenda.png) | A turn brings the next entry to the centre |
 
 The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next, and a turn of the bezel on the face is the volume at once. A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge goes back from every screen (`crui::navigator`). On the face that swipe brings the launcher, which a swipe down from the top edge sends back too. An application takes the launcher's place, so the way back from it is the face; a message comes over the open screen, so the way back from it is that screen.
@@ -39,7 +39,7 @@ Today shows where the day stands: an entry that is over is an outline, and the o
 
 The list is a `crui::list` shown through a window (`crui::each_visible`): the window keeps the widgets of six rows, the ones the face shows and the two its edges cut, whatever the length of the day. The list stands at one place, a state; a drag moves the state with the finger (`crui::dragged`) and an animation moves it to the choice. A change of the day fills the same list again, and the same six rows show it.
 
-What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played.
+What a device would measure stands still here: the time of day, the distance to the turn, how far a track has played. On the board the player is told what the card's music does ([the music](../../docs/watch.md#the-music)).
 
 Every screen that is no watch face shows the time of day at the top.
 
