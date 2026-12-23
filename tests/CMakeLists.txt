@@ -591,6 +591,16 @@ target_link_libraries(image PRIVATE cppreflectui::cppreflectui cppreflectui_warn
 add_test(NAME image COMMAND image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/image.png)
 cppreflectui_test(image_alone)
 cppreflectui_test(pixels)
+# A place outside a picture, on each side of each direction, ends the program. The sides are 16.
+foreach(place put:-1:0 put:16:0 put:17:0 put:0:-1 put:0:16 put:0:17 row:0:-1 row:0:16 row:0:17)
+  string(REPLACE ":" ";" arguments "${place}")
+  list(GET arguments 0 call)
+  list(GET arguments 1 x)
+  list(GET arguments 2 y)
+  add_test(NAME pixels_violation_${call}_${x}_${y}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:pixels> "-DCASE=${call};${x};${y}"
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 cppreflectui_test(painted)
 cppreflectui_test(collage)
 # The same collage with a data cache so small that a turned collage is copied in strips.
@@ -1796,6 +1806,10 @@ cppreflectui_compile_fail_message(collage_place_wrong_type static_assert "crui: 
 cppreflectui_compile_fail(missing_header_pixels "crui::pixels is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(missing_header_pixel_room "crui::pixel_room is in <crui/pixels.hpp>: add #include <crui/pixels.hpp>")
 cppreflectui_compile_fail(pixels_temporary_room "the picture keeps the address of its room: declare the room first")
+cppreflectui_compile_fail(pixels_copied "the widgets that follow a crui::pixels keep its address")
+cppreflectui_compile_fail(pixels_assigned "the widgets that follow a crui::pixels keep its address")
+cppreflectui_compile_fail(pixel_room_no_size "pixel_size")
+cppreflectui_compile_fail(pixels_no_size "pixel_size")
 cppreflectui_compile_fail(missing_header_runtime "crui::runtime is in <crui/runtime.hpp>: add #include <crui/runtime.hpp>")
 cppreflectui_compile_fail(missing_header_one_of "crui::one_of is in <crui/one_of.hpp>: add #include <crui/one_of.hpp>")
 cppreflectui_compile_fail(missing_header_pointer "crui::pointer is in <crui/pointer.hpp>: add #include <crui/pointer.hpp>")
