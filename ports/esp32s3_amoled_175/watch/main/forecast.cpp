@@ -45,6 +45,13 @@ std::optional<weather> read(std::string_view answer) {
   return weather{.sky_code = whole(*sky), .now = whole(*now), .highest = whole(*high), .lowest = whole(*low)};
 }
 
+std::optional<std::chrono::seconds> zone(std::string_view answer) {
+  const auto ahead = number(answer, "{"sv, R"("utc_offset_seconds":)"sv);
+  constexpr double seconds_a_day = 24 * 60 * 60;
+  if (!ahead || !(std::abs(*ahead) < seconds_a_day)) return std::nullopt;
+  return std::chrono::seconds{std::lround(*ahead)};
+}
+
 std::optional<std::size_t> address(int latitude, int longitude, std::span<char> into) {
   constexpr std::size_t longest_number = 12;
   char north[longest_number], east[longest_number];

@@ -7,6 +7,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
+#include <clock.hpp>
 #include <net.hpp>
 #include <place.hpp>
 
@@ -40,6 +41,7 @@ bool fetch_once() {
   const board::place coarse = board::coarse(*here);
   if (!forecast::address(coarse.latitude, coarse.longitude, address)) return false;
   const auto came = board::fetch(address, answer);
+  if (const auto ahead = came ? forecast::zone(std::string_view{answer, *came}) : std::nullopt) board::told_zone(*ahead);
   const auto read = came ? forecast::read(std::string_view{answer, *came}) : std::nullopt;
   // The answer repeats the place, so nothing of it is said here.
   ESP_LOGI(tag, "%s", read ? "an answer was read" : "no answer was read");

@@ -28,7 +28,7 @@ set(scenarios face_quick_settings face_torch face_volume face_volume_buttons fac
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
     launcher_finger_way launcher_tap launcher_memory map_place map_drag map_here map_zoom map_menu map_names
     map_edges map_pinch map_twist route_and_back route_choices message_dismiss message_arrives message_list
-    message_mute button_readable message_way_back message_over_torch)
+    message_mute button_readable message_way_back message_over_torch message_long)
 add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios})
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
@@ -75,6 +75,9 @@ add_executable(board_place_text ${port}/board/tests/place_text.cpp ${port}/board
 target_include_directories(board_place_text PRIVATE ${port}/board/include)
 add_executable(board_forecast ${port}/watch/tests/forecast.cpp ${port}/watch/main/forecast.cpp)
 target_include_directories(board_forecast PRIVATE ${port}/watch/main)
+add_executable(board_local_clock ${port}/board/tests/local_clock.cpp ${port}/board/local_clock.cpp)
+target_include_directories(board_local_clock PRIVATE ${port}/board/include)
+target_compile_features(board_local_clock PRIVATE cxx_std_26)
 add_executable(board_touch_report ${port}/board/tests/touch_report.cpp)
 target_include_directories(board_touch_report PRIVATE ${port}/board/include)
 target_link_libraries(board_touch_report PRIVATE cppreflectui::cppreflectui)
@@ -90,7 +93,7 @@ target_include_directories(board_tile_store PRIVATE ${port}/watch/main ${CMAKE_C
 target_compile_features(board_tile_store PRIVATE cxx_std_26)
 add_executable(board_card_sector ${port}/board/tests/card_sector.cpp)
 target_include_directories(board_card_sector PRIVATE ${port}/board)
-foreach(check board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store)
+foreach(check board_local_clock board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()

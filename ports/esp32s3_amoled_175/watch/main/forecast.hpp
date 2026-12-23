@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -21,6 +22,10 @@ struct weather {
 
 // Reads the service's answer, and nothing from an answer that lacks one of the four values.
 std::optional<weather> read(std::string_view answer);
+
+// How far the local time of the place is ahead of the universal time, which the same answer says; nothing
+// from an answer that does not say it.
+std::optional<std::chrono::seconds> zone(std::string_view answer);
 
 // Writes the address that asks for the weather of a place into `into`, and says its length; nothing when it
 // does not fit. The place is in millionths of a degree and is written with two decimals, so give it a place

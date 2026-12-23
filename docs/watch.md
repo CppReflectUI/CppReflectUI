@@ -1092,7 +1092,8 @@ The build downloads LVGL, at the release CppReflectUI pins, and the board's driv
 
 What the board fills in needs something beside it:
 
-- The time of day and the notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows. Until then the clock stands still.
+- The time of day comes from a time server over Wi-Fi or from an iPhone, whichever answers first. A server knows no time zone: the watch takes it from the iPhone or from the weather's answer for the wearer's place, and keeps it for the next start. Until it knows both, the clock stands still.
+- The notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows.
 - The weather and the map need Wi-Fi: `python3 tools/board_wifi.py <port>` (it needs pyserial) asks for the network and sends it to the watch, which keeps it in its flash, not encrypted.
 - They also need a place, which comes from the satellite receiver that only the -G version of the board has.
 

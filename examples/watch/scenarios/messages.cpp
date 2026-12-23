@@ -15,6 +15,13 @@ namespace {
 
 constexpr message_id mail_id{40};
 constexpr const char* mail_title = "Zażółć gęślą jaźń i jeszcze raz";
+constexpr message letter{
+  mail_id,
+  "EMAIL",
+  "The weekly letter",
+  "Seven walks for the winter, a new map of the hills, and the hut that opens again. "
+  "Read on for the trains, the last places on the bus and the photographs of last month."
+};
 // The mute's tile, the right one of the row above the middle of the face.
 constexpr int to_a_tile = (sig.space._3->raw() + tok.size.target->raw()) / 2;
 constexpr crui::point mute_tile{across / 2 + 2 * to_a_tile, across / 2 - to_a_tile};
@@ -187,12 +194,49 @@ crui::task<> the_torch_under_a_message(crui::scenario& s, stage on) {
   s.done();
 }
 
+crui::area place_on(stage on, std::string_view text) {
+  return crui::track<2>{crui::widget_with_text(on.display, text)}.first().where;
+}
+
+// Whether the title stands in full below the time of day, as a message that was just opened shows it.
+bool starts_at_its_title(stage on) {
+  const crui::area time = place_on(on, clock.get());
+  return place_on(on, letter.title).y >= time.y + time.height;
+}
+
+crui::task<> a_long_message_is_read(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  s.step("A message longer than the screen arrives");
+  receive(letter, true);
+  co_await crui::sleep(settled);
+  s.expect("It is shown from its title", shows(on, letter.title) && starts_at_its_title(on));
+  s.step("Put it away, open another from the list, and the long one arrives again");
+  put_message_away();
+  co_await crui::sleep(settled);
+  open_message(messages[1].id);
+  co_await crui::sleep(settled);
+  co_await tap(on, centre);
+  receive(letter, true);
+  co_await crui::sleep(settled);
+  s.expect("It is shown from its title again", shows(on, letter.title) && starts_at_its_title(on));
+  s.step("Drag it up to its end");
+  for (int i = 0; i < 2; ++i) co_await drag(on, {.from = centre, .down_by = -long_way});
+  s.expect("Its answers are in sight", place_on(on, "CLOSE").y < across);
+  const crui::area time = place_on(on, clock.get()), title = place_on(on, letter.title);
+  s.expect(
+    "Nothing of it shows beside the time",
+    time.y <= 0 && time.x <= title.x && time.width >= title.width
+  );
+  s.done();
+}
+
 constexpr entry journeys[] = {
   {"message_dismiss", "The wearer dismisses a message", &a_message_is_dismissed},
   {"message_arrives", "A message arrives over the open screen", &a_message_arrives},
   {"message_list", "The list keeps the newest eight", &the_list_keeps_the_newest},
   {"message_mute", "The mute keeps the watch silent", &the_mute_keeps_it_silent},
   {"message_way_back", "The way back past a message", &the_way_back_past_a_message},
+  {"message_long", "A message longer than the screen", &a_long_message_is_read},
   {"message_over_torch", "A message over the torch", &the_torch_under_a_message},
 };
 
