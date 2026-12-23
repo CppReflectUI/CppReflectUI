@@ -993,7 +993,7 @@ constexpr auto running(crui::tree_node auto... icons) {
   return crui::button(
     {
       .hidden     = crui::bind(Hidden),
-      .style      = crui::look<"tile">,
+      .style      = crui::look<"tile tile-running">,
       .on_clicked = [] { nav.go(Opens); },
     },
     icons...,
