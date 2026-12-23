@@ -72,6 +72,8 @@ struct weather_told {
   const char* from;
 };
 void set_weather(weather_told told);
+// An invented weather, for a host that fetches none.
+void set_sample_weather();
 
 //! [player-told]
 // What a platform that plays music tells the player's page: what plays, how far it has played and how long it

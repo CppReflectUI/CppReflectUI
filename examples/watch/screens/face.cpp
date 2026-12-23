@@ -2,6 +2,7 @@
 
 #include "pages.hpp"
 #include "running.hpp"
+#include "sky.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
@@ -19,9 +20,8 @@ namespace {
 using namespace crui::units;
 
 //! [face]
-// What the face shows. The platform's clock and sensors write them; here they stand still.
+// What a sensor will write; here they stand still.
 constinit crui::state steps{crui::counter{6420}};
-constinit crui::state pulse{crui::counter{64}};
 constinit crui::state battery{crui::counter{82}};
 
 // The day's activity, in hundredths of the goal: the ring.
@@ -36,6 +36,23 @@ constexpr auto complication(crui::tree_node auto value, const char* what) {
     crui::label({.text = what, .style = crui::look<"muted"> | label_text})
   );
 }
+
+// The weather among the complications: how warm it is and what the sky does. A press opens its screen.
+constinit crui::computed no_weather{[](bool known) { return !known; }, weather_known};
+constinit crui::computed sky_word{
+  [](bool known, const char* word) { return known ? word : "WEATHER"; }, weather_known, sky_now
+};
+constexpr auto sky = crui::group(
+  {
+    .style      = crui::look<"complication complication-key">,
+    .on_clicked = [] { nav.go(screen::weather); },
+  },
+  crui::label(
+    {.hidden = crui::bind(no_weather), .text = crui::bind(warmth, "{}°"), .style = numeral_text}
+  ),
+  crui::label({.hidden = crui::bind(weather_known), .text = "--", .style = numeral_text}),
+  crui::label({.text = crui::bind(sky_word), .style = crui::look<"muted"> | label_text})
+);
 
 //! [face-running]
 // What runs takes the place of the complications: a tile for each, which opens its screen.
@@ -120,7 +137,7 @@ constexpr auto face = crui::group(
         .style  = crui::look<"complications">,
       },
       complication(crui::label({.text = crui::bind(steps, "{}"), .style = numeral_text}), "STEPS"),
-      complication(crui::label({.text = crui::bind(pulse, "{}"), .style = numeral_text}), "BPM"),
+      sky,
       complication(
         crui::label({.text = crui::bind(battery, "{}%"), .style = numeral_text}), "BATTERY"
       )

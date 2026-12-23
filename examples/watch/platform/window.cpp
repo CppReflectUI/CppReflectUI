@@ -28,5 +28,6 @@ int main() {
   crui::encoder wheel{display, window};  // before the widgets: they join its focus order
   if (!watch::start(display.screen())) return 2;
   watch::receive_samples();
+  watch::set_sample_weather();
   return app.run();  // until the window is closed
 }

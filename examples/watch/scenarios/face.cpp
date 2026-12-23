@@ -3,6 +3,7 @@
 #include "scenarios.hpp"
 
 #include "../screens/pages.hpp"
+#include "../screens/sky.hpp"
 
 namespace watch::scenarios {
 
@@ -146,12 +147,31 @@ crui::task<> a_swipe_back_during_a_slide(crui::scenario& s, stage on) {
   s.done();
 }
 
+crui::task<> the_weather_from_the_face(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  s.expect("The face says how warm it is, and the sky", shows(on, "12°") && shows(on, "CLOUDY"));
+  s.step("Tap the weather");
+  co_await tap_on(s, on, "12°");
+  s.expect("The weather is open", nav.current() == screen::weather && shows(on, "HIGH 14"));
+  s.step("Swipe up from the bottom edge");
+  co_await pull_up(on);
+  s.expect("The face is back", shows(on, date.get()));
+  s.step("Start as a watch that was told no weather");
+  weather_known = false;
+  co_await crui::sleep(settled);
+  s.expect("The face shows no number for it", shows(on, "--") && !shows(on, "12°"));
+  co_await tap_on(s, on, "--");
+  s.expect("Neither does its screen", nav.current() == screen::weather && !shows(on, "HIGH 14"));
+  s.done();
+}
+
 constexpr entry journeys[] = {
   {"face_quick_settings", "The quick settings come over the face and leave", &the_quick_settings},
   {"face_torch", "The torch opens from its tile and goes out", &the_torch_from_its_tile},
   {"face_volume", "The bezel on the face is the volume", &the_bezel_is_the_volume},
   {"face_volume_buttons", "The two buttons of the volume", &the_buttons_of_the_volume},
   {"face_beside", "The pages beside the face", &the_pages_beside_the_face},
+  {"face_weather", "The weather on the face opens its screen", &the_weather_from_the_face},
   {"face_swipe_back", "A swipe back during a slide is taken", &a_swipe_back_during_a_slide},
 };
 

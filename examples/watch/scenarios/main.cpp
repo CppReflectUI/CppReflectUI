@@ -125,6 +125,7 @@ int main(int argc, char** argv) {
   crui::touch panel{display};  // a second pointer, which knows two fingers
   if (!watch::start(display.screen())) return 4;
   watch::receive_samples();
+  watch::set_sample_weather();
   for (int i = 0; i < 5; ++i) app.advance(tick), app.step();  // past the first refresh
   return run({app, display, finger, knob, panel, &watch::draw_the_town, &contrast_in_tenths}, args);
 }

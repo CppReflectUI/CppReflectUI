@@ -25,7 +25,7 @@ add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/
                scenarios/messages.cpp scenarios/buttons.cpp
                scenarios/music.cpp scenarios/running.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
-set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_swipe_back
+set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
     launcher_finger_way launcher_tap launcher_memory map_place map_drag map_here map_zoom map_menu map_names
     map_edges map_pinch map_twist route_and_back route_choices message_dismiss message_arrives message_list
