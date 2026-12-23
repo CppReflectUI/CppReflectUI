@@ -31,7 +31,7 @@ constexpr auto tile(const char* text, const auto& tint) {
         .text_font     = type(t.text_font),
         .width         = t.width,
       },
-      .style_pressed = {.bg_opa = t.pressed.bg_opa},
+      .style_pressed = {.bg_opa = t.pressed.bg_opa, .recolor_opa = t.pressed.recolor_opa},
     },
     crui::label({.text = text})
   );
