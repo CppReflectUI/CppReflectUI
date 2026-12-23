@@ -149,7 +149,7 @@ endforeach()
 cppreflectui_test(pinch)
 cppreflectui_test(dragged_two)
 # A scale with no size or with its limits the wrong way round, and a percentage under two fingers, end the program.
-foreach(case limits_out_of_order no_size percent_under_two_fingers)
+foreach(case limits_out_of_order no_size percent_under_two_fingers too_large negative_size percent_under_a_twist)
   add_test(NAME dragged_two_violation_${case}
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:dragged_two> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
