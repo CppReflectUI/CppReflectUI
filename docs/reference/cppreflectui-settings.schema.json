@@ -34,6 +34,8 @@
         "raw_integer_state": {"description": "A state, a computed value or a row field of a plain integer, beside a quantity, a crui::counter or a named type.",
           "type": "boolean", "default": false},
         "tokens_legacy_values": {"description": "The forms of a token value from before the Design Tokens Format 2025.10: \"#3366ff\" for a color, \"8px\" or a bare number for a dimension, \"200ms\" for a duration. Only for the time a project's files convert: tools/dtcg_fix.py rewrites a token file.",
+          "type": "boolean", "default": false},
+        "unreadable_text": {"description": "Text that cannot be read, or that the compiler cannot judge: a contrast under 4.5 to 1 (3 to 1 for an icon), in a theme that crui::display_themes names. true turns the check off.",
           "type": "boolean", "default": false}
       }
     },

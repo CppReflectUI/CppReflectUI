@@ -933,7 +933,7 @@ constexpr auto map = crui::group(
     .radius                = tok.size.map_credit_radius->raw(),
     .text                  = "© OpenStreetMap",
     .text_horizontal_align = "center",
-    .style                 = crui::look<"map-credit"> | caption_text,
+    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground),
   }),
   menu
 );
@@ -993,7 +993,7 @@ constexpr auto running(crui::tree_node auto... icons) {
   return crui::button(
     {
       .hidden     = crui::bind(Hidden),
-      .style      = crui::look<"tile">,
+      .style      = crui::look<"tile tile-running">,
       .on_clicked = [] { nav.go(Opens); },
     },
     icons...,

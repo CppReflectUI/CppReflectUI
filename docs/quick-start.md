@@ -38,15 +38,24 @@ constexpr auto ui = crui::column(
 );
 ```
 
-**A main.** Two objects start LVGL and give it a display. The display takes a theme: Signal, which comes with CppReflectUI. `crui::mount` creates the widgets.
+**A look.** Signal is a theme that comes with CppReflectUI. Named here, it is the look of the display, and the compiler checks with it that every text can be read.
+
+<!-- snippet: examples/quick_start/main.cpp theme -->
+```cpp
+// The look of the program: the compiler checks with it that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark>;
+```
+
+**A main.** Two objects start LVGL and give it a display. `crui::mount` creates the widgets.
 
 <!-- snippet: examples/quick_start/main.cpp main -->
 ```cpp
 constinit crui::frame<320, 240> frame;  // the display's memory
 
 int main() {
-  crui::application app;  // LVGL starts; it stops when app goes out of scope
-  crui::display display{app, frame, crui::signal::dark};  // no panel; Signal is the look
+  crui::application app;              // LVGL starts; it stops when app goes out of scope
+  crui::display display{app, frame};  // no panel; its look is the declared one
 
   auto root = crui::mount<ui>(display.screen());  // creates the widgets, and owns them
   if (!root) return 1;

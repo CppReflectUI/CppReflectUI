@@ -21,7 +21,11 @@ constinit crui::pixels chart{room};           // the picture over them
 //! [tree]
 constexpr auto ui = crui::box(
   {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = crui::bind(chart)}),
-  crui::label({.align = "bottom_mid", .text = "Drawn by the program, pixel by pixel"})
+  crui::label({
+    .align = "bottom_mid",
+    .text  = "Drawn by the program, pixel by pixel",
+    .style = crui::contrast_unchecked<"the text is below the picture">,
+  })
 );
 //! [tree]
 

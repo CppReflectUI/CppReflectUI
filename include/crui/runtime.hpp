@@ -46,6 +46,7 @@
 #include <array>
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <span>

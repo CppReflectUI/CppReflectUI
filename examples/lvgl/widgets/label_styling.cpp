@@ -31,7 +31,8 @@ constexpr auto callout = crui::style({
 
 constexpr auto ui = crui::group(
   {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
-  crui::label({.text = "NEW", .style = badge}), crui::label({.text = "Heads up", .style = callout})
+  crui::label({.text = "NEW", .style = badge | original_colors}),
+  crui::label({.text = "Heads up", .style = callout})
 );
 
 }  // namespace

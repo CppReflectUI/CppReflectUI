@@ -17,6 +17,10 @@ constexpr char tokens_json[] = {
 // Every color, radius and opacity of these examples.
 inline constexpr auto tok = crui::tokens<tokens_json>;
 
+// One text of LVGL's examples is fainter than crui asks for. It keeps its colors, because the example is
+// compared with its original pixel for pixel.
+inline constexpr auto original_colors = crui::contrast_unchecked<"the colors are the original's">;
+
 void hello_world(crui::obj screen);  // lv_example_get_started_hello_world
 void slider(crui::obj screen);       // lv_example_get_started_slider
 void styles(crui::obj screen);       // lv_example_get_started_styles

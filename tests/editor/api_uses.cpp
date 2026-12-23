@@ -220,6 +220,12 @@ constexpr crui::theme_styles look = crui::theme({
 });
 static_assert(!look.empty() && crui::theme_styles{}.empty());
 
+// What a text lies on, and why one is not checked.
+constexpr auto on_scrim = card | crui::text_ground(tok.color.ink);
+constexpr auto on_photo = crui::text_ground(tok.color.ink, tok.color.accent) | crui::text_ground(crui::raw(crui::rgb(0x000000)));
+constexpr auto on_video = card | crui::contrast_unchecked<"the user picks the video">;
+constexpr auto no_themes = crui::display_themes<crui::override>;
+
 // ---- fonts and pictures -----------------------------------------------------------
 
 constexpr unsigned char barlow_ttf[] = {
@@ -395,7 +401,7 @@ static_assert(requires { crui::option_text<quality>::of(quality::best); });
 constexpr auto ui = crui::column({.flex_align = {"center", "center", "start"}, .size = {320 * px, 240 * px}})[
     crui::label({.id = "title", .text = "Speed", .style = {.text_font = label_font}}),
     crui::label({.text = crui::bind(speed), .style = {.text_font = crui::raw(odd_font)}}),
-    crui::label({.text = "Aside", .x = crui::bind(indent), .style = {.opa = crui::bind(dimmed)}}),
+    crui::label({.text = "Aside", .x = crui::bind(indent), .style = crui::style({.opa = crui::bind(dimmed)}) | crui::contrast_unchecked<"it fades on purpose">}),
     crui::label({.text = crui::bind(clicks, "{} clicks"), .style = {.text_font = crui::bind(reading)}}),
     crui::arc({.id = "speedo", .range = {0, 240}, .rotation = 90 * deg, .value = crui::bind(speed)}),
     crui::bar({.id = "level", .value = {10, false}, .width = 50 * pct}),
@@ -1042,6 +1048,10 @@ template <>
 inline constexpr crui::design_of<decltype(api_uses::tok)> crui::design<plain_design>{.tokens = api_uses::tok};
 
 // The designs of the two modes, in the order of the enumerators of the state a display follows.
+struct night_panel;
+template <>
+inline constexpr auto crui::display_themes<night_panel> = crui::themes_of<api_uses::look, crui::signal::dark>;
+
 template <>
 inline constexpr crui::mode_designs_of<crui::override, crui::override> crui::mode_designs<crui::override>{};
 

@@ -31,12 +31,15 @@ constexpr auto ui = crui::column(
 
 ## Use Signal
 
-Signal is the design system of this project. Include it and give it to the display:
+Signal is the design system of this project. Include it and name it once, in a header that every file with a tree includes. A display with no theme of its own takes it, and the compiler checks with it that every text can be read ([Text that can be read](contrast.md)):
 
 ```cpp
 #include <crui/signal.hpp>
 
-crui::display display{app, frame, crui::signal::dark};
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark>;
+
+crui::display display{app, frame};
 ```
 
 - `crui::signal::dark` is for indoor devices and OLED screens. `crui::signal::day` is for screens read in sunlight.
@@ -53,7 +56,10 @@ Signal sets numbers and titles in Barlow Condensed and everything else in Barlow
 ```cpp
 #include <crui/signal_type.hpp>
 
-crui::display display{app, frame, crui::signal::dark_with_type};
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark_with_type>;
+
+crui::display display{app, frame};
 ```
 
 - `crui::signal::dark_with_type` and `crui::signal::day_with_type` are `dark` and `day` with Signal's fonts.
@@ -109,7 +115,10 @@ target_link_libraries(app PRIVATE cppreflectui::signal_type)
 ```cpp
 #include <crui/signal_fonts.hpp>      // instead of <crui/signal_type.hpp>
 
-crui::display display{app, frame, crui::signal::dark_with_type};
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark_with_type>;
+
+crui::display display{app, frame};
 crui::label({.text = "21.5", .style = {.text_font = crui::font_of<"text.numeral-m", crui::signal::type_design>}})
 ```
 
@@ -285,7 +294,17 @@ Both Signal headers build their themes from that one description, so a selector 
 
 ## Give it to a display
 
-The theme is the last argument of a display. This function draws the screen with any theme:
+A program names its themes once, and a display with no theme takes the first. This program has two:
+
+<!-- snippet: examples/theme/main.cpp declared -->
+```cpp
+// The two looks: the compiler checks with each that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> =
+  crui::themes_of<crui::signal::dark, paper>;
+```
+
+A display takes one of them as its last argument. This function draws the screen with any of them. A theme that the program does not name stops it when a tree is mounted, because the tree's text was checked on other colours:
 
 <!-- snippet: examples/theme/main.cpp draw -->
 ```cpp
@@ -313,6 +332,16 @@ A display can follow a state: the theme of its value is the display's theme, and
 <!-- snippet: examples/theme_follow/main.cpp mode -->
 ```cpp
 constinit crui::state mode{crui::signal::mode::day};
+```
+
+The program names both, so that the text of every tree is checked in each:
+
+<!-- snippet: examples/theme_follow/main.cpp themes -->
+```cpp
+// The looks that the display changes between: the compiler checks with each that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> =
+  crui::themes_of<crui::signal::day, crui::signal::dark>;
 ```
 
 The themes are given to the display after it is made, in the order of the enumerators:

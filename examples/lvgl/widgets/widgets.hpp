@@ -25,6 +25,10 @@ constexpr char tokens_json[] = {
 // Every color, length and opacity of these examples.
 inline constexpr auto tok = crui::tokens<tokens_json>;
 
+// Some texts of LVGL's examples are fainter than crui asks for. These keep the colors, because each is
+// compared with its original pixel for pixel.
+inline constexpr auto original_colors = crui::contrast_unchecked<"the colors are the original's">;
+
 // Children in the middle of a flex container, on both axes.
 inline constexpr auto centered = crui::style({
   .flex_cross_place = "center",

@@ -76,6 +76,17 @@ constexpr auto paper =
   );
 //! [paper]
 
+}  // namespace
+
+//! [declared]
+// The two looks: the compiler checks with each that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> =
+  crui::themes_of<crui::signal::dark, paper>;
+//! [declared]
+
+namespace {
+
 constinit crui::frame<320, 240> frame;
 
 //! [draw]

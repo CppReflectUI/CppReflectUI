@@ -28,7 +28,11 @@ constexpr auto sun =
 constexpr auto ui = crui::box(
   {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = sky}),
   crui::image({.align = "center", .src = sun}),
-  crui::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
+  crui::label({
+    .align = "bottom_mid",
+    .text  = "Two pictures, no decoder on the device",
+    .style = crui::contrast_unchecked<"the text is below the pictures">,
+  })
 );
 //! [tree]
 

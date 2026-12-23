@@ -2,6 +2,8 @@
 
 // Editor stub of crui/detail/theme_styles.hpp.
 
+#include <crui/config.hpp>
+
 namespace crui {
 
 namespace stub {
@@ -29,6 +31,20 @@ struct theme_access {
   static constexpr theme_styles some() { return theme_styles{true}; }
 };
 
+/// The themes that crui::themes_of lists.
+template <const theme_styles&... T>
+struct theme_list {};
+
 }  // namespace stub
+
+/// The themes that a program gives its display. The text of every tree is checked with each of them:
+///   template <> inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark>;
+template <const theme_styles&... T>
+inline constexpr stub::theme_list<T...> themes_of{};
+
+/// The declaration of the program's themes, in the header that every file with a tree includes. A display starts with
+/// the first.
+template <class = override>
+inline constexpr stub::theme_list<> display_themes{};
 
 }  // namespace crui

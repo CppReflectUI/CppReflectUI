@@ -39,6 +39,24 @@ constexpr stub::style_t on(const char*, stub::style_t s) {
   return s;
 }
 
+/// What the text of a widget, and of the widgets in it, lies on, where the compiler cannot tell. Nothing is drawn:
+///   .style = tok.text.caption | crui::text_ground(tok.color.scrim)
+template <class D = void>
+constexpr stub::style_t text_ground(styled<lv_color_t>) {
+  return {};
+}
+/// The darkest and the lightest colour of the ground: the text must be readable on all between them.
+template <class D = void>
+constexpr stub::style_t text_ground(styled<lv_color_t>, styled<lv_color_t>) {
+  return {};
+}
+
+/// The text of a widget, and of the widgets in it, is not checked, for a reason:
+///   .style = tok.text.caption | crui::contrast_unchecked<"the user picks the photo">
+template <detail::fixed Why>
+  requires(!Why.sv().empty())
+inline constexpr stub::style_t contrast_unchecked{};
+
 namespace stub {
 
 /// Two styles merge with |: what the right one sets wins.

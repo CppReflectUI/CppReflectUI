@@ -12,6 +12,13 @@
 #include <cstddef>
 #include <utility>
 
+//! [themes]
+// The looks that the display changes between: the compiler checks with each that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> =
+  crui::themes_of<crui::signal::day, crui::signal::dark>;
+//! [themes]
+
 namespace coffee {
 
 //! [state]

@@ -88,17 +88,17 @@ static_assert(crui::look<"tile tile-print">.bg_color.set && crui::look<"tile-pri
 constexpr auto tile_ui = crui::button({.id = "tile", .style = crui::look<"tile"> | crui::look<"tile-print">})[
     crui::group({.id = "inner", .style = crui::look<"tile-inner">})];
 
-constexpr auto status_ui = crui::label({.id = "status", .checked = true, .text = "PRINTING", .style = crui::look<"status">});
-constexpr auto later_wins_ui = crui::label({.id = "status", .checked = true, .text = "X", .style = crui::look<"status status-loud">});
+constexpr auto status_ui = crui::label({.id = "status", .checked = true, .text = "PRINTING", .style = crui::look<"status"> | crui::contrast_unchecked<"a test of what a look sets">});
+constexpr auto later_wins_ui = crui::label({.id = "status", .checked = true, .text = "X", .style = crui::look<"status status-loud"> | crui::contrast_unchecked<"a test of what a look sets">});
 constexpr auto padded_ui = crui::box({.id = "padded", .checked = true, .style = crui::look<"padded">});
 constexpr auto gauge_ui = crui::slider({.id = "gauge", .style = crui::look<"gauge">});
 constexpr auto card_ui = crui::box({.id = "card", .style = crui::look<"card">});
-constexpr auto inherit_ui = crui::group({.id = "parent", .style = crui::look<"plain">})[crui::label({.id = "child", .text = "text"})];
+constexpr auto inherit_ui = crui::group({.id = "parent", .style = crui::look<"plain">})[crui::label({.id = "child", .text = "text", .style = crui::contrast_unchecked<"a test of what a look sets">})];
 
 // A look merged with crui::on and with a style: the later one wins, the layers are kept.
 constexpr auto combined_ui = crui::label({.id = "combined", .checked = true,
                                         .style = crui::look<"status"> | crui::on("pressed", {.text_color = tok.color.ink}) |
-                                                 crui::style({.radius = tok.flat.pad_all})});
+                                                 crui::style({.radius = tok.flat.pad_all}) | crui::contrast_unchecked<"a test of what a look sets">});
 
 // Two looks that ask for the same typeface file and size share one drawn font.
 constexpr auto twin_ui = crui::box({.id = "twin", .style = crui::look<"twin">});

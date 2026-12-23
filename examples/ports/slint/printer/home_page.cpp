@@ -17,6 +17,20 @@ constexpr int tiles_height = 2 * tile_height + gap;
 constexpr auto title_font = type(tok.text.title);
 constexpr auto label_font = type(tok.text.label);
 
+// A tile fades from one color to another, from top to bottom.
+constexpr auto tile_look(const auto& colors) {
+  return crui::style({
+    .bg_color      = colors.from,
+    .bg_grad_color = colors.to,
+    .bg_grad_dir   = "ver",
+    .bg_opa        = tok.solid,
+    .pad_all       = tok.space.none,
+    .pad_gap       = tok.tile.gap,
+    .radius        = tok.tile.radius,
+    .shadow_width  = no_shadow,
+  });
+}
+
 // One of the four actions: a colored tile with a picture and a name, centered as one block.
 template <const auto& Icon, class Colors>
 constexpr auto tile(const char* name, const Colors& colors, void (*open)()) {
@@ -25,16 +39,7 @@ constexpr auto tile(const char* name, const Colors& colors, void (*open)()) {
       .flex_align = {"center", "center", "center"},
       .flex_flow  = "column",
       .size       = {tile_width * px, tile_height * px},
-      .style      = crui::style({
-             .bg_color      = colors.from,
-             .bg_grad_color = colors.to,
-             .bg_grad_dir   = "ver",
-             .bg_opa        = tok.solid,
-             .pad_all       = tok.space.none,
-             .pad_gap       = tok.tile.gap,
-             .radius        = tok.tile.radius,
-             .shadow_width  = no_shadow,
-      }),
+      .style      = tile_look(colors) | original_colors,
       .on_clicked = open,
     },
     crui::group(

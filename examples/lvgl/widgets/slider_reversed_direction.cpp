@@ -5,7 +5,9 @@ namespace {
 using namespace widgets;
 using namespace crui::units;
 
-constexpr auto caption = crui::style({.text_color = tok.caption.text});
+constexpr auto caption =
+  crui::style({.text_color = tok.caption.text}) |
+  crui::contrast_unchecked<"LVGL's example lays the caption on the indicator">;
 
 // The same value on a slider that runs from 0 to 100, and on one that runs from
 // 100 down to 0: a larger minimum than maximum turns the direction around.

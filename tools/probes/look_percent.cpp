@@ -35,7 +35,7 @@ constexpr auto label_font = crui::font<barlow>(16 * px);
 constexpr auto ui = crui::group({.id = "page", .size = {320 * px, 240 * px}},
                               crui::box({.id = "wide", .style = crui::look<"pct99">}),
                               crui::image({.id = "photo", .src = photo}),
-                              crui::label({.text = "Hello", .style = {.text_font = crui::raw(label_font)}}));
+                              crui::label({.text = "Hello", .style = crui::style({.text_font = crui::raw(label_font)}) | crui::contrast_unchecked<"it lies on the picture">}));
 
 constinit crui::frame<320, 240> frame;
 

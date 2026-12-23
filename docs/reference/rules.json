@@ -393,6 +393,26 @@
       "evidence": null
     },
     {
+      "id": "checked-10",
+      "quality": "checked",
+      "rule": "Name the themes of the display once, in the header that every file with a tree includes.",
+      "why": "The compiler checks with them that every text can be read, in each state that a style names, and the display takes the first.",
+      "example": "examples/watch/design/design.hpp look",
+      "check": {"by": "compiler", "test": "contrast_low", "message": "error: static assertion failed: crui: the label 'Save' cannot be read: #888888 on #ffffff is a contrast of 3.5, and text needs 4.5 (WCAG 2.2). Give the label another text_color or bg_color."},
+      "guide": "contrast.md",
+      "evidence": null
+    },
+    {
+      "id": "checked-11",
+      "quality": "checked",
+      "rule": "Say what a text lies on where the compiler cannot tell, with `crui::text_ground`; use `crui::contrast_unchecked` only when nothing can be said.",
+      "why": "A stated ground is still checked, and a text that is not checked keeps its reason in the code.",
+      "example": "examples/watch/screens/map.cpp credit",
+      "check": {"by": "compiler", "test": "contrast_picture", "message": "error: static assertion failed: crui: the compiler cannot tell whether the label 'Berlin' can be read: a picture may lie under it. Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<\"the user picks the photo\">."},
+      "guide": "contrast.md",
+      "evidence": null
+    },
+    {
       "id": "expressive-1",
       "quality": "expressive",
       "rule": "Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value.",

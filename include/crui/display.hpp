@@ -33,6 +33,7 @@
 #include <crui/application.hpp>
 #include <crui/detail/deferred.hpp>
 #include <crui/detail/enumerators.hpp>
+#include <crui/detail/lvgl_look.hpp>
 #include <crui/detail/theme_styles.hpp>
 #include <crui/detail/watch.hpp>
 #include <crui/state.hpp>
@@ -316,20 +317,20 @@ struct display_access;
 class display {
  public:
   template <std::int32_t W, std::int32_t H>
-  display(application&, frame<W, H>& memory, theme_styles look = {})
+  display(application&, frame<W, H>& memory, theme_styles look = detail::theme_of_the_program<W>())
       : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_DIRECT) {
     use(look);
   }
 
   template <std::int32_t W, std::int32_t H>
-  display(application& app, frame<W, H>& memory, void (*changed)(area), theme_styles look = {})
+  display(application& app, frame<W, H>& memory, void (*changed)(area), theme_styles look = detail::theme_of_the_program<W>())
       : display(app, memory, look) {
     function_ = reinterpret_cast<void (*)()>(changed);
     call_ = &frame_function;
   }
 
   template <std::int32_t W, std::int32_t H, frame_panel P>
-  display(application& app, frame<W, H>& memory, P& panel, theme_styles look = {}) : display(app, memory, look) {
+  display(application& app, frame<W, H>& memory, P& panel, theme_styles look = detail::theme_of_the_program<W>()) : display(app, memory, look) {
     object_ = &panel;
     call_ = &frame_object<P>;
     adopt(panel);
@@ -343,7 +344,7 @@ class display {
 
   template <std::int32_t W, std::int32_t H, std::int32_t L>
   display(application&, band<W, H, L>& memory, void (*send)(area, std::span<const std::byte>),
-          theme_styles look = {})
+          theme_styles look = detail::theme_of_the_program<W>())
       : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_PARTIAL) {
     use(look);
     function_ = reinterpret_cast<void (*)()>(send);
@@ -351,7 +352,7 @@ class display {
   }
 
   template <std::int32_t W, std::int32_t H, std::int32_t L, band_panel P>
-  display(application&, band<W, H, L>& memory, P& panel, theme_styles look = {})
+  display(application&, band<W, H, L>& memory, P& panel, theme_styles look = detail::theme_of_the_program<W>())
       : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_PARTIAL) {
     use(look);
     object_ = &panel;
@@ -505,6 +506,7 @@ class display {
   display(std::int32_t width, std::int32_t height, std::span<std::byte> memory, lv_display_render_mode_t mode)
       : raw_(lv_display_create(width, height)) {
     contract_assert(raw_ != nullptr);  // LVGL's heap is too small for a display
+    detail::start_lvgl_theme(raw_);
     lv_display_set_driver_data(raw_, this);
     lv_display_set_buffers(raw_, memory.data(), nullptr, static_cast<std::uint32_t>(memory.size()), mode);
     lv_display_set_flush_cb(raw_, &drawn);

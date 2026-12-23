@@ -32,7 +32,11 @@ constexpr auto sun =
 constexpr auto ui = crui::box(
   {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = sky}),
   crui::image({.align = "center", .src = sun}),
-  crui::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
+  crui::label({
+    .align = "bottom_mid",
+    .text  = "Two pictures, no decoder on the device",
+    .style = crui::contrast_unchecked<"the text is below the pictures">,
+  })
 );
 ```
 
@@ -101,7 +105,11 @@ The limit is a project setting, in the [settings file](settings.md):
 constexpr auto ui = crui::box(
   {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = crui::image_of<"sky">}),
   crui::image({.align = "center", .src = crui::image_of<"sun">}),
-  crui::label({.align = "bottom_mid", .text = "Two pictures, no decoder on the device"})
+  crui::label({
+    .align = "bottom_mid",
+    .text  = "Two pictures, no decoder on the device",
+    .style = crui::contrast_unchecked<"the text is below the pictures">,
+  })
 );
 ```
 
@@ -176,7 +184,11 @@ An image follows the picture as it follows a state:
 ```cpp
 constexpr auto ui = crui::box(
   {.size = {320 * px, 240 * px}}, crui::image({.align = "center", .src = crui::bind(chart)}),
-  crui::label({.align = "bottom_mid", .text = "Drawn by the program, pixel by pixel"})
+  crui::label({
+    .align = "bottom_mid",
+    .text  = "Drawn by the program, pixel by pixel",
+    .style = crui::contrast_unchecked<"the text is below the picture">,
+  })
 );
 ```
 

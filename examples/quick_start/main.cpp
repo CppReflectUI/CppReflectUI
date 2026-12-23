@@ -10,6 +10,12 @@ using namespace crui::units;
 using namespace mp_units::si::unit_symbols;
 
 //! [readme]
+//! [theme]
+// The look of the program: the compiler checks with it that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark>;
+//! [theme]
+
 //! [state]
 constinit crui::state speed{0 * km / h};
 
@@ -37,8 +43,8 @@ constexpr auto ui = crui::column(
 constinit crui::frame<320, 240> frame;  // the display's memory
 
 int main() {
-  crui::application app;  // LVGL starts; it stops when app goes out of scope
-  crui::display display{app, frame, crui::signal::dark};  // no panel; Signal is the look
+  crui::application app;              // LVGL starts; it stops when app goes out of scope
+  crui::display display{app, frame};  // no panel; its look is the declared one
 
   auto root = crui::mount<ui>(display.screen());  // creates the widgets, and owns them
   if (!root) return 1;

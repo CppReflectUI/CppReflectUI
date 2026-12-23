@@ -21,6 +21,12 @@ constexpr const auto& sig = crui::signal::dark_tokens;
 
 }  // namespace watch
 
+//! [look]
+// The look of the display: the compiler checks with it that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark>;
+//! [look]
+
 template <>
 inline constexpr crui::design_of<decltype(watch::tok)> crui::design<crui::override>{
   .tokens = watch::tok

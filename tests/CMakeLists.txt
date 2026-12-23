@@ -98,7 +98,7 @@ foreach(preset desktop microcontroller browser)
   cppreflectui_settings(settings_${preset} ${CPPREFLECTUI_SETTINGS_EXAMPLE}/presets/${preset}.json)
   add_test(NAME examples_settings_${preset} COMMAND settings_${preset})
 endforeach()
-# The restrictions change no code: one file with none and with all four.
+# The restrictions change no code: one file with none and with all of them.
 add_library(settings_cost_open OBJECT settings_zero_cost.cpp)
 add_library(settings_cost_closed OBJECT settings_zero_cost.cpp)
 target_compile_options(settings_cost_closed PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/settings/all_forbidden.hpp)
@@ -345,6 +345,17 @@ add_test(NAME unsigned_values_violation_negative
          COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:unsigned_values> -DCASE=negative
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 cppreflectui_test(application)
+# The table that the compiler checks text with says what a running LVGL gives its widgets.
+cppreflectui_test(lvgl_look)
+# Which texts can be read, and that the colours the rule names are the ones LVGL draws.
+cppreflectui_test(contrast)
+cppreflectui_test(contrast_themes)
+# A tree on a display with another look than the one its text was checked with ends the program.
+foreach(case another_theme no_theme mounted_again)
+  add_test(NAME contrast_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:contrast_themes> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 cppreflectui_test(theme)
 # One theme's styles take the place of another's in the widgets that exist.
 cppreflectui_test(theme_restyle)
@@ -681,6 +692,27 @@ add_executable(ports_treadmill ports_treadmill.cpp)
 target_link_libraries(ports_treadmill PRIVATE treadmill_pages cppreflectui_warnings)
 add_test(NAME ports_treadmill COMMAND ports_treadmill ${CMAKE_CURRENT_SOURCE_DIR}/ref/treadmill_)
 
+# The rule that every text can be read (crui/detail/contrast.hpp, docs/contrast.md): each message, and each reason for one.
+cppreflectui_compile_fail_message(contrast_beside static_assert "crui: the compiler cannot tell whether the label 'Berlin' can be read: another widget of the same parent may lie under it. Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<\"the user picks the photo\">.")
+cppreflectui_compile_fail_message(contrast_bound_ground static_assert "crui: the compiler cannot tell whether the label 'Save' can be read: the colour under it follows a state. Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<\"the user picks the photo\">.")
+cppreflectui_compile_fail_message(contrast_bound_text static_assert "crui: the compiler cannot tell whether the label 'Save' can be read: its text colour follows a state. Give the text a constant colour, or a look that follows the mode (crui::mode_look). If it must stay so, say why: .style = ... | crui::contrast_unchecked<\"red and green are both light\">.")
+cppreflectui_compile_fail_message(contrast_faded static_assert "crui: the compiler cannot tell whether the label 'Save' can be read: a layer or a state fades it (.opa_layered, .opa). Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<\"the user picks the photo\">.")
+cppreflectui_compile_fail_message(contrast_gradient static_assert "crui: the compiler cannot tell whether the label 'Berlin' can be read: a gradient of several colours lies under it. Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<\"the user picks the photo\">.")
+cppreflectui_compile_fail_message(contrast_low static_assert "crui: the label 'Save' cannot be read: #888888 on #ffffff is a contrast of 3.5, and text needs 4.5 (WCAG 2.2). Give the label another text_color or bg_color.")
+cppreflectui_compile_fail_message(contrast_low_between_two static_assert "crui: the label 'Sunset' cannot be read: #ffffff on #202020 to #808080 is a contrast of 3.9, and text needs 4.5 (WCAG 2.2). Give the label another text_color or bg_color.")
+cppreflectui_compile_fail_message(contrast_low_icon static_assert "crui: the label that shows an icon cannot be read: #bbbbbb on #f5f5f5 is a contrast of 1.7, and an icon needs 3 (WCAG 2.2). Give the label another text_color or bg_color.")
+cppreflectui_compile_fail_message(contrast_low_in_a_theme static_assert "crui: the label 'Save' cannot be read in the theme crui::signal::day: #dddddd on #ffffff is a contrast of 1.3, and text needs 4.5 (WCAG 2.2). Give the label another text_color or bg_color.")
+cppreflectui_compile_fail_message(contrast_low_placeholder static_assert "crui: the placeholder of the textarea (its part custom_first) cannot be read: #bdbdbd on #ffffff is a contrast of 1.8, and text needs 4.5 (WCAG 2.2). Give the placeholder of the textarea (its part custom_first) another text_color or bg_color.")
+cppreflectui_compile_fail_message(contrast_low_pressed static_assert "crui: the label 'Save' cannot be read while the button is pressed: #dcdcdc on #888888 is a contrast of 2.5, and text needs 4.5 (WCAG 2.2). Give the button another text_color or bg_color for the state pressed.")
+cppreflectui_compile_fail_message(contrast_many_states constexpr "crui: the compiler checks whether a text can be read in at most seven states of a widget, and its styles name more. Name fewer states, or say why it need not be checked: crui::contrast_unchecked<\"...\">.")
+cppreflectui_compile_fail_message(contrast_no_reason static_assert "crui: say why the text need not be checked: crui::contrast_unchecked<\"the user picks the photo\">.")
+cppreflectui_compile_fail_message(contrast_page static_assert "crui: a page of another file is checked in its own file, on the ground and with the text colour of the screen (#f5f5f5), and this crui::shown stands on something else. Leave the ground, the text colour and the opacity of the widgets around it as they are, and give each page its own. If each page draws its own ground, say so: .style = ... | crui::contrast_unchecked<\"each page draws its ground\">.")
+cppreflectui_compile_fail_message(contrast_picture static_assert "crui: the compiler cannot tell whether the label 'Berlin' can be read: a picture may lie under it. Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<\"the user picks the photo\">.")
+cppreflectui_compile_fail_message(contrast_recolor static_assert "crui: the compiler cannot tell whether the label 'a #ff0000 red# word' can be read: the text names colours of its own (.recolor). Give the text a constant colour, or a look that follows the mode (crui::mode_look). If it must stay so, say why: .style = ... | crui::contrast_unchecked<\"red and green are both light\">.")
+cppreflectui_compile_fail_message(contrast_statement_in_on constexpr "crui: crui::text_ground and crui::contrast_unchecked say what the text of a widget lies on, in all its states. Put them beside crui::on, not in it: base | crui::on(\"pressed\", {...}) | crui::text_ground(tok.color.scrim).")
+cppreflectui_compile_fail_message(contrast_statement_in_theme constexpr "crui: a theme cannot say what the text of every widget of a kind lies on. Put crui::text_ground or crui::contrast_unchecked in the .style of the widget that holds the text.")
+cppreflectui_compile_fail_message(contrast_indicator static_assert "crui: the compiler cannot tell whether the label 'Volume' can be read: the indicator of a slider, a bar or a switch moves under it. Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<\"the user picks the photo\">.")
+cppreflectui_compile_fail_message(contrast_tinted static_assert "crui: the compiler cannot tell whether the label 'Save' can be read: LVGL changes its colours when it is drawn (.recolor_opa, .color_filter_dsc, .blend_mode). Say what the text lies on: .style = ... | crui::text_ground(tok.color.scrim), or its darkest and lightest colour: crui::text_ground(tok.color.night, tok.color.dusk). If nothing can be said, say why: crui::contrast_unchecked<\"the user picks the photo\">.")
 cppreflectui_compile_fail_message(dump_not_a_sink deleted "dump takes a sink: something to call with a std::string_view, for example [&](std::string_view piece) { text += piece; }")
 cppreflectui_compile_fail(dump_loaded_not_a_sink "dump takes a sink: something to call with a std::string_view")
 cppreflectui_compile_fail_message(unknown_property constexpr "crui: widget 'label' has no property 'txt' to set. Its own: <<names>>. Every 'lv_obj_set_*' property of obj works too.")
@@ -971,7 +1003,7 @@ target_compile_options(fail_settings_both_forms PRIVATE -include ${CMAKE_CURRENT
 cppreflectui_compile_fail_message(settings_unknown_key static_assert "crui: test.json: unknown key 'thread' in allow. Did you mean 'threads'? The keys of allow: allocation, threads, files, floating_point, shadowed_tokens.")
 cppreflectui_compile_fail_message(settings_unknown_section static_assert "crui: test.json: unknown key 'alow'. Did you mean 'allow'? The keys of the file: allow, rules, limits, hardware.")
 cppreflectui_compile_fail_message(settings_not_bool static_assert "crui: test.json: allow.threads takes true or false, not \"no\".")
-cppreflectui_compile_fail_message(settings_section_not_object static_assert "crui: test.json: rules takes an object of settings, not true. Its keys: raw_style_values, raw_integer_state, tokens_legacy_values.")
+cppreflectui_compile_fail_message(settings_section_not_object static_assert "crui: test.json: rules takes an object of settings, not true. Its keys: raw_style_values, raw_integer_state, tokens_legacy_values, unreadable_text.")
 cppreflectui_compile_fail_message(settings_not_json static_assert "crui: test.json: the file is not well-formed JSON. At line 1, column 12 it expects a key in quotes or '}', and the file ends there.")
 cppreflectui_compile_fail_message(settings_not_object static_assert "crui: test.json: the file takes an object of settings, not [1, 2]. Its keys: allow, rules, limits, hardware.")
 cppreflectui_compile_fail_message(settings_amount_plain static_assert "crui: test.json: limits.compile_time_image takes a value and a unit, as {\"value\": 4, \"unit\": \"px\"}, not 16384. Its units: px.")

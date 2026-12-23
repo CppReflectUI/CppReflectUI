@@ -293,7 +293,8 @@ A node names its look, and the token file says how it looks. The project names i
     },
     "checked": {
       "bg_color": {"$value": "{color.active}"},
-      "text_color": {"$value": "{color.on-active}"}
+      "text_color": {"$value": "{color.on-active}"},
+      "pressed": {"text_color": {"$value": "{color.reading}"}}
     },
     "$extensions": {
       "io.github.cppreflectui": {
@@ -957,6 +958,16 @@ constexpr auto service = crui::group(
   {.scroll_dir = "none", .look = crui::mode_look<"page">, .on_swiped = &service_swiped},
   header("SERVICE"), rows, footer(back("BACK", &go<screen::drinks>), nothing)
 );
+```
+
+The program names both themes, and the compiler checks in each that every text can be read:
+
+<!-- snippet: examples/coffee/7-service/state.hpp themes -->
+```cpp
+// The looks that the display changes between: the compiler checks with each that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> =
+  crui::themes_of<crui::signal::day, crui::signal::dark>;
 ```
 
 The mode is a state. The display follows it with Signal's day and dark themes, and every mode look follows with them:

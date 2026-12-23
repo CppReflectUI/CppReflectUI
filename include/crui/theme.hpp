@@ -173,13 +173,32 @@ inline constexpr auto theme_members = std::define_static_array(
 template <class D = void>
 inline constexpr std::span<const std::meta::info> theme_classes = std::define_static_array(theme_widgets<D>());
 
+// The address of the class of a kind of widget, which a theme_entry holds: see crui/detail/contrast.hpp.
+template <class D>
+struct widget_classes {
+  static consteval std::meta::info of(std::string_view kind) {
+    const std::string member = theme_member(kind);
+    for (const theme_row& row : theme_table<D>) {
+      if (std::string_view(row.name, row.size) != member) continue;
+      if (row.widget == std::meta::info{}) return std::meta::reflect_constant(static_cast<const lv_obj_class_t*>(nullptr));
+      return std::meta::reflect_constant(&std::meta::extract<const lv_obj_class_t&>(row.widget));
+    }
+    return {};
+  }
+};
+
 // The layers that crui::on added to a style of a theme, after the style itself.
 consteval void add_theme_layers(std::vector<theme_entry>& out, const lv_obj_class_t* widget,
                                 lv_style_selector_t selector, style_layers layers) {
   if (layers.count != 0 && selector != LV_PART_MAIN)
     fail("crui: crui::on goes in .style, because it names its own part and state. Write "
          ".style = base | crui::on(\"knob\", \"pressed\", {...}) instead of .style_knob = crui::on(...).");
-  for (const style_layer& l : layers.list()) out.push_back({widget, l.selector, l.style});
+  for (const style_layer& l : layers.list()) {
+    if (states_contrast(l.selector))
+      fail("crui: a theme cannot say what the text of every widget of a kind lies on. Put crui::text_ground or "
+           "crui::contrast_unchecked in the .style of the widget that holds the text.");
+    out.push_back({widget, l.selector, l.style});
+  }
 }
 
 // The styles that `look` sets, for the widgets of `widget`.

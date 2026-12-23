@@ -259,6 +259,7 @@ constexpr auto agenda = crui::group(
       .align = "center",
       .text  = crui::bind(day_name),
       .style = crui::look<"agenda-day"> | label_text |
+               crui::contrast_unchecked<"the list passes under it only while the day changes"> |
                crui::style({.transform_rotation = crui::raw(-90 * deg)}),
     })
   ),

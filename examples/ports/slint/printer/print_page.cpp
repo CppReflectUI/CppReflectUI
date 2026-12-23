@@ -35,7 +35,8 @@ constexpr auto detail_row(const char* name, auto value, int y) {
     crui::label({
       .align = "right_mid",
       .text  = value,
-      .style = {.text_color = tok.label.value, .text_font = detail_font},
+      .style =
+        original_colors | crui::style({.text_color = tok.label.value, .text_font = detail_font}),
     })
   );
 }
@@ -105,12 +106,12 @@ constexpr auto title_text = crui::label({
 });
 
 constexpr auto pause_button = crui::group(
-  {.x = 14 * px, .y = 82 * px},
+  {.size = {110 * px, control_height * px}, .x = 14 * px, .y = 82 * px},
   icon_text_button<icons::pause>("pause", "Pause", &nothing, tok.button.primary, body_font)
 );
 
 constexpr auto delete_button = crui::group(
-  {.x = (14 + 110 + 14) * px, .y = 82 * px},
+  {.size = {110 * px, control_height * px}, .x = (14 + 110 + 14) * px, .y = 82 * px},
   icon_text_button<icons::bin>("delete", "Delete", &nothing, tok.button.destructive, body_font)
 );
 

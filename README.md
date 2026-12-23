@@ -14,6 +14,10 @@ Public preview: GCC 16.2 or newer only.
 
 <!-- snippet: examples/quick_start/main.cpp readme -->
 ```cpp
+// The look of the program: the compiler checks with it that every text can be read.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark>;
+
 constinit crui::state speed{0 * km / h};
 
 void reset() { speed = 0 * km / h; }
@@ -216,7 +220,7 @@ constexpr auto ui = crui::column(
 
 ![The screen in Signal: the title LIVING ROOM, the reading 21.5 degrees in large condensed digits, a line of text and a lime button that says HOLD](docs/media/theme-signal-type.png)
 
-The display takes the theme: `crui::display display{app, frame, crui::signal::dark_with_type};`. The compiler draws the two fonts from Signal's TrueType files into read-only memory. A program of many files links them once, through the library `cppreflectui::signal_type`.
+The program names the theme once, `crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark_with_type>`, and the display takes it. The compiler draws the two fonts from Signal's TrueType files into read-only memory. A program of many files links them once, through the library `cppreflectui::signal_type`.
 
 [Themes](docs/themes.md) has the rest, and how to make a theme of your own.
 

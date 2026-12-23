@@ -7,6 +7,10 @@
 #include <crui/png.hpp>
 #include <crui/signal.hpp>
 
+// The look that the compiler checks the text of this program with.
+template <>
+inline constexpr auto crui::display_themes<crui::override> = crui::themes_of<crui::signal::dark>;
+
 namespace {
 
 using namespace crui::units;
@@ -67,7 +71,7 @@ crui::task<> glide() { co_await crui::animate(along, crui::percent{100}, slide, 
 
 int main() {
   crui::application app;
-  crui::display display{app, frame, crui::signal::dark};
+  crui::display display{app, frame};
   auto root = crui::mount<ui>(display.screen());
   if (!root) return 1;
   app.step();

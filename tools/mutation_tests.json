@@ -59,8 +59,8 @@
       "parts": 4
     },
     "include/crui/look.hpp": {
-      "tests": "^look$|^looks_example$|^fonts_split$|fail_look_|fail_font_of_|fail_font_draw_|^mounted_storage$|^tokens_over$",
-      "targets": "look looks_example fonts_split mounted_storage tokens_over",
+      "tests": "^look$|^looks_example$|^fonts_split$|fail_look_|fail_font_of_|fail_font_draw_|^mounted_storage$|^tokens_over$|^contrast_themes$",
+      "targets": "look looks_example fonts_split mounted_storage tokens_over contrast_themes",
       "logic": true,
       "parts": 3,
       "jobs": 1
@@ -88,17 +88,30 @@
       "targets": "scenario"
     },
     "include/crui/navigator.hpp": {
-      "tests": "^navigator$|^example_navigation$|navigator_violation|fail_navigator_|fail_missing_header_navigator$|fail_missing_header_swipe_from$",
-      "targets": "navigator example_navigation"
+      "tests": "^navigator$|^example_navigation$|navigator_violation|fail_navigator_|fail_missing_header_navigator$|fail_missing_header_swipe_from$|^contrast$",
+      "targets": "navigator example_navigation contrast"
     },
     "include/crui/shown.hpp": {
-      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|^shown_pictures$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$|^navigator$|navigator_violation|fail_navigator_page",
-      "targets": "shown shown_transitions shown_direction shown_kept shown_pictures example_pages printer_cost encoder navigator",
+      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|^shown_pictures$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$|^navigator$|navigator_violation|fail_navigator_page|^contrast$",
+      "targets": "shown shown_transitions shown_direction shown_kept shown_pictures example_pages printer_cost encoder navigator contrast",
       "parts": 3
     },
     "include/crui/mode_look.hpp": {
-      "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$|fail_mode_look|fail_missing_header_mode_look|^tokens_over$",
-      "targets": "mode_look mode_look_checked mode_look_edges tokens_over"
+      "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$|fail_mode_look|fail_missing_header_mode_look|^tokens_over$|^contrast_themes$",
+      "targets": "mode_look mode_look_checked mode_look_edges tokens_over contrast_themes"
+    },
+    "include/crui/detail/contrast.hpp": {
+      "tests": "^contrast$|^contrast_themes$|^contrast_violation|fail_contrast_",
+      "targets": "contrast contrast_themes",
+      "logic": true
+    },
+    "include/crui/detail/lvgl_look.hpp": {
+      "tests": "^lvgl_look$|^contrast$",
+      "targets": "lvgl_look contrast"
+    },
+    "include/crui/detail/kids.hpp": {
+      "tests": "^contrast$|^l2_tree$|^shown$",
+      "targets": "contrast l2_tree shown"
     },
     "include/crui/detail/mode_look.hpp": {
       "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$",
@@ -313,8 +326,8 @@
       "targets": "signal signal_motion"
     },
     "include/crui/signal.hpp": {
-      "tests": "^signal$|^signal_type$|^fail_signal_numerals_not_a_numeral$|^mode_look_checked$|^resolved_tokens$|^resolved_tokens_values$|^theme_follow$|^watch_page_memory$",
-      "targets": "signal signal_type mode_look_checked resolved_tokens resolved_tokens_values theme_follow"
+      "tests": "^signal$|^signal_type$|^fail_signal_numerals_not_a_numeral$|^mode_look_checked$|^resolved_tokens$|^resolved_tokens_values$|^theme_follow$|^watch_page_memory$|^contrast_themes$",
+      "targets": "signal signal_type mode_look_checked resolved_tokens resolved_tokens_values theme_follow contrast_themes"
     },
     "include/crui/signal_fonts.hpp": {
       "tests": "^signal_linked$|^fail_signal_fonts_and_type$|^fail_signal_type_and_fonts$",
@@ -341,8 +354,8 @@
       "targets": "task app_loop"
     },
     "include/crui/theme.hpp": {
-      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$",
-      "targets": "look start_style style_selectors signal mode_look theme theme_follow theme_restyle"
+      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$|^contrast_themes$",
+      "targets": "look start_style style_selectors signal mode_look theme theme_follow theme_restyle contrast_themes"
     },
     "include/crui/token_types.hpp": {
       "tests": "^tokens$|^concepts$",
@@ -365,8 +378,8 @@
       "targets": "setter_order"
     },
     "include/crui/icons.hpp": {
-      "tests": "^icons$|^icons_font$|^icons_search$|fail_icon_",
-      "targets": "icons icons_font icons_search"
+      "tests": "^icons$|^icons_font$|^icons_search$|fail_icon_|^contrast$",
+      "targets": "icons icons_font icons_search contrast"
     },
     "include/crui/gesture.hpp": {
       "tests": "^gesture$|^gesture_internals$|^gesture_violation_|^dragged$|^dragged_internals$|^dragged_violation_|^dragged_two$|^dragged_two_violation_|^touch$|fail_hold_|fail_swiped|fail_dragged_|fail_missing_header_swiped$|fail_missing_header_hold$|fail_missing_header_dragged$|^signal_gesture$",

@@ -34,8 +34,9 @@ constexpr auto detail_line(const char* name, auto value) {
       .style = {.text_color = tok.label.detail, .text_font = detail_font},
     }),
     crui::label({
-      .text  = value,
-      .style = {.text_color = tok.label.value, .text_font = detail_font},
+      .text = value,
+      .style =
+        original_colors | crui::style({.text_color = tok.label.value, .text_font = detail_font}),
     })
   );
 }

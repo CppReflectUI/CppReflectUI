@@ -26,7 +26,7 @@ constexpr auto ui = crui::column(
     crui::column({.id = "card", .size = {200 * px, crui::size_content}, .style = card})[
         crui::label({.id = "title", .text = "Speed", .style = {.text_color = crui::rgb(0xe6edf3)}}),
         crui::label({.id = "unit", .text = "km/h",
-                   .style = {.text_color = crui::rgb(0x8b949e), .text_opa = 80 * pct}})],
+                   .style = {.text_color = crui::rgb(0xb1bac4), .text_opa = 80 * pct}})],
     crui::box({.id = "plain", .size = {40 * px, 10 * px}})];
 
 constinit crui::state offset{4 * px};

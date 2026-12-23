@@ -114,31 +114,31 @@ The token file holds one group for each look. Its entries are named for the styl
    "$value": {"colorSpace": "srgb", "components": [0.1137, 0.1608, 0.2392], "hex": "#1d293d"}
   },
   "gray": {
-   "$value": {"colorSpace": "srgb", "components": [0.3843, 0.4549, 0.5569], "hex": "#62748e"}
+   "$value": {"colorSpace": "srgb", "components": [0.3373, 0.4078, 0.502], "hex": "#566880"}
   },
   "white": {
    "$value": {"colorSpace": "srgb", "components": [1, 1, 1], "hex": "#ffffff"}
   },
   "green": {
-   "$value": {"colorSpace": "srgb", "components": [0, 0.651, 0.2431], "hex": "#00a63e"}
+   "$value": {"colorSpace": "srgb", "components": [0, 0.4784, 0.1882], "hex": "#007a30"}
   },
   "blue": {
-   "$value": {"colorSpace": "srgb", "components": [0.1686, 0.498, 1], "hex": "#2b7fff"}
-  },
-  "blue_deep": {
    "$value": {"colorSpace": "srgb", "components": [0.0824, 0.3647, 0.9882], "hex": "#155dfc"}
   },
+  "blue_deep": {
+   "$value": {"colorSpace": "srgb", "components": [0.0784, 0.2784, 0.902], "hex": "#1447e6"}
+  },
   "teal": {
-   "$value": {"colorSpace": "srgb", "components": [0, 0.7373, 0.4902], "hex": "#00bc7d"}
+   "$value": {"colorSpace": "srgb", "components": [0, 0.4784, 0.3333], "hex": "#007a55"}
   },
   "teal_deep": {
-   "$value": {"colorSpace": "srgb", "components": [0, 0.6, 0.4], "hex": "#009966"}
+   "$value": {"colorSpace": "srgb", "components": [0, 0.3765, 0.2706], "hex": "#006045"}
   },
   "red": {
-   "$value": {"colorSpace": "srgb", "components": [1, 0.1255, 0.3373], "hex": "#ff2056"}
+   "$value": {"colorSpace": "srgb", "components": [0.7804, 0, 0.2118], "hex": "#c70036"}
   },
   "red_deep": {
-   "$value": {"colorSpace": "srgb", "components": [0.9922, 0.2392, 0.4275], "hex": "#fd3d6d"}
+   "$value": {"colorSpace": "srgb", "components": [0.6471, 0, 0.2118], "hex": "#a50036"}
   },
   "ink_pressed": {
    "$value": {"colorSpace": "srgb", "components": [0.1922, 0.2549, 0.3451], "hex": "#314158"}
@@ -234,7 +234,11 @@ The token file holds one group for each look. Its entries are named for the styl
   "pressed": {
    "bg_opa": {
     "$type": "number",
-    "$value": 0.8
+    "$value": 0.9
+   },
+   "recolor_opa": {
+    "$type": "number",
+    "$value": 0
    }
   },
   "$extensions": {
@@ -495,7 +499,7 @@ constexpr auto tile(const char* text, const auto& tint) {
         .text_font     = type(t.text_font),
         .width         = t.width,
       },
-      .style_pressed = {.bg_opa = t.pressed.bg_opa},
+      .style_pressed = {.bg_opa = t.pressed.bg_opa, .recolor_opa = t.pressed.recolor_opa},
     },
     crui::label({.text = text})
   );
@@ -542,7 +546,7 @@ The words of the code, counted as `tools/code_words.py` counts them (an identifi
 
 | | Written out | With looks |
 |---|---|---|
-| Code that says how the screen looks | <!-- words: examples/looks/before.hpp before 162 -->162 | <!-- words: examples/looks/screen.hpp design 22 -->22 for the registration, once for the project, and <!-- words: examples/looks/screen.hpp tree 64 -->64 for the tree |
+| Code that says how the screen looks | <!-- words: examples/looks/before.hpp before 166 -->166 | <!-- words: examples/looks/screen.hpp design 22 -->22 for the registration, once for the project, and <!-- words: examples/looks/screen.hpp tree 64 -->64 for the tree |
 | Token entries | 36 | 36 |
 
 The words moved. In this example the token file is the same in both columns: the entries are named for style properties either way, and the written-out code reads them one by one. A project that keeps only semantic tokens today (`color.print`, `space.gap`) has to write the component entries the looks need, and then the token file grows by about what the code loses. For the printer port of the research note `docs/research/less-boilerplate.md`, the code loses about 900 words and the token file gains about 600. A look pays off where one group is used again: the tile look serves three tiles here, and the spin box look of that port serves two pages.
