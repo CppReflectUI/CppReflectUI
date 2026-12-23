@@ -31,7 +31,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 
 | Page | What it gives you |
 |---|---|
-| [A watch on a round display](watch.md) | <!-- number: count.watch_screens -->21<!-- /number --> screens of a watch, turned by a bezel and moved by a finger: one state for the screen, pages in their own files, a launcher whose tiles follow two states |
+| [A watch on a round display](watch.md) | <!-- number: count.watch_screens -->21<!-- /number --> screens of a watch, turned by a bezel and moved by a finger: a history of screens, pages in their own files, a launcher whose tiles follow two states |
 
 ### Core ideas
 
@@ -42,6 +42,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Views and ids](views.md) | A typed handle to one widget, reached by its id; who owns a widget; the untyped way |
 | [Values and units](values.md) | Typed property values, measures with mp-units, angles in the unit LVGL means, and LVGL's values by name |
 | [Where a tree lives](mounting.md) | Mounting a tree in a variable or a global, unmounting it, pages that follow a state, and one slot for one of several trees |
+| [Screens with a way back](navigation.md) | A history of screens: one gesture leads back from each, and a screen that leaves cleans up |
 
 ### A screen that changes
 

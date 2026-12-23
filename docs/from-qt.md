@@ -25,7 +25,7 @@ There is no second language, no code generator and no engine: the C++ compiler c
 | `State` and `Transition` | `crui::shown` on a state, with `.enter` and `.leave` transitions and `.enter_back` and `.leave_back` for the way back; `crui::match` on a value; `crui::animate` for the rest |
 | `Image { source: "a.png" }` | `crui::image_file<a_png>`. The compiler decodes the PNG, and the device needs no decoder |
 | `FontLoader` and a font family | `crui::typeface`. The compiler makes the font from a TrueType file |
-| `Loader`, `StackView` | `crui::shown(current, crui::is<page::home>(home), ...)` builds the page of the state's value and deletes the one before; a page of another file is a `crui::page_of<tree>`. `crui::one_of` holds one of several trees in a slot, for a root. See [Where a tree lives](mounting.md#pages-that-follow-a-state). The printer port switches its pages this way |
+| `Loader`, `StackView` | `crui::shown(current, crui::is<page::home>(home), ...)` builds the page of the state's value and deletes the one before; a page of another file is a `crui::page_of<tree>`. `crui::navigator` is the history of a `StackView`: `go`, `back` and `replace`, with one gesture that goes back ([Screens with a way back](navigation.md)). `crui::one_of` holds one of several trees in a slot, for a root. See [Where a tree lives](mounting.md#pages-that-follow-a-state). The printer port switches its pages this way |
 | A Qt Quick Controls style | A theme: `crui::theme({...})` gives each kind of widget its look |
 | Colors and sizes kept in one design file | A W3C Design Tokens file, read at compile time. A style takes tokens only |
 | A property of the wrong type | A compile error that says what the property takes |

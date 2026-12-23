@@ -130,7 +130,7 @@ inline void from_the_top() {
 inline void open_the_applications() { nav.go(screen::applications); }
 ```
 
-[State and bindings](state.md) explains a state, and [Swipes, holds and drags](gestures.md) the swipe that `swiped` takes.
+[Screens with a way back](navigation.md) explains the navigator, [State and bindings](state.md) a state, and [Swipes, holds and drags](gestures.md) the swipe that `swiped` takes.
 
 ## Pages that follow the state
 

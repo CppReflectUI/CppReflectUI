@@ -105,6 +105,8 @@ constexpr auto ui = crui::row({.size = {320 * px, 240 * px}}, menu, content);
 - `.on_shown` runs each time a page is built. `.on_front` runs each time it comes to the front.
 - A switch waits for the start of the display's next refresh, and CppReflectUI allocates nothing for it. `crui::settle()` switches at once.
 
+Screens that lie over each other, with a way back from each, are a `crui::navigator`: [Screens with a way back](navigation.md).
+
 A page of another file is declared where the tree is, `extern const crui::page home_page;`. Its own file defines it: `constinit const crui::page home_page = crui::page_of<ui>;`.
 
 Nobody writes a size. The pages of other files take one block of LVGL's heap at mount: two slots of the largest page. The [printer walkthrough](port-slint-printer.md) keeps each page in a file of its own.
