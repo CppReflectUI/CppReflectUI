@@ -652,7 +652,8 @@ void amoled_175::poll() {
       const std::array<crui::point, 2> both{at, told_second_at(esp_timer_get_time())};
       fingers_.seen(ended ? std::span<const crui::point>{} : std::span<const crui::point>{both});
     } else {
-      feed_one(at, ended ? crui::released : crui::pressed);
+      last_ = at;
+      pass(!ended);
     }
     told.down = !ended;
     if (ended) std::printf("\nTOUCH-END\n");
