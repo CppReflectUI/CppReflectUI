@@ -53,7 +53,7 @@ static_assert(!how_it_mounts.format_if_mount_failed, "the board never formats a 
 constexpr std::uint64_t mebibyte      = 1024 * 1024;
 constexpr std::int64_t microseconds_a_ms = 1000;
 
-// The file of try_card(): a short name, as every name on the card is.
+// The file of try_card().
 constexpr const char* check_file  = "/card/CHECK.BIN";
 static_assert(std::string_view{check_file}.starts_with(card_path));
 constexpr std::size_t check_bytes = 64 * 1024;

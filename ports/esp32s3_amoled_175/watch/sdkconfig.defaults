@@ -45,3 +45,8 @@ CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=4
 CONFIG_ESP_WIFI_MGMT_SBUF_NUM=8
 CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=8
 CONFIG_ESP_WIFI_CACHE_TX_BUFFER_NUM=16
+# The card's long file names, in UTF-8, with their buffer on the heap: the songs have them.
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+# The MP3 decoder's state in the extra RAM: the chip's own is what the watch lacks.
+CONFIG_MICRO_MP3_PREFER_PSRAM=y

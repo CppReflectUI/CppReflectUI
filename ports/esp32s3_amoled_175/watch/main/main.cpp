@@ -4,6 +4,7 @@
 
 #include "drawable.hpp"
 #include "follow_map.hpp"
+#include "follow_music.hpp"
 #include "follow_weather.hpp"
 #include "messages.hpp"
 #include "screens/pages.hpp"
@@ -190,13 +191,14 @@ extern "C" void app_main() {
   static crui::touch finger{*display, panel};  // two fingers: the panel reads the chip's whole report
   if (!watch::start(display->screen())) return;
   board::start_phone();
-  board::start_sound();
+  const bool speaker = board::start_sound();
   board::start_net();
   board::start_clock();
   board::start_place();
-  board::start_card();
+  const bool card = board::start_card().has_value();
   follow_the_weather();
   follow_the_map();
+  crui::spawn(follow_the_music(speaker, card));  // belongs to the whole program
   crui::spawn(follow_the_phone());
   crui::spawn(follow_the_map_page());  // belongs to the whole program
   app.run();

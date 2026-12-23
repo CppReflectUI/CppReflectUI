@@ -1,4 +1,14 @@
 dependencies:
+  esphome/micro-mp3:
+    component_hash: e260da065b92905159ed76265138f44e3192a80a59a04a2db5832d355ef3aa4e
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 0.6.1
   espressif/cmake_utilities:
     component_hash: 351350613ceafba240b761b4ea991e0f231ac7a9f59a9ee901f751bddc0bb18f
     dependencies:
@@ -62,11 +72,12 @@ dependencies:
       type: service
     version: 2.0.0
 direct_dependencies:
+- esphome/micro-mp3
 - espressif/esp_codec_dev
 - espressif/esp_lcd_co5300
 - espressif/esp_lcd_touch
 - idf
 - waveshare/esp_lcd_touch_cst9217
-manifest_hash: 470246c408b051fee1496c701600a8f67ca3940554b1872740d1f38abc11e2a7
+manifest_hash: 8083055a982ef526269e62aee4956493c29facc3907494e6138455d8a2a0904e
 target: esp32s3
 version: 3.0.0

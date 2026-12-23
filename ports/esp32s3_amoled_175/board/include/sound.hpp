@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "song_stream.hpp"
+
 #include <chrono>
 #include <cstdint>
 #include <span>
@@ -19,6 +21,9 @@ struct loudness {
   std::uint8_t percent;
 };
 
+// The name of the task that plays, for whoever asks how much of its stack is left.
+inline constexpr const char* speaker_task_name = "sound";
+
 // Starts the codec and the task that plays. False when the codec does not answer; play() then does nothing.
 bool start_sound();
 
@@ -27,7 +32,14 @@ bool start_sound();
 inline constexpr std::size_t most_notes = 8;
 void play(std::span<const note> notes, loudness how_loud);
 
-// Ends what plays and forgets what waits.
+// Ends the notes that play and forgets the ones that wait.
 void hush();
+
+// The song the speaker plays when no note is asked for: a note pauses it, and it goes on where it was. The
+// stream lives as long as the program.
+void play_song(song_stream& song);
+
+// How loud the song is, or silent while `muted`.
+void set_song_loudness(loudness how_loud, bool muted);
 
 }  // namespace board

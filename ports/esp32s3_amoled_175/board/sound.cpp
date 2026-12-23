@@ -32,16 +32,22 @@ constexpr float amplifier_volts   = 5.0F;
 constexpr float codec_volts       = 3.3F;
 
 // A voice needs no more: 16 kHz holds every pitch of a ring, and one channel feeds one speaker.
-constexpr std::uint32_t samples_a_second = 16'000;
+constexpr std::uint32_t note_rate        = 16'000;
 constexpr std::uint8_t bits_a_sample     = 16;
 constexpr std::uint8_t channels          = 1;
-constexpr std::int16_t loudest_sample    = 24'000;  // below full scale, so the amplifier does not clip
 constexpr std::size_t samples_a_piece    = 256;     // 16 ms: how soon hush() is heard
 constexpr std::uint32_t ms_a_second      = 1'000;
 
 constexpr std::size_t waiting_tunes  = 4;
-constexpr std::uint32_t task_stack   = 4'096;
+// The task also opens the codec again for a song of another rate, which logs on this stack.
+constexpr std::uint32_t task_stack   = 5'120;
 constexpr UBaseType_t task_priority = 5;
+
+constexpr std::size_t samples_a_song_piece = 512;  // 12 ms at 44.1 kHz
+// The ring is played again within this of its end, so a song does not come back between two rings.
+constexpr TickType_t quiet_after_notes = pdMS_TO_TICKS(500);
+constexpr TickType_t looks_while_playing = pdMS_TO_TICKS(10);
+constexpr TickType_t looks_at_rest       = pdMS_TO_TICKS(100);
 
 struct tune {
   std::array<note, most_notes> notes;
@@ -52,12 +58,44 @@ struct tune {
 constinit esp_codec_dev_handle_t speaker = nullptr;
 constinit QueueHandle_t tunes            = nullptr;
 constinit std::atomic<bool> hushed{false};
+constinit std::atomic<song_stream*> song{nullptr};
+constinit std::atomic<std::uint8_t> song_percent{0};
+constinit std::atomic<bool> song_muted{false};
+
+// What the codec is set to now: the player task's alone.
+struct codec_setting {
+  std::uint32_t rate = 0;  // 0: not open
+  int percent        = -1;
+  int muted          = -1;
+};
+constinit codec_setting set_to{};
+
+bool open_at(std::uint32_t rate) {
+  if (set_to.rate == rate) return true;
+  if (set_to.rate != 0) esp_codec_dev_close(speaker);
+  esp_codec_dev_sample_info_t form = {
+    .bits_per_sample = bits_a_sample, .channel = channels, .channel_mask = 0,
+    .sample_rate = rate, .mclk_multiple = 0,
+  };
+  set_to = {};
+  if (esp_codec_dev_open(speaker, &form) != ESP_CODEC_DEV_OK) return false;
+  set_to.rate = rate;
+  return true;
+}
+
+void set_volume(int percent, bool muted) {
+  if (set_to.percent != percent) esp_codec_dev_set_out_vol(speaker, percent);
+  if (set_to.muted != static_cast<int>(muted)) esp_codec_dev_set_out_mute(speaker, muted);
+  set_to.percent = percent;
+  set_to.muted   = muted;
+}
 
 // One note as samples of a sine, a piece at a time, so that a hush is obeyed between two pieces.
 void sound(note n) {
   std::array<std::int16_t, samples_a_piece> piece{};
-  const auto all = static_cast<std::size_t>(samples_a_second * n.lasts.count() / ms_a_second);
-  const float step = 2.0F * std::numbers::pi_v<float> * static_cast<float>(n.hertz) / samples_a_second;
+  const std::uint32_t rate = set_to.rate;
+  const auto all = static_cast<std::size_t>(rate * n.lasts.count() / ms_a_second);
+  const float step = 2.0F * std::numbers::pi_v<float> * static_cast<float>(n.hertz) / static_cast<float>(rate);
   for (std::size_t done = 0; done < all && !hushed; done += piece.size()) {
     const std::size_t now = std::min(piece.size(), all - done);
     for (std::size_t i = 0; i < now; ++i)
@@ -66,13 +104,52 @@ void sound(note n) {
   }
 }
 
+// The notes of one tune, at whatever rate the codec is open: a song's rate stays.
+void sound_the_tune(const tune& next) {
+  hushed = false;
+  if (set_to.rate == 0 && !open_at(note_rate)) return;
+  set_volume(next.how_loud.percent, false);
+  for (std::size_t i = 0; i < next.count && !hushed; ++i) sound(next.notes[i]);
+}
+
+// Hands the codec the next piece of the song. False when there is nothing to play now.
+bool play_a_piece(song_stream& from, bool& was_playing) {
+  from.ring.obey_skips();
+  if (!from.playing) return was_playing = false;
+  const std::span<std::int16_t> piece = from.ring.readable(samples_a_song_piece);
+  if (piece.empty()) {
+    if (was_playing && !from.ending) ++from.underruns;  // the speaker has silence until more comes
+    return was_playing = false;
+  }
+  if (open_at(from.rate)) {
+    set_volume(song_percent, song_muted);
+    esp_codec_dev_write(speaker, piece.data(), static_cast<int>(piece.size_bytes()));
+    was_playing = true;
+  }
+  from.ring.consume(piece.size());
+  return true;
+}
+
+TickType_t wait_for_notes() {
+  const song_stream* from = song;
+  return from != nullptr && from->playing ? looks_while_playing : looks_at_rest;
+}
+
 void player(void*) {
   tune next{};
+  TickType_t quiet_from = xTaskGetTickCount() - quiet_after_notes;
+  bool played           = false;  // the last look handed the codec a piece of the song
+  bool was_playing      = false;
   for (;;) {
-    if (xQueueReceive(tunes, &next, portMAX_DELAY) != pdTRUE) continue;
-    hushed = false;
-    esp_codec_dev_set_out_vol(speaker, next.how_loud.percent);
-    for (std::size_t i = 0; i < next.count && !hushed; ++i) sound(next.notes[i]);
+    if (xQueueReceive(tunes, &next, played ? 0 : wait_for_notes()) == pdTRUE) {
+      sound_the_tune(next);
+      quiet_from = xTaskGetTickCount();
+      played = was_playing = false;
+      continue;
+    }
+    song_stream* from = song;
+    played = from != nullptr && xTaskGetTickCount() - quiet_from >= quiet_after_notes &&
+             play_a_piece(*from, was_playing);
   }
 }
 
@@ -82,7 +159,7 @@ i2s_chan_handle_t start_the_samples() {
   i2s_chan_handle_t out     = nullptr;
   if (i2s_new_channel(&channel, &out, nullptr) != ESP_OK) return nullptr;
   i2s_std_config_t wires = {
-    .clk_cfg  = I2S_STD_CLK_DEFAULT_CONFIG(samples_a_second),
+    .clk_cfg  = I2S_STD_CLK_DEFAULT_CONFIG(note_rate),
     .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO),
     .gpio_cfg = {
       .mclk = master_clock, .bclk = bit_clock, .ws = word_select, .dout = to_the_codec, .din = I2S_GPIO_UNUSED,
@@ -122,18 +199,14 @@ bool start_sound() {
   const i2s_chan_handle_t out = start_the_samples();
   if (out == nullptr) return false;
   speaker = start_the_codec(out, bus);
-  esp_codec_dev_sample_info_t form = {
-    .bits_per_sample = bits_a_sample, .channel = channels, .channel_mask = 0,
-    .sample_rate = samples_a_second, .mclk_multiple = 0,
-  };
-  if (speaker == nullptr || esp_codec_dev_open(speaker, &form) != ESP_CODEC_DEV_OK) {
+  if (speaker == nullptr || !open_at(note_rate)) {
     ESP_LOGE(tag, "no codec");
     speaker = nullptr;
     return false;
   }
   tunes = xQueueCreate(waiting_tunes, sizeof(tune));
   return tunes != nullptr &&
-         xTaskCreate(player, "sound", task_stack, nullptr, task_priority, nullptr) == pdPASS;
+         xTaskCreate(player, speaker_task_name, task_stack, nullptr, task_priority, nullptr) == pdPASS;
 }
 
 void play(std::span<const note> notes, loudness how_loud) {
@@ -147,6 +220,13 @@ void hush() {
   if (tunes == nullptr) return;
   xQueueReset(tunes);
   hushed = true;
+}
+
+void play_song(song_stream& from) { song = &from; }
+
+void set_song_loudness(loudness how_loud, bool muted) {
+  song_percent = how_loud.percent;
+  song_muted   = muted;
 }
 
 }  // namespace board
