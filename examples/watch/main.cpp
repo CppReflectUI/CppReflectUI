@@ -301,8 +301,8 @@ int picture_the_messages(
   return 0;
 }
 
-// The player's one button is the lowest of its column, in the middle. A step of the bezel is the
-// next track and one back the first again; a tap pauses.
+// The player's one button is the lowest of its column, in the middle. A swipe to the left is the
+// next track and one to the right the first again; a tap pauses.
 int play_the_music(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
@@ -312,11 +312,9 @@ int play_the_music(
   tap(app, finger, centre);
   if (nav.current() != screen::media) return 31;
   if (!crui::write_png(screen, "watch_media.png")) return 3;
-  knob.turn(crui::counter{1});
-  steps(app, 2);
+  swipe(app, finger, -1);
   if (track_title() != "PAPER BOATS"sv) return 32;
-  knob.turn(crui::counter{-1});
-  steps(app, 2);
+  swipe(app, finger, 1);
   if (track_title() != "NIGHT DRIVE"sv || !music_plays()) return 33;
   tap(app, finger, {across / 2, button_row});
   if (music_plays()) return 34;

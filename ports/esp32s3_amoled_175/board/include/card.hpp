@@ -7,8 +7,8 @@
 
 namespace board {
 
-// Where the card's files are once start_card() gave its room. File names are short ones (eight characters,
-// a dot and three): the board's FAT reads no long names.
+// Where the card's files are once start_card() gave its room. The project reads long file names, in UTF-8
+// (CONFIG_FATFS_API_ENCODING_UTF_8 in watch/sdkconfig.defaults).
 inline constexpr const char* card_path = "/card";
 
 // The room on a card, in bytes.

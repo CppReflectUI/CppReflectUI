@@ -138,3 +138,7 @@ Measured on the board, 2026-12-21, with a local trial build that was never merge
 - The prototype looked a tile up for each pixel and swapped the bytes in a second pass, so it is slower than the loop of 2026-12-20 (26 to 36 ms for a turned, scaled frame). Its timer began before the wait for LVGL's own tasks of the layer: the 52 ms are not known to be the row loop alone.
 - The first run wrote four bytes a pixel into the band of two bytes and the board restarted in a loop. A feature that hands a program the rows must give them in a pixel type the program names and convert, or refuse.
 
+## MP3 decoding on the board
+
+- `esphome/micro-mp3` 0.6.1 (Apache 2.0, a fixed-point decoder from OpenCore) is the decoder the owner chose, from [Espressif's component registry](https://components.espressif.com/components/esphome/micro-mp3); it takes its state from the external RAM when the project asks (`CONFIG_MICRO_MP3_PREFER_PSRAM`). `source`: its `README.md`, `Kconfig` and header as downloaded by the build, read 2026-12-23.
+- Its own benchmark gives 0.076 of real time on the ESP32-S3 at 240 MHz. Mark: `summary`, 2026-12-23. Not measured on this board yet: the console says the milliseconds of decoding per second of sound every ten seconds while a song plays.

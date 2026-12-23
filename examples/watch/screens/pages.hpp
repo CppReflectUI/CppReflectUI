@@ -8,6 +8,9 @@
 #include <crui/pixels.hpp>
 #include <crui/shown.hpp>
 
+#include <chrono>
+#include <optional>
+
 namespace watch {
 
 extern const crui::page face_page;
@@ -69,6 +72,30 @@ struct weather_told {
   const char* from;
 };
 void set_weather(weather_told told);
+
+//! [player-told]
+// What a platform that plays music tells the player's page: what plays, how far it has played and how long it
+// is (nothing when that is not known), and whether it plays. The page copies the texts. Until a platform tells
+// it something, the page shows tracks of its own.
+struct music_told {
+  const char* title;
+  const char* artist;  // "" when the track names none
+  std::chrono::seconds played;
+  std::chrono::seconds length;
+  bool playing;
+};
+void set_music(const music_told& told);
+// The platform found no music to play: the page says so.
+void set_no_music();
+
+// What the wearer asked of the player since the platform last took it: to play or to pause, and how many
+// tracks on, or back when it is negative.
+struct music_wishes {
+  std::optional<bool> play{};
+  int steps = 0;
+};
+music_wishes take_music_wishes();
+//! [player-told]
 
 // The map: nine pictures of one tile each, around the centre of the view. The page owns the centre: it
 // starts at the wearer's place, which a platform tells (`set_map_home`), a finger moves it and a double tap

@@ -19,7 +19,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 7 | Navigation | Built, without the map | The distance to the next turn, the street, the way done as the ring | A drawing surface, for the map |
 | 8 | Map options | Built | Three choices over the route, as tiles | Nothing |
 | 9 | Notification | Built, with a list the mock-up does not draw yet | A list of the messages the phone still has, newest first, and one message with what can be done about it | Nothing |
-| 10 | Media player | Built | The track, its progress, one control; the bezel is the next and the previous track | Nothing |
+| 10 | Media player | Built | The track, its progress, one control, and the volume as the ring, which takes the turns of the bezel; a swipe to the left is the next track, one to the right the track before | Nothing |
 | 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring; each catch makes the catcher shorter, a miss ends the run | A drawing surface that takes events |
 | 12 | Animated face | Wireframe | Sixty marks on the ring, filled by the seconds | A drawing surface, or a ring with marks |
 

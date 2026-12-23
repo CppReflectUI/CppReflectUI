@@ -34,7 +34,7 @@ constexpr auto complication(crui::tree_node auto value, const char* what) {
   );
 }
 
-// A turn of the bezel on the face goes to the next screen, or to the one before.
+// A turn of the bezel on the face is the volume at once, and shows its ring.
 void face_turned(crui::counter turns) {
   turn_volume(turns);
   side = beside::volume;

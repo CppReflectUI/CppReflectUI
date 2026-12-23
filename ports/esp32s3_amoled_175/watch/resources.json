@@ -68,7 +68,7 @@
       ]
     },
     {"name": "map options", "objects": ["libmain.a:map_options.cpp.obj"]},
-    {"name": "media", "objects": ["libmain.a:media.cpp.obj"]},
+    {"name": "media", "objects": ["libmain.a:media.cpp.obj", "libmain.a:follow_music.cpp.obj"]},
     {"name": "navigation", "objects": ["libmain.a:navigation.cpp.obj"]},
     {"name": "notification", "objects": ["libmain.a:notification.cpp.obj"]},
     {"name": "quick settings", "objects": ["libmain.a:quick_settings.cpp.obj"]},
@@ -87,7 +87,7 @@
     {"name": "fonts", "objects": ["libmain.a:font_*.cpp.obj"]},
     {
       "name": "app shell and start",
-      "objects": ["libmain.a:main.cpp.obj", "libmain.a:shell.cpp.obj", "libmain.a:tiles.cpp.obj"]
+      "objects": ["libmain.a:main.cpp.obj", "libmain.a:shell.cpp.obj", "libmain.a:tiles.cpp.obj", "libmain.a:drawable.cpp.obj"]
     },
     {"name": "messages page and message store", "objects": ["libmain.a:messages.cpp.obj"]},
     {"name": "board support", "objects": ["libboard.a:*"]}
@@ -141,6 +141,7 @@
         "libespressif__esp_lcd*.a:*",
         "libwaveshare__*.a:*",
         "libespressif__esp_codec_dev.a:*",
+        "libesphome__micro-mp3.a:*",
         "libesp_driver_i2s.a:*",
         "libesp_driver_i2c.a:*",
         "libesp_driver_spi.a:*"

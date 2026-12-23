@@ -5,6 +5,7 @@
 #include "amoled_175.hpp"
 #include "card.hpp"
 #include "net.hpp"
+#include "songs_in.hpp"
 #include "sound.hpp"
 
 #include <algorithm>
@@ -274,7 +275,7 @@ bool told_two_fingers(const char* line) {
 bool is_the_letter(const char* line, char letter) { return line[0] == letter && line[1] == 0; }
 
 void obey(char* line) {
-  if (told_a_network(line)) return;
+  if (told_a_network(line) || take_a_song(line)) return;
   int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
   if (is_the_letter(line, screen_asked)) return ask_for_the_screen();
   if (is_the_letter(line, card_asked)) return static_cast<void>(try_card());
@@ -651,7 +652,8 @@ void amoled_175::poll() {
       const std::array<crui::point, 2> both{at, told_second_at(esp_timer_get_time())};
       fingers_.seen(ended ? std::span<const crui::point>{} : std::span<const crui::point>{both});
     } else {
-      feed_one(at, ended ? crui::released : crui::pressed);
+      last_ = at;
+      pass(!ended);
     }
     told.down = !ended;
     if (ended) std::printf("\nTOUCH-END\n");

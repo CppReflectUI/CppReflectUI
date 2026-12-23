@@ -27,7 +27,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Map options | ![The options of the route](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
 | Notification | ![A message](media/watch-notification.png) | A turn moves the focus between the two answers |
-| Media player | ![The player](media/watch-media.png) | A turn is the next track, or the one before |
+| Media player | ![The player](media/watch-media.png) | A turn is one step of the volume, and the ring shows it. A swipe to the left is the next track, one to the right the track before |
 | Agenda | ![Today's entries](media/watch-agenda.png) | A turn brings the next entry to the centre |
 | Weather | ![The weather](media/watch-weather.png) | Nothing |
 | Timer | ![The timer at five minutes](media/watch-timer.png) | A turn is a minute more or less, while it stands |
@@ -945,6 +945,39 @@ constexpr auto map = crui::group(
 - Which tiles lie around a point is plain arithmetic in `tiles.hpp`, checked on the desk by `watch_tiles`.
 - On the board the nine rooms lie in external memory, and the tiles come from OpenStreetMap over Wi-Fi, where the map shows its credit.
 
+## The music
+
+The player shows the track, its artist, how far it has played and how long it is. A press pauses and plays. A swipe to the left is the next track and one to the right the track before. The ring is the volume, and a turn of the bezel changes it. The page knows no board: a platform tells it what plays and takes what the wearer asked for, and without one the page shows tracks of its own.
+
+<!-- snippet: examples/watch/screens/pages.hpp player-told -->
+```cpp
+// What a platform that plays music tells the player's page: what plays, how far it has played and how long it
+// is (nothing when that is not known), and whether it plays. The page copies the texts. Until a platform tells
+// it something, the page shows tracks of its own.
+struct music_told {
+  const char* title;
+  const char* artist;  // "" when the track names none
+  std::chrono::seconds played;
+  std::chrono::seconds length;
+  bool playing;
+};
+void set_music(const music_told& told);
+// The platform found no music to play: the page says so.
+void set_no_music();
+
+// What the wearer asked of the player since the platform last took it: to play or to pause, and how many
+// tracks on, or back when it is negative.
+struct music_wishes {
+  std::optional<bool> play{};
+  int steps = 0;
+};
+music_wishes take_music_wishes();
+```
+
+On the board the music is the card's: the MP3 files of its `music` folder, in the order of their names. The title and the artist come from the file's ID3 tag, else from its name, and only the letters the watch's fonts draw are shown: ASCII and the Polish letters. A ring, a chime or an alarm pauses the song, and the song goes on where it was. The song keeps playing when the player is left. The watch only reads the card.
+
+The decoder is [micro-mp3](https://github.com/esphome-libs/micro-mp3), which the board's build downloads.
+
 ## The design
 
 The watch has one token file, `design/tokens.json`, read over Signal's dark file: its looks name Signal's colours, so the file holds none of its own.
@@ -953,11 +986,11 @@ Each font is drawn by the compiler in one file of its own, with only the charact
 
 ## How it is checked
 
-`examples/watch/scenarios/` tells the watch as its wearer meets it, in [scenarios](scenarios.md): the face and its swipes, the launcher, the map and its menu, the route and the way back, and a message that arrives.
+`examples/watch/scenarios/` tells the watch as its wearer meets it, in [scenarios](scenarios.md): the face and its swipes, the launcher, the map and its menu, the route and the way back, a message that arrives, and the player with a scenario in the platform's place.
 Each step is a sentence and so is each expectation, and each scenario is a test of its own, `watch_scenario_<name>`.
 The job's page on CI shows the report of a run.
 
-`examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through the screens and writes the pictures, and it checks the screens that have no scenario yet (the player, the agenda and the small applications).
+`examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through the screens and writes the pictures, and it checks the screens that have no scenario yet (the agenda and the small applications).
 A second test for each picture compares it with the one on this page, so a page cannot show what the program no longer draws.
 The same pages run in a desktop window, where the mouse is the finger and the wheel is the bezel (`platform/window.cpp`).
 
@@ -1092,6 +1125,7 @@ The build downloads LVGL, at the release CppReflectUI pins, and the board's driv
 
 What the board fills in needs something beside it:
 
+- The music comes from the card: format it as FAT32 and put MP3 files into a folder named `music` at its top, or send them to the card in the watch with `python3 tools/board_music.py <port> song.mp3` and restart it.
 - The time of day comes from a time server over Wi-Fi or from an iPhone, whichever answers first. A server knows no time zone: the watch takes it from the iPhone or from the weather's answer for the wearer's place, and keeps it for the next start. Until it knows both, the clock stands still.
 - The notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows.
 - The weather and the map need Wi-Fi: `python3 tools/board_wifi.py <port>` (it needs pyserial) asks for the network and sends it to the watch, which keeps it in its flash, not encrypted.
@@ -1103,7 +1137,7 @@ What the board fills in needs something beside it:
 
 - Three screens of the mock-up are not built: the gallery of faces, the game and the animated face.
 - A reply to a message: it can be dismissed and closed, not answered.
-- On the desk the weather stands still, and the alarm and the timer show their screen without a sound. The board fetches the weather and plays the sound.
+- On the desk the weather stands still, and the alarm and the timer show their screen without a sound. The board fetches the weather, plays the sound and plays the card's music.
 - The calculator's keys are 70 px, below the 94 px a finger gets elsewhere: sixteen keys and the result do not fit the round face otherwise.
 - A browser page.
 

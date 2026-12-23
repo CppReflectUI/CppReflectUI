@@ -10,6 +10,8 @@
 #include "esp_timer.h"
 #include "esp_vfs_fat.h"
 #include "ff.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "sdmmc_cmd.h"
 
 #include <algorithm>
@@ -53,12 +55,17 @@ static_assert(!how_it_mounts.format_if_mount_failed, "the board never formats a 
 constexpr std::uint64_t mebibyte      = 1024 * 1024;
 constexpr std::int64_t microseconds_a_ms = 1000;
 
-// The file of try_card(): a short name, as every name on the card is.
+// The file of try_card().
 constexpr const char* check_file  = "/card/CHECK.BIN";
 static_assert(std::string_view{check_file}.starts_with(card_path));
 constexpr std::size_t check_bytes = 64 * 1024;
 constexpr std::size_t kibibyte    = 1024;
 constexpr int byte_bits           = 8;
+
+// The slot has no power switch, so a card that a restart cut off in a read may still be busy with it and
+// miss the first question.
+constexpr int tries               = 4;
+constexpr std::uint32_t rests_ms  = 100;
 
 constinit sdmmc_card_t* mounted = nullptr;
 
@@ -174,6 +181,18 @@ void say(const checked& found) {
            found.gone ? "deleted" : "not deleted");
 }
 
+// Asks the card until it answers, and says so when it was not at once.
+esp_err_t mount() {
+  const sdmmc_host_t host = SDMMC_HOST_DEFAULT();
+  esp_err_t result        = ESP_ERR_TIMEOUT;
+  for (int asked = 1; asked <= tries && result == ESP_ERR_TIMEOUT; ++asked) {
+    if (asked > 1) vTaskDelay(pdMS_TO_TICKS(rests_ms));
+    result = esp_vfs_fat_sdmmc_mount(card_path, &host, &slot, &how_it_mounts, &mounted);
+    if (asked > 1 && result == ESP_OK) ESP_LOGW(tag, "the card answered at try %d", asked);
+  }
+  return result;
+}
+
 }  // namespace
 
 std::optional<card_room> start_card() {
@@ -181,8 +200,7 @@ std::optional<card_room> start_card() {
   gpio_set_direction(card_fourth_line, GPIO_MODE_INPUT);
   gpio_set_pull_mode(card_fourth_line, GPIO_PULLUP_ONLY);
   const std::int64_t began = esp_timer_get_time();
-  const sdmmc_host_t host  = SDMMC_HOST_DEFAULT();
-  const esp_err_t result   = esp_vfs_fat_sdmmc_mount(card_path, &host, &slot, &how_it_mounts, &mounted);
+  const esp_err_t result   = mount();
   if (result != ESP_OK) {
     mounted = nullptr;
     say_why_not(result);

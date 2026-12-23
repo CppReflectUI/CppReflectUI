@@ -105,10 +105,15 @@ jobs:
         run: |
           clang++ -std=c++23 -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
             -Iinclude fuzz/json_reader.cpp -o json_reader
+          clang++ -std=c++23 -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
+            -Iports/esp32s3_amoled_175/board/include \
+            fuzz/mp3_file.cpp ports/esp32s3_amoled_175/board/mp3_file.cpp -o mp3_file
       - name: Fuzz for half an hour
         run: |
           mkdir -p new_corpus
           ./json_reader new_corpus fuzz/corpus/json -max_total_time=1800 -max_len=4096
+          mkdir -p new_mp3
+          ./mp3_file new_mp3 fuzz/corpus/mp3 -max_total_time=300 -max_len=8192
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
