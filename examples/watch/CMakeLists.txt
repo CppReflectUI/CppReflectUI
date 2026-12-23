@@ -95,7 +95,12 @@ target_include_directories(board_tile_store PRIVATE ${port}/watch/main ${CMAKE_C
 target_compile_features(board_tile_store PRIVATE cxx_std_26)
 add_executable(board_card_sector ${port}/board/tests/card_sector.cpp)
 target_include_directories(board_card_sector PRIVATE ${port}/board)
-foreach(check board_local_clock board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store)
+# The music of the card: what an MP3 file says of itself, and the ring and the playlist's rules.
+add_executable(board_mp3_file ${port}/board/tests/mp3_file.cpp ${port}/board/mp3_file.cpp)
+target_include_directories(board_mp3_file PRIVATE ${port}/board/include)
+target_compile_features(board_mp3_file PRIVATE cxx_std_26)
+foreach(check board_local_clock board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store
+                board_mp3_file)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()
