@@ -53,6 +53,7 @@ std::span<const entry> map_finger_scenarios();
 std::span<const entry> route_scenarios();
 std::span<const entry> message_scenarios();
 std::span<const entry> button_scenarios();
+std::span<const entry> music_scenarios();
 
 // The time between two reads of a finger, past a slide of a page and past the theme's transition of a
 // button, into such a slide, and past a glide of the map or of the launcher.

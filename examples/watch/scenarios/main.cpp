@@ -75,7 +75,8 @@ std::vector<entry> every_scenario() {
         map_finger_scenarios(),
         route_scenarios(),
         message_scenarios(),
-        button_scenarios()})
+        button_scenarios(),
+        music_scenarios()})
     all.insert(all.end(), journey.begin(), journey.end());
   return all;
 }
