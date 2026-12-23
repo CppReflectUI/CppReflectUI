@@ -527,9 +527,10 @@ class display {
   static void detach_panel(void* p, display& d) {
     static_cast<P*>(p)->detach(d);
   }
-  template <class P>
-  static void show_pictures(void* p, const placed_picture* pictures, std::size_t count) {
-    (*static_cast<P*>(p))(std::span<const placed_picture>{pictures, count});
+  // Picture is a parameter so that the span's type is made for a panel that takes pictures, and in no other file.
+  template <class P, class Picture = placed_picture>
+  static void show_pictures(void* p, const Picture* pictures, std::size_t count) {
+    (*static_cast<P*>(p))(std::span<const Picture>{pictures, count});
   }
   template <class P>
   static void show_lines(void* p, drawn_lines lines) {

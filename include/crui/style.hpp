@@ -224,9 +224,11 @@ using style_t = typename style_of<D>::type;
 }  // namespace detail
 
 // The type of a widget's `.style`: crui::style. Where a part takes a style to apply.
-// D only delays generating the type until it is used.
+// D only delays generating the type until it is used, and what is no class is refused without generating it:
+// a | between two enumerators of LVGL in this namespace asks this of the operators below.
 template <class S, class D = void>
-concept style_value = std::same_as<std::remove_cvref_t<S>, detail::style_t<D>>;
+concept style_value =
+    std::is_class_v<std::remove_cvref_t<S>> && std::same_as<std::remove_cvref_t<S>, detail::style_t<D>>;
 
 namespace detail {
 
