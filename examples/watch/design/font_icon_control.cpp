@@ -19,7 +19,7 @@ constexpr auto type = crui::typeface(
       "cloud-lightning", "cloud-rain", "cloud-snow", "cloud-sun", "coins", "crosshair",
       "flag-checkered", "flashlight", "hourglass", "map-trifold", "minus", "music-notes",
       "navigation-arrow", "pause", "play", "plus", "signpost", "speaker-high", "speaker-slash",
-      "sun", "timer">}}
+      "sun", "timer", "wifi-high", "wifi-low", "wifi-medium", "wifi-none">}}
 );
 
 }  // namespace

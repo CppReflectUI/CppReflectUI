@@ -43,7 +43,7 @@ The dial and its label follow `speed`, and the button's handler `reset` sets it.
 
 ## A watch on a round display
 
-<!-- number: count.watch_screens -->21<!-- /number --> screens, turned by a bezel and moved by a finger, on a round face of 466 px: a launcher, a map, notifications, a timer and more. Its pages are the same on a desk and on the board, and [the watch's page](docs/watch.md) walks through the code. The pictures above are drawn by its test.
+<!-- number: count.watch_screens -->24<!-- /number --> screens, turned by a bezel and moved by a finger, on a round face of 466 px: a launcher, a map, notifications, a timer and more. Its pages are the same on a desk and on the board, and [the watch's page](docs/watch.md) walks through the code. The pictures above are drawn by its test.
 
 **Try it on your desk.** You need GCC 16.2 or newer (`g++-16`), CMake 3.30 or newer, Ninja and SDL2. The mouse is the finger and the wheel is the bezel.
 

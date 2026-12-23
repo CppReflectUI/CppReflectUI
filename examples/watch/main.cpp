@@ -11,6 +11,7 @@
 
 #include "design/design.hpp"
 #include "messages.hpp"
+#include "wifi.hpp"
 #include "screens/apps.hpp"
 #include "screens/pages.hpp"
 #include "shell.hpp"
@@ -701,6 +702,64 @@ int picture_a_message(crui::application& app, crui::pointer<>& finger, crui::obj
   pull_up(app, finger);
   return 0;
 }
+
+// The longest name a network can have and more of a password than is shown, in the widest letters: both stay
+// inside the round face, and the newest letter can be seen.
+bool picture_the_longest(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  constexpr crui::point key_abc{124, 163}, key_wxyz{196, 311}, key_case{344, 237};
+  constexpr std::size_t more_than_is_shown = 20;
+  constexpr crui::point show{159, 385}, first_letter{180, 180};
+  const wifi_told widest[] = {
+    {{9}, "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", wifi_is::locked, 3, false, false}
+  };
+  set_wifi(widest, false);
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_wifi_long_row.png")) return false;
+  choose_network(widest[0].id);
+  steps(app, settled);
+  tap(app, finger, key_case);
+  tap(app, finger, key_abc);
+  tap(app, finger, first_letter);
+  for (std::size_t letter = 1; letter < more_than_is_shown; ++letter) {
+    tap(app, finger, key_wxyz);
+    tap(app, finger, first_letter);
+  }
+  tap(app, finger, show);
+  if (nav.current() != screen::wifi_password) return false;
+  if (!crui::write_png(screen, "watch_wifi_long.png")) return false;
+  join_with("");
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_wifi_long_page.png")) return false;
+  set_sample_wifi();
+  pull_up(app, finger);
+  return true;
+}
+
+// The Wi-Fi: the networks, the keys with a password half typed, an open group of letters, and what the watch
+// says when the network refuses it. The scenarios are the checks; these are the pictures.
+int picture_the_wifi(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  constexpr crui::point keys_of_pqrs{270, 220};
+  constexpr crui::point first_letter{180, 163};
+  nav.go(screen::wifi);
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_wifi.png")) return 3;
+  choose_network(new_sample_network);
+  steps(app, settled);
+  for (int letter = 0; letter < 6; ++letter) {
+    tap(app, finger, keys_of_pqrs);
+    if (letter == 0 && !crui::write_png(screen, "watch_wifi_letters.png")) return 3;
+    tap(app, finger, first_letter);
+  }
+  if (!crui::write_png(screen, "watch_wifi_password.png")) return 3;
+  join_with("");
+  refuse_the_sample_network();
+  steps(app, settled);
+  if (!crui::write_png(screen, "watch_wifi_refused.png")) return 3;
+  pull_up(app, finger);
+  if (!picture_the_longest(app, finger, screen)) return 3;
+  pull_up(app, finger);
+  return nav.current() == screen::home ? 0 : 140;
+}
 //! [checks]
 
 }  // namespace watch
@@ -713,6 +772,7 @@ int main() {
   if (!watch::start(display.screen())) return 1;
   watch::receive_samples();
   watch::set_sample_weather();
+  watch::set_sample_wifi();
   watch::steps(app, 5);  // past the first refresh
   if (display.screen().get<"width">() != watch::across) return 2;
 
@@ -741,5 +801,6 @@ int main() {
   if (const int wrong = watch::picture_the_way_back(app, finger, display.screen())) return wrong;
   if (const int wrong = watch::pair_a_phone(app, display.screen())) return wrong;
   if (const int wrong = watch::picture_a_message(app, finger, display.screen())) return wrong;
-  return watch::picture_what_runs(app, finger, display.screen());
+  if (const int wrong = watch::picture_what_runs(app, finger, display.screen())) return wrong;
+  return watch::picture_the_wifi(app, finger, display.screen());
 }

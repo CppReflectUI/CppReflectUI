@@ -6,6 +6,7 @@ set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/q
     screens/media.cpp screens/agenda.cpp
     screens/weather.cpp screens/timer.cpp screens/stopwatch.cpp screens/alarm.cpp screens/torch.cpp
     screens/breath.cpp screens/water.cpp screens/dice.cpp screens/sums.cpp screens/about.cpp
+    wifi.cpp screens/wifi.cpp screens/wifi_password.cpp
     design/font_text_numeral_xl.cpp design/font_text_numeral_l.cpp design/font_text_numeral.cpp
     design/font_text_unit.cpp design/font_text_title.cpp design/font_text_label.cpp
     design/font_text_caption.cpp design/font_text_message.cpp design/font_icon_control.cpp design/font_icon_turn.cpp
@@ -23,7 +24,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
                scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
                scenarios/messages.cpp scenarios/buttons.cpp
-               scenarios/music.cpp scenarios/running.cpp)
+               scenarios/music.cpp scenarios/running.cpp scenarios/wifi.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
 set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
@@ -31,7 +32,8 @@ set(scenarios face_quick_settings face_torch face_volume face_volume_buttons fac
     map_edges map_pinch map_twist route_and_back route_choices message_dismiss message_arrives message_list
     message_mute button_readable message_way_back message_over_torch message_long
     music_pause_and_next music_previous music_volume music_goes_on music_none
-    running_song running_paused running_all)
+    running_song running_paused running_all
+    wifi_join wifi_refused wifi_wrong_group wifi_open_and_forget)
 add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios})
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
@@ -49,7 +51,8 @@ if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
   foreach(picture face face_running quick_settings volume applications launcher_moving map map_menu navigation navigation_menu
                   map_options messages notification
                   media agenda agenda_yesterday back pairing message weather timer stopwatch alarm torch breath
-                  water dice sums about)
+                  water dice sums about
+                  wifi wifi_password wifi_letters wifi_refused wifi_long)
     string(REPLACE "_" "-" reference ${picture})
     add_test(NAME example_watch_${picture}_picture
              COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/watch_out/watch_${picture}.png
@@ -97,6 +100,8 @@ target_compile_features(board_png_rows PRIVATE cxx_std_26)
 # The tile arithmetic of the map knows no screen either.
 add_executable(watch_tiles tests/tiles.cpp tiles.cpp)
 target_compile_features(watch_tiles PRIVATE cxx_std_26)  # the editor check reads the file with these flags
+add_executable(watch_typed tests/typed.cpp)
+target_compile_features(watch_typed PRIVATE cxx_std_26)
 add_executable(board_tile_store ${port}/watch/tests/tile_store.cpp ${port}/watch/main/tile_store.cpp)
 target_include_directories(board_tile_store PRIVATE ${port}/watch/main ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(board_tile_store PRIVATE cxx_std_26)
@@ -116,7 +121,7 @@ add_executable(board_drawable ${port}/watch/tests/drawable.cpp ${port}/watch/mai
 target_include_directories(board_drawable PRIVATE ${port}/watch/main)
 target_compile_features(board_drawable PRIVATE cxx_std_26)
 foreach(check board_local_clock board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store
-                board_mp3_file board_song_stream board_told_song board_drawable board_joining board_networks)
+                board_mp3_file board_song_stream board_told_song board_drawable board_joining board_networks watch_typed)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()

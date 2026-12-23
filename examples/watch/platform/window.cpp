@@ -5,6 +5,7 @@
 
 #include "../messages.hpp"
 #include "../shell.hpp"
+#include "../wifi.hpp"
 
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
@@ -29,5 +30,6 @@ int main() {
   if (!watch::start(display.screen())) return 2;
   watch::receive_samples();
   watch::set_sample_weather();
+  watch::set_sample_wifi();
   return app.run();  // until the window is closed
 }
