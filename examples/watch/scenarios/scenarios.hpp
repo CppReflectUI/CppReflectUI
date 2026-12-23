@@ -33,6 +33,9 @@ struct stage {
   crui::encoder<>& knob;
   crui::touch<>& panel;
   void (*write_the_tiles)();  // the platform's part: the tiles of what the map now shows
+  // The platform's part: the contrast of the lightest and the darkest pixel of an area of the screen, in
+  // tenths, as WCAG 2.2 counts it (45 is 4.5 to 1).
+  int (*contrast_in_tenths)(crui::area);
 };
 
 struct entry {
@@ -49,6 +52,7 @@ std::span<const entry> map_scenarios();
 std::span<const entry> map_finger_scenarios();
 std::span<const entry> route_scenarios();
 std::span<const entry> message_scenarios();
+std::span<const entry> button_scenarios();
 
 // The time between two reads of a finger, past a slide of a page and past the theme's transition of a
 // button, into such a slide, and past a glide of the map or of the launcher.

@@ -14,6 +14,7 @@
 #include <crui/signal.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <span>
@@ -33,6 +34,33 @@ constexpr int most_steps      = 20000;
 // scenario leaves no task asleep when the program ends.
 constexpr int settling_steps = 500;
 
+// The relative luminance of a pixel of RGB565, from 0 to 1 (WCAG 2.2, "relative luminance").
+double luminance_of(const std::byte* pixel) {
+  const int packed  = std::to_integer<int>(pixel[0]) | std::to_integer<int>(pixel[1]) << 8;
+  const auto linear = [packed](int low_bit, int most) {
+    const double c = (packed >> low_bit & most) / static_cast<double>(most);
+    return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * linear(11, 31) + 0.7152 * linear(5, 63) + 0.0722 * linear(0, 31);
+}
+
+int contrast_in_tenths(crui::area where) {
+  constexpr std::size_t pixel_bytes = 2;
+  static_assert(decltype(frame)::stride == watch::across * pixel_bytes);
+  double darkest  = 1;
+  double lightest = 0;
+  for (int y = where.y; y < where.y + where.height; ++y)
+    for (int x = where.x; x < where.x + where.width; ++x) {
+      const std::size_t at = static_cast<std::size_t>(y) * decltype(frame)::stride +
+                             static_cast<std::size_t>(x) * pixel_bytes;
+      const double one = luminance_of(frame.bytes().data() + at);
+      darkest          = std::min(darkest, one);
+      lightest         = std::max(lightest, one);
+    }
+  constexpr double flare = 0.05;  // WCAG's allowance for light the screen reflects
+  return static_cast<int>(10 * (lightest + flare) / (darkest + flare));
+}
+
 void say(std::string_view line) {
   std::printf("%.*s\n", static_cast<int>(line.size()), line.data());
 }
@@ -46,7 +74,8 @@ std::vector<entry> every_scenario() {
         map_scenarios(),
         map_finger_scenarios(),
         route_scenarios(),
-        message_scenarios()})
+        message_scenarios(),
+        button_scenarios()})
     all.insert(all.end(), journey.begin(), journey.end());
   return all;
 }
@@ -95,5 +124,5 @@ int main(int argc, char** argv) {
   if (!watch::start(display.screen())) return 4;
   watch::receive_samples();
   for (int i = 0; i < 5; ++i) app.advance(tick), app.step();  // past the first refresh
-  return run({app, display, finger, knob, panel, &watch::draw_the_town}, args);
+  return run({app, display, finger, knob, panel, &watch::draw_the_town, &contrast_in_tenths}, args);
 }
