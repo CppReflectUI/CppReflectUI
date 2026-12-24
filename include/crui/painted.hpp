@@ -35,6 +35,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <meta>
 #include <optional>
 #include <tuple>
 #include <type_traits>
@@ -526,12 +527,27 @@ inline void copy_band(const pixel_band& band, const source_pixels& from, const p
 template <class... Deps>
 using line_painter = void (*)(painted_line&, value_of<Deps>...);
 
+// Waits for LVGL's draw units, in an LVGL that queues what it draws.
+template <class D>
+inline constexpr std::meta::info wait_for_drawing = find_later<D>("lv_draw_dispatch_wait_for_request");
+
 // Lets LVGL finish what it has queued for the layer, so that the background lies under what is painted.
-inline void finish_drawing(lv_layer_t* layer, lv_display_t* display) {
-  while (layer->draw_task_head != nullptr) {
-    lv_draw_dispatch_wait_for_request();
-    lv_draw_dispatch_layer(display, layer);
+// LVGL v10 draws at once and queues nothing.
+template <class Layer>
+inline void finish_drawing(Layer* layer, lv_display_t* display) {
+  if constexpr (requires { layer->draw_task_head; }) {
+    while (layer->draw_task_head != nullptr) {
+      [:wait_for_drawing<Layer>:]();
+      lv_draw_dispatch_layer(display, layer);
+    }
   }
+}
+
+// Whether the layer has pixels to paint in. LVGL v9.6 makes them when the first thing is drawn, v10 with the layer.
+template <class Layer>
+inline bool has_pixels(Layer* layer) {
+  if constexpr (requires { lv_draw_layer_alloc_buf(layer); }) return lv_draw_layer_alloc_buf(layer) != nullptr;
+  else return layer->draw_buf != nullptr;
 }
 
 // Calls `each` with the band of the widget that the event's layer draws, once what lies under it is drawn.
@@ -550,7 +566,7 @@ inline void paint_band(lv_event_t* e, Each each) {
                         std::min(area.y2, clip.y2)};
   if (piece.x1 > piece.x2 || piece.y1 > piece.y2) return;
   finish_drawing(layer, lv_obj_get_display(lv_event_get_current_target_obj(e)));
-  if (lv_draw_layer_alloc_buf(layer) == nullptr) return;
+  if (!has_pixels(layer)) return;
   each(pixel_band{static_cast<std::uint8_t*>(lv_draw_buf_goto_xy(
                     layer->draw_buf, static_cast<std::uint32_t>(piece.x1 - layer->buf_area.x1),
                     static_cast<std::uint32_t>(piece.y1 - layer->buf_area.y1))),
