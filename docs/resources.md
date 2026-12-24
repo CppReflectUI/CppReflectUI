@@ -57,6 +57,6 @@ The tool knows nothing about a program. A port file, `resources.json` beside the
 | `platform` | The same for libraries. The first match wins, so a last pattern `*` takes the rest |
 | `features` | `name`, `objects` patterns, and `symbols`: regular expressions searched in the names the linker knows. The first match wins |
 
-A pattern is a shell pattern: `*` stands for any text. A new screen needs a line in the port file.
+A pattern is a shell pattern: `*` stands for any text. A new screen or source file needs a line in the port file. For the watch, the test `resource_report_tools` checks every source of its `main/CMakeLists.txt` against the port file without a build.
 
 Two source files of one name in one library have one name in the linker map, and no pattern can tell them apart. Give their object a bucket of its own, with a name that says so, or rename one of them.
