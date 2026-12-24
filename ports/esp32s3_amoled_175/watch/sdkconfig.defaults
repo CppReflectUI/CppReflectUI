@@ -30,6 +30,9 @@ CONFIG_BT_CTRL_BLE_MAX_ACT=2
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
 CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+# The chip's AES and SHA need its own RAM that DMA can reach, and a connection leaves next to nothing of it.
+CONFIG_MBEDTLS_HARDWARE_AES=n
+CONFIG_MBEDTLS_HARDWARE_SHA=n
 # The network's name and password are kept by the board's own code: Wi-Fi's store does not fit in the NVS.
 CONFIG_ESP_WIFI_NVS_ENABLED=n
 # Wi-Fi's code stays in flash and it is a station only: the chip's own RAM is what the watch lacks.
