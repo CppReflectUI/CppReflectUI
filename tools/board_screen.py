@@ -10,7 +10,8 @@ milliseconds (swipe:x0,y0,x1,y1,ms), two fingers that each do so at once (pinch:
 the first finger goes from (x0, y0) to (x1, y1), the second from (x2, y2) to (x3, y3); a program that has a
 crui::touch hears both) or a pause (wait:<seconds>). The board's port obeys the lines
 (ports/esp32s3_amoled_175/board/amoled_175.cpp): for a picture the tool reads the lines between
-SCREEN-BEGIN and SCREEN-END and writes a PNG. The lines hold runs of equal pixels: eight
+SCREEN-BEGIN and SCREEN-END and writes a PNG; a picture that arrives broken is asked for again, at most
+three times in all. The lines hold runs of equal pixels: eight
 hex digits each, the length of the run and the pixel in RGB565. It needs pyserial for the port only.
 """
 
@@ -26,6 +27,7 @@ TOUCH_END = "TOUCH-END"
 RECORD_DIGITS = 8
 ANSWER_WITHIN_S = 60.0
 QUIET_FOR_S = 3.0
+SCREEN_TRIES = 3  # a USB console loses characters now and then: a broken picture is asked for again
 
 
 class BadScreen(Exception):
@@ -81,16 +83,21 @@ def png_of(width, height, rgb):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
 
 
+def opened(port):
+    import serial  # only here: the decoder and its test need no port
+
+    link = serial.Serial()
+    link.port, link.baudrate, link.timeout = port, 115200, 0.2
+    link.dtr = link.rts = False
+    link.open()
+    return link
+
+
 class Board:
     """A board's console, open for a whole run: opening it resets some boards, so one run opens it once."""
 
-    def __init__(self, port):
-        import serial  # only here: the decoder and its test need no port
-
-        self.link = serial.Serial()
-        self.link.port, self.link.baudrate, self.link.timeout = port, 115200, 0.2
-        self.link.dtr = self.link.rts = False
-        self.link.open()
+    def __init__(self, port, link=None):
+        self.link = link if link is not None else opened(port)
         quiet_since = time.time()
         while time.time() - quiet_since < QUIET_FOR_S:
             if self.link.read(65536):
@@ -106,10 +113,20 @@ class Board:
             text += self.link.read(65536).decode("ascii", "ignore")
         return text
 
+    def picture(self):
+        """The screen as the board prints it now. The last broken picture of SCREEN_TRIES is the error."""
+        for left in reversed(range(SCREEN_TRIES)):
+            self.link.write(ASK + b"\n")
+            try:
+                text = self.until(END, ANSWER_WITHIN_S)
+                return decode(text[text.rindex(BEGIN) :])
+            except (BadScreen, ValueError) as error:
+                if left == 0:
+                    raise BadScreen(f"{error}, {SCREEN_TRIES} times") from error
+                print(f"board_screen: {error}; asking again", file=sys.stderr)
+
     def screen(self, path):
-        self.link.write(ASK + b"\n")
-        text = self.until(END, ANSWER_WITHIN_S)
-        width, height, rgb = decode(text[text.rindex(BEGIN) :])
+        width, height, rgb = self.picture()
         with open(path, "wb") as out:
             out.write(png_of(width, height, rgb))
         return f"{path}: {width} x {height}"
