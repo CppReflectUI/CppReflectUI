@@ -5,7 +5,7 @@ A watch on a round display of 466 px, built from the mock-up in [design/watch](.
 | Screen | Picture | What the bezel does |
 |---|---|---|
 | Watch face | ![The watch face](../../docs/media/watch-face.png) | A turn is the volume at once, and shows its ring. While a song, the timer or the stopwatch runs, a tile for each takes the place of the numbers, and a press opens its screen |
-| Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the five tiles, a press presses the focused one: the link to the phone, whether a notification shows at once, the mute of the speaker, the torch, the panel's brightness |
+| Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the six tiles, a press presses the focused one: the link to the phone, whether a notification shows at once, the mute of the speaker, the torch, the panel's brightness, the Wi-Fi |
 | Volume | ![The volume ring](../../docs/media/watch-volume.png) | A turn is one step of the volume, 5 % |
 | Launcher | ![The launcher](../../docs/media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Map menu | ![The menu of the map: HERE, NORTH and ROUTE, and the three sizes of the street names](../../docs/media/watch-map-menu.png) | Nothing |
@@ -28,6 +28,12 @@ Fourteen applications stand like bricks on a grid larger than the face. The one 
 Every application opens a screen that works: ALERTS shows the notifications the phone still has, the home screen to the left of the face, and a tap on one opens it; MAP is the map, where a finger that stays still opens a menu whose ROUTE leads to the navigation, where a tap shows the options of the route and a long press the key back to the map; MUSIC is the player and AGENDA the days' entries; SKY is the weather, which stands still until a platform tells it what it fetched; TIMER, STOP (the stopwatch) and ALARM keep time while another screen is open, and the timer and the alarm put their screen in front when their time comes; TORCH lights the whole face; BREATH counts breaths of four seconds in and four out; WATER counts glasses against eight; DICE rolls a die; SUMS is a calculator of whole numbers; ABOUT says what the watch is. Each comes down over the launcher, and a swipe up from the bottom edge leaves it for the face.
 
 The grid stands at one place, two states. Where a tile is and how large it is drawn follow them, a drag moves the states with the finger (`crui::dragged`), and an animation moves them to the choice, so a newer move, or a finger, takes over from where the grid stands ([screens/launcher.cpp](screens/launcher.cpp)).
+
+## The Wi-Fi
+
+WI-FI in the quick settings opens the networks around the watch. A locked one asks for its password, typed with groups of letters: a tap on `pqrs`, then one on `q`. On the desk the networks are invented; on the board they are the ones it hears ([screens/wifi_password.cpp](screens/wifi_password.cpp), [Join a Wi-Fi network](../../docs/watch.md#join-a-wi-fi-network)).
+
+![The keys for a password](../../docs/media/watch-wifi-password.png)
 
 ## The agenda
 

@@ -6,6 +6,7 @@
 #include "follow_map.hpp"
 #include "follow_music.hpp"
 #include "follow_weather.hpp"
+#include "follow_wifi.hpp"
 #include "messages.hpp"
 #include "screens/pages.hpp"
 #include "shell.hpp"
@@ -174,6 +175,7 @@ crui::task<> follow_the_phone() {
     if (watch::take_a_forgetting()) board::phone_forget();
     sound_what_is_asked();
     show_the_weather();
+    follow_the_wifi();
     if (const auto now = board::local_time()) write_the_time(*now);
   }
 }

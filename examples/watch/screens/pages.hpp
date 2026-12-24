@@ -34,6 +34,9 @@ extern const crui::page water_page;
 extern const crui::page dice_page;
 extern const crui::page sums_page;
 extern const crui::page about_page;
+extern const crui::page wifi_page;
+extern const crui::page wifi_network_page;
+extern const crui::page wifi_password_page;
 
 // The switches of the quick settings, for main's checks.
 bool torch_is_on();

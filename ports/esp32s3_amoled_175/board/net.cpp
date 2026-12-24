@@ -1,9 +1,11 @@
-// Wi-Fi as a station, with ESP-IDF's own store for the network's name and password, and its HTTP client.
+// Wi-Fi as a station, the networks it knows in ESP-IDF's key store, and its HTTP client.
 
 #include "net.hpp"
 
 #include "joining.hpp"
+#include "networks.hpp"
 
+#include "esp_attr.h"
 #include "esp_crt_bundle.h"
 #include "esp_event.h"
 #include "esp_heap_caps.h"
@@ -13,6 +15,8 @@
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
 #include "nvs.h"
 
 #include <atomic>
@@ -28,37 +32,75 @@ constexpr int ok_status    = 200;
 constinit std::atomic<bool> has_address{false};
 constinit bool started = false;
 
-// The network is kept here, in the board's NVS beside the phone's keys: Wi-Fi's own store does not fit in
+// The networks are kept here, in the board's NVS beside the phone's keys: Wi-Fi's own store does not fit in
 // that partition, and the partition stays as it is because it holds the pairing.
 constexpr const char* kept_in   = "net";
-constexpr const char* name_key  = "name";
-constexpr const char* word_key  = "word";
+constexpr const char* known_key = "known";
+// A board that kept one network has it under these two keys.
+constexpr const char* one_name_key = "name";
+constexpr const char* one_word_key = "word";
 
-bool keep(const wifi_config_t& network) {
+// The task of the events alone uses these, once Wi-Fi runs. They lie in the extra RAM: the chip's own is short.
+EXT_RAM_BSS_ATTR networks nets;
+EXT_RAM_BSS_ATTR std::array<wifi_ap_record_t, most_heard> records;
+EXT_RAM_BSS_ATTR std::array<heard_network, most_heard> found;
+EXT_RAM_BSS_ATTR told_networks telling;
+constinit QueueHandle_t told = nullptr;  // room for one: a newer list replaces an older one not yet taken
+
+bool write_the_list(nvs_handle_t store) {
+  const auto known = nets.known();
+  if (!known.empty()) return nvs_set_blob(store, known_key, known.data(), known.size_bytes()) == ESP_OK;
+  const esp_err_t gone = nvs_erase_key(store, known_key);
+  return gone == ESP_OK || gone == ESP_ERR_NVS_NOT_FOUND;
+}
+
+void erase_the_one(nvs_handle_t store) {
+  nvs_erase_key(store, one_name_key);
+  nvs_erase_key(store, one_word_key);
+}
+
+enum class old_keys { stay, go };
+
+bool keep_the_known(old_keys then) {
   nvs_handle_t store = 0;
   if (nvs_open(kept_in, NVS_READWRITE, &store) != ESP_OK) return false;
-  const bool kept =
-    nvs_set_str(store, name_key, reinterpret_cast<const char*>(network.sta.ssid)) == ESP_OK &&
-    nvs_set_str(store, word_key, reinterpret_cast<const char*>(network.sta.password)) == ESP_OK &&
-    nvs_commit(store) == ESP_OK;
+  const bool kept = write_the_list(store);
+  if (kept && then == old_keys::go) erase_the_one(store);
+  const bool written = nvs_commit(store) == ESP_OK;
   nvs_close(store);
-  return kept;
+  return kept && written;
 }
 
-// The kept network, with an empty name when none is kept.
-wifi_config_t kept() {
-  wifi_config_t network{};
+bool read_the_list(nvs_handle_t store) {
+  std::array<known_network, most_known> kept{};
+  std::size_t bytes = sizeof kept;
+  if (nvs_get_blob(store, known_key, kept.data(), &bytes) != ESP_OK) return false;
+  nets.restore(std::span{kept}.first(bytes / sizeof(known_network)));
+  return true;
+}
+
+// True when there was one.
+bool read_the_one(nvs_handle_t store) {
+  known_network one{};
+  std::size_t name_room = one.name.size(), word_room = one.word.size();
+  if (nvs_get_str(store, one_name_key, one.name.data(), &name_room) != ESP_OK ||
+      nvs_get_str(store, one_word_key, one.word.data(), &word_room) != ESP_OK || one.name[0] == 0)
+    return false;
+  nets.keep(one);
+  return true;
+}
+
+void read_the_known() {
   nvs_handle_t store = 0;
-  if (nvs_open(kept_in, NVS_READONLY, &store) != ESP_OK) return network;
-  std::size_t name_room = sizeof network.sta.ssid, word_room = sizeof network.sta.password;
-  if (nvs_get_str(store, name_key, reinterpret_cast<char*>(network.sta.ssid), &name_room) != ESP_OK ||
-      nvs_get_str(store, word_key, reinterpret_cast<char*>(network.sta.password), &word_room) != ESP_OK)
-    network = {};
+  if (nvs_open(kept_in, NVS_READONLY, &store) != ESP_OK) return;
+  const bool listed = read_the_list(store);
+  const bool moves  = !listed && read_the_one(store);
   nvs_close(store);
-  return network;
+  // The old keys stay until the list changes, so that a board set back to its program of before is online too.
+  const bool moved = moves && keep_the_known(old_keys::stay);
+  ESP_LOGI(tag, "%u networks known%s", static_cast<unsigned>(nets.known().size()),
+           listed ? ", from the list" : moved ? ", moved into the list" : "");
 }
-
-bool has_a_name(const wifi_config_t& network) { return network.sta.ssid[0] != 0; }
 
 static_assert(net_reason::no_network == WIFI_REASON_NO_AP_FOUND);
 static_assert(net_reason::no_fitting_security == WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY);
@@ -71,12 +113,18 @@ static_assert(net_reason::no_answer_to_the_keys == WIFI_REASON_HANDSHAKE_TIMEOUT
 // What the program and the timer want of Wi-Fi is told as events of our own, so that the task of the events
 // alone touches the rules and the radio.
 constexpr char wishes[] = "net wishes";
-enum wish : std::int32_t { wish_join, wish_rested };
+enum wish : std::int32_t { wish_join, wish_rested, wish_look, wish_forget };
 constexpr TickType_t longest_tell = pdMS_TO_TICKS(100);
 constexpr std::uint64_t second_us = 1'000'000;
 
+// A network to join. `told_name` is for one that no look has found yet: it is kept at once.
+struct join_wish {
+  std::uint32_t id;
+  net_name told_name;
+  net_word word;
+};
+
 constinit joining rules{};
-constinit wifi_config_t given{};
 constinit esp_timer_handle_t rest_ends = nullptr;
 constinit net_trouble said             = net_trouble::none;
 
@@ -101,43 +149,147 @@ void say(net_trouble why) {
   said = why;
 }
 
-bool set_and_join() { return esp_wifi_set_config(WIFI_IF_STA, &given) == ESP_OK && esp_wifi_connect() == ESP_OK; }
+void publish() {
+  nets.tell(telling, rules.is_joined(), rules.is_joining());
+  telling.looking = rules.is_looking();
+  xQueueOverwrite(told, &telling);
+}
 
-// Does what the rules answer. A step the radio refuses counts as a try that ended.
+
+bool begins_a_look() { return esp_wifi_scan_start(nullptr, false) == ESP_OK; }
+
+// Wi-Fi's fields hold a name of 32 bytes and a password of 64 without the closing zero. A network with a password
+// is joined only as one: an open one that bears its name is not it.
+bool set_and_join(const known_network& one) {
+  wifi_config_t to{};
+  std::memcpy(to.sta.ssid, one.name.data(), sizeof to.sta.ssid);
+  std::memcpy(to.sta.password, one.word.data(), sizeof to.sta.password);
+  to.sta.owe_enabled        = one.word[0] == 0;
+  to.sta.threshold.authmode = one.word[0] == 0 ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
+  return esp_wifi_set_config(WIFI_IF_STA, &to) == ESP_OK && esp_wifi_connect() == ESP_OK;
+}
+
+// What the rules want when the radio took a step, or refused it: a refused one counts as a try that ended.
+net_step after(bool taken) { return taken ? net_step::nothing : rules.ended(net_trouble::other); }
+
+// The strongest known network that the last look found. With none the try ends here.
+net_step join_the_best() {
+  const auto best = nets.pick();
+  if (!best) {
+    const net_step next = rules.ended(net_trouble::not_found);
+    say(net_trouble::not_found);
+    return next;
+  }
+  return after(set_and_join(*best));
+}
+
+net_step join_the_given() {
+  const auto one = nets.take_the_given();
+  return after(one && set_and_join(*one));
+}
+
+// Does one step, and says what the rules want after it.
+net_step take(net_step step) {
+  switch (step) {
+    case net_step::join: return join_the_best();
+    case net_step::set_join: return join_the_given();
+    case net_step::leave: return after(esp_wifi_disconnect() == ESP_OK);
+    case net_step::look: return begins_a_look() ? net_step::nothing : rules.looked();
+    case net_step::rest: rest_for(rules.rest_s()); break;
+    case net_step::nothing: break;
+  }
+  return net_step::nothing;
+}
+
 void follow(net_step step) {
-  bool done = true;
-  if (step == net_step::join) done = esp_wifi_connect() == ESP_OK;
-  if (step == net_step::set_join) done = set_and_join();
-  if (step == net_step::leave) done = esp_wifi_disconnect() == ESP_OK;
-  if (step == net_step::rest) rest_for(rules.rest_s());
-  if (!done) follow(rules.ended(net_trouble::other));
+  while (step != net_step::nothing) step = take(step);
+  publish();
 }
 
 void link_ended(const void* data) {
   if (has_address.exchange(false)) ESP_LOGI(tag, "offline");
-  const net_step step = rules.ended(trouble_of(static_cast<const wifi_event_sta_disconnected_t*>(data)->reason));
+  const net_trouble why = trouble_of(static_cast<const wifi_event_sta_disconnected_t*>(data)->reason);
+  if (rules.is_joining()) nets.failed(why);
+  rules.knows(!nets.known().empty());  // one that was given and failed is not known
+  const net_step step = rules.ended(why);
   say(rules.trouble());
   follow(step);
 }
 
-void heard_wish(std::int32_t id, const void* data) {
-  if (id == wish_rested) return follow(rules.rested());
-  given = *static_cast<const wifi_config_t*>(data);
-  said  = net_trouble::none;
+void keep_what_changed() {
+  if (!keep_the_known(old_keys::go)) ESP_LOGE(tag, "the networks were not kept: the change is lost at the next start");
+  ESP_LOGI(tag, "kept; stack never used: %u bytes", static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+}
+
+void join_what_was_told(const join_wish& wish) {
+  const auto name = wish.id == 0 ? std::optional{wish.told_name} : nets.name_of(wish.id);
+  if (!name) return;
+  if (wish.id == 0) nets.keep({*name, wish.word}), keep_what_changed();
+  if (!nets.give(*name, wish.word)) return publish();
+  said = net_trouble::none;
   esp_timer_stop(rest_ends);
   follow(rules.given());
 }
 
+void forget_what_was_told(std::uint32_t id) {
+  const auto name = nets.name_of(id);
+  if (!name) return;
+  const bool waits = nets.is_asked(*name), is_on = nets.is_target(*name);
+  if (!nets.drop(*name)) return;
+  keep_what_changed();
+  if (waits) rules.took_back();
+  rules.knows(!nets.known().empty() || nets.has_given());
+  follow(is_on ? rules.gave_up() : net_step::nothing);
+}
+
+void heard_wish(std::int32_t id, const void* data) {
+  if (id == wish_rested) follow(rules.rested());
+  if (id == wish_look) esp_timer_stop(rest_ends), follow(rules.asked_to_look());
+  if (id == wish_join) join_what_was_told(*static_cast<const join_wish*>(data));
+  if (id == wish_forget) forget_what_was_told(*static_cast<const std::uint32_t*>(data));
+}
+
+net_lock lock_of(wifi_auth_mode_t mode) {
+  // WPA2 or newer: what set_and_join asks for.
+  constexpr std::array with_a_word{WIFI_AUTH_WPA2_PSK, WIFI_AUTH_WPA_WPA2_PSK, WIFI_AUTH_WPA3_PSK,
+                                   WIFI_AUTH_WPA2_WPA3_PSK};
+  if (mode == WIFI_AUTH_OPEN || mode == WIFI_AUTH_OWE) return net_lock::open;
+  return std::ranges::contains(with_a_word, mode) ? net_lock::word : net_lock::other;
+}
+
+heard_network heard_of(const wifi_ap_record_t& record) {
+  heard_network one{.name = {}, .dbm = record.rssi, .lock = lock_of(record.authmode), .channel = record.primary};
+  std::memcpy(one.name.data(), record.ssid, one.name.size() - 1);
+  return one;
+}
+
+void take_the_look() {
+  std::uint16_t count = records.size();
+  if (esp_wifi_scan_get_ap_records(&count, records.data()) != ESP_OK) count = 0;
+  std::ranges::transform(std::span{records}.first(count), found.begin(), heard_of);
+  nets.hears(std::span{found}.first(count));
+  ESP_LOGI(tag, "a look: %u heard; stack never used: %u bytes; the chip's own RAM: %u free, once %u",
+           static_cast<unsigned>(count), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+           static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)));
+  follow(rules.looked());
+}
+
 void heard_radio(std::int32_t id, const void* data) {
-  if (id == WIFI_EVENT_STA_START) return follow(rules.started(has_a_name(given)));
+  if (id == WIFI_EVENT_STA_START) follow(rules.started(!nets.known().empty()));
   if (id == WIFI_EVENT_STA_DISCONNECTED) link_ended(data);
+  if (id == WIFI_EVENT_SCAN_DONE) take_the_look();
 }
 
 void has_an_address() {
-  rules.joined();
+  const net_step then = rules.joined();
   has_address = rules.is_joined();
-  said        = net_trouble::none;
-  if (has_address) ESP_LOGI(tag, "online");
+  if (!has_address) return;
+  said = net_trouble::none;
+  ESP_LOGI(tag, "online");
+  if (nets.joined()) keep_what_changed();
+  rules.knows(!nets.known().empty());
+  follow(then);
 }
 
 void heard(void*, esp_event_base_t base, std::int32_t id, void* data) {
@@ -164,17 +316,13 @@ bool has_a_stack() {
   return false;
 }
 
-// Sets the kept network, if there is one.
-bool sets_the_kept() {
-  given = kept();
-  return !has_a_name(given) || esp_wifi_set_config(WIFI_IF_STA, &given) == ESP_OK;
-}
-
 bool starts_the_radio() {
+  read_the_known();
+  told = xQueueCreateWithCaps(1, sizeof(told_networks), MALLOC_CAP_SPIRAM);
   esp_netif_create_default_wifi_sta();
   const wifi_init_config_t radio = WIFI_INIT_CONFIG_DEFAULT();
-  return esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
-         esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK && sets_the_kept() && esp_wifi_start() == ESP_OK;
+  return told != nullptr && esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
+         esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK && esp_wifi_start() == ESP_OK;
 }
 
 }  // namespace
@@ -191,23 +339,33 @@ bool start_net() {
   return started;
 }
 
-void join(const char* name, const char* password) {
-  if (!started) {
-    ESP_LOGE(tag, "Wi-Fi did not start: the network is not kept");
-    return;
-  }
-  wifi_config_t network{};
-  std::strncpy(reinterpret_cast<char*>(network.sta.ssid), name, sizeof network.sta.ssid);
-  std::strncpy(reinterpret_cast<char*>(network.sta.password), password, sizeof network.sta.password);
-  // The longest name and password fill their arrays with no end: one byte less is kept.
-  network.sta.ssid[sizeof network.sta.ssid - 1]         = 0;
-  network.sta.password[sizeof network.sta.password - 1] = 0;
-  // Told to the wearer apart: a network that is not kept is still joined, until the next start.
-  const bool is_kept = keep(network);
-  ESP_LOG_LEVEL(is_kept ? ESP_LOG_INFO : ESP_LOG_ERROR, tag, "%s",
-                is_kept ? "the network is kept" : "the network was not kept: it is forgotten at the next start");
-  if (!tell(wish_join, &network, sizeof network)) ESP_LOGE(tag, "the network is joined at the next start only");
+namespace {
+
+void want(wish what, const void* with = nullptr, std::size_t bytes = 0) {
+  if (!started || !tell(what, with, bytes)) ESP_LOGE(tag, "Wi-Fi does not run: a wish is lost");
 }
+
+}  // namespace
+
+void join(const char* name, const char* password) {
+  join_wish wish{};
+  put(name, wish.told_name);
+  put(password, wish.word);
+  want(wish_join, &wish, sizeof wish);
+}
+
+void join(std::uint32_t id, const char* password) {
+  if (id == 0) return;  // no network has it
+  join_wish wish{.id = id, .told_name = {}, .word = {}};
+  put(password, wish.word);
+  want(wish_join, &wish, sizeof wish);
+}
+
+void forget_network(std::uint32_t id) { want(wish_forget, &id, sizeof id); }
+
+void look_for_networks() { want(wish_look); }
+
+bool take_the_networks(told_networks& into) { return told != nullptr && xQueueReceive(told, &into, 0) == pdTRUE; }
 
 bool online() { return has_address; }
 

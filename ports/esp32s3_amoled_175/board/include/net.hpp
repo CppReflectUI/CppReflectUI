@@ -1,6 +1,8 @@
-// The board's Wi-Fi: one network, whose name and password the board keeps, and text fetched over HTTPS.
+// The board's Wi-Fi: the networks around it and the few it knows, and text fetched over HTTPS.
 
 #pragma once
+
+#include "networks.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -10,13 +12,22 @@
 
 namespace board {
 
-// Starts Wi-Fi and joins the network the board keeps, if it keeps one. It joins again when the link is lost, after
-// a pause that grows to a minute while the network is out of reach.
+// Starts Wi-Fi. It joins the strongest network the board knows, and joins again when the link is lost, after a
+// pause that grows to a minute while none is in reach.
 bool start_net();
 
-// Keeps the network's name and password on the board (in its NVS, not encrypted) and joins it, also while the
-// board still tries to join another. It does not wait for the network. Neither is written to the console.
+// Joins a network by the number `take_the_networks` told, also while the board still tries another. An empty
+// password is for one that is open or known. The board keeps the name and the password (in its NVS, not
+// encrypted) once it was joined, and never writes them to the console.
+void join(std::uint32_t id, const char* password);
+// The same for one that is told by name, out of reach or not: it is kept at once.
 void join(const char* name, const char* password);
+void forget_network(std::uint32_t id);
+
+// Looks around, which takes a few seconds: what it finds comes with `take_the_networks`.
+void look_for_networks();
+// The networks as they stand, if anything changed since the last call.
+bool take_the_networks(told_networks& into);
 
 // Whether the board has an address on the network.
 bool online();

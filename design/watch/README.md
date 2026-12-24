@@ -1,6 +1,6 @@
 # The watch: the design the example will build
 
-`mockup.html` is the specification of the watch in `examples/watch`: twelve screens on a round face in Signal's dark theme. Open the page in a browser. It loads Barlow and Barlow Condensed from Google Fonts.
+`mockup.html` is the specification of the watch in `examples/watch`: fourteen screens on a round face in Signal's dark theme. Open the page in a browser. It loads Barlow and Barlow Condensed from Google Fonts.
 
 Each face plays a script of turns and presses, again and again, to show how the screen behaves. `mockup.html#t=2.5` shows every face as it stands 2.5 seconds into its script, and with reduced motion set in the system each face stands still at its first state.
 
@@ -11,7 +11,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | # | Screen | State | What it shows | What it waits for |
 |---|---|---|---|---|
 | 1 | Watch face | Final | The time, the date, three complications (the steps, the weather, which opens its screen, and the battery), the day's activity as the ring; while a song, the timer or the stopwatch runs, a tile for each takes the place of the complications and opens its screen | Nothing |
-| 2 | Quick settings | Built | Five tiles for the whole watch (the phone's link, pop-ups of notifications, the mute, the torch, brightness); they come down over any screen by a swipe from the top edge; the bezel moves the focus, a press presses | Nothing |
+| 2 | Quick settings | Built | Six tiles for the whole watch (the phone's link, pop-ups of notifications, the mute, the torch, brightness, the Wi-Fi); they come down over any screen by a swipe from the top edge; the bezel moves the focus, a press presses | Nothing |
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
 | 4 | Launcher | Built, moved a tile at a time | Fourteen applications laid like bricks on a grid larger than the face, in rows of five, four and five, each of which opens a screen that works; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A page that follows the finger, for the drag: a swipe moves the grid by one tile until then |
 | 5 | Face gallery | Wireframe | Four faces of our own (Meridian with hands, Grid with the day's ring, Pulse with the heart's line, Orbit with three marks), one at a time, with the progress of its install | A page that follows the finger; a drawing surface |
@@ -22,6 +22,8 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 10 | Media player | Built | The track, its progress, one control, and the volume as the ring, which takes the turns of the bezel; a swipe to the left is the next track, one to the right the track before | Nothing |
 | 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring; each catch makes the catcher shorter, a miss ends the run | A drawing surface that takes events |
 | 12 | Animated face | Wireframe | Sixty marks on the ring, filled by the seconds | A drawing surface, or a ring with marks |
+| 13 | Wi-Fi | Built | The networks around the watch, the strongest first; a tap joins one, or asks for its password | Nothing |
+| 14 | Wi-Fi password | Built | Eight keys of three or four letters each, and four large tiles for the letters of the key that was tapped | Nothing |
 
 The first three are the first cut of the example. The others are built after it, each once the framework has the feature it waits for.
 

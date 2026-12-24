@@ -32,6 +32,9 @@ enum class screen {
   dice,
   sums,
   about,
+  wifi,
+  wifi_network,
+  wifi_password,
   home,
   applications
 };

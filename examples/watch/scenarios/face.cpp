@@ -9,12 +9,10 @@ namespace watch::scenarios {
 
 namespace {
 
-// The middle of a tile of the quick settings from the middle of the face, and the middle of a button
-// of the volume: they stand with a space between them, from the tokens.
-constexpr int to_a_tile   = (sig.space._3->raw() + tok.size.target->raw()) / 2;
+// The middle of a button of the volume from the middle of the face: they stand with a space between
+// them, from the tokens.
 constexpr int to_a_button = (sig.space._6->raw() + tok.size.target->raw()) / 2;
 constexpr int button_row  = across / 2 + tok.size.target->raw() / 2;
-constexpr crui::point torch_tile{across / 2 - to_a_tile, across / 2 + to_a_tile};
 constexpr crui::point quieter{across / 2 - to_a_button, button_row};
 constexpr crui::point louder{across / 2 + to_a_button, button_row};
 
@@ -52,7 +50,7 @@ crui::task<> the_torch_from_its_tile(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Swipe down from the top edge and tap the torch's tile");
   co_await pull_down(on);
-  co_await tap(on, torch_tile);
+  co_await tap_on(s, on, "TORCH");
   s.expect("The torch opens", nav.current() == screen::torch);
   s.expect("It is lit", torch_is_on() && !shows(on, "TAP FOR LIGHT"));
   s.step("Swipe up from the bottom edge");

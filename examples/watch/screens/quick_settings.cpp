@@ -1,4 +1,4 @@
-// The quick settings: four tiles that act for the whole watch, each a full touch target. The
+// The quick settings: six tiles that act for the whole watch, each a full touch target. The
 // bezel moves the focus and a press presses the focused one; a finger presses the one it taps.
 
 #include "now.hpp"
@@ -7,6 +7,7 @@
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
 #include "../state.hpp"
+#include "../wifi.hpp"
 
 #include <crui/crui.hpp>
 #include <crui/icons.hpp>
@@ -41,6 +42,9 @@ constexpr auto tile(crui::tree_node auto icon, const char* name) {
 // The torch's tile switches nothing here: it opens the torch, which lights itself.
 void open_the_torch() { nav.replace(screen::torch); }
 
+// Nor does the one of the Wi-Fi: it is filled while the watch is on a network, and opens the list.
+void open_the_wifi() { nav.replace(screen::wifi); }
+
 constexpr auto tiles = crui::group(
   {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tiles">},
   crui::group(
@@ -60,6 +64,15 @@ constexpr auto tiles = crui::group(
       {.style = crui::look<"tile">, .on_clicked = &next_brightness},
       crui::icon<"sun">({.style = control_icons}),
       crui::label({.text = crui::bind(brightness, "LIGHT {}"), .style = label_text})
+    ),
+    crui::button(
+      {
+        .checked    = crui::bind(wifi_joined),
+        .style      = crui::look<"tile">,
+        .on_clicked = &open_the_wifi,
+      },
+      crui::icon<"wifi-high">({.style = control_icons}),
+      crui::label({.text = "WI-FI", .style = label_text})
     )
   )
 );

@@ -14,7 +14,7 @@ The option puts CppReflectUI's allocator in the place of LVGL's. Everything that
 
 ## What is in a page's block
 
-- What LVGL allocates while the page is built: its widgets, their styles and handlers, and their constant texts.
+- What LVGL allocates while the page is built: its widgets, their styles and handlers, and their texts.
 - Not the rows of `crui::each` or `crui::each_visible`: their number comes from the data.
 - Not what the page allocates later, such as a longer text set by a state.
 - Not the LVGL subject of a `crui::state`, which lives as long as the state.
@@ -23,7 +23,7 @@ All of that is in the shared pool.
 
 ## The size of a block
 
-The compiler adds up, for each widget, the size of LVGL's struct, an allowance for the widget, one for each property set, and the constant texts. A page that needs more than its block is not an error: what does not fit comes from the shared pool.
+The compiler adds up, for each widget, the size of LVGL's struct, an allowance for the widget, one for each property set, one for each style of a part or a state, and the texts. A text that follows a state counts as one of 31 characters. A page that needs more than its block is not an error: what does not fit comes from the shared pool.
 
 A slot of `crui::shown` holds its page and the page's block, so the node needs as many blocks as `.alive`. With pages of other files (`crui::page`), each slot is one allocation of the shared pool, made when the tree is mounted.
 

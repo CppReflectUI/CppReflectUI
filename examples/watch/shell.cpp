@@ -73,7 +73,9 @@ constexpr auto ui = crui::group(
     crui::is<screen::alarm>(alarm_page), crui::is<screen::torch>(torch_page),
     crui::is<screen::breath>(breath_page), crui::is<screen::water>(water_page),
     crui::is<screen::dice>(dice_page), crui::is<screen::sums>(sums_page),
-    crui::is<screen::about>(about_page), crui::is<screen::home>(home),
+    crui::is<screen::about>(about_page), crui::is<screen::wifi>(wifi_page),
+    crui::is<screen::wifi_network>(wifi_network_page),
+    crui::is<screen::wifi_password>(wifi_password_page), crui::is<screen::home>(home),
     crui::is<screen::applications>(applications_page)
   )
 );

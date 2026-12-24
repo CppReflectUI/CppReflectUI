@@ -39,11 +39,13 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Dice | ![A die](media/watch-dice.png) | A turn rolls it |
 | Calculator | ![12 x 3](media/watch-sums.png) | Nothing |
 | About | ![About the watch](media/watch-about.png) | Nothing; FORGET PHONE, tapped twice, gives up the paired phone |
+| Wi-Fi | ![The networks around the watch](media/watch-wifi.png) | Nothing |
+| Wi-Fi password | ![Keys of three or four letters each](media/watch-wifi-password.png) | Nothing |
 
 The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next.
 A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge goes back from every screen.
 On the face that swipe brings the launcher, which a swipe down from the top edge sends back too. An application takes the launcher's place, so the way back from it is the face; a message comes over the open screen, so the way back from it is that screen.
-The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, and how bright the panel is.
+The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, how bright the panel is, and the Wi-Fi.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source. The face shows the temperature and the sky's name too, and a press there opens the page. Until a platform calls it, both say that no weather is known; on the desk `set_sample_weather` tells an invented one.
 The map page shows what it is told too: nine tiles of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. Beside the clock stand four bars and the number of satellites the watch hears (`set_map_signal`). Without a fix the map stays at the last place the board kept and its dot is hollow; before any place was ever kept the page says NO PLACE YET. A finger moves the map, two fingers size and turn it (on release it glides to the nearest zoom), a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), and a finger that stays still for half a second opens a menu, while one tap does nothing. The menu's HERE brings the map back to the wearer's place, NORTH turns north up and ROUTE opens the navigation, where the same hold shows the key MAP that leads back. Its second row chooses how large the street names are: as the tiles draw them, half as large again (where the watch starts) or twice as large, from tiles one or more zooms further out. The board keeps the choice in flash.
@@ -79,6 +81,9 @@ enum class screen {
   dice,
   sums,
   about,
+  wifi,
+  wifi_network,
+  wifi_password,
   home,
   applications
 };
@@ -207,7 +212,9 @@ constexpr auto ui = crui::group(
     crui::is<screen::alarm>(alarm_page), crui::is<screen::torch>(torch_page),
     crui::is<screen::breath>(breath_page), crui::is<screen::water>(water_page),
     crui::is<screen::dice>(dice_page), crui::is<screen::sums>(sums_page),
-    crui::is<screen::about>(about_page), crui::is<screen::home>(home),
+    crui::is<screen::about>(about_page), crui::is<screen::wifi>(wifi_page),
+    crui::is<screen::wifi_network>(wifi_network_page),
+    crui::is<screen::wifi_password>(wifi_password_page), crui::is<screen::home>(home),
     crui::is<screen::applications>(applications_page)
   )
 );
@@ -1188,6 +1195,72 @@ cmake --preset host-v96 && cmake --build --preset host-v96 --target watch
 ctest --preset host-v96 -R example_watch
 ```
 
+## Join a Wi-Fi network
+
+The tile WI-FI of the quick settings is filled while the watch is on a network, and opens the list of the networks around it, the strongest first.
+A tap on an open network joins it, and a tap on a locked one asks for its password.
+
+![The keys for a password: abc, def, ghi and so on, with DEL, ABC, 123, #+=, SHOW and JOIN](media/watch-wifi-password.png) ![The key pqrs, open: four large tiles, one for each letter](media/watch-wifi-letters.png)
+
+A round face has no room for twenty-six keys that a finger can hit, so a letter takes two taps: the key of its group, then the letter on a tile of its own. A wrong group costs one tap, BACK.
+Only the newest character is shown, until SHOW shows them all. JOIN waits for the eighth character, the fewest a WPA password has.
+When the network refuses the password, its page says so, and AGAIN asks for it once more.
+
+The watch keeps the five networks it joined last and joins the strongest one it hears. FORGET, tapped twice, takes one off.
+A network that had a password is never joined without one, so an open network that bears its name gets nothing.
+A platform tells the networks with `set_wifi` and takes what the wearer wants with `take_wifi_wishes`:
+
+<!-- snippet: examples/watch/wifi.hpp wifi -->
+```cpp
+// The platform's number of a network. No network has 0.
+struct wifi_id {
+  std::uint32_t value;
+};
+
+enum class wifi_is {
+  joined,
+  joining,
+  known,       // joined before, and in reach
+  open,        // new, with no password
+  locked,      // new, with a password
+  away,        // joined before, and out of reach
+  refused,     // it did not take the password
+  not_found,   // it was to be joined, and did not answer
+  unsupported  // the platform cannot join its kind
+};
+
+// What the platform tells of one network. `bars` is how well it is heard, from 0 to 3, and `known`
+// whether the platform keeps its password.
+struct wifi_told {
+  wifi_id id;
+  const char* name;
+  wifi_is is;
+  int bars;
+  bool known;
+  bool open;  // it is heard, and asks for no password
+};
+
+void set_wifi(std::span<const wifi_told> networks, bool looking);
+
+// What the wearer wants of the platform since it last took it.
+struct wifi_join {
+  wifi_id id;
+  const char* password;  // "" for one that is open or known; it is wiped at the next call
+};
+struct wifi_wishes {
+  bool look = false;
+  std::optional<wifi_join> join{};
+  std::optional<wifi_id> forget{};
+};
+wifi_wishes take_wifi_wishes();
+```
+
+What it does not do:
+
+- The board keeps the passwords in its flash, not encrypted. They never reach the console.
+- It joins no network that asks for a user name too, nor one of the old kinds of lock (WEP, the first WPA), and does not notice one that wants a login page.
+- A network that hides its name is not in the list: `tools/board_wifi.py` can send it.
+
 ## Build it on this board
 
 The board is the [Waveshare ESP32-S3-Touch-AMOLED-1.75](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75): a round touch AMOLED of 466 by 466 pixels. It has no encoder, so a finger that slides along the rim of the face is the bezel. Flashing replaces the program the board holds.
@@ -1219,7 +1292,7 @@ What the board fills in needs something beside it:
 - The music comes from the card: format it as FAT32 and put MP3 files into a folder named `music` at its top, or send them to the card in the watch with `python3 tools/board_music.py <port> song.mp3` and restart it.
 - The time of day comes from a time server over Wi-Fi or from an iPhone, whichever answers first. A server knows no time zone: the watch takes it from the iPhone or from the weather's answer for the wearer's place, and keeps it for the next start. Until it knows both, the clock stands still.
 - The notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows.
-- The weather and the map need Wi-Fi: `python3 tools/board_wifi.py <port>` (it needs pyserial) asks for the network and sends it to the watch, which keeps it in its flash, not encrypted.
+- The weather and the map need Wi-Fi: join a network on the watch ([Join a Wi-Fi network](#join-a-wi-fi-network)), or let `python3 tools/board_wifi.py <port>` (it needs pyserial) ask for one and send it to the watch.
 - They also need a place, which comes from the satellite receiver that only the -G version of the board has.
 
 [Targets](targets.md#a-real-board) says more about the port.
