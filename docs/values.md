@@ -175,4 +175,4 @@ What is planned is on the [status page](https://cppreflectui.github.io/status.ht
 
 ## Names
 
-`<crui/crui.hpp>` declares `crui::length`, `crui::angle`, `crui::decidegrees`, `crui::nonnegative`, `crui::scale`, `crui::duration` and the units of `crui::units`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. What each property takes, and the names of each enum, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<crui/crui.hpp>` declares `crui::length`, `crui::angle`, `crui::decidegrees`, `crui::nonnegative`, `crui::scale`, `crui::duration` and the units of `crui::units`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. What each property takes, and the names of each enum, are in the reference data: [lvgl-v9.6.1.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.1.json).

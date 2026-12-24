@@ -11,7 +11,7 @@ foreach(step 1-screen 2-values 3-pages 4-time 5-design)
   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${target}_out)
   add_test(NAME example_${target} COMMAND ${target} WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${target}_out)
   # The picture of the step is the one the tutorial shows. LVGL v10 may draw other pixels.
-  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
+  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
     set_tests_properties(example_${target} PROPERTIES FIXTURES_SETUP ${target}_picture)
     add_test(NAME example_${target}_picture
              COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/${target}_out/${target}.png
@@ -52,7 +52,7 @@ endfunction()
 
 # A picture that the program of step `number` writes, compared with one the tutorial shows.
 function(coffee_picture number picture reference)
-  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
+  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
     set_tests_properties(example_coffee_${number} PROPERTIES FIXTURES_SETUP coffee_${number}_pictures)
     add_test(NAME example_${picture}_picture
              COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/coffee_${number}_out/${picture}.png

@@ -34,8 +34,8 @@ void hold_plus(crui::obj root) {
 }
 // From 20 down: the count stops at 0.
 void minus_to_the_stop(crui::obj root) { click(root, 0, 25); }
-// From 0 up: the count goes on past the 20 segments, and stops at 100.
-void plus_to_the_stop(crui::obj root) { click(root, 1, 105); }
+// From 0 up: the count stops at the 20 segments.
+void plus_to_the_stop(crui::obj root) { click(root, 1, 25); }
 void minus_once(crui::obj root) { click(root, 0, 1); }
 
 }  // namespace
@@ -57,9 +57,9 @@ int main() {
               &nothing);
   same_pixels("bar_img_indicator at 0", &lv_example_bar_img_indicator,
               &widgets::bar_img_indicator, &minus_to_the_stop);
-  same_pixels("bar_img_indicator at 100", &lv_example_bar_img_indicator,
+  same_pixels("bar_img_indicator at 20", &lv_example_bar_img_indicator,
               &widgets::bar_img_indicator, &plus_to_the_stop);
-  same_pixels("bar_img_indicator at 99", &lv_example_bar_img_indicator,
+  same_pixels("bar_img_indicator at 19", &lv_example_bar_img_indicator,
               &widgets::bar_img_indicator, &minus_once);
   same_pixels("bar_modes", &lv_example_bar_modes, &widgets::bar_modes, &nothing);
   same_pixels("bar_orientation", &lv_example_bar_orientation, &widgets::bar_orientation, &nothing);

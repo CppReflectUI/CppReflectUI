@@ -17,7 +17,7 @@
       "name": "host-v96",
       "inherits": "host",
       "cacheVariables": {
-        "CPPREFLECTUI_LVGL_REF": "v9.6.0"
+        "CPPREFLECTUI_LVGL_REF": "v9.6.1"
       }
     },
     {
@@ -104,7 +104,7 @@
       "toolchainFile": "${sourceDir}/cmake/arm/toolchain.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "MinSizeRel",
-        "CPPREFLECTUI_LVGL_REF": "v9.6.0",
+        "CPPREFLECTUI_LVGL_REF": "v9.6.1",
         "CPPREFLECTUI_BUILD_TESTS": "OFF",
         "CPPREFLECTUI_BUILD_MCU_EXAMPLE": "ON"
       }

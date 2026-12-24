@@ -26,7 +26,7 @@ case $target in
   *) echo "afl.sh: no target '$target'. Targets: runtime_document, mcp_message, mcp_stream" >&2; exit 2 ;;
 esac
 plugin=${AFL_PLUGIN:-$PWD/build/_tools/afl/afl-gcc-pass.so}
-source=${LVGL_SRC:-build/_src/lvgl-v9.6.0}
+source=${LVGL_SRC:-build/_src/lvgl-v9.6.1}
 runtime=${AFL_RT:-/opt/homebrew/lib/afl/afl-compiler-rt.o}
 lvgl=build/host-v96-asan/_deps/lvgl-build
 out=build/fuzz

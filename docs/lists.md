@@ -387,4 +387,4 @@ What is planned for lists is on the [status page](https://cppreflectui.github.io
 
 ## Names
 
-`<crui/list.hpp>` declares `crui::list`, `crui::list_error`, `crui::each`, `crui::each_visible` with its `crui::visible_options`, `crui::row_view` and the `crui::bind` of a field, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. The properties a row template can set, and the names in quotes they take, are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<crui/list.hpp>` declares `crui::list`, `crui::list_error`, `crui::each`, `crui::each_visible` with its `crui::visible_options`, `crui::row_view` and the `crui::bind` of a field, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. The properties a row template can set, and the names in quotes they take, are in the reference data: [lvgl-v9.6.1.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.1.json).

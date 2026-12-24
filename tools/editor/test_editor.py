@@ -278,14 +278,14 @@ class Generator(unittest.TestCase):
             out = root / "out"
             tokens = generate.find_token_files([root], [])
             self.assertEqual(len(tokens), 2)
-            generate.generate(ROOT / "docs" / "reference" / "lvgl-v9.6.0.json", out, tokens, ROOT / "include")
+            generate.generate(ROOT / "docs" / "reference" / "lvgl-v9.6.1.json", out, tokens, ROOT / "include")
             self.assertEqual(len(list((out / "embed").iterdir())), 2)
 
     def test_everything_is_written_and_a_second_run_changes_nothing(self):
         with tempfile.TemporaryDirectory() as directory:
             out = pathlib.Path(directory) / "out"
             tokens = generate.find_token_files([ROOT / "examples"], [])
-            reference = ROOT / "docs" / "reference" / "lvgl-v9.6.0.json"
+            reference = ROOT / "docs" / "reference" / "lvgl-v9.6.1.json"
             generate.generate(reference, out, tokens, ROOT / "include")
             for file in ["crui/crui.hpp", "crui/generated.hpp", "crui/token_files.hpp", "crui/signal_tokens.hpp", "overlay.yaml",
                          "fallback/contracts", "token_files.txt"]:

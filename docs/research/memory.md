@@ -142,7 +142,7 @@ The linker wraps `lv_malloc_core`, `lv_realloc_core` and `lv_free_core` (`-Wl,--
 | The copy costs at least 16 bytes per label, and `strlen + 1` rounded up plus 4 above that. | probe | `measured` |
 | `lv_label_set_text_static` keeps the pointer and copies nothing. It exists for label, checkbox, arclabel, span and dropdown. | [lv_label.c](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
 | Static text does not support the long mode "dots". LVGL logs a warning and shows the text uncut. | [lv_label.c, line 1459](https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/label/lv_label.c) | `source` |
-| The reference lists `text_static` as a property of its own. No example or tree uses it. | `docs/reference/lvgl-v9.6.0.json` | `source` |
+| The reference lists `text_static` as a property of its own. No example or tree uses it. | `docs/reference/lvgl-v9.6.1.json` | `source` |
 | A tree's constant style is one `static constexpr lv_style_t` per node and member, not per value. | `include/crui/style.hpp`, `add_const_style` | `source` |
 | `tests/large_tree.cpp` has four distinct styles and 81 style objects in its object file. | `nm` on `build/host-v96/tests/.../large_tree.cpp.o` | `measured` |
 | The theme path does not have this: it stores styles with `std::define_static_array`, which gives one object per value. | `include/crui/theme.hpp`, probe `p1.cpp` | `measured` |

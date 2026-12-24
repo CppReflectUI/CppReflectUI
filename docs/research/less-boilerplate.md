@@ -140,7 +140,7 @@ So the test, not the look, is the open point.
 | A captureless handler can name a template argument: `[] { active_subpage = [:E:]; }` | Sketch 2 | `measured` |
 | LVGL inherits `text_color`, `text_opa`, `text_font`, `text_align`, letter and line spacing, decoration and `base_dir` | `src/misc/lv_style.c`, `LV_STYLE_PROP_FLAG_INHERITABLE` | `source` |
 | `image_recolor` is not inherited: an icon in a button needs its own look | same | `source` |
-| `width`, `height`, `x`, `y`, `align`, `min_*`, `max_*`, `pad_*`, `layout`, `flex_*` and `grid_*` are style properties | `docs/reference/lvgl-v9.6.0.json`, `style` | `source` |
+| `width`, `height`, `x`, `y`, `align`, `min_*`, `max_*`, `pad_*`, `layout`, `flex_*` and `grid_*` are style properties | `docs/reference/lvgl-v9.6.1.json`, `style` | `source` |
 | `layout` is typed as a number; flex needs `layout = flex` as well as `flex_flow`, as `lv_obj_set_flex_flow` sets both | Sketch 5 | `measured` |
 | `lv_dropdown_set_options` copies the options; `lv_dropdown_set_options_static` keeps the pointer | `lv_dropdown.h` doc comments | `source` |
 | `lv_roller_set_options` documents its parameter as "a string with '\n' separated options" | `lv_roller.h` | `source` |
@@ -775,7 +775,7 @@ What the build showed, beyond the sketches:
 
 | Finding | Mark |
 |---|---|
-| `alt` is an LVGL state (`lv_state_t` in `docs/reference/lvgl-v9.6.0.json`), so a variant group named `alt` is read as a layer. The parts and states are the names a nested group may not use for a look of its own | `measured` |
+| `alt` is an LVGL state (`lv_state_t` in `docs/reference/lvgl-v9.6.1.json`), so a variant group named `alt` is read as a layer. The parts and states are the names a nested group may not use for a look of its own | `measured` |
 | A non-template consteval function that calls `std::meta::members_of(^^::, ...)` with constant arguments runs the scan where the header is read, in every file: 0.8 G instructions, more than the whole feature. Taking the scope as a parameter moved it to the one call that needs it | `measured` |
 | A property that LVGL types as a number and that names an enum (`layout`) needs the enum by name, `lv_layout_t`; found once for each property, not once for each look (10 looks with two such entries: 76.1 G, then 71.3 G) | `measured` |
 | `std::string_view` is no element for `std::define_static_array` (`reflect_constant_array` wants a structural type); a loop over a list of names uses an index and a constant range | `measured` |

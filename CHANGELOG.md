@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- LVGL v9.6.1 in place of v9.6.0. It fixes [four security advisories](https://github.com/lvgl/lvgl/releases/tag/v9.6.1); the one that reached a build of ours is a read of one byte past a JPEG in memory, with `CPPREFLECTUI_JPEG`. A project that sets `CPPREFLECTUI_LVGL_REF` to v9.6.0 moves it too
 - `examples/watch` on the ESP32-S3 board joins a new network at once, also while it still tries to join another that is out of reach: before, the radio refused the new one and the watch needed a restart. It tries a network again after a pause that grows from one second to a minute, and says whether the network was not found or refused the password
 - `examples/watch` on the ESP32-S3 board reads the battery from the power chip, and the face says when it charges
 - `examples/watch`: what nothing has measured shows `--` in place of an invented number: the steps, the battery, and the time until a time server or the phone tells it

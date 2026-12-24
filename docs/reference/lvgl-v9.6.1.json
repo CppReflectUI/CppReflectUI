@@ -1,5 +1,5 @@
 {
-  "lvgl": "9.6.0",
+  "lvgl": "9.6.1",
   "base": [
     {"name": "id", "kind": "id"},
     {"name": "adv_hittest", "kind": "property", "sets": "lv_obj_set_adv_hittest", "takes": [{"write": "true or false"}]},

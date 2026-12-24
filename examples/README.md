@@ -6,7 +6,7 @@ with all the quality presets.
 | Group | Ported | Of | How a port is checked |
 |---|---|---|---|
 | LVGL `get_started` | 4 | 4 | Same pixels as the C original (`tests/examples_get_started.cpp`) |
-| LVGL `widgets`: label, button, arc, bar, slider, switch, checkbox, led, line, obj | 48 | 52 | Same pixels as the C original, also after clicks, drags and time (`tests/examples_widgets_*.cpp`) |
+| LVGL `widgets`: label, button, arc, bar, slider, switch, checkbox, led, line, obj | 48 | 53 | Same pixels as the C original, also after clicks, drags and time (`tests/examples_widgets_*.cpp`) |
 | LVGL `widgets`: buttonmatrix, dropdown, roller, spinbox, textarea, image, scale, keyboard | 32 | 50 | Same pixels as the C original, also after a choice, a key or a click (`tests/examples_widgets_*.cpp`) |
 | LVGL other `widgets` (spinner so far), `layouts`, `styles`, `event`, `anim`, `scroll`, others | 1 | 193 | Same pixels as the C original, also after time (`tests/examples_widgets_spinner.cpp`) |
 | Qt for MCUs demos and examples | 0 | 35 | Screenshots; written from the documented behaviour only |
@@ -15,7 +15,7 @@ with all the quality presets.
 ## Not ported yet
 
 [docs/research/ported-examples.md](../docs/research/ported-examples.md) lists each widget example that is not ported, and what it needs.
-Of LVGL v9.6.0's 163 widget examples, 81 are ported. The other 82 wait for a form that CppReflectUI does not have yet:
+Of LVGL v9.6.1's 164 widget examples, 81 are ported. One, `label_text_selection`, is new in v9.6.1 and can be ported today. The other 82 wait for a form that CppReflectUI does not have yet:
 
 | What it needs | Examples |
 |---|---|

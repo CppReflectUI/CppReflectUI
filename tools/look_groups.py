@@ -32,7 +32,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "editor"))
 from token_stubs import member_name  # noqa: E402  (the one copy of the compiler's naming rule)
 
-REFERENCE = ROOT / "docs" / "reference" / "lvgl-v9.6.0.json"
+REFERENCE = ROOT / "docs" / "reference" / "lvgl-v9.6.1.json"
 SOURCE_SUFFIXES = (".cpp", ".hpp", ".h", ".cc", ".cxx", ".ipp")
 # The code just before a look's string: crui::look<, crui::look_of< or crui::mode_look<, with any space.
 LOOK_HEAD = re.compile(r"\bcrui\s*::\s*(look|look_of|mode_look)\s*<\s*$")

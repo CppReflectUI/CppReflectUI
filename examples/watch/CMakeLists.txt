@@ -46,7 +46,7 @@ if(Python3_FOUND)
   endforeach()
 endif()
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
   foreach(picture face face_unknown face_running quick_settings volume applications launcher_moving map map_menu navigation navigation_menu
                   map_options messages notification

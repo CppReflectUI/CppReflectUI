@@ -14,10 +14,12 @@ Marks follow [README.md](README.md). Every row below is `source`: the C file was
 | What changed since? | Pull request 209 ported the six. The setter order of pull request 212 runs a button matrix's map first and a text area's cursor last, and properties come before styles since pull request 204: `buttonmatrix_popover`, `buttonmatrix_recolor`, `roller_styling` and `textarea_cursor` are ported (2026-11-23). The setter rules of pull request 222 run `button_ctrl` and `button_ctrl_all` last: `buttonmatrix_one_checked` and `buttonmatrix_styling` are ported too (2026-11-23). 81 of 163 are ported, and 82 wait |
 | Which one feature would open the most? | A child made by an `add_` function: 36 examples (charts, tab views, menus, message boxes, calendars, lists, spans, scale sections, a tile view, a window) |
 
+**LVGL v9.6.1 (2026-12-24, `source`):** one widget example more, `label_text_selection`, 164 in all. It sets the label's `.text_selection_start` and `.text_selection_end` and a style for the part `selected`, so it can be ported today. The other 163 have the same names; whether their code changed was not compared.
+
 ## How the list was made
 
 - Each `lv_example_<folder>_<name>.c` of LVGL v9.6.0 was matched with `examples/lvgl/widgets/<folder>_<name>.cpp`.
-- For each one without a port, every call to LVGL was listed. A create or set function has a form in CppReflectUI; any other call needs one. What a set function takes is in `docs/reference/lvgl-v9.6.0.json`.
+- For each one without a port, every call to LVGL was listed. A create or set function has a form in CppReflectUI; any other call needs one. What a set function takes is in `docs/reference/lvgl-v9.6.1.json`.
 - Three facts of CppReflectUI's own code decide several rows:
   - A node sets its properties in the order of the members of its props struct, which was alphabetical on 2026-11-22. Since pull requests 204, 212 and 222 the members come in four groups, and a table (`include/crui/detail/setter_order.hpp`) runs the setters that LVGL needs first or last.
   - A node sets a property once. A setter that LVGL calls several times with different arguments, such as a table's cells, has one value per node.

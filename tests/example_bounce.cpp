@@ -1,7 +1,7 @@
 // The motion of examples/bounce/scene.hpp, on a clock that steps 10 ms at a time: the ball falls
 // in the time the scene says, lands on the floor, bounces lower each time, moves sideways the
 // whole way, and squashes and stretches. The pictures at fixed times are compared by the test
-// example_bounce_pictures, on LVGL v9.6.0 only.
+// example_bounce_pictures, on LVGL v9.6.1 only.
 
 #include "check.hpp"
 

@@ -1,4 +1,4 @@
-// The widgets of LVGL v9.6.0 and the struct of each. A list kept by hand: when this version of LVGL changes,
+// The widgets of LVGL v9.6.1 and the struct of each. A list kept by hand: when this version of LVGL changes,
 // compare it with the new version's widgets and their structs. tools/check_page_sizes.py compares the names.
 
 #include "page_sizes_probe.hpp"
