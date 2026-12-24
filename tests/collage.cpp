@@ -10,9 +10,12 @@
 
 #include "check.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 namespace {
 
@@ -359,6 +362,135 @@ void keep(lv_display_t* display, const lv_area_t* area, std::uint8_t* band) {
 
 }  // namespace
 
+// ---- a line over the pictures ---------------------------------------------------------------------------
+
+//! [line]
+constexpr std::size_t most_points = 200;
+constinit crui::collage_pictures<1> none;
+constinit crui::collage_line<most_points> way;
+constexpr auto lined_screen = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare},
+  crui::collage({.scale = crui::bind(zoom), .turn = crui::bind(heading), .x = crui::bind(moved)}, none, way)
+);
+//! [line]
+constexpr std::uint32_t lime = 0x00ff00, blue = 0x0000ff, black = 0x000000;
+
+int count_of(std::uint32_t color) { return static_cast<int>(std::ranges::count(seen, color)); }
+
+// A line that has not been put is zeros from end to end, so that a device can keep its room in slow memory with no
+// copy of it in flash.
+void a_line_with_no_points_is_all_zeros() {
+  const auto bytes = std::as_bytes(std::span{&way, 1});
+  check(std::ranges::all_of(bytes, [](std::byte b) { return b == std::byte{0}; }));
+}
+
+void a_line_goes_through_its_points() {
+  look();
+  check(count_of(black) == across * across);  // no points yet
+  way.draw_as({.color = crui::rgb(lime), .width = 4 * px});
+  check(way.put(std::array<crui::point, 3>{{{-20, 0}, {0, 0}, {0, 20}}}));
+  look();
+  // Two pixels to each side of the middle, and past each end by a round end.
+  check(at(20, 30) == lime && at(20, 33) == lime && at(20, 29) == black && at(20, 34) == black);
+  check(at(30, 45) == lime && at(33, 45) == lime && at(29, 45) == black && at(34, 45) == black);
+  check(at(11, 32) == lime && at(9, 32) == black && at(32, 53) == lime && at(32, 54) == black);
+  check(at(33, 31) == lime);  // the corner is closed
+  check(display_is_the_snapshot());
+}
+
+void a_line_has_an_edge_on_both_sides() {
+  way.draw_as({.color = crui::rgb(lime), .width = 4 * px, .edge_color = crui::rgb(blue), .edge_width = 2 * px});
+  look();
+  check(at(20, 30) == lime && at(20, 29) == blue && at(20, 28) == blue && at(20, 27) == black);
+  check(at(20, 34) == blue && at(20, 35) == blue && at(20, 36) == black);
+  check(at(31, 40) == lime);  // the edge of one piece never lies on another
+  way.draw_as({.color = crui::rgb(lime), .width = 4 * px});
+}
+
+void a_line_moves_with_the_collage_and_keeps_its_width() {
+  zoom = crui::scale{128};
+  look();
+  check(at(24, 30) == lime && at(24, 33) == lime && at(24, 29) == black && at(24, 34) == black);
+  check(at(18, 32) == black && at(32, 45) == black);
+  zoom = crui::scale{256};
+  heading = crui::decidegrees{900};
+  look();
+  check(at(30, 20) == lime && at(33, 20) == lime && at(29, 20) == black);  // to the left is now up
+  check(at(20, 32) == lime && at(45, 32) == black);
+  heading = crui::decidegrees{0};
+  moved = 5 * px;
+  look();
+  check(at(16, 32) == lime && at(14, 32) == black && at(38, 45) == lime);
+  moved = 0 * px;
+}
+
+void a_line_is_placed_and_sized_on_its_own() {
+  way.place({10, -10}, crui::scale{128});
+  look();
+  check(at(32, 22) == lime && at(42, 32) == lime && at(29, 22) == black && at(42, 36) == black);
+  const int drawn = none.revision().get().value + way.revision().get().value;
+  way.place({10, -10}, crui::scale{128});
+  check(none.revision().get().value + way.revision().get().value == drawn);  // the same place draws nothing again
+  way.place({0, 0});
+  way.hide();
+  look();
+  check(count_of(black) == across * across);
+}
+
+// A line of many points is drawn as its points one by one are, whatever block they lie in, also where most of
+// it lies far outside, turned and sized.
+void a_long_line_is_all_there() {
+  std::array<crui::point, most_points + 1> points{};
+  for (int i = 0; i <= static_cast<int>(most_points); ++i)
+    points[static_cast<std::size_t>(i)] = {(i - 100) * 4, i % 2 == 0 ? 0 : 3};
+  check(!way.put(points));  // one more than the line has room for
+  check(way.seen().points.size() == most_points);
+  check(way.put(std::span{points}.first(most_points)));
+  for (const int turn : {0, 300, 900, 2150}) {
+    heading = crui::decidegrees{turn};
+    check(display_is_the_snapshot());
+    // On both sides of the middle, out to the rim.
+    const double angle = turn * 3.14159265358979 / 1800;
+    for (int out = -30; out <= 30; out += 3) {
+      const double x = out, y = 1.5;
+      check(at(static_cast<int>(32 + std::cos(angle) * x - std::sin(angle) * y),
+               static_cast<int>(32 + std::sin(angle) * x + std::cos(angle) * y)) == lime);
+    }
+  }
+  heading = crui::decidegrees{0};
+}
+
+void a_line_of_one_point_or_none_is_nothing() {
+  check(way.put(std::array<crui::point, 1>{{{0, 0}}}));
+  look();
+  check(count_of(black) == across * across);
+  check(way.put(std::span<const crui::point>{}));
+  look();
+  check(count_of(black) == across * across);
+  // Two points at one place are a dot.
+  check(way.put(std::array<crui::point, 2>{{{0, 0}, {0, 0}}}));
+  look();
+  check(at(32, 32) == lime && at(30, 32) == lime && at(28, 32) == black && at(36, 32) == black);
+}
+
+// Changed after its screen is gone, the line touches nothing that was let go.
+void a_line_over_the_pictures() {
+  a_line_with_no_points_is_all_zeros();
+  {
+    crui::mounted<lined_screen> page;
+    check(page.mount(crui::screen_active()).has_value());
+    for (const auto part : {&a_line_goes_through_its_points, &a_line_has_an_edge_on_both_sides,
+                            &a_line_moves_with_the_collage_and_keeps_its_width, &a_line_is_placed_and_sized_on_its_own,
+                            &a_long_line_is_all_there, &a_line_of_one_point_or_none_is_nothing})
+      part();
+  }
+  look();
+  const auto before = seen;
+  way.hide();
+  look();
+  check(std::ranges::equal(seen, before));
+}
+
 int main() {
   crui::application app;
   lv_display_t* display = lv_display_create(across, across);
@@ -375,5 +507,6 @@ int main() {
   the_children_draw_what_the_slots_draw();
   each_change_draws_the_children_again();
   the_children_cost_no_widget_and_let_go();
+  a_line_over_the_pictures();
   return failures == 0 ? 0 : 1;
 }

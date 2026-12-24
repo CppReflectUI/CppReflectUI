@@ -212,3 +212,19 @@ How long a request is kept is in the privacy policy, which was not read.
 What the server answers (`measured`, 2026-12-24, three requests between public places in London): the request fits a plain GET, `/route?json=...`, and gives the same bytes as the POST of the documentation. A walk of 0.9 km came as 4.6 KB with 59 points and 18 maneuvers, a ride of 9.8 km as 10.0 KB with 862 points and 25 maneuvers. The line is an encoded polyline of six digits, and the kinds of maneuver are numbers ([API reference](https://valhalla.github.io/valhalla/api/route/api-reference/), read in the repository's `docs/docs/api/route/api-reference.md`). Many turns of a park or a crossing have no street. A street that turns into another one has names of its own for its beginning.
 
 On the board (`measured`, 2026-12-24, places of the trial in central London, nothing of a real position): the server refuses TLS 1.2 with an alert (-0x7780; `openssl s_client -tls1_2` gets no cipher either), so the watch needs `CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y`. A walk of about 1 km came as 7,811 bytes with status 200, and a goal in the ocean as 129 bytes with status 400. The fetching task left 6,592 bytes of its 12 KB of stack unused.
+
+## A route drawn over the map, on the board
+
+`measured` on 2026-12-24 with `crui::collage_line` over the nine tiles of the map, the line 8 px wide with an edge of 2 px, and a finger and two fingers driven over the console (a drag of 190 px and a twist of a quarter, 2.5 s each, moments of rest included). The points of the line lay in the chip's own RAM in this run; since then they lie in the external RAM, and that was not measured yet.
+
+| Line | Drag, frames a second | Twist |
+|---|---|---|
+| none | 17.2 | 13.9 |
+| 200 points | 14.5 | 13.8 |
+| 4000 points, each looked at for each band | 8.0 | 6.6 |
+| 4000 points in blocks of 32 with the box each covers | 13.1 | 11.7 |
+
+Two more findings of the same day:
+
+- The place of 4000 points in the pixels of the map took 221 ms with `watch::point_of`, which counts in double: the chip has a unit for float only. A parabola around a point that is worked out exactly gives the same to within a pixel in 3 to 5 ms (`watch::points_of_a_way`).
+- ESP-IDF moves only zeroed data to the external RAM (`extram_bss` in `linker.lf`). One member of the line with a default that is not zero put all of its 34 KB into `.data`: into the chip's own RAM, and as many bytes into the image.

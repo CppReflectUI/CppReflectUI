@@ -26,6 +26,17 @@
 //     crui::image({.src = crui::bind(tile), .x = -128 * crui::px, .y = -128 * crui::px}),
 //     crui::image({.hidden = crui::bind(lost), .src = crui::bind(marker), .x = crui::bind(marker_x)}))
 //
+// A line lies over the pictures and moves with them, such as a route on a map:
+//
+//   constinit crui::collage_line<200> route;   // room for its points
+//
+//   route.put(points);                          // points of the collage, from its point (0, 0)
+//   route.draw_as({.color = lime, .width = 8 * px, .edge_color = black, .edge_width = 2 * px});
+//
+//   crui::collage({.scale = crui::bind(zoom)}, pictures, route)
+//
+// Its width is of the screen, so it stays when the collage is sized. Only what is in sight costs time.
+//
 // .x and .y are the picture's top left corner from the collage's point (0, 0), and .inner_align = "tile" makes
 // it go on in every direction. .src is a crui::pixels; .x, .y and .hidden are constants or follow states. A
 // change of a followed state, or tile.changed(), draws the widget again.
@@ -43,6 +54,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <meta>
+#include <ranges>
+#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -126,6 +139,108 @@ class collage_pictures<N> {
   revision_state drawn_{counter{0}};
 };
 
+// How a crui::collage_line is drawn: its color and width on the screen, and an edge on both sides that keeps it
+// apart from what lies under it.
+struct collage_stroke {
+  lv_color_t color;
+  length width;
+  lv_color_t edge_color{};
+  length edge_width{};
+};
+
+namespace detail {
+// The points of a line in blocks, each with what it covers, so that a band looks at the points near it alone. A
+// block ends with the first point of the next one, so that every piece of the line lies in one block.
+inline constexpr std::size_t line_block = 32;
+struct line_box {
+  point least, most;
+};
+constexpr line_box box_of(std::span<const point> points) {
+  line_box box{points.front(), points.front()};
+  for (const point p : points)
+    box = {{std::min(box.least.x, p.x), std::min(box.least.y, p.y)}, {std::max(box.most.x, p.x), std::max(box.most.y, p.y)}};
+  return box;
+}
+
+// What a collage reads of a line: its points, sized by `grown` about its point (0, 0), which lies at `at`.
+struct line_seen {
+  std::span<const point> points;
+  std::span<const line_box> boxes;
+  point at;
+  crui::scale grown;
+  collage_stroke stroke;
+  bool shown;
+};
+}  // namespace detail
+
+// A line through at most N points that a crui::collage draws over its pictures.
+template <std::size_t N>
+  requires detail::line_points<N> && detail::included<"crui/collage.hpp">
+class collage_line<N> {
+  using revision_state =
+      state<counter, typename detail::settings<std::integral_constant<std::size_t, N>>::tag>;
+
+ public:
+  collage_line() = default;
+  collage_line(const collage_line&) = delete("a crui::collage keeps the address of its line");
+  collage_line& operator=(const collage_line&) = delete("a crui::collage keeps the address of its line");
+
+  // Copies the points and shows the line. True when all of them fit; the ones past N are left out.
+  template <std::ranges::input_range Points>
+    requires std::convertible_to<std::ranges::range_reference_t<Points>, point>
+  bool put(Points&& points) {
+    held_ = 0;
+    bool fits = true;
+    for (auto&& p : points) {
+      fits = held_ < N;
+      if (!fits) break;
+      points_[held_++] = p;
+    }
+    for (std::size_t first = 0; first < held_; first += detail::line_block)
+      boxes_[first / detail::line_block] =
+        detail::box_of(std::span{points_}.first(held_).subspan(first, std::min(detail::line_block + 1, held_ - first)));
+    shown_ = true;
+    changed();
+    return fits;
+  }
+
+  // Lays the line's point (0, 0) at `at` of the collage, the line sized by `grown` about it.
+  void place(point at, crui::scale grown = {}) {
+    const std::int32_t larger_by = grown.count - LV_SCALE_NONE;
+    if (at == at_ && larger_by == larger_by_) return;
+    at_ = at, larger_by_ = larger_by;
+    changed();
+  }
+
+  void draw_as(const collage_stroke& stroke) {
+    stroke_ = stroke;
+    changed();
+  }
+
+  void hide() {
+    shown_ = false;
+    changed();
+  }
+
+  // What a collage follows and reads.
+  constexpr const revision_state& revision() const { return drawn_; }
+  detail::line_seen seen() const { return {std::span{points_}.first(held_), boxes_, at_, {larger_by_ + LV_SCALE_NONE}, stroke_, shown_}; }
+
+ private:
+  void changed() {
+    drawn_ = counter{static_cast<std::int32_t>(static_cast<std::uint32_t>(drawn_.get().value) + 1U)};
+  }
+
+  std::array<point, N> points_{};
+  std::array<detail::line_box, (N + detail::line_block - 1) / detail::line_block> boxes_{};
+  std::size_t held_ = 0;
+  point at_{};
+  std::int32_t larger_by_ = 0;  // than its own size
+  collage_stroke stroke_{};
+  bool shown_ = false;
+  revision_state drawn_{counter{0}};
+};
+
 namespace detail {
 
 template <class T>
@@ -203,6 +318,170 @@ inline void copy_piece(const pixel_band& band, const collage_frame& frame, const
   copy_band(band, from, where, strip_width(frame.cache, from.stride, where, band.right - band.left));
 }
 
+// ---- a line over the pictures --------------------------------------------------------------------------
+
+// Columns of a row, from the left edge of the first to the right edge of the last.
+struct row_span {
+  float from, to;
+  void meet(row_span other) { from = std::max(from, other.from), to = std::min(to, other.to); }
+  void join(row_span other) {
+    if (other.from < other.to) from = std::min(from, other.from), to = std::max(to, other.to);
+  }
+};
+
+// (Not std::sqrt and std::abs: <cmath> would put ::log and the like into every user's file, and each scan of LVGL's
+// names would read them.)
+inline float root_of(float v) { return __builtin_sqrtf(v); }
+template <class T>
+constexpr T magnitude_of(T v) {
+  return v < 0 ? -v : v;
+}
+
+// Beyond every column, and the slope under which a side of a piece counts as level.
+inline constexpr float everywhere = 1e9F, level = 1e-6F;
+
+// The columns x at which low <= at + x * step <= high, `over` being 1 / step: worked out once for a piece, as a small
+// core divides slowly.
+inline row_span between(float at, float over, float low, float high) {
+  if (over == 0) return at >= low && at <= high ? row_span{-everywhere, everywhere} : row_span{0, 0};
+  const float a = (low - at) * over, b = (high - at) * over;
+  return {std::min(a, b), std::max(a, b)};
+}
+
+// A piece of the line between two points of the widget, `half` a width to each side, with round ends.
+struct line_piece {
+  float x, y, dx, dy, length, half, over_dx, over_dy;
+
+  line_piece(float x0, float y0, float x1, float y1, float half_width)
+      : x(x0), y(y0), dx(x1 - x0), dy(y1 - y0), length(root_of(dx * dx + dy * dy)), half(half_width) {
+    const float over = length > 0 ? 1 / length : 0;
+    dx *= over, dy *= over;
+    over_dx = magnitude_of(dx) < level ? 0 : 1 / dx;
+    over_dy = magnitude_of(dy) < level ? 0 : 1 / dy;
+  }
+
+  // The columns of a round end, `down` rows from its middle.
+  row_span end(float down) const {
+    const float left = half * half - down * down;
+    const float reach = left > 0 ? root_of(left) : 0;
+    return {-reach, reach};
+  }
+
+  // The columns it covers in the row whose middle is `row`.
+  row_span at(float row) const {
+    const float down = row - y;
+    row_span body = between(down * dx, -over_dy, -half, half);
+    body.meet(between(down * dy, over_dx, 0, length));
+    const row_span first = end(down), second = end(down - dy * length);
+    row_span all{everywhere, -everywhere};
+    if (length > 0) all.join(body);  // two points at one place are a dot
+    all.join(first);
+    all.join({second.from + dx * length, second.to + dx * length});
+    return {all.from + x, all.to + x};
+  }
+};
+
+template <line_form Form>
+inline void fill_piece(const pixel_band& band, const line_piece& piece, lv_color_t color) {
+  constexpr std::size_t pixel = bytes_of(Form);
+  constexpr float middle = 0.5F;  // of a pixel; a place in the band is never negative, so adding it rounds
+  const float far = piece.y + piece.dy * piece.length;
+  const int first = std::max(band.top, static_cast<int>(std::min(piece.y, far) - piece.half));
+  const int last = std::min(band.bottom, static_cast<int>(std::max(piece.y, far) + piece.half) + 1);
+  std::uint8_t* row = band.first + static_cast<std::size_t>(first - band.top) * band.row_bytes;
+  for (int y = first; y < last; ++y, row += band.row_bytes) {
+    const row_span in = piece.at(static_cast<float>(y) + middle);
+    const int left = static_cast<int>(std::max(in.from, static_cast<float>(band.left)) + middle);
+    const int right = static_cast<int>(std::min(in.to, static_cast<float>(band.right)) + middle);
+    std::uint8_t* to = row + static_cast<std::ptrdiff_t>(left - band.left) * static_cast<std::ptrdiff_t>(pixel);
+    for (int x = left; x < right; ++x, to += pixel) store<Form>(to, color);
+  }
+}
+
+// Two points of a line nearer than this on the screen are one: a corner is cut by less than a pixel or two, and a
+// line of many short pieces draws few round ends.
+inline constexpr float shortest_piece = 3;
+
+// How a point of the line lies on the widget, and which points can reach the band at all.
+struct line_view {
+  float across, down;  // of the line's point (0, 0)
+  float cos, sin;      // of the turn, times the pixels of the screen for one of the line
+  std::int32_t least;  // the shortest piece, in the line's own pixels
+  line_box near;       // the band and the line's width beside it, in the line's own pixels
+
+  line_view(const pixel_band& band, const collage_frame& frame, const line_seen& line, float half) {
+    constexpr float one = LV_SCALE_NONE;
+    const float grown = static_cast<float>(frame.grown.count) / one, own = static_cast<float>(line.grown.count) / one;
+    const float c = static_cast<float>(sine_of(frame.turn.tenths + 90 * tenths_in_a_degree)) / whole_step;
+    const float s = static_cast<float>(sine_of(frame.turn.tenths)) / whole_step;
+    const float px = static_cast<float>(line.at.x) * grown, py = static_cast<float>(line.at.y) * grown;
+    across = static_cast<float>(frame.at.x) + c * px - s * py;
+    down = static_cast<float>(frame.at.y) + s * px + c * py;
+    cos = c * grown * own, sin = s * grown * own;
+    const float back = 1 / (grown * own);
+    least = whole(shortest_piece * back);
+    // The band's middle and half sizes, turned back.
+    const float mx = static_cast<float>(band.left + band.right) / 2 - across;
+    const float my = static_cast<float>(band.top + band.bottom) / 2 - down;
+    const float wide = static_cast<float>(band.right - band.left) / 2 + half;
+    const float high = static_cast<float>(band.bottom - band.top) / 2 + half;
+    const float x = (c * mx + s * my) * back, y = (c * my - s * mx) * back;
+    const float reach_x = (magnitude_of(c) * wide + magnitude_of(s) * high) * back + 1;
+    const float reach_y = (magnitude_of(s) * wide + magnitude_of(c) * high) * back + 1;
+    near = {{whole(x - reach_x), whole(y - reach_y)}, {whole(x + reach_x), whole(y + reach_y)}};
+  }
+
+  static std::int32_t whole(float v) {
+    constexpr float furthest = 1 << 30;
+    return static_cast<std::int32_t>(std::clamp(v, -furthest, furthest));
+  }
+
+  bool reaches(const line_box& box) const {
+    return box.least.x <= near.most.x && box.most.x >= near.least.x && box.least.y <= near.most.y &&
+           box.most.y >= near.least.y;
+  }
+  bool one_with(point a, point b) const { return magnitude_of(a.x - b.x) + magnitude_of(a.y - b.y) < least; }
+  line_piece piece(point a, point b, float half) const {
+    const auto x = [this](point p) { return across + cos * static_cast<float>(p.x) - sin * static_cast<float>(p.y); };
+    const auto y = [this](point p) { return down + sin * static_cast<float>(p.x) + cos * static_cast<float>(p.y); };
+    return {x(a), y(a), x(b), y(b), half};
+  }
+};
+
+// The pieces of one block that reach the band.
+template <class Each>
+inline void each_piece(const line_view& view, std::span<const point> points, Each each) {
+  point from = points.front();
+  for (std::size_t i = 1; i < points.size(); ++i) {
+    const point to = points[i];
+    if (i + 1 < points.size() && view.one_with(from, to)) continue;
+    if (view.reaches(box_of(std::array{from, to}))) each(from, to);
+    from = to;
+  }
+}
+
+template <std::same_as<line_seen> Line>  // compiled only where a collage has a line
+inline void draw_line(const pixel_band& band, const collage_frame& frame, const Line& line, float half,
+                      lv_color_t color) {
+  const line_view view{band, frame, line, half};
+  with_form(band.form, [&](auto form) {
+    for (std::size_t first = 0; first < line.points.size(); first += line_block)
+      if (view.reaches(line.boxes[first / line_block]))
+        each_piece(view, line.points.subspan(first, std::min(line_block + 1, line.points.size() - first)),
+                   [&](point a, point b) { fill_piece<form()>(band, view.piece(a, b, half), color); });
+  });
+}
+
+// The edge under the whole line, then the line.
+template <std::same_as<line_seen> Line>
+inline void draw_line(const pixel_band& band, const collage_frame& frame, const Line& line) {
+  if (!line.shown || line.points.size() < 2 || frame.grown.count <= 0 || line.grown.count <= 0) return;
+  const float half = static_cast<float>(line.stroke.width.raw()) / 2;
+  const auto edge = static_cast<float>(line.stroke.edge_width.raw());
+  if (edge > 0) draw_line(band, frame, line, half + edge, line.stroke.edge_color);
+  draw_line(band, frame, line, half, line.stroke.color);
+}
+
 // A widget that a collage paints, and the watchers that draw it again.
 struct collage_widget {
   lv_obj_t* widget = nullptr;
@@ -243,14 +522,21 @@ struct collage_widget {
   }
 };
 
-template <std::size_t N>
+// The line of a collage that has none.
+struct no_line {};
+
+template <std::size_t N, class Line = no_line>
 struct collage_node {
+  static constexpr bool has_line = !std::same_as<Line, no_line>;
+
   collage_options options;
   const collage_pictures<N>* pictures;
+  const Line* line = nullptr;
 
   template <const auto& Tree, std::size_t... Path>
   struct storage : collage_widget {
-    static constexpr std::size_t followed = 5;  // the four states and the pictures
+    // The four states, the pictures and the line.
+    static constexpr std::size_t followed = has_line ? 6 : 5;
     std::array<dependency_node, followed> nodes{};
 
     storage() = default;
@@ -267,6 +553,7 @@ struct collage_node {
         const collage_frame frame = framed(band, node.options, cache);
         for (const collage_slot& slot : node.pictures->slots())
           if (slot.shown) copy_piece(band, frame, slot.from, slot.at, slot.repeat);
+        if constexpr (has_line) draw_line(band, frame, node.line->seen());
       });
     }
   };
@@ -277,14 +564,15 @@ struct collage_node {
     const auto& node = descend<Path...>(Tree);
     dependency_node* free = s.nodes.data();
     s.follow_options(node.options, free);
-    s.follow(graph_access::watchers(node.pictures->revision()), s.nodes.back());
+    s.follow(graph_access::watchers(node.pictures->revision()), *free++);
+    if constexpr (has_line) s.follow(graph_access::watchers(node.line->revision()), *free);
     if (!s.paint_with(parent, &s.draw)) st.ok = false;
     return parent;
   }
 };
 
-template <std::size_t N>
-inline constexpr bool is_structural<collage_node<N>> = true;
+template <std::size_t N, class Line>
+inline constexpr bool is_structural<collage_node<N, Line>> = true;
 
 // ---- the pictures written as children ----------------------------------------------------------------
 
@@ -503,6 +791,17 @@ constexpr detail::collage_node<N> collage(collage_options options, const collage
 template <std::size_t N>
 void collage(collage_options, const collage_pictures<N>&&) =
   delete("crui::collage keeps the address of its pictures: declare them at namespace scope");
+
+// The same with a line over the pictures.
+template <std::size_t N, std::size_t Points>
+constexpr detail::collage_node<N, collage_line<Points>> collage(
+  collage_options options, const collage_pictures<N>& pictures, const collage_line<Points>& line
+) {
+  return {options, &pictures, &line};
+}
+template <std::size_t N, std::size_t Points>
+void collage(collage_options, const collage_pictures<N>&, const collage_line<Points>&&) =
+  delete("crui::collage keeps the address of its line: declare it at namespace scope");
 
 // The same with the pictures as its children, the first drawn first: see the top of this file.
 template <class First, class... Rest>

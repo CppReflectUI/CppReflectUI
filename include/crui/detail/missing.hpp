@@ -74,6 +74,7 @@ inline constexpr fallback fallbacks[] = {
     {"pixels"sv, "crui/pixels.hpp"sv},       {"pixel_room"sv, "crui/pixels.hpp"sv},
     {"painted"sv, "crui/painted.hpp"sv},
     {"collage"sv, "crui/collage.hpp"sv},         {"collage_pictures"sv, "crui/collage.hpp"sv},
+    {"collage_line"sv, "crui/collage.hpp"sv},
     {"runtime"sv, "crui/runtime.hpp"sv},     {"one_of"sv, "crui/one_of.hpp"sv},
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"touch"sv, "crui/touch.hpp"sv},
@@ -338,6 +339,8 @@ void painted(F, const States&...) {
 namespace detail {
 template <std::size_t N>
 concept collage_slots = N > 0;
+template <std::size_t N>
+concept line_points = N >= 2;
 }  // namespace detail
 
 template <std::size_t N>
@@ -345,6 +348,13 @@ template <std::size_t N>
 class collage_pictures {
   static_assert(detail::header_missing<std::integral_constant<std::size_t, N>>,
                 "crui::collage_pictures is in <crui/collage.hpp>: add #include <crui/collage.hpp>");
+};
+
+template <std::size_t N>
+  requires detail::line_points<N>
+class collage_line {
+  static_assert(detail::header_missing<std::integral_constant<std::size_t, N>>,
+                "crui::collage_line is in <crui/collage.hpp>: add #include <crui/collage.hpp>");
 };
 
 template <class... A>

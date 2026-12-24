@@ -18,6 +18,7 @@
 
 #include <concepts>
 #include <cstddef>
+#include <ranges>
 
 namespace crui::detail {
 template <>
@@ -53,6 +54,35 @@ class collage_pictures<N> {
   void changed() {}
 };
 
+/// How a crui::collage_line is drawn: its color and width on the screen, and an edge on both sides.
+struct collage_stroke {
+  lv_color_t color;
+  length width;
+  lv_color_t edge_color{};
+  length edge_width{};
+};
+
+/// A line through at most N points that a crui::collage draws over its pictures.
+template <std::size_t N>
+  requires detail::line_points<N> && detail::included<"crui/collage.hpp">
+class collage_line<N> {
+ public:
+  collage_line() = default;
+  collage_line(const collage_line&) = delete("a crui::collage keeps the address of its line");
+  collage_line& operator=(const collage_line&) = delete("a crui::collage keeps the address of its line");
+
+  /// Copies the points and shows the line. True when all of them fit; the ones past N are left out.
+  template <std::ranges::input_range Points>
+    requires std::convertible_to<std::ranges::range_reference_t<Points>, point>
+  bool put(Points&&) {
+    return true;
+  }
+  /// Lays the line's point (0, 0) at `at` of the collage, the line sized by `grown` about it.
+  void place(point, crui::scale = {}) {}
+  void draw_as(const collage_stroke&) {}
+  void hide() {}
+};
+
 namespace detail {
 template <class T>
 struct collage_follows {
@@ -61,10 +91,11 @@ struct collage_follows {
     requires std::same_as<U, T>
   constexpr collage_follows(binding<U>) {}
 };
-template <std::size_t N>
+struct no_line {};
+template <std::size_t N, class Line = no_line>
 struct collage_node {};
-template <std::size_t N>
-inline constexpr bool is_structural<collage_node<N>> = true;
+template <std::size_t N, class Line>
+inline constexpr bool is_structural<collage_node<N, Line>> = true;
 template <std::size_t N>
 struct collage_images_node {};
 template <std::size_t N>
@@ -87,6 +118,16 @@ constexpr detail::collage_node<N> collage(collage_options, const collage_picture
 template <std::size_t N>
 void collage(collage_options, const collage_pictures<N>&&) =
   delete("crui::collage keeps the address of its pictures: declare them at namespace scope");
+
+/// The same with a line over the pictures.
+template <std::size_t N, std::size_t Points>
+constexpr detail::collage_node<N, collage_line<Points>> collage(collage_options, const collage_pictures<N>&,
+                                                                const collage_line<Points>&) {
+  return {};
+}
+template <std::size_t N, std::size_t Points>
+void collage(collage_options, const collage_pictures<N>&, const collage_line<Points>&&) =
+  delete("crui::collage keeps the address of its line: declare it at namespace scope");
 
 /// The same with the pictures as its children, the first drawn first: each a crui::image with only .src (a
 /// crui::bind of a crui::pixels), .x, .y, .hidden and .inner_align = "tile".

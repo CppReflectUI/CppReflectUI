@@ -302,6 +302,8 @@ constinit crui::state collage_pan{0 * px};
 constexpr auto collage_tree = crui::group(crui::collage(
   {.scale = crui::bind(collage_zoom), .turn = crui::bind(collage_turn), .x = crui::bind(collage_pan), .y = crui::bind(collage_pan)},
   collage_of_charts));
+constinit crui::collage_line<2> collage_way;
+constexpr auto lined_collage = crui::group(crui::collage({.scale = crui::bind(collage_zoom)}, collage_of_charts, collage_way));
 constinit crui::state collage_lost{false};
 constexpr auto collage_of_images = crui::group(crui::collage(
   {.scale = crui::bind(collage_zoom)},
@@ -313,6 +315,12 @@ inline void lay_the_collage() {
   collage_of_charts.put_repeated(1, chart, {-4, -2});
   collage_of_charts.hide(1);
   collage_of_charts.changed();
+  collage_way.draw_as({.color = crui::rgb(0x1f3fbf), .width = 8 * px, .edge_color = crui::rgb(0xffffff), .edge_width = 2 * px});
+  constexpr crui::collage_stroke thin{.color = crui::rgb(0x000000), .width = 1 * px};
+  collage_way.draw_as(thin);
+  static_assert(std::same_as<decltype(collage_way.put(std::array<crui::point, 2>{{{0, 0}, {4, 4}}})), bool>);
+  collage_way.place({2, 2}, crui::scale{128});
+  collage_way.hide();
 }
 constexpr crui::placement where_it_lies{};
 static_assert(where_it_lies.scale == crui::scale{256});
