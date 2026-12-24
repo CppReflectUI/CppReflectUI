@@ -30,11 +30,11 @@ crui::task<> the_quick_settings(crui::scenario& s, stage on) {
   s.step("Tap POP-UPS");
   co_await tap_on(s, on, "POP-UPS");
   s.expect("The tile is drawn switched off", differ(picture_of(on), on_first));
-  s.expect("Notifications no longer show at once", !popups_on.get());
+  s.expect("Notifications no longer show at once", !kept.popups.get());
   s.step("Tap POP-UPS again");
   co_await tap_on(s, on, "POP-UPS");
   s.expect("The screen looks as it did before", same(picture_of(on), on_first));
-  s.expect("Notifications show at once again", popups_on.get());
+  s.expect("Notifications show at once again", kept.popups.get());
   s.step("Swipe up from the bottom edge");
   crui::track settings{crui::widget_with_text(on.display, "QUICK SETTINGS")};
   co_await pull_up(on);
@@ -61,7 +61,7 @@ crui::task<> the_torch_from_its_tile(crui::scenario& s, stage on) {
 }
 
 crui::task<> the_bezel_is_the_volume(crui::scenario& s, stage on) {
-  volume = crui::counter{40};
+  kept.volume = crui::counter{40};
   co_await start_at_the_face(s, on);
   s.step("Turn the bezel two steps");
   co_await turn(on, 2);

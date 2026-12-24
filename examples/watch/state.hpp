@@ -4,8 +4,10 @@
 // A value that one screen alone uses lives in that screen's file.
 
 #include <crui/crui.hpp>
+#include <crui/keep.hpp>
 #include <crui/navigator.hpp>
 
+#include <iterator>
 #include <utility>
 
 namespace watch {
@@ -95,35 +97,64 @@ inline constinit crui::state<const char*> date{"NO TIME YET"};
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};
 
-// What the quick settings switch for the whole watch. The platform follows them: the link to the
-// phone, whether a new notification shows at once, and how bright the panel is.
-inline constinit crui::state bluetooth_on{true};
-inline constinit crui::state popups_on{true};
-
-// The speaker is silent while this is on: no ring and no chime. A notification that is shown at
-// once asks for a chime, which the platform takes.
-inline constinit crui::state muted{false};
-inline constinit bool chime_waits = false;
-
+// The volume and the light in percent and in levels, the alarm in minutes after midnight.
+inline constexpr crui::counter loudest{100};
+inline constexpr crui::counter volume_step{5};
 inline constexpr crui::counter brightest{3};
-inline constinit crui::state brightness{brightest};
+inline constexpr int minutes_a_day = 24 * 60;
+inline constexpr crui::counter longest_timer{60};  // minutes
+inline constexpr crui::counter most_glasses{12};
+inline constexpr int last_day = 100'000;  // in days since 1970: past the year 2200
+
+// How large the map writes the names of its streets, as a multiple of how the tiles have them.
+enum class map_names { as_drawn, half_again, twice };
+
+// What the wearer has set, and what outlives a restart: a platform with a store gives it to a crui::keeper
+// before the watch starts. A value that starts anew each time (the torch, a stopwatch that runs, the breaths)
+// is a state elsewhere. The platform follows some of them: the link to the phone, how bright the panel is, and
+// the speaker, which is silent while `muted` is on.
+struct settings {
+  crui::state_between<crui::counter, 0, loudest.value> volume{crui::counter{40}};
+  crui::state<bool> muted{false};
+  crui::state<bool> popups{true};  // a new notification shows at once
+  crui::state<bool> phone{true};
+  crui::state_between<crui::counter, 1, brightest.value> brightness{brightest};
+  crui::state_between<crui::counter, 0, minutes_a_day - 1> alarm{crui::counter{7 * 60}};
+  crui::state<bool> alarm_on{false};
+  crui::state_between<crui::counter, 1, longest_timer.value> timer{crui::counter{5}};
+  crui::state_between<crui::counter, 0, most_glasses.value> glasses{crui::counter{0}};
+  // The day the glasses were drunk on, in days since 1970; 0 while the watch knew no day.
+  crui::state_between<crui::counter, 0, last_day> glasses_day{crui::counter{0}};
+  crui::state<map_names> street_names{map_names::as_drawn};
+};
+inline constinit settings kept;
+
+// A notification that is shown at once asks for a chime, which the platform takes.
+inline constinit bool chime_waits = false;
 
 // One level brighter, and from the brightest to the dimmest.
 inline void next_brightness() {
-  brightness.update([](crui::counter level) {
+  kept.brightness.update([](crui::counter level) {
     return crui::counter{level.value >= brightest.value ? 1 : level.value + 1};
   });
 }
 
-// The volume, in percent of the loudest.
-inline constexpr crui::counter loudest{100};
-inline constexpr crui::counter volume_step{5};
-
-inline constinit crui::state volume{crui::counter{40}};
+// How bright the panel is, in percent: the level of the wearer, and all it has while the torch is lit.
+inline constexpr crui::percent light_of_level[] = {
+  crui::percent{15}, crui::percent{45}, crui::percent{100}
+};
+static_assert(std::size(light_of_level) == brightest.value, "each level has its light");
+inline constinit crui::computed panel_light{
+  [](crui::counter level, bool torch) {
+    return torch ? light_of_level[brightest.value - 1] : light_of_level[level.value - 1];
+  },
+  kept.brightness,
+  torch_on
+};
 
 // Louder by `steps` steps, or quieter when it is negative, between silence and the loudest.
 inline void turn_volume(crui::counter steps) {
-  volume.update([&](crui::counter v) {
+  kept.volume.update([&](crui::counter v) {
     const int to = v.value + steps.value * volume_step.value;
     return crui::counter{to < 0 ? 0 : to > loudest.value ? loudest.value : to};
   });

@@ -128,7 +128,7 @@ crui::task<> the_mute_keeps_it_silent(crui::scenario& s, stage on) {
   co_await crui::sleep(settled);
   co_await pull_down(on);
   co_await tap(on, mute_tile);
-  s.expect("The watch is muted", muted.get());
+  s.expect("The watch is muted", kept.muted.get());
   s.step("Another message arrives");
   receive({message_id{201}, "NEWS", "NO CHIME", ""}, true);
   s.expect("It asks for no chime", !take_a_chime());
@@ -136,7 +136,7 @@ crui::task<> the_mute_keeps_it_silent(crui::scenario& s, stage on) {
   put_message_away();
   co_await crui::sleep(settled);
   s.step("Switch the mute off");
-  muted = false;
+  kept.muted = false;
   s.expect("Nothing rings", !rings_now());
   s.done();
 }

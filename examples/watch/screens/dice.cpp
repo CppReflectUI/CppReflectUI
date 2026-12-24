@@ -23,7 +23,7 @@ constexpr int tumbles = 6;
 constinit crui::state face{crui::counter{1}};
 
 // Marsaglia's xorshift for 32 bits, with its three shifts: the next of a row of numbers that looks
-// like chance and is the same on every run.
+// like chance, and the same row for the same start (seed_the_dice).
 constinit std::uint32_t chance = 2463534242u;
 constexpr int shift_a = 13, shift_b = 17, shift_c = 5;
 int next_face() {
@@ -69,5 +69,10 @@ constexpr auto dice = crui::group(
 constinit const crui::page dice_page = crui::page_of<dice>;
 
 int dice_face() { return face.get().value; }
+
+// The row stays at 0 once it is there, so 0 is no start of one.
+void seed_the_dice(std::uint32_t with) {
+  if (with != 0) chance = with;
+}
 
 }  // namespace watch

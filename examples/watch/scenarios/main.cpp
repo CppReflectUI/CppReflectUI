@@ -2,6 +2,7 @@
 // a scenario says goes to the output, where tools/scenario_report.py reads it.
 //
 //   watch_scenarios <name>...   runs the named scenarios, each on the watch as the one before left it
+//   watch_scenarios --kept <file> <name>...   the same, with the watch's settings kept in that file
 //   watch_scenarios --listed <name>...   checks that these are all the scenarios there are
 //
 // One scenario in a process of its own starts from the watch as it starts.
@@ -11,13 +12,18 @@
 #include "../messages.hpp"
 #include "../town.hpp"
 
+#include <crui/keep.hpp>
 #include <crui/signal.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <fstream>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -78,7 +84,8 @@ std::vector<entry> every_scenario() {
         button_scenarios(),
         music_scenarios(),
         running_scenarios(),
-        wifi_scenarios()})
+        wifi_scenarios(),
+        settings_scenarios()})
     all.insert(all.end(), journey.begin(), journey.end());
   return all;
 }
@@ -115,8 +122,35 @@ int run(stage on, std::span<const char* const> names) {
 
 }  // namespace
 
+namespace {
+
+// The settings of a watch that is restarted: a line for each, its key and its number. The last line of a key
+// is the one that holds.
+class text_file {
+  const char* path_;
+
+ public:
+  explicit text_file(const char* path) : path_{path} {}
+
+  std::optional<std::int32_t> read(const char* key) {
+    std::ifstream lines{path_};
+    std::optional<std::int32_t> found;
+    std::string name;
+    for (std::int32_t number = 0; lines >> name >> number;)
+      if (name == key) found = number;
+    return found;
+  }
+  bool write(const char* key, std::int32_t number) {
+    std::ofstream lines{path_, std::ios::app};
+    lines << key << ' ' << number << '\n';
+    return static_cast<bool>(lines);
+  }
+};
+
+}  // namespace
+
 int main(int argc, char** argv) {
-  const std::span<const char* const> args{argv + 1, static_cast<std::size_t>(argc - 1)};
+  std::span<const char* const> args{argv + 1, static_cast<std::size_t>(argc - 1)};
   if (!args.empty() && std::string_view{args.front()} == "--listed")
     return check_the_list(args.subspan(1));
   crui::application app;
@@ -124,6 +158,12 @@ int main(int argc, char** argv) {
   crui::encoder knob{display};  // before the widgets: they join its focus order as they are made
   crui::pointer finger{display};
   crui::touch panel{display};  // a second pointer, which knows two fingers
+  std::optional<text_file> store;
+  std::optional<crui::keeper<watch::settings>> keeps;
+  if (args.size() > 1 && std::string_view{args.front()} == "--kept") {
+    keeps.emplace(store.emplace(args[1]), watch::kept);  // before the watch starts, as on a board
+    args = args.subspan(2);
+  }
   if (!watch::start(display.screen())) return 4;
   watch::receive_samples();
   watch::set_sample_weather();
