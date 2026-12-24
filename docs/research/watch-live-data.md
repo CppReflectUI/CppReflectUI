@@ -169,7 +169,7 @@ All of it from 2026-12-23.
 
 ## A route from a service, 2026-12-23
 
-What the watch would need: one route at a time, a few times a day, on foot or by bike, with the turns and the names of the streets. The pages were read by an agent on 2026-12-23 (`summary`), and no route was asked for. The usage policy of FOSSGIS, which runs two of the three services, could not be read: <https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/> refuses programs, so a person has to open it. Until then the wording of the attribution, how long a request is kept and a limit for each day are not known.
+What the watch would need: one route at a time, a few times a day, on foot or by bike, with the turns and the names of the streets. The pages were read by an agent on 2026-12-23 (`summary`), and no route was asked for. The usage policy of FOSSGIS, which runs two of the three services, refuses programs; it was read on 2026-12-24 (below).
 
 | | OSRM at FOSSGIS | Valhalla at FOSSGIS | openrouteservice |
 |---|---|---|---|
@@ -177,8 +177,23 @@ What the watch would need: one route at a time, a few times a day, on foot or by
 | Key or account | None named | None named | Not found |
 | Limit | One request a second, no heavy use, non-commercial | One call a second for each user and 100 in all (2021); "a lot stricter now", bursts of 10 (2026) | Not found |
 | What it asks for | A valid User-Agent, the attribution, a link "fix the map" | For a program given to others: a note to the maintainers and a header `X-Client-Id` | Not found |
-| On foot, by bike | Both, worldwide | Not confirmed on the pages read | Not found |
-| Turns with street names | Not checked for the server | Not checked for the server | Not found |
+| On foot, by bike | Both, worldwide | Both (asked on 2026-12-24) | Not found |
+| Turns with street names | Not checked for the server | Yes (asked on 2026-12-24) | Not found |
 | What is kept | The request, in the server's log; for how long is not said | Not found | Not found |
 
 A request holds the exact place and the destination. The rule of the watch is that the exact place does not leave it, so a service is named to the owner and approved before the first request.
+
+**Decision of 2026-12-24.** The owner chose Valhalla at FOSSGIS (`valhalla1.openstreetmap.de`), for walking and cycling, with the place in the middle of the map as the destination.
+
+What the [terms of use of FOSSGIS](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) ask of a program that uses its routing servers (`read`, from a copy the owner saved, 2026-12-24):
+
+- One request a second at most, and two connections at most. No mass download.
+- A User-Agent that names the program; the one of a library is not enough.
+- The attribution, with a link to <https://www.openstreetmap.org/fixthemap>. Where a link is not possible, the text "Data: (c) OpenStreetMap contributors (ODbL), Graphics: CC-BY-SA", with the copyright sign, is sufficient.
+- The address of the service should not be fixed in the program, because the service may move or end.
+- Commercial use only where the service is no substantial part of the offer. The permission can be taken back at any time, and nothing promises that the server answers.
+- A program in a store names an e-mail address of its operator there.
+
+How long a request is kept is in the privacy policy, which was not read.
+
+What the server answers (`measured`, 2026-12-24, three requests between public places in London): the request fits a plain GET, `/route?json=...`, and gives the same bytes as the POST of the documentation. A walk of 0.9 km came as 4.6 KB with 59 points and 18 maneuvers, a ride of 9.8 km as 10.0 KB with 862 points and 25 maneuvers. The line is an encoded polyline of six digits, and the kinds of maneuver are numbers ([API reference](https://valhalla.github.io/valhalla/api/route/api-reference/), read in the repository's `docs/docs/api/route/api-reference.md`). Many turns of a park or a crossing have no street. A street that turns into another one has names of its own for its beginning.
