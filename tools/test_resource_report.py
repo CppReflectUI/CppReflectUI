@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -11,6 +12,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import resource_report as report  # noqa: E402
 
+PORT = pathlib.Path(__file__).parent.parent / "ports/esp32s3_amoled_175/watch"
 APP = "build/main/libapp.a"
 LIB = "/home/someone/sdk/libgfx.a"
 POOL = ".rodata.boot.str1.4"
@@ -210,6 +212,26 @@ class Files(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("overwrite the port file", errors)
 
+
+def watch_sources():
+    """The sources of the watch's main component, as its CMakeLists.txt names them."""
+    main = PORT / "main"
+    text = (main / "CMakeLists.txt").read_text()
+    named = re.search(r"SRCS (.*?) \$\{pages\}", text)[1].split()
+    watch = main / re.search(r"set\(watch \$\{CMAKE_CURRENT_LIST_DIR\}/(\S+)\)", text)[1]
+    patterns = re.findall(r"\$\{watch\}/(\S+?\.cpp)", text)
+    return [main / name for name in named] + [path for p in patterns for path in watch.glob(p)]
+
+
+class Watch(unittest.TestCase):
+    def test_every_source_of_the_watch_has_one_row(self):
+        # The nightly report of the built firmware fails for such an object; this needs no build.
+        ports = json.loads((PORT / "resources.json").read_text())
+        keys = {f"libmain.a:{source.name}.obj" for source in watch_sources()}
+        self.assertIn("libmain.a:face.cpp.obj", keys)
+        found = [report.owner(report.Item("", "libmain.a", key.partition(":")[2], 0, {}), ports)
+                 for key in sorted(keys)]
+        self.assertEqual([error for error in found if isinstance(error, str)], [])
 
 if __name__ == "__main__":
     unittest.main()
