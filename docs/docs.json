@@ -168,6 +168,7 @@
     {
       "title": "Choosing CppReflectUI",
       "pages": [
+        "evidence.md",
         "compare-qt.md",
         "compare-slint.md",
         "compare-touchgfx.md"
