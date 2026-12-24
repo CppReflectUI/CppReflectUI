@@ -3,6 +3,7 @@
 // face turns the knob.
 
 #include "drawable.hpp"
+#include "follow_calendar.hpp"
 #include "follow_map.hpp"
 #include "follow_music.hpp"
 #include "follow_weather.hpp"
@@ -179,7 +180,9 @@ crui::task<> follow_the_phone() {
     sound_what_is_asked();
     show_the_weather();
     follow_the_wifi();
-    if (const auto now = board::local_time()) {
+    const auto now = board::local_time();
+    show_the_calendar(now);
+    if (now) {
       write_the_time(*now);
       watch::set_day(std::chrono::floor<std::chrono::days>(std::chrono::sys_seconds{*now}));
     }
@@ -230,6 +233,7 @@ extern "C" void app_main() {
   board::start_place();
   const bool card = board::start_card().has_value();
   follow_the_weather();
+  follow_the_calendar();
   follow_the_map();
   crui::spawn(follow_the_music(speaker, card));  // belongs to the whole program
   crui::spawn(follow_the_phone());

@@ -9,6 +9,7 @@
 #include <ctime>
 #include <optional>
 #include <span>
+#include <string_view>
 
 namespace board {
 
@@ -36,6 +37,11 @@ bool online();
 // bytes came. Nothing when the board is not online, the server does not say 200, or the answer does not fit.
 // It waits for the answer: call it from a task that may wait.
 std::optional<std::size_t> fetch(const char* url, std::span<char> into);
+
+// The same for an answer that may be larger than the memory: `take` gets it in pieces, with `to`. Gives the
+// server's status, or 0 when no answer came or it was cut: `take` may have had some of it then. The address is a
+// secret that no line of the console names. A server may send the request on, but only over HTTPS.
+int fetch_long(const char* url, void (*take)(void* to, std::string_view piece), void* to);
 
 // Several fetches over HTTPS under a name the server is told (its User-Agent), over one connection while
 // the server keeps it. A fetch waits for its answer: use a session from a task that may wait.
