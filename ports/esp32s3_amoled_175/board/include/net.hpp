@@ -44,7 +44,8 @@ std::optional<std::size_t> fetch(const char* url, std::span<char> into);
 int fetch_long(const char* url, void (*take)(void* to, std::string_view piece), void* to);
 
 // Several fetches over HTTPS under a name the server is told (its User-Agent), over one connection while
-// the server keeps it. A fetch waits for its answer: use a session from a task that may wait.
+// the server keeps it. A fetch waits for its answer: use a session from a task that may wait. A server that sends
+// a request on is not followed, so what is posted reaches the named server only: the answer is its status, 30x.
 class session {
  public:
   explicit session(const char* agent) : agent_(agent) {}
@@ -58,6 +59,9 @@ class session {
   std::optional<std::size_t> get(const char* url, std::span<std::uint8_t> into,
                                  std::optional<std::time_t> since = std::nullopt);
 
+  // Sends `json` to `url` and takes the answer as `get` does. What is secret belongs in `json`, never in `url`.
+  std::optional<std::size_t> post(const char* url, std::string_view json, std::span<std::uint8_t> into);
+
   // The status of the last answer, and 0 when none came: the board was not online, or no connection was made
   // or it broke.
   int answered() const { return status_; }
@@ -67,8 +71,11 @@ class session {
 
  private:
   void forget();  // ends the connection
-  std::optional<std::size_t> ask(const char* url, std::span<std::uint8_t> into,
-                                 std::optional<std::time_t> since);  // one request
+  // One request: with `json` it is sent, without it is asked for.
+  std::optional<std::size_t> ask(const char* url, std::span<std::uint8_t> into, std::optional<std::time_t> since,
+                                 std::string_view json);
+  std::optional<std::size_t> ask_again_if_closed(const char* url, std::span<std::uint8_t> into,
+                                                 std::optional<std::time_t> since, std::string_view json);
 
   const char* agent_;
   void* client_ = nullptr;

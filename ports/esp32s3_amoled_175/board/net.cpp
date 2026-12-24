@@ -480,16 +480,28 @@ void ask_for_changes_since(esp_http_client_handle_t client, std::optional<std::t
   esp_http_client_set_header(client, header, when);
 }
 
+// The body of the request, which the client reads while it sends, or none. A public service asks a program that
+// many people run to name itself in X-Client-Id too.
+void send_along(esp_http_client_handle_t client, std::string_view json, const char* agent) {
+  const bool sends = !json.empty();
+  esp_http_client_set_method(client, sends ? HTTP_METHOD_POST : HTTP_METHOD_GET);
+  esp_http_client_set_post_field(client, sends ? json.data() : nullptr, static_cast<int>(json.size()));
+  if (!sends) return;
+  esp_http_client_set_header(client, "Content-Type", "application/json");
+  esp_http_client_set_header(client, "X-Client-Id", agent);
+}
+
 // A client that tells the server `agent` and keeps its connection between fetches.
 void* client_for(const char* url, const char* agent, session* owner) {
   esp_http_client_config_t config{};
-  config.url               = url;
-  config.user_agent        = agent;
-  config.timeout_ms        = answer_in_ms;
-  config.crt_bundle_attach = esp_crt_bundle_attach;
-  config.event_handler     = &on_event;
-  config.user_data         = owner;
-  config.keep_alive_enable = true;
+  config.url                   = url;
+  config.user_agent            = agent;
+  config.timeout_ms            = answer_in_ms;
+  config.crt_bundle_attach     = esp_crt_bundle_attach;
+  config.event_handler         = &on_event;
+  config.user_data             = owner;
+  config.keep_alive_enable     = true;
+  config.disable_auto_redirect = true;
   return esp_http_client_init(&config);
 }
 
@@ -510,7 +522,7 @@ void session::forget() {
 session::~session() { forget(); }
 
 std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t> into,
-                                        std::optional<std::time_t> since) {
+                                        std::optional<std::time_t> since, std::string_view json) {
   status_ = 0;
   if (!online()) return std::nullopt;
   if (client_ == nullptr) client_ = client_for(url, agent_, this);
@@ -518,19 +530,29 @@ std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t>
   if (client == nullptr || esp_http_client_set_url(client, url) != ESP_OK) return std::nullopt;
   into_ = into, came_ = 0, fits_ = true;
   ask_for_changes_since(client, since);
+  send_along(client, json, agent_);
   status_ = status_of(client);
   ESP_LOGI(tag, "an answer of %u bytes, status %d", static_cast<unsigned>(came_), status_);
   if (status_ == 0) say_the_signal(), forget();  // the connection is of no use: the next fetch makes a new one
   return status_ == ok_status && fits_ ? std::optional{came_} : std::nullopt;
 }
 
-std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into,
-                                        std::optional<std::time_t> since) {
+std::optional<std::size_t> session::ask_again_if_closed(const char* url, std::span<std::uint8_t> into,
+                                                        std::optional<std::time_t> since, std::string_view json) {
   // A kept connection that the server closed meanwhile gives no answer: a new one is tried once.
   const bool was_kept = client_ != nullptr;
-  auto came           = ask(url, into, since);
-  if (!came && was_kept && client_ == nullptr) came = ask(url, into, since);
+  auto came           = ask(url, into, since, json);
+  if (!came && was_kept && client_ == nullptr) came = ask(url, into, since, json);
   return came;
+}
+
+std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into,
+                                        std::optional<std::time_t> since) {
+  return ask_again_if_closed(url, into, since, {});
+}
+
+std::optional<std::size_t> session::post(const char* url, std::string_view json, std::span<std::uint8_t> into) {
+  return ask_again_if_closed(url, into, std::nullopt, json);
 }
 
 }  // namespace board
