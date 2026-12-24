@@ -1,0 +1,9 @@
+menu "Watch"
+    config WATCH_ROUTE_SERVICE
+        string "Where the routes come from"
+        default "https://valhalla1.openstreetmap.de/route"
+        help
+            The address of a Valhalla service's "route" action. The default is the public service of FOSSGIS: at
+            most one request a second, under a name that says who asks. It is told the exact place of the wearer
+            and of the goal.
+endmenu
