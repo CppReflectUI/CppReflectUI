@@ -1,0 +1,5 @@
+# The most bytes that the watch's data (.dram0.data and .dram0.bss) may take of the chip's own RAM.
+# On 2026-12-24 they took 98,250 bytes and the watch had 14,376 bytes free once all had started, and 8,952 while Wi-Fi
+# looked for networks. With 34 KB more the watch started with no Wi-Fi and 2,308 bytes free.
+# Large arrays belong in the extra RAM (EXT_RAM_BSS_ATTR, or watch/main/linker.lf).
+102400

@@ -52,6 +52,9 @@ T* in_own_memory() {
 // The time since the chip started, for crui::application's clock.
 crui::duration since_start();
 
+// The bytes of the chip's own RAM that nothing holds now. The radios and the drivers of the bus take theirs from it.
+std::size_t own_ram_free();
+
 // A number from the chip's source of noise. It is chance once Bluetooth or Wi-Fi runs.
 std::uint32_t by_chance();
 

@@ -22,6 +22,7 @@
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
 #include <crui/keep.hpp>
+#include <crui/scenario.hpp>
 #include <crui/touch.hpp>
 #include <crui/signal.hpp>
 #include <crui/task.hpp>
@@ -223,6 +224,43 @@ crui::task<> follow_the_steps() {
 
 }  // namespace
 
+void say(std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); }
+
+// What the chip's own RAM must keep free once all has started. Wi-Fi may look for networks at that moment, which
+// takes about 6 KB: the watch then has 8,952 bytes free, and 14,376 otherwise (2026-12-24). A start that left
+// 2,308 had no Wi-Fi at all.
+constexpr std::size_t least_own_ram = 6'000;
+
+struct started {
+  bool phone;
+  bool speaker;
+  bool net;
+  bool clock;
+  bool place;
+  bool card;
+  bool power;
+  bool steps;
+};
+
+// The start as a scenario on the console, for the check after an install:
+// tools/scenario_report.py --check --port <port> --restart --until start
+void say_the_start(const started& did) {
+  crui::scenario start{"start", &say};
+  start.step("The watch starts its parts");
+  start.expect("The link to the phone started", did.phone);
+  start.expect("The speaker started", did.speaker);
+  start.expect("Wi-Fi started", did.net);
+  start.expect("The clock started", did.clock);
+  start.expect("The receiver of the place started", did.place);
+  start.expect("The battery is read", did.power);
+  start.expect("The steps are counted", did.steps);
+  start.measure("card", did.card ? 1 : 0, "present");
+  const std::size_t free = board::own_ram_free();
+  start.measure("own_ram_free", static_cast<long long>(free), "bytes");
+  start.expect("The chip's own RAM keeps a reserve", free >= least_own_ram);
+  start.done();
+}
+
 // ESP-IDF calls the program here, in a task of its own.
 extern "C" void app_main() {
   static crui::application app{{.clock = &board::since_start}};
@@ -237,21 +275,25 @@ extern "C" void app_main() {
   static crui::keeper keeps{store, watch::kept};            // before the watch starts from them
   if (!watch::start(display->screen())) return;
   follow_the_switches(panel);
-  board::start_phone();
+  const bool phone   = board::start_phone();
   const bool speaker = board::start_sound();
-  if (!board::start_net()) watch::set_no_wifi();
+  const bool net     = board::start_net();
+  if (!net) watch::set_no_wifi();
   watch::seed_the_dice(board::by_chance());
-  board::start_clock();
-  board::start_place();
-  const bool card = board::start_card().has_value();
+  const bool clock = board::start_clock();
+  const bool place = board::start_place();
+  const bool card  = board::start_card().has_value();
   follow_the_weather();
   follow_the_calendar();
   follow_the_map();
   follow_the_route();
   crui::spawn(follow_the_music(speaker, card));  // belongs to the whole program
   crui::spawn(follow_the_phone());
-  if (board::start_power()) crui::spawn(follow_the_battery());  // belongs to the whole program
-  if (board::start_steps()) crui::spawn(follow_the_steps());    // belongs to the whole program
-  crui::spawn(follow_the_map_page());  // belongs to the whole program
+  const bool power = board::start_power();
+  const bool steps = board::start_steps();
+  if (power) crui::spawn(follow_the_battery());  // belongs to the whole program
+  if (steps) crui::spawn(follow_the_steps());    // belongs to the whole program
+  crui::spawn(follow_the_map_page());            // belongs to the whole program
+  say_the_start({.phone = phone, .speaker = speaker, .net = net, .clock = clock, .place = place, .card = card, .power = power, .steps = steps});
   app.run();
 }

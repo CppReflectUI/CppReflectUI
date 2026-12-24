@@ -219,10 +219,10 @@ void phone_forget() {
   ESP_LOGI(tag, "the phone is forgotten");
 }
 
-void start_phone() {
+bool start_phone() {
   if (nvs_flash_init() != ESP_OK || nimble_port_init() != ESP_OK) {
     ESP_LOGE(tag, "no Bluetooth");
-    return;
+    return false;
   }
   ble_hs_cfg.sync_cb         = synced;
   ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
@@ -236,6 +236,7 @@ void start_phone() {
   ble_svc_gap_device_name_set(name);
   ble_store_config_init();
   nimble_port_freertos_init(host);
+  return true;
 }
 
 }  // namespace board

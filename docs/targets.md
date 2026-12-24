@@ -81,9 +81,11 @@ It needs ESP-IDF 6 with GCC 16.2; it was built and run with ESP-IDF `master` at 
 idf.py -C ports/esp32s3_amoled_175/watch -B build/esp32s3-watch build flash monitor
 ```
 
+`tools/esp32s3-install.sh <serial port>` builds, installs and checks in one step. Before it writes, the program's data must fit the budget of the chip's own RAM (`watch/own_ram_budget`, judged by `tools/section_budget.py`), because the radios take their memory from what is left. After it, the watch says how it started as a [scenario](scenarios.md) named `start` on its console: one expectation for each part (the phone's link, the speaker, Wi-Fi, the clock, the receiver of the place, the battery, the steps) and one for the free RAM. `tools/scenario_report.py --check --port <serial port> --restart --until start` reads it and fails for a part that did not start and for a watch that never said its result.
+
 LVGL's heap lies in the extra RAM, which keeps the chip's own RAM free for radios and audio; the pages slid no slower for it on the board (2026-12-16).
 
-The nightly run builds this port in an image with ESP-IDF at that commit, with the components that `dependencies.lock` pins, and fails when the build fails or changes the lock (`tools/esp32s3-run.sh`). It runs nothing, and a pull request does not build the port. It judges three sizes of the program in bytes (`tools/metrics/probes.json`, kind `size`):
+The nightly run builds this port in an image with ESP-IDF at that commit, with the components that `dependencies.lock` pins, and fails when the build fails, changes the lock or is over the budget of the chip's own RAM (`tools/esp32s3-run.sh`). It runs nothing, and a pull request does not build the port. It judges three sizes of the program in bytes (`tools/metrics/probes.json`, kind `size`):
 
 | Size | Fails the night above its baseline by |
 |---|---|
