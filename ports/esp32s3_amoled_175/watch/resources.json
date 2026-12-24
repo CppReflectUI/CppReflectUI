@@ -1,7 +1,8 @@
 {
   "comment": [
     "What tools/resource_report.py charges each part of the watch to (docs/resources.md).",
-    "The map names examples/watch/messages.cpp and screens/messages.cpp both messages.cpp.obj, so they are one shared row."
+    "The map names examples/watch/messages.cpp and screens/messages.cpp both messages.cpp.obj, so they are one shared row.",
+    "The same holds for wifi.cpp and screens/wifi.cpp."
   ],
   "project": ["libmain.a:*", "libboard.a:*"],
   "regions": [
@@ -51,7 +52,15 @@
   ],
   "screens": [
     {"name": "about", "objects": ["libmain.a:about.cpp.obj"]},
-    {"name": "agenda", "objects": ["libmain.a:agenda.cpp.obj"]},
+    {
+      "name": "agenda",
+      "objects": [
+        "libmain.a:agenda.cpp.obj",
+        "libmain.a:calendar.cpp.obj",
+        "libmain.a:follow_calendar.cpp.obj",
+        "libmain.a:ical.cpp.obj"
+      ]
+    },
     {"name": "alarm", "objects": ["libmain.a:alarm.cpp.obj"]},
     {"name": "breath", "objects": ["libmain.a:breath.cpp.obj"]},
     {"name": "dice", "objects": ["libmain.a:dice.cpp.obj"]},
@@ -69,7 +78,17 @@
     },
     {"name": "map options", "objects": ["libmain.a:map_options.cpp.obj"]},
     {"name": "media", "objects": ["libmain.a:media.cpp.obj", "libmain.a:follow_music.cpp.obj"]},
-    {"name": "navigation", "objects": ["libmain.a:navigation.cpp.obj"]},
+    {
+      "name": "navigation",
+      "objects": [
+        "libmain.a:navigation.cpp.obj",
+        "libmain.a:route.cpp.obj",
+        "libmain.a:guidance.cpp.obj",
+        "libmain.a:guidance_words.cpp.obj",
+        "libmain.a:follow_route.cpp.obj",
+        "libmain.a:route_answer.cpp.obj"
+      ]
+    },
     {"name": "notification", "objects": ["libmain.a:notification.cpp.obj"]},
     {"name": "quick settings", "objects": ["libmain.a:quick_settings.cpp.obj"]},
     {"name": "stopwatch", "objects": ["libmain.a:stopwatch.cpp.obj"]},
@@ -81,7 +100,8 @@
     {
       "name": "weather",
       "objects": ["libmain.a:weather.cpp.obj", "libmain.a:follow_weather.cpp.obj", "libmain.a:forecast.cpp.obj"]
-    }
+    },
+    {"name": "wifi password", "objects": ["libmain.a:wifi_password.cpp.obj"]}
   ],
   "buckets": [
     {"name": "fonts", "objects": ["libmain.a:font_*.cpp.obj"]},
@@ -90,6 +110,7 @@
       "objects": ["libmain.a:main.cpp.obj", "libmain.a:shell.cpp.obj", "libmain.a:tiles.cpp.obj", "libmain.a:drawable.cpp.obj"]
     },
     {"name": "messages page and message store", "objects": ["libmain.a:messages.cpp.obj"]},
+    {"name": "wifi pages and networks", "objects": ["libmain.a:wifi.cpp.obj", "libmain.a:follow_wifi.cpp.obj"]},
     {"name": "board support", "objects": ["libboard.a:*"]}
   ],
   "platform": [
