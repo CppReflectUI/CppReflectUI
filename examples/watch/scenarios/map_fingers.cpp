@@ -2,6 +2,7 @@
 
 #include "scenarios.hpp"
 
+#include "../sample_route.hpp"
 #include "../screens/pages.hpp"
 
 #include <cmath>
@@ -136,8 +137,61 @@ crui::task<> a_twist_turns_the_map(crui::scenario& s, stage on) {
   s.done();
 }
 
+// Whether the route is drawn over a place, on a map whose north has turned by `quarters`, clockwise.
+bool the_way_is_at(stage on, ground_place place, int quarters = 0) {
+  constexpr auto way    = *tok.color.map_way;
+  constexpr int packed  = way.red >> 3 << 11 | way.green >> 2 << 5 | way.blue >> 3;
+  const map_point there = map_centre();
+  const map_point point = point_of(place.latitude, place.longitude, there.zoom);
+  crui::point off{static_cast<int>(point.x - there.x), static_cast<int>(point.y - there.y)};
+  for (int i = 0; i < quarters; ++i) off = {-off.y, off.x};
+  return on.pixel({centre.x + off.x, centre.y + off.y}) == packed;
+}
+
+// On both streets of the route, and nowhere beside them.
+bool the_way_lies_on_its_streets(stage on, int east, int quarters = 0) {
+  constexpr int before = 100;  // metres
+  constexpr int beside = 60;
+  return the_way_is_at(on, from_the_shown(before, 0), quarters) &&
+         the_way_is_at(on, from_the_shown(to_king_street, east), quarters) &&
+         !the_way_is_at(on, from_the_shown(before, beside), quarters) &&
+         !the_way_is_at(on, from_the_shown(to_king_street + beside, east), quarters);
+}
+
+crui::task<> the_route_moves_with_the_map(crui::scenario& s, stage on) {
+  constexpr int near = 60;   // metres along the second street
+  constexpr int far  = 900;  // more than a tile
+  co_await open_the_map(s, on);
+  s.step("A route is on the map");
+  set_the_place(shown_place);
+  go_to(from_the_shown(to_king_street, along_the_street));
+  co_await crui::sleep(at_rest);
+  answer_with_the_sample();
+  co_await turn_to(on, 0);
+  s.expect("It lies on its streets", the_way_lies_on_its_streets(on, near));
+  s.step("Turn the bezel by a step further away, and back");
+  co_await turn_to(on, -1);
+  s.expect("It lies on them from further away", the_way_lies_on_its_streets(on, near));
+  co_await turn_to(on, 1);
+  s.step("Turn two fingers by a quarter, clockwise");
+  co_await two_fingers(on, far_apart, far_apart, quarter);
+  s.expect("It turned with them", the_way_lies_on_its_streets(on, near, 1));
+  co_await two_fingers(on, far_apart, far_apart, -quarter);
+  s.expect("And back", the_way_lies_on_its_streets(on, near));
+  s.step("Drag the map to the left by more than a tile");
+  constexpr int to_a_tile = 6;
+  for (int i = 0; i < 2; ++i)
+    co_await drag(on, {.from = centre, .across_by = -1, .pace = slow, .moves = 2 * to_a_tile});
+  co_await turn_to(on, 0);
+  s.expect(
+    "The second street goes on there", the_way_is_at(on, from_the_shown(to_king_street, far))
+  );
+  s.done();
+}
+
 constexpr entry journeys[] = {
   {"map_pinch", "A pinch sizes the map", &a_pinch_sizes_the_map},
+  {"map_route", "The route moves with the map", &the_route_moves_with_the_map},
   {"map_twist", "A twist turns the map", &a_twist_turns_the_map},
 };
 

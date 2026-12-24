@@ -17,7 +17,7 @@ constexpr auto type = crui::typeface(
     crui::glyphs<
       "arrow-bend-up-left", "arrow-bend-up-right", "arrow-down-left", "arrow-down-right",
       "arrow-u-down-left", "arrow-up", "arrow-up-left", "arrow-up-right", "arrows-clockwise",
-      "crosshair", "flag-checkered", "hourglass", "prohibit", "signpost", "wifi-slash">}}
+      "crosshair", "flag-checkered", "hourglass", "pause", "prohibit", "signpost", "wifi-slash">}}
 );
 
 }  // namespace

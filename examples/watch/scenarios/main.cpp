@@ -41,9 +41,17 @@ constexpr int most_steps      = 100000;  // a thousand seconds: a song pauses fo
 // scenario leaves no task asleep when the program ends.
 constexpr int settling_steps = 500;
 
+int pixel(crui::point where) {
+  constexpr std::size_t pixel_bytes = 2;
+  static_assert(decltype(frame)::stride == watch::across * pixel_bytes);
+  const std::byte* at = frame.bytes().data() +
+                        static_cast<std::size_t>(where.y) * decltype(frame)::stride +
+                        static_cast<std::size_t>(where.x) * pixel_bytes;
+  return std::to_integer<int>(at[0]) | std::to_integer<int>(at[1]) << 8;
+}
+
 // The relative luminance of a pixel of RGB565, from 0 to 1 (WCAG 2.2, "relative luminance").
-double luminance_of(const std::byte* pixel) {
-  const int packed  = std::to_integer<int>(pixel[0]) | std::to_integer<int>(pixel[1]) << 8;
+double luminance_of(int packed) {
   const auto linear = [packed](int low_bit, int most) {
     const double c = (packed >> low_bit & most) / static_cast<double>(most);
     return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
@@ -52,15 +60,11 @@ double luminance_of(const std::byte* pixel) {
 }
 
 int contrast_in_tenths(crui::area where) {
-  constexpr std::size_t pixel_bytes = 2;
-  static_assert(decltype(frame)::stride == watch::across * pixel_bytes);
   double darkest  = 1;
   double lightest = 0;
   for (int y = where.y; y < where.y + where.height; ++y)
     for (int x = where.x; x < where.x + where.width; ++x) {
-      const std::size_t at = static_cast<std::size_t>(y) * decltype(frame)::stride +
-                             static_cast<std::size_t>(x) * pixel_bytes;
-      const double one = luminance_of(frame.bytes().data() + at);
+      const double one = luminance_of(pixel({x, y}));
       darkest          = std::min(darkest, one);
       lightest         = std::max(lightest, one);
     }
@@ -172,5 +176,7 @@ int main(int argc, char** argv) {
   watch::set_sample_day();
   watch::set_sample_calendar();
   for (int i = 0; i < 5; ++i) app.advance(tick), app.step();  // past the first refresh
-  return run({app, display, finger, knob, panel, &watch::draw_the_town, &contrast_in_tenths}, args);
+  return run(
+    {app, display, finger, knob, panel, &watch::draw_the_town, &contrast_in_tenths, &pixel}, args
+  );
 }

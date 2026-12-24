@@ -141,6 +141,9 @@ void set_map_names(map_names chosen);
 map_names map_names_chosen();
 void map_holds(int slot, tile which);
 
+// Draws the route on the map, muted while it is paused, or none when none is held.
+void draw_on_the_map(const route& told, bool paused);
+
 //! [route-told]
 // The guidance: the wearer asks for it on the map, a platform with a receiver tells where the wearer stands,
 // and one with a network takes the requests and gives each its answer. The page shows what comes of it, and
@@ -148,6 +151,8 @@ void map_holds(int slot, tile which);
 // they are told: give them in letters that the fonts of the watch have.
 void go_to(ground_place where);
 void end_the_route();
+// The route is kept meanwhile, and nothing is asked for.
+void pause_the_route(bool paused);
 void choose_travel(travel how);
 void set_the_place(ground_place live);  // from the receiver, never one that was kept
 std::optional<route_request> take_a_route_request();

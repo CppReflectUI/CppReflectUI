@@ -5,6 +5,7 @@
 #include "menu.hpp"
 #include "now.hpp"
 #include "pages.hpp"
+#include "route_keys.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
@@ -31,7 +32,7 @@ namespace {
 
 using namespace crui::units;
 
-// A long press shows the way back to the map, in the place of the guidance.
+// A long press shows the way back to the map and the keys of the route, in the place of the guidance.
 constinit crui::state menu_is_hidden{true};
 constinit crui::state guidance_is_hidden{false};
 using menu_of_the_route = held_menu<menu_is_hidden, guidance_is_hidden>;
@@ -101,10 +102,18 @@ constexpr auto navigation = crui::group(
       .style      = crui::look<"map-menu">,
       .on_clicked = &menu_of_the_route::close,
     },
-    crui::button(
-      {.style = crui::look<"tile">, .on_clicked = &show_the_map_again},
-      crui::icon<"map-trifold">({.style = control_icons}),
-      crui::label({.text = "MAP", .style = label_text})
+    crui::row(
+      {.clickable  = false,
+       .scrollable = false,
+       .size       = {crui::size_content, crui::size_content},
+       .style      = crui::look<"map-keys">},
+      pause_key<&menu_of_the_route::close>(crui::look<"tile">),
+      crui::button(
+        {.style = crui::look<"tile">, .on_clicked = &show_the_map_again},
+        crui::icon<"map-trifold">({.style = control_icons}),
+        crui::label({.text = "MAP", .style = label_text})
+      ),
+      stop_key<&menu_of_the_route::close>(crui::look<"tile">)
     )
   )
 );
@@ -124,6 +133,7 @@ struct notice {
 };
 constexpr notice notices[]{
   {guidance::none, crui::glyph<"signpost">, "No route", "Hold the map, then GO HERE"},
+  {guidance::paused, crui::glyph<"pause">, "Paused", "Hold, then GO ON"},
   {guidance::no_place, crui::glyph<"crosshair">, "No place yet", "Looking for satellites"},
   {guidance::asking,
    crui::glyph<"hourglass">,
@@ -213,14 +223,24 @@ constinit const crui::page navigation_page =
   crui::page_of<navigation, {.on_shown = &start, .on_front = &look_again}>;
 
 void go_to(ground_place where) {
-  goal   = where;
-  guided = true;
+  goal         = where;
+  guided       = true;
+  route_paused = false;
   leader.go(goal, kept.goes.get());
+  draw_on_the_map(leader.way(), route_paused.get());
   show_the_guidance();
 }
 void end_the_route() {
-  guided = false;
+  guided       = false;
+  route_paused = false;
   leader.end();
+  draw_on_the_map(leader.way(), route_paused.get());
+  show_the_guidance();
+}
+void pause_the_route(bool paused) {
+  route_paused = paused;
+  paused ? leader.pause() : leader.go_on(time_now);
+  draw_on_the_map(leader.way(), paused);
   show_the_guidance();
 }
 // Another way to go there asks for another route.
@@ -238,6 +258,7 @@ void set_the_route(
   std::span<const ground_place> line, std::span<const route_turn> turns, std::chrono::seconds takes
 ) {
   leader.answered(answer::a_route, time_now, line, turns, takes);
+  draw_on_the_map(leader.way(), route_paused.get());
   show_the_guidance();
 }
 void set_no_route(answer why) {
