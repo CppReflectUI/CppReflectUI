@@ -58,4 +58,13 @@ constexpr report_of_points points_of(std::span<const std::uint8_t, report_bytes>
   return out;
 }
 
+// Where a point lies once the picture is turned by a quarter, so that what was its right edge is its top.
+constexpr crui::point turned(crui::point at, int across) noexcept { return {at.y, across - 1 - at.x}; }
+
+// The same for every finger of a report.
+constexpr report_of_points report_turned(report_of_points report, int across) noexcept {
+  for (crui::point& at : report.at) at = turned(at, across);
+  return report;
+}
+
 }  // namespace board

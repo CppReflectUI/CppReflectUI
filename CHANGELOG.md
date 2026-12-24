@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch` on the ESP32-S3 board is worn with USB-C at 6 o'clock and the buttons at 12: the panel turns the picture by a quarter, and the touch follows
 - `examples/watch` on the ESP32-S3 board reads the calendar and the weather also while the chip's own RAM is short: the cipher and the hashes of TLS run in software, because the chip's units need memory that was not there
 - `examples/watch`: the agenda shows a real calendar. The platform tells its entries and the time (`watch::set_calendar`, `watch::set_wall_time`), a row says how long the running entry still takes and when the next one begins, and a watch with no calendar says so. On the ESP32-S3 board the entries come from a calendar link (iCalendar over HTTPS), which `tools/board_calendar.py` sends to the watch
 - `crui::bind(&row::field)`: a field of a row may be a `crui::length`, as the value of a state may, so a row says how wide a part of it is

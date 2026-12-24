@@ -43,6 +43,12 @@ int main() {
   const auto two = board::points_of(report_of(2, 100, 200, 300, 40), across);
   CHECK(two.count == 2 && two.at[0].x == across - 100 && two.at[1].x == across - 300 && two.at[1].y == across - 40);
 
+  // The picture turned by a quarter: its old right edge is its top, its old top the left edge.
+  CHECK(board::turned({across - 1, 0}, across) == crui::point(0, 0));
+  CHECK(board::turned({0, across - 1}, across) == crui::point(across - 1, across - 1));
+  const auto both = board::report_turned(two, across);
+  CHECK(both.ok && both.count == 2 && both.at[0] == board::turned(two.at[0], across) && both.at[1] == board::turned(two.at[1], across));
+
   // A third finger the chip counts is not read: two is what the panel follows.
   CHECK(board::points_of(report_of(3, 100, 200, 300, 40), across).count == 2);
 

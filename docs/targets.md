@@ -73,7 +73,7 @@ CppReflectUI builds with LVGL's flex left out (`LV_USE_FLEX 0`, with LVGL's list
 
 ## A real board
 
-`ports/esp32s3_amoled_175` runs the watch of `examples/watch`, its pages unchanged, on the [Waveshare ESP32-S3-Touch-AMOLED-1.75](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75): a round AMOLED of 466 by 466 pixels with a touch panel, 8 MB of extra RAM and 16 MB of flash. `board/` is an ESP-IDF component that holds all the code that knows the chip. `watch/` is the ESP-IDF project, whose `main` is a page long.
+`ports/esp32s3_amoled_175` runs the watch of `examples/watch`, its pages unchanged, on the [Waveshare ESP32-S3-Touch-AMOLED-1.75](https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75): a round AMOLED of 466 by 466 pixels with a touch panel, 8 MB of extra RAM and 16 MB of flash. `board/` is an ESP-IDF component that holds all the code that knows the chip. `watch/` is the ESP-IDF project, whose `main` is a page long. The watch is worn with USB-C at 6 o'clock and the two buttons at 12.
 
 It needs ESP-IDF 6 with GCC 16.2; it was built and run with ESP-IDF `master` at `5b795ce6` (2026-12-14). With ESP-IDF's environment loaded:
 
