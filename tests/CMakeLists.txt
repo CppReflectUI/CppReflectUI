@@ -1596,6 +1596,7 @@ if(Python3_FOUND)
   add_test(NAME icons_names_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_icons_names.py)
   add_test(NAME scenario_report_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_report.py)
   add_test(NAME board_screen_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_board_screen.py)
+  add_test(NAME board_soak_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_board_soak.py)
   add_test(NAME board_music_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_board_music.py)
   add_test(NAME board_calendar_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_board_calendar.py)
   # The rewrite of token files from the forms before the Design Tokens Format 2025.10.
