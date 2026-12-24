@@ -12,6 +12,13 @@ void check(bool ok, const char* what) {
 
 constexpr std::uint8_t on_usb = 1U << 5;  // of the first status: says nothing about a battery
 
+void the_other_bits_stay() {
+  using board::with_bits;
+  check(with_bits(0b1110'0101, board::charge_current_bits, board::charge_at_300_ma) == 0b1110'1001,
+        "a limit takes the place of the old one, and the other bits stay");
+  check(with_bits(0, board::charge_voltage_bits, 0xFF) == board::charge_voltage_bits, "no value reaches the other bits");
+}
+
 }  // namespace
 
 int main() {
@@ -26,5 +33,6 @@ int main() {
   check(rests && rests->percent == 100 && !rests->charging, "a full cell rests");
   check(battery_in(there, 0, 0).has_value(), "an empty cell is a cell");
   check(!battery_in(there, 0, 101) && !battery_in(there, 0, 255), "more than full is no reading");
+  the_other_bits_stay();
   return failures == 0 ? 0 : 1;
 }

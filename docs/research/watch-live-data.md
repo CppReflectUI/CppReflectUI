@@ -162,6 +162,10 @@ All of it from 2026-12-23.
 
 - The power chip AXP2101 answers at 0x34 on the board's I2C bus. Its kind is 0x4A in register 0x03. Bit 3 of register 0x00 says that a battery is there, bits 7 to 5 of register 0x01 are 1 while it charges, 2 while it drains and 0 at rest, and register 0xA4 is the charge in percent. Sources: [AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/master/src/REG/AXP2101Constants.h) and [XPowersAXP2101.hpp](https://github.com/lewisxhe/XPowersLib/blob/master/src/XPowersAXP2101.hpp) of XPowersLib. Mark: `source`, 2026-12-23; `summary` for register 0x03 and for how the library reads the percentage.
 - XPowersLib gives no percentage when no battery is there. The range of the register is not stated there: the board takes more than 100 as no reading.
+- The charge: register 0x62, bits 4 to 0, is the current in the constant phase (9 is 300 mA), and register 0x64, bits 2 to 0, the voltage it ends at (3 is 4.2 V). The [datasheet V1.0](https://files.waveshare.com/wiki/common/X-power-AXP2101_SWcharge_V1.0.pdf), 6.7.1, gives both as the defaults. The firmware writes them at every start all the same and reads them back, because 300 mA is what the cell must stand, and a default is nobody's promise. Mark: `source`, 2026-12-24.
+- On the board the chip took both values: 0x62 read 0x09 and 0x64 read 0x03 (`measured`, 2026-12-24, with no battery). The start before had written them, so this says nothing about the defaults. No charge was watched yet.
+- The battery's socket has two pins at a pitch of 1.25 mm, and the board's print beside it says "+" and "-": with the socket at the upper edge and USB-C at the right, seen from the back, plus is the left pin. Read from the numbered [photo of the product page](https://www.waveshare.com/esp32-s3-touch-amoled-1.75.htm). The schematic V1.1 shows no protection against a reversed cell, and the plugs sold as "JST 1.25" come wired either way: measure the plug before it goes in. Mark: `source`, 2026-12-24.
+- 300 mA is half the capacity of a 600 mAh cell in an hour, the usual standard charge. A smaller cell needs a smaller step. Mark: `estimate`, 2026-12-24.
 
 ## Steps
 
