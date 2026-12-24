@@ -471,6 +471,31 @@ void the_number_of_rows_is_a_state(crui::obj screen) {
   has_tracks.reset();
 }
 
+// A row may say how large one of its widgets is, in pixels, in percent or as its content.
+struct bar {
+  track_id id;
+  crui::length long_;
+};
+constinit crui::list<bar, 3> bars;
+constexpr auto bar_chart = crui::column({.size = {200 * px, 100 * px}, .style = {.pad_all = crui::raw(0 * px)}})[
+    crui::each(bars, &bar::id)[crui::group({.height = 10 * px, .width = crui::bind(&bar::long_)})]];
+
+void a_length_of_a_row_sizes_its_widget(crui::obj screen) {
+  for (const crui::length l : std::array<crui::length, 3>{50 * px, 25 * pct, crui::size_content})
+    check(bars.push_back({{static_cast<int>(bars.size()) + 1}, l}).has_value());
+  auto root = crui::mount<bar_chart>(screen);
+  if (!root) return check(false);
+  const auto width_of = [&](std::size_t row) {
+    lv_obj_update_layout(screen.raw());
+    return lv_obj_get_width(row_at(root->root(), row));
+  };
+  lv_obj_update_layout(screen.raw());
+  const std::int32_t inside = lv_obj_get_content_width(root->root().raw());
+  check(width_of(0) == 50 && width_of(1) == inside / 4 && width_of(2) < 50);
+  bars.update(0, [](bar& b) { b.long_ = 100 * pct; });
+  check(width_of(0) == inside && width_of(1) == inside / 4);
+}
+
 // Rows go after the widgets before the crui::each, and before those after it.
 constexpr auto framed = crui::column[
     crui::label({.text = "Head"}), crui::each(tracks, &track::id)[track_row], crui::label({.text = "Foot"})];
@@ -637,6 +662,7 @@ int main(int argc, char** argv) {
   a_row_erases_itself(screen);
   a_row_has_ids_and_tasks(screen);
   the_number_of_rows_is_a_state(screen);
+  a_length_of_a_row_sizes_its_widget(screen);
   rows_sit_between_their_siblings(screen);
   reads_like_a_range();
   formats_numbers();

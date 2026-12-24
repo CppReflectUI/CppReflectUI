@@ -488,7 +488,7 @@ constexpr std::int32_t key_number(const K& k) {
 
 // The value of a field, in the form the property takes it from.
 struct row_value {
-  std::int32_t number;  // a quantity, a named value, an enum, a bool or an integer
+  std::int32_t number;  // a quantity, a length as LVGL's coordinate, a named value, an enum, a bool or an integer
   const void* pointer;  // a text or a pointer
   lv_color_t color;
 };
@@ -499,6 +499,7 @@ template <std::size_t M>
 row_value field_value(const char (&text)[M]) {
   return field_value(&text[0]);
 }
+inline row_value field_value(length l) { return {.number = l.raw(), .pointer = nullptr, .color = {}}; }
 inline row_value field_value(lv_color_t c) { return {.number = 0, .pointer = nullptr, .color = c}; }
 template <class P>
   requires std::is_pointer_v<P>
@@ -566,8 +567,8 @@ consteval void check_field() {
                 "a const char*, a std::string or a char array.");
   static_assert(text_field<F> || std::same_as<F, std::string_view> || state_value<F>,
                 "crui: a field of a row follows like a state: a text (const char*, std::string or a "
-                "char array), a quantity, a named value, an enum, a bool, an lv_color_t or a "
-                "pointer.");
+                "char array), a quantity, a length, a named value, an enum, a bool, an "
+                "lv_color_t or a pointer.");
   static_assert(!integer<F> || project<typename settings<F>::tag>.rules.raw_integer_state,
                 "crui: a field of a plain integer does not say what the number is. If it is a "
                 "measure, give it a unit with mp-units. If it counts things, use crui::counter. For "
