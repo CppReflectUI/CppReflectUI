@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests of tools/board_screen.py: the decoder of a board's screen, with no board."""
 
+import contextlib
+import io
 import os
 import struct
 import sys
@@ -47,6 +49,53 @@ class Decode(unittest.TestCase):
     def test_no_screen_is_refused(self):
         with self.assertRaisesRegex(board_screen.BadScreen, "no SCREEN-BEGIN"):
             board_screen.decode("I (12) boot: nothing\n")
+
+
+class Link:
+    """A console that answers each ask for a picture with the next of its texts, and is quiet otherwise."""
+
+    def __init__(self, answers):
+        self.answers, self.waiting, self.asked = list(answers), b"", 0
+
+    def write(self, line):
+        self.asked += 1
+        self.waiting += self.answers.pop(0).encode("ascii")
+
+    def read(self, _most):
+        text, self.waiting = self.waiting, b""
+        return text
+
+
+WHOLE = "SCREEN-BEGIN 2 1\n0002FFFF\nSCREEN-END 1\n"
+LOST_A_CHARACTER = "SCREEN-BEGIN 2 1\n0002FFF\nSCREEN-END 1\n"
+LOST_ITS_FIRST_LINE = "0002FFFF\nSCREEN-END 1\n"
+
+
+class Again(unittest.TestCase):
+    def setUp(self):
+        self.quiet, board_screen.QUIET_FOR_S = board_screen.QUIET_FOR_S, 0.0
+
+    def tearDown(self):
+        board_screen.QUIET_FOR_S = self.quiet
+
+    def test_a_whole_picture_is_asked_for_once(self):
+        link = Link([WHOLE])
+        self.assertEqual(board_screen.Board("", link).picture(), (2, 1, b"\xff" * 6))
+        self.assertEqual(link.asked, 1)
+
+    def test_a_broken_picture_is_asked_for_again(self):
+        link = Link([LOST_A_CHARACTER, LOST_ITS_FIRST_LINE, WHOLE])
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            self.assertEqual(board_screen.Board("", link).picture()[:2], (2, 1))
+        self.assertEqual(link.asked, 3)
+        self.assertEqual(said.getvalue().count("asking again"), 2)  # each loss is said, so its rate stays in sight
+
+    def test_it_gives_up_after_its_tries_and_says_the_last_fault(self):
+        link = Link([LOST_A_CHARACTER] * board_screen.SCREEN_TRIES + [WHOLE])
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaisesRegex(board_screen.BadScreen, "7 digits is no whole number of runs, 3 times"):
+            board_screen.Board("", link).picture()
+        self.assertEqual(link.asked, board_screen.SCREEN_TRIES)
 
 
 class Steps(unittest.TestCase):
