@@ -28,6 +28,7 @@
 #include <place.hpp>
 #include <power.hpp>
 #include <sound.hpp>
+#include <steps.hpp>
 
 #include <chrono>
 #include <cstdio>
@@ -209,6 +210,14 @@ crui::task<> follow_the_battery() {
   }
 }
 
+constexpr auto steps_look_again = 1000 * ms;
+crui::task<> follow_the_steps() {
+  for (;;) {
+    watch::set_steps(board::steps_today());
+    co_await crui::sleep(steps_look_again);
+  }
+}
+
 }  // namespace
 
 // ESP-IDF calls the program here, in a task of its own.
@@ -238,6 +247,7 @@ extern "C" void app_main() {
   crui::spawn(follow_the_music(speaker, card));  // belongs to the whole program
   crui::spawn(follow_the_phone());
   if (board::start_power()) crui::spawn(follow_the_battery());  // belongs to the whole program
+  if (board::start_steps()) crui::spawn(follow_the_steps());    // belongs to the whole program
   crui::spawn(follow_the_map_page());  // belongs to the whole program
   app.run();
 }
