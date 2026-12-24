@@ -53,8 +53,8 @@ constexpr auto choices = crui::group(
   // The route ends, and with it the screen.
   crui::button(
     {.style = crui::look<"tile-wide">, .on_clicked = [] { end_the_route(), show_the_face(); }},
-    crui::icon<"flag-checkered">({.style = control_icons}),
-    crui::label({.text = "END ROUTE", .style = label_text})
+    crui::icon<"stop">({.style = control_icons}),
+    crui::label({.text = "STOP ROUTE", .style = label_text})
   )
 );
 //! [options]

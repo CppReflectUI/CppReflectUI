@@ -7,6 +7,7 @@
 #include "menu.hpp"
 #include "now.hpp"
 #include "pages.hpp"
+#include "route_keys.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
@@ -30,6 +31,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <numbers>
+#include <ranges>
 
 namespace watch {
 namespace {
@@ -113,6 +115,23 @@ constinit crui::pixels<checks, checks> ground{ground_room};
 // The collage of the map: the ground under all, then each tile that the platform has written and the view
 // wants, where it lies from the anchor.
 constinit crui::collage_pictures<1 + tile_count> pictures;
+
+//! [way]
+// The route on the map. Its points are told once, at one zoom, from its first point; a move of the map or
+// another zoom only lays the line anew.
+constexpr int way_zoom = 17;
+constinit crui::collage_line<most_route_points> way;
+constinit map_point way_starts{};
+
+void lay_the_way() {
+  const map_point start = at_zoom(way_starts, home.zoom);
+  const int nearer_by   = home.zoom - way_zoom;
+  way.place(
+    {static_cast<std::int32_t>(start.x - anchor.x), static_cast<std::int32_t>(start.y - anchor.y)},
+    {nearer_by >= 0 ? own_size << nearer_by : own_size >> -nearer_by}
+  );
+}
+//! [way]
 
 void draw_the_ground() {
   for (int y = 0; y < checks; ++y)
@@ -217,7 +236,8 @@ bool lay(std::size_t slot, const placed_tile& wanted, map_point centre) {
 }
 
 void place() {
-  drawn_size             = as_drawn_on_the_face();
+  drawn_size = as_drawn_on_the_face();
+  lay_the_way();
   const map_point centre = centre_now();
   const tile_view view   = tiles_at(centre, across);
   int laid               = 0;
@@ -359,6 +379,15 @@ constexpr auto menu = crui::column(
   },
   crui::row(
     {.clickable  = false,
+     .hidden     = crui::bind(no_route),
+     .scrollable = false,
+     .size       = {crui::size_content, crui::size_content},
+     .style      = crui::look<"map-keys">},
+    pause_key<&close_the_menu>(crui::look<"map-key">),
+    stop_key<&close_the_menu>(crui::look<"map-key">)
+  ),
+  crui::row(
+    {.clickable  = false,
      .scrollable = false,
      .size       = {crui::size_content, crui::size_content},
      .style      = crui::look<"map-keys">},
@@ -414,7 +443,7 @@ constexpr auto map = crui::group(
        .turn  = crui::bind(heading),
        .x     = crui::bind(at_x),
        .y     = crui::bind(at_y)},
-      pictures
+      pictures, way
     )
   ),
   crui::group({
@@ -549,6 +578,26 @@ void look_again(crui::held<map>) { close_the_menu(); }
 
 constinit const crui::page map_page =
   crui::page_of<map, {.on_shown = &start, .on_front = &look_again}>;
+
+void draw_on_the_map(const route& told_way, bool paused) {
+  if (!told_way.held()) return way.hide();
+  points_of_a_way on_the_map{way_zoom};
+  way_starts = on_the_map(told_way.line().front());
+  way.draw_as({
+    .color      = paused ? tok.color.map_ink_muted : tok.color.map_way,
+    .width      = tok.size.map_way,
+    .edge_color = tok.color.map_ground,
+    .edge_width = tok.size.map_way_edge,
+  });
+  way.put(told_way.line() | std::views::transform([&](ground_place p) {
+            const map_point at = on_the_map(p);
+            return crui::point{
+              static_cast<std::int32_t>(at.x - way_starts.x),
+              static_cast<std::int32_t>(at.y - way_starts.y)
+            };
+          }));
+  lay_the_way();
+}
 
 map_picture& map_tile(int slot) { return tiles[static_cast<std::size_t>(slot)]; }
 

@@ -15,7 +15,7 @@ constexpr int map_reads = 12;  // of one drag; two drags are more than a tile
 constexpr crui::duration menu_closes = 3400 * ms;
 constexpr int too_many_turns         = 40;
 
-// The menu's keys that have no text of their own to tap stand in two rows of three around the middle.
+// The menu's keys that have no text of their own to tap stand in two rows of three around the middle, while no route is held.
 crui::task<> move_it(stage on, int way) {
   co_await drag(on, {.from = centre, .across_by = way, .pace = slow, .moves = map_reads});
 }

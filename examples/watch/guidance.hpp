@@ -17,6 +17,7 @@ enum class travel { on_foot, by_bike };
 
 enum class guidance {
   none,      // the wearer goes nowhere
+  paused,    // the route is kept, and nothing is asked for
   no_place,  // the watch does not know, or no longer knows, where it is
   asking,
   no_connection,  // it asks again by itself
@@ -46,6 +47,10 @@ class guide {
   // Guides the wearer to a place from now on, in the place of what was before.
   void go(ground_place to, travel how);
   void end();
+  // While it is paused the watch asks for nothing and follows no place. Then it goes on from where the wearer
+  // stands; `go` and `end` end the pause too.
+  void pause() { paused_ = true; }
+  void go_on(moment now);
 
   // The wearer stands here now: a place the receiver heard, never one that was kept.
   void stands_at(ground_place at, moment now);
@@ -65,6 +70,7 @@ class guide {
   const route& way() const { return way_; }
 
  private:
+  guidance along_the_way() const;
   bool knows_the_place(moment now) const;
   void forget_the_way();
   void follow(moment now);
@@ -79,6 +85,7 @@ class guide {
   std::optional<ground_place> at_{};
   moment at_since_{};
 
+  bool paused_      = false;
   bool needs_a_way_ = false;
   bool asked_       = false;  // a request waits for its answer
   bool outdated_    = false;  // that answer is for what the wearer no longer wants

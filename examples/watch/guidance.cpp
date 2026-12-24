@@ -12,6 +12,7 @@ constexpr int grows = 2;
 
 void guide::forget_the_way() {
   way_.drop();
+  paused_          = false;
   follower_        = {};
   progress_        = {};
   failed_          = false;
@@ -35,6 +36,12 @@ void guide::end() {
   needs_a_way_ = false;
 }
 
+void guide::go_on(moment now) {
+  paused_    = false;
+  off_since_ = std::nullopt;
+  if (knows_the_place(now)) follow(now);
+}
+
 void guide::stands_at(ground_place at, moment now) {
   at_       = at;
   at_since_ = now;
@@ -42,7 +49,7 @@ void guide::stands_at(ground_place at, moment now) {
 }
 
 void guide::follow(moment now) {
-  if (!way_.held()) return;
+  if (paused_ || !way_.held()) return;
   progress_ = follower_.follow(way_, *at_);
   if (progress_.where == wearer_is::off_the_route) return left_the_way(now);
   off_since_ = std::nullopt;
@@ -62,7 +69,8 @@ void guide::left_the_way(moment now) {
 bool guide::knows_the_place(moment now) const { return at_ && now - at_since_ <= a_place_holds; }
 
 std::optional<route_request> guide::take_request(moment now) {
-  if (!needs_a_way_ || asked_ || !knows_the_place(now) || now < waits_until_) return std::nullopt;
+  if (paused_ || !needs_a_way_ || asked_ || !knows_the_place(now) || now < waits_until_)
+    return std::nullopt;
   if (asked_at_ && now - *asked_at_ < between_requests) return std::nullopt;
   asked_    = true;
   asked_at_ = now;
@@ -99,10 +107,14 @@ void guide::take_the_way(
 
 guidance guide::status(moment now) const {
   if (!to_) return guidance::none;
+  if (paused_) return guidance::paused;
   if (refused_) return guidance::no_way;
   if (progress_.where == wearer_is::there) return guidance::there;
   if (!knows_the_place(now)) return guidance::no_place;
-  if (!way_.held()) return failed_ ? guidance::no_connection : guidance::asking;
+  return way_.held() ? along_the_way() : failed_ ? guidance::no_connection : guidance::asking;
+}
+
+guidance guide::along_the_way() const {
   return progress_.where == wearer_is::on_the_route ? guidance::on_the_way : guidance::off_the_way;
 }
 

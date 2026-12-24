@@ -36,6 +36,7 @@ struct stage {
   // The platform's part: the contrast of the lightest and the darkest pixel of an area of the screen, in
   // tenths, as WCAG 2.2 counts it (45 is 4.5 to 1).
   int (*contrast_in_tenths)(crui::area);
+  int (*pixel)(crui::point);  // the platform's part: a pixel of the screen, as RGB565 packs it
 };
 
 struct entry {

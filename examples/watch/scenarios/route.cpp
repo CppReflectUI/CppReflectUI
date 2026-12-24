@@ -124,7 +124,7 @@ crui::task<> the_choices_over_the_route(crui::scenario& s, stage on) {
   co_await to_a_route(s, on);
   s.step("Tap the guidance");
   co_await tap(on, centre);
-  s.expect("The choices of the route are on the screen", shows(on, "END ROUTE"));
+  s.expect("The choices of the route are on the screen", shows(on, "STOP ROUTE"));
   s.expect(
     "They name whose data it is", shows(on, "© OpenStreetMap contributors (ODbL)\nRoute: FOSSGIS")
   );
@@ -138,8 +138,8 @@ crui::task<> the_choices_over_the_route(crui::scenario& s, stage on) {
   const std::optional<route_request> asked = take_a_route_request();
   s.expect("The watch asks for a way by bike", asked && asked->how == travel::by_bike);
   s.expect("The tiles are drawn another way", differ(picture_of(on), on_foot));
-  s.step("Tap END ROUTE");
-  co_await tap_on(s, on, "END ROUTE");
+  s.step("Tap STOP ROUTE");
+  co_await tap_on(s, on, "STOP ROUTE");
   s.expect("The face is on the screen", shows(on, date.get()));
   s.step("Swipe up from the bottom edge");
   co_await pull_up(on);
@@ -152,7 +152,48 @@ crui::task<> the_choices_over_the_route(crui::scenario& s, stage on) {
   s.done();
 }
 
+crui::task<> the_route_is_on_the_map(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  const picture bare = picture_of(on);
+  co_await to_a_route(s, on);
+  s.step("Go back to the map");
+  co_await press_long(on, centre);
+  co_await tap_on(s, on, "MAP");
+  co_await crui::sleep(settled);
+  const picture with_the_way = picture_of(on);
+  s.expect("The map shows the route", differ(with_the_way, bare));
+  s.step("Hold a finger on the map and tap PAUSE");
+  co_await press_long(on, centre);
+  co_await tap_on(s, on, "PAUSE");
+  s.expect("The route is drawn another way", differ(picture_of(on), with_the_way));
+  s.expect("It is still on the map", differ(picture_of(on), bare));
+  s.step("Leave the route by 200 metres and wait");
+  co_await stand_at(200, 200);
+  co_await crui::sleep(asks_again);
+  s.expect("The watch asks for nothing", !take_a_route_request());
+  co_await the_key_of_the_route(s, on, "ROUTE");
+  s.expect("The navigation says that it is paused", shows(on, "Paused"));
+  s.step("Hold a finger on it and tap GO ON");
+  co_await stand_at(0, 0);
+  co_await press_long(on, centre);
+  co_await tap_on(s, on, "GO ON");
+  s.expect("The guidance goes on", shows(on, "KING STREET"));
+  s.step("Go back to the map, and stop the route there");
+  co_await press_long(on, centre);
+  co_await tap_on(s, on, "MAP");
+  s.expect("The route is drawn as before", same(picture_of(on), with_the_way));
+  co_await press_long(on, centre);
+  co_await tap_on(s, on, "STOP");
+  s.expect("The map stays", nav.current() == screen::map);
+  s.expect("The route is gone, and the map as it was", same(picture_of(on), bare));
+  s.step("Hold a finger on the map");
+  co_await press_long(on, centre);
+  s.expect("Its menu offers no pause", !shows(on, "PAUSE") && !shows(on, "STOP"));
+  s.done();
+}
+
 constexpr entry journeys[] = {
+  {"route_on_the_map", "The route on the map, paused and stopped there", &the_route_is_on_the_map},
   {"route_and_back", "To the route and back to the map", &the_route_and_the_way_back},
   {"route_followed", "The route is followed, and left", &the_route_is_followed},
   {"route_missing", "What keeps a route away", &what_keeps_a_route_away},

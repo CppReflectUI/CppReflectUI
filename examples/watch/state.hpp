@@ -98,6 +98,8 @@ inline constinit crui::state<const char*> date{"NO TIME YET"};
 
 // Whether the wearer asked for a route and has not ended it.
 inline constinit crui::state guided{false};
+// The guidance is paused: the route is kept, and nothing is asked or said until it goes on.
+inline constinit crui::state route_paused{false};
 
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};

@@ -196,12 +196,19 @@ stub::anything painted(F, const States&...) = delete("crui::painted is in <crui/
 namespace detail {
 template <std::size_t N>
 concept collage_slots = N > 0;
+template <std::size_t N>
+concept line_points = N >= 2;
 }  // namespace detail
 
 template <std::size_t N>
   requires detail::collage_slots<N>
 class collage_pictures {
   static_assert(detail::header_missing<decltype(N)>, "crui::collage_pictures is in <crui/collage.hpp>: add #include <crui/collage.hpp>");
+};
+template <std::size_t N>
+  requires detail::line_points<N>
+class collage_line {
+  static_assert(detail::header_missing<decltype(N)>, "crui::collage_line is in <crui/collage.hpp>: add #include <crui/collage.hpp>");
 };
 
 template <class... A>

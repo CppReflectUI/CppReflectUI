@@ -47,6 +47,7 @@ struct watched {
     else
       guide.answered(a, now);
   }
+  void goes_on() { guide.go_on(now); }
   bool is(guidance g) const { return guide.status(now) == g; }
   // The time goes on by seconds, and the wearer stands at a place each second.
   void stays(ground_place at, std::chrono::seconds how_long) {
@@ -200,6 +201,64 @@ void back_on_the_way_it_does_not_ask() {
   expect(w.is(guidance::off_the_way) && w.guide.way().held());
 }
 
+void a_pause_asks_for_nothing_and_keeps_the_way() {
+  watched& w = on_its_way();
+  w.stands(sea(200));
+  const watch::metres left = w.guide.progress().left;
+  w.guide.pause();
+  expect(w.is(guidance::paused) && w.guide.way().held());
+  w.stays(aside, 600s);  // far off the way, for longer than it takes to ask anew
+  expect(w.is(guidance::paused) && !w.asks() && w.guide.progress().left == left);
+  w.stands(sea(400));
+  w.goes_on();
+  expect(w.is(guidance::on_the_way) && w.guide.progress().left < left);
+}
+
+// The time off the way counts from when the guidance goes on, not from before the pause.
+void after_a_pause_off_the_way_it_waits_before_it_asks() {
+  watched& w = on_its_way();
+  w.stays(aside, 10s);
+  expect(w.is(guidance::off_the_way) && !w.asks());
+  w.guide.pause();
+  w.stays(aside, 60s);
+  w.goes_on();
+  w.stays(aside, watch::first_asks_anew - 1s);
+  expect(!w.asks());
+  w.stays(aside, 2s);
+  expect(w.asks().has_value());
+}
+
+void a_pause_waits_with_the_first_request_and_takes_its_answer() {
+  watched& w = anew();
+  w.stands(start);
+  w.guide.go(goal, travel::on_foot);
+  w.guide.pause();
+  expect(!w.asks());
+  w.goes_on();
+  expect(w.asks().has_value());
+  w.guide.pause();
+  w.comes(answer::a_route);
+  expect(w.is(guidance::paused) && w.guide.way().held());
+  w.goes_on();
+  expect(w.is(guidance::on_the_way));
+}
+
+void a_new_goal_and_the_end_are_no_pause() {
+  watched& w = on_its_way();
+  w.guide.pause();
+  w.guide.go(aside, travel::on_foot);
+  expect(!w.is(guidance::paused));
+  w.guide.pause();
+  w.guide.end();
+  expect(w.is(guidance::none));
+  // A place that grew old during the pause leads nowhere.
+  watched& late = on_its_way();
+  late.guide.pause();
+  late.now += 1h;
+  late.goes_on();
+  expect(late.is(guidance::no_place));
+}
+
 void another_way_starts_anew() {
   watched& w = on_its_way();
   for (int m = 0; m <= 600; m += 100) w.now += 1s, w.stands(sea(m));
@@ -247,18 +306,22 @@ class walk {
   explicit walk(unsigned seed) : chance_(seed) {}
 
   void step() {
-    switch (pick(8)) {
+    switch (pick(9)) {
       case 0:
-        w_.guide.go(pick(2) == 0 ? goal : aside, travel::on_foot), wants_ = true;
+        w_.guide.go(pick(2) == 0 ? goal : aside, travel::on_foot), wants_ = true, paused_ = false;
         break;
       case 1:
-        if (pick(4) == 0) w_.guide.end(), wants_ = false;
+        if (pick(4) == 0) w_.guide.end(), wants_ = false, paused_ = false;
         break;
       case 2:
         if (asked_) w_.comes(static_cast<answer>(pick(3))), asked_ = false;
         break;
       case 3:
         w_.now += std::chrono::seconds{pick(90)};
+        break;
+      case 4:
+        paused_ = !paused_;
+        paused_ ? w_.guide.pause() : w_.goes_on();
         break;
       default:
         w_.now += 1s, stands();
@@ -282,7 +345,7 @@ class walk {
   }
   void ask() {
     if (!w_.asks()) return;
-    expect(!asked_ && wants_);
+    expect(!asked_ && wants_ && !paused_);
     expect(!last_request_ || w_.now - *last_request_ >= watch::between_requests);
     expect(last_place_ && w_.now - *last_place_ <= watch::a_place_holds);
     asked_ = true, last_request_ = w_.now;
@@ -290,6 +353,7 @@ class walk {
   void check() {
     const guidance status = w_.guide.status(w_.now);
     expect((status == guidance::none) == !wants_);
+    expect((status == guidance::paused) == (wants_ && paused_));
     const bool follows = status == guidance::on_the_way || status == guidance::off_the_way ||
                          status == guidance::there;
     expect(!follows || w_.guide.way().held());
@@ -300,9 +364,10 @@ class walk {
   }
 
   std::mt19937 chance_;
-  watched& w_ = anew();
-  bool wants_ = false;
-  bool asked_ = false;
+  watched& w_  = anew();
+  bool wants_  = false;
+  bool paused_ = false;
+  bool asked_  = false;
   std::optional<watch::guide::moment> last_request_{}, last_place_{};
 };
 
@@ -328,6 +393,10 @@ int main() {
         off_the_way_it_asks_anew,
         back_on_the_way_it_does_not_ask,
         another_way_starts_anew,
+        a_pause_asks_for_nothing_and_keeps_the_way,
+        after_a_pause_off_the_way_it_waits_before_it_asks,
+        a_pause_waits_with_the_first_request_and_takes_its_answer,
+        a_new_goal_and_the_end_are_no_pause,
         a_slow_answer_makes_no_wait_longer,
         a_way_too_long_leaves_nothing_behind,
         any_order_keeps_the_rules})

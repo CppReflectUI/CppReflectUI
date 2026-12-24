@@ -22,8 +22,10 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, two fingers size and turn it, a double tap brings it nearer, the bezel changes the zoom, and a finger that stays still opens the map's menu |
 | Map menu | ![The menu of the map: HERE, NORTH and GO HERE, and the three sizes of the street names](media/watch-map-menu.png) | Nothing |
+| Map with a route | ![The route as a blue line from the dot at the wearer's place](media/watch-map-way.png) | Nothing |
+| Map menu with a route | ![The menu of the map with PAUSE and STOP above the other keys](media/watch-map-way-menu.png) | Nothing |
 | Navigation | ![The navigation: a turn to the right in 340 m, into King Street](media/watch-navigation.png) | Nothing |
-| Navigation menu | ![The menu of the navigation: the key MAP](media/watch-navigation-menu.png) | Nothing |
+| Navigation menu | ![The menu of the navigation: PAUSE, MAP and STOP](media/watch-navigation-menu.png) | Nothing |
 | Route options | ![The options of the route: on foot, by bike, and its end](media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Notifications | ![Three notifications in a list](media/watch-messages.png) | A tap on one opens it; DISMISS clears it on the phone too |
 | Notification | ![A message](media/watch-notification.png) | A turn moves the focus between the two answers |
@@ -52,8 +54,8 @@ The steps and the battery work the same way: a platform that measures them calls
 
 ![The face before anything is known: no time, no steps, no weather, no battery](media/watch-face-unknown.png)
 
-The map page shows what it is told too: nine tiles of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. Beside the clock stand four bars and the number of satellites the watch hears (`set_map_signal`). Without a fix the map stays at the last place the board kept and its dot is hollow; before any place was ever kept the page says NO PLACE YET. A finger moves the map, two fingers size and turn it (on release it glides to the nearest zoom), a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), and a finger that stays still for half a second opens a menu, while one tap does nothing. The menu's HERE brings the map back to the wearer's place, NORTH turns north up, and GO HERE asks for a route to the middle of the map, where a mark stands once the map was moved. While a route is held the key says ROUTE and opens the navigation, where the same hold shows the key MAP that leads back. Its second row chooses how large the street names are: as the tiles draw them, half as large again (where the watch starts) or twice as large, from tiles one or more zooms further out. The board keeps the choice in flash.
-The navigation says how far the next turn is, which way it goes and into which street, when the wearer arrives and how far that is, and the ring fills with the way done. It knows no service and no receiver: a platform tells it where the wearer stands (`set_the_place`), takes its requests (`take_a_route_request`) and gives each its answer (`set_the_route`, `set_no_route`). The guidance decides the rest without them: when to ask, how long to wait after an answer that did not come, and that a wearer who has been off the route for 15 seconds needs another one. Without a route the page says why: no route, no place, asking, no connection, or no way there. A tap opens the options: on foot or by bike, which asks anew, and END ROUTE. A route does not survive a restart.
+The map page shows what it is told too: nine tiles of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. Beside the clock stand four bars and the number of satellites the watch hears (`set_map_signal`). Without a fix the map stays at the last place the board kept and its dot is hollow; before any place was ever kept the page says NO PLACE YET. A finger moves the map, two fingers size and turn it (on release it glides to the nearest zoom), a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), and a finger that stays still for half a second opens a menu, while one tap does nothing. The menu's HERE brings the map back to the wearer's place, NORTH turns north up, and GO HERE asks for a route to the middle of the map, where a mark stands once the map was moved. While a route is held the map draws it, the key says ROUTE and opens the navigation, where the same hold shows the key MAP that leads back. Both menus then have PAUSE and STOP too. PAUSE keeps the goal and the way, which the map draws grey, and asks the service for nothing; the key then says GO ON, and the guidance goes on from where the wearer stands. STOP ends the route. Its second row chooses how large the street names are: as the tiles draw them, half as large again (where the watch starts) or twice as large, from tiles one or more zooms further out. The board keeps the choice in flash.
+The navigation says how far the next turn is, which way it goes and into which street, when the wearer arrives and how far that is, and the ring fills with the way done. It knows no service and no receiver: a platform tells it where the wearer stands (`set_the_place`), takes its requests (`take_a_route_request`) and gives each its answer (`set_the_route`, `set_no_route`). The guidance decides the rest without them: when to ask, how long to wait after an answer that did not come, and that a wearer who has been off the route for 15 seconds needs another one. Without a route the page says why: no route, no place, asking, no connection, or no way there. A tap opens the options: on foot or by bike, which asks anew, and STOP ROUTE. A route does not survive a restart.
 
 Every application of the launcher opens a screen that works.
 
@@ -289,6 +291,8 @@ inline constinit crui::state<const char*> date{"NO TIME YET"};
 
 // Whether the wearer asked for a route and has not ended it.
 inline constinit crui::state guided{false};
+// The guidance is paused: the route is kept, and nothing is asked or said until it goes on.
+inline constinit crui::state route_paused{false};
 
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};
@@ -678,6 +682,21 @@ constinit crui::pixels<checks, checks> ground{ground_room};
 // wants, where it lies from the anchor.
 constinit crui::collage_pictures<1 + tile_count> pictures;
 
+// The route on the map. Its points are told once, at one zoom, from its first point; a move of the map or
+// another zoom only lays the line anew.
+constexpr int way_zoom = 17;
+constinit crui::collage_line<most_route_points> way;
+constinit map_point way_starts{};
+
+void lay_the_way() {
+  const map_point start = at_zoom(way_starts, home.zoom);
+  const int nearer_by   = home.zoom - way_zoom;
+  way.place(
+    {static_cast<std::int32_t>(start.x - anchor.x), static_cast<std::int32_t>(start.y - anchor.y)},
+    {nearer_by >= 0 ? own_size << nearer_by : own_size >> -nearer_by}
+  );
+}
+
 void draw_the_ground() {
   for (int y = 0; y < checks; ++y)
     for (int x = 0; x < checks; ++x)
@@ -781,7 +800,8 @@ bool lay(std::size_t slot, const placed_tile& wanted, map_point centre) {
 }
 
 void place() {
-  drawn_size             = as_drawn_on_the_face();
+  drawn_size = as_drawn_on_the_face();
+  lay_the_way();
   const map_point centre = centre_now();
   const tile_view view   = tiles_at(centre, across);
   int laid               = 0;
@@ -922,6 +942,15 @@ constexpr auto menu = crui::column(
   },
   crui::row(
     {.clickable  = false,
+     .hidden     = crui::bind(no_route),
+     .scrollable = false,
+     .size       = {crui::size_content, crui::size_content},
+     .style      = crui::look<"map-keys">},
+    pause_key<&close_the_menu>(crui::look<"map-key">),
+    stop_key<&close_the_menu>(crui::look<"map-key">)
+  ),
+  crui::row(
+    {.clickable  = false,
      .scrollable = false,
      .size       = {crui::size_content, crui::size_content},
      .style      = crui::look<"map-keys">},
@@ -976,7 +1005,7 @@ constexpr auto map = crui::group(
        .turn  = crui::bind(heading),
        .x     = crui::bind(at_x),
        .y     = crui::bind(at_y)},
-      pictures
+      pictures, way
     )
   ),
   crui::group({
@@ -1422,7 +1451,7 @@ What the board fills in needs something beside it:
 - A reply to a message: it can be dismissed and closed, not answered.
 - On the desk the weather stands still, and the alarm and the timer show their screen without a sound. The board fetches the weather, plays the sound and plays the card's music.
 - The calculator's keys are 70 px, below the 94 px a finger gets elsewhere: sixteen keys and the result do not fit the round face otherwise.
-- The route is not drawn on the map, and nothing speaks: the watch shows the turns.
+- Nothing speaks: the watch shows the turns and the way.
 - A browser page.
 
 The [status page](https://cppreflectui.github.io/status.html) lists what is planned, and the example's [readme](../examples/watch/README.md) what each missing screen waits for.

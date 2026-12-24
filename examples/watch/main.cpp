@@ -210,6 +210,8 @@ constexpr crui::point menu_key(int column, int row) {
 constexpr crui::point here_key  = menu_key(0, 0);
 constexpr crui::point north_key = menu_key(1, 0);
 constexpr crui::point route_key = menu_key(2, 0);
+// While a route is held its own keys stand above, and the six keys half a step further down.
+constexpr crui::point held_route_key{route_key.x, route_key.y + key_step / 2};
 void press_in_the_menu(crui::application& app, crui::pointer<>& finger, crui::point key) {
   press_long(app, finger, centre);
   tap(app, finger, key);
@@ -257,7 +259,11 @@ int picture_the_route(crui::application& app, crui::pointer<>& finger, crui::obj
   press_long(app, finger, centre);
   if (!crui::write_png(screen, "watch_navigation_menu.png")) return 3;
   tap(app, finger, centre);
-  press_in_the_menu(app, finger, route_key);
+  if (!crui::write_png(screen, "watch_map_way.png")) return 3;
+  press_long(app, finger, centre);
+  if (!crui::write_png(screen, "watch_map_way_menu.png")) return 3;
+  steps(app, menu_closes);
+  press_in_the_menu(app, finger, held_route_key);
   return 0;
 }
 
@@ -280,10 +286,10 @@ constexpr int to_a_tile = (sig.space._3->raw() + tok.size.target->raw()) / 2;
 constexpr crui::point end_route{across / 2, across / 2 + to_a_tile};
 
 // A finger at the centre opens the map again, a long press the navigation, and a tap on the
-// navigation the choices over the route. END ROUTE leaves for the face.
+// navigation the choices over the route. STOP ROUTE leaves for the face.
 int picture_the_choices(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
   tap(app, finger, centre);
-  press_in_the_menu(app, finger, route_key);
+  press_in_the_menu(app, finger, held_route_key);
   tap(app, finger, centre);
   if (!crui::write_png(screen, "watch_map_options.png")) return 3;
   tap(app, finger, end_route);

@@ -330,6 +330,28 @@ void put_the_two() {
 - On a chip that reads large pictures through a data cache, state it in the settings (`hardware.data_cache`, see [Project settings](settings.md)): a turned collage is then copied in strips that fit it. The pixels are the same.
 - A picture is at most 32767 pixels a side. Nothing is allocated, and no picture of the widget is kept.
 
+### A line over the pictures
+
+A route on a map, or a track on a plan, is a `crui::collage_line`: a line through many points that lies over the pictures and moves, grows and turns with them.
+
+<!-- snippet: tests/collage.cpp line -->
+```cpp
+constexpr std::size_t most_points = 200;
+constinit crui::collage_pictures<1> none;
+constinit crui::collage_line<most_points> way;
+constexpr auto lined_screen = crui::group(
+  {.scroll_dir = "none", .size = {across * px, across * px}, .style = bare},
+  crui::collage({.scale = crui::bind(zoom), .turn = crui::bind(heading), .x = crui::bind(moved)}, none, way)
+);
+```
+
+- `put(points)` copies the points, each a `crui::point` of the collage, and shows the line. It takes any range of them, and says false when the line has no room for all.
+- `draw_as({.color, .width, .edge_color, .edge_width})` says how it looks. The width is of the screen: it stays when the collage is sized. The edge, on both sides, keeps the line apart from a picture of a near colour.
+- `place(at, scale)` lays the line's point (0, 0) at `at` of the collage, the line sized by `scale` about it. A map that moves on or changes its zoom calls it, and puts the points once.
+- `hide()` takes the line away, and a later `put` shows it again.
+- The collage keeps the address of the line: declare it at namespace scope.
+- Only the points near what is drawn cost time, so a line may have thousands of them. Until its first `put` a line is all zeros, so a device can keep a large one in external memory with nothing in flash.
+
 ### The pictures as its children
 
 When the program knows its pictures where it writes the tree, they are the collage's children instead of slots it fills. Each is written as a `crui::image`, and the first is drawn first. LVGL gets no image widget for them: the collage copies their pixels itself.
