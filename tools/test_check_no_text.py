@@ -4,7 +4,9 @@
 import contextlib
 import io
 import pathlib
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -130,6 +132,38 @@ class Known(unittest.TestCase):
                 self.assertFalse(stamp.exists())
                 run(b"", "LUNCH\n", None, "--stamp", str(stamp))
                 self.assertTrue(stamp.exists())
+
+PROJECT = """cmake_minimum_required(VERSION 3.30)
+project(shipped C)
+include("{module}")
+add_executable(shipped main.c)
+cppreflectui_forbid_text(shipped forbidden.txt WHOLE)
+"""
+MODULE = pathlib.Path(__file__).resolve().parent.parent / "cmake" / "forbid_text.cmake"
+
+
+# Ninja only: a make that compares whole seconds does not link again within one.
+@unittest.skipUnless(all(map(shutil.which, ("cmake", "cc", "ninja"))), "needs cmake, ninja and a C compiler")
+class Build(unittest.TestCase):
+    """cmake/forbid_text.cmake on a program of one C file."""
+
+    def build(self, root: pathlib.Path, said: str) -> subprocess.CompletedProcess:
+        (root / "main.c").write_text(f'#include <stdio.h>\nint main(void) {{ puts("{said}"); return 0; }}\n')
+        return subprocess.run(["cmake", "--build", str(root / "build")], capture_output=True, text=True)
+
+    def test_the_build_fails_until_the_text_is_gone(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            (root / "CMakeLists.txt").write_text(PROJECT.format(module=MODULE.as_posix()))
+            (root / "forbidden.txt").write_text("LUNCH WITH SAM\n")
+            (root / "main.c").write_text("int main(void) { return 0; }\n")
+            subprocess.run(["cmake", "-G", "Ninja", "-S", str(root), "-B", str(root / "build")], check=True, capture_output=True)
+            for _ in ("first", "again"):
+                failed = self.build(root, "LUNCH WITH SAM")
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn("'LUNCH WITH SAM'", failed.stdout + failed.stderr)
+            fixed = self.build(root, "NO CALENDAR")
+            self.assertEqual(fixed.returncode, 0, fixed.stdout + fixed.stderr)
 
 
 if __name__ == "__main__":
