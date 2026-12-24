@@ -5,9 +5,9 @@
   "value": 129566662774
  },
  "animate_style": {
-  "commit": "b8c1c5bf33c7636b8a3ebcd7ffa3a1f4e5a3a4e7",
-  "date": "2026-11-27",
-  "value": 46584717452
+  "commit": "45641e39f64b694e418886cb6a477528279c8830",
+  "date": "2026-12-24",
+  "value": 45967521398
  },
  "esp32s3_flash": {
   "accepted": "The watch grew by features the owner asked for: the phone link, the applications, Wi-Fi weather and the map with its tile rooms (up to PR 442). Accepted by the owner on 2026-12-22.",
@@ -43,9 +43,9 @@
   "value": 39260793848
  },
  "include_lv": {
-  "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
-  "date": "2026-11-21",
-  "value": 6064348292
+  "commit": "45641e39f64b694e418886cb6a477528279c8830",
+  "date": "2026-12-24",
+  "value": 5464248061
  },
  "large_tree": {
   "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
@@ -58,9 +58,9 @@
   "value": 101268700922
  },
  "one_label": {
-  "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
-  "date": "2026-11-21",
-  "value": 29306950409
+  "commit": "45641e39f64b694e418886cb6a477528279c8830",
+  "date": "2026-12-24",
+  "value": 28933294805
  },
  "port_page": {
   "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
@@ -78,9 +78,9 @@
   "value": 2296
  },
  "signal": {
-  "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
-  "date": "2026-11-21",
-  "value": 50942398456
+  "commit": "45641e39f64b694e418886cb6a477528279c8830",
+  "date": "2026-12-24",
+  "value": 50547930692
  },
  "signal_linked": {
   "commit": "1e9bec5a515381781f53b74957b6bff3c03c9349",
