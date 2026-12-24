@@ -96,8 +96,10 @@ void set_weather(weather_told told) {
   weather_known   = true;
 }
 
+// sample: begin
 void set_sample_weather() {
   set_weather({.sky_code = 2, .now = 12, .highest = 14, .lowest = 6, .from = ""});
 }
+// sample: end
 
 }  // namespace watch

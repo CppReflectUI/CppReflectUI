@@ -39,6 +39,7 @@ constexpr auto one_title   = title_text | centred;
 constexpr auto one_caption = crui::look<"muted"> | caption_text | centred;
 
 //! [player]
+// sample: begin
 // The tracks of a watch with no platform.
 constexpr std::array tracks{
   music_told{"NIGHT DRIVE", "The Low Tides", 104s, 221s, true},
@@ -54,6 +55,7 @@ constinit std::array<char, text_bytes> title_text_shown{"NIGHT DRIVE"};
 constinit std::array<char, text_bytes> artist_text_shown{"The Low Tides"};
 constinit std::array<char, time_bytes> played_shown{"1:44"};
 constinit std::array<char, time_bytes> length_shown{"3:41"};
+// sample: end
 
 constinit crui::state<const char*> title{title_text_shown.data()};
 constinit crui::state<const char*> artist{artist_text_shown.data()};

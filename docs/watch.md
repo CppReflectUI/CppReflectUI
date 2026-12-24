@@ -1073,7 +1073,9 @@ A song, the timer and the stopwatch go on when the wearer leaves their screens. 
 // The song: whether it plays, how far it is, and whether the face shows it. A song that is paused stays there
 // for a while.
 inline constinit crui::state song_plays{false};
+// sample: begin
 inline constinit crui::state<const char*> song_played{"1:44"};
+// sample: end
 inline constinit crui::state song_on_the_face{false};
 
 // The timer: whether it runs down, and the time left.

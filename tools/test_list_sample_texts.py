@@ -112,5 +112,21 @@ class Written(unittest.TestCase):
             self.assertEqual(tool.main(["--out", f"{d}/list", "--samples", f"{d}/sample_a.cpp"]), 0)
             self.assertEqual(check_no_text.read_list(pathlib.Path(d) / "list"), ["#1", "a\nb", "c\\d"])
 
+REPOSITORY = pathlib.Path(__file__).resolve().parent.parent
+PORT = REPOSITORY / "ports" / "esp32s3_amoled_175"
+
+
+class Watch(unittest.TestCase):
+    """The watch of examples/watch, with the arguments of examples/watch/sample_texts.cmake."""
+
+    def test_its_samples_are_listed_and_the_known_hits_are_among_them(self):
+        only, _ = tool.sample_texts([REPOSITORY / "examples" / "watch"], [PORT / "watch" / "main", PORT / "board"],
+                                    ["main.cpp", "scenarios", "tests", "platform"], ["tests"])
+        for text in ("KING STREET", "NIGHT DRIVE", "home", "Neighbour 5", "STAND-UP", "10:09"):
+            self.assertIn(text, only)
+        known = check_no_text.read_list(PORT / "watch" / "known_sample_texts.txt")
+        self.assertEqual([text for text in known if text not in only], [])
+
+
 if __name__ == "__main__":
     unittest.main()
