@@ -59,6 +59,7 @@ These files hold what has already been looked up for CppReflectUI, with sources.
 | [phone-link.md](phone-link.md) | The watch and the iPhone: what goes over Bluetooth, and our own service |
 | [navigator.md](navigator.md) | A navigator with history: what the watch's own way back cost, how Compose, SwiftUI and Wear OS do it, and what was decided while `crui::navigator` was built |
 | [watch-live-data.md](watch-live-data.md) | The watch on the board: Wi-Fi beside Bluetooth and its memory, the satellite receiver, the codec, Open-Meteo, map tiles |
+| [agenda-now.md](agenda-now.md) | Where the time of day goes on the watch's agenda: what watches and calendars do about now, seven options for the round face with their costs, and the questions for the owner. |
 
 ## How each claim is marked
 
