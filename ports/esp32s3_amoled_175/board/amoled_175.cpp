@@ -29,6 +29,7 @@
 #include "esp_lcd_touch_cst9217.h"
 #include "touch_report.hpp"
 #include "esp_log.h"
+#include "esp_random.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -50,6 +51,7 @@ constexpr gpio_num_t touch_reset     = GPIO_NUM_40;
 constexpr gpio_num_t touch_interrupt = GPIO_NUM_11;
 
 constexpr spi_host_device_t panel_bus = SPI2_HOST;
+constexpr gpio_num_t button           = GPIO_NUM_0;  // BOOT: it is a button like any other once the chip has started
 constexpr int bits_a_pixel            = 16;
 constexpr int bytes_a_pixel           = bits_a_pixel / 8;
 // The panel's first visible column: its glass begins 6 columns into the controller's memory.
@@ -453,6 +455,17 @@ bool start_scan_pulse() {
          ok(gpio_isr_handler_add(panel_scan_starts, &scan_started, nullptr), "the scan handler");
 }
 
+bool start_button() {
+  const gpio_config_t input{
+    .pin_bit_mask = 1ULL << button,
+    .mode         = GPIO_MODE_INPUT,
+    .pull_up_en   = GPIO_PULLUP_ENABLE,
+    .pull_down_en = GPIO_PULLDOWN_DISABLE,
+    .intr_type    = GPIO_INTR_DISABLE
+  };
+  return ok(gpio_config(&input), "the button");
+}
+
 bool start_panel() {
   ESP_LOGI(tag, "starting the panel");
   free_buffers = xSemaphoreCreateCounting(buffers, buffers);
@@ -548,6 +561,8 @@ crui::duration since_start() {
   return crui::duration{static_cast<std::uint32_t>(esp_timer_get_time() / us_a_ms)};
 }
 
+std::uint32_t by_chance() { return esp_random(); }
+
 // LVGL's own heap holds the widgets. What LVGL takes while it draws (a layer, a rotated text) is large and
 // short-lived, and after a page of many widgets has gone the heap's free memory is in pieces too small for it:
 // LVGL then writes through a null pointer. Pools of their own in the extra RAM give those a place. LVGL's
@@ -566,7 +581,8 @@ bool add_drawing_pools() {
 amoled_175::amoled_175(crui::application& app)
     : band_(in_own_memory<screen_band>()),
       started_(
-        band_ != nullptr && add_drawing_pools() && start_panel() && start_touch() && start_sender()
+        band_ != nullptr && add_drawing_pools() && start_button() && start_panel() && start_touch() &&
+        start_sender()
       ),
       loop_{app, *this} {
   ESP_LOGI(tag, "%s", started_ ? "started" : "did not start");
@@ -641,9 +657,27 @@ void amoled_175::operator()(std::span<const crui::placed_picture> pictures) {
   if (sender_rests != nullptr) xSemaphoreGive(sender_rests);
 }
 
+void amoled_175::shine(crui::percent light) {
+  if (!started_) return;
+  if (sender_rests != nullptr) wait_for_the_sender();
+  ok(esp_lcd_panel_co5300_set_brightness(panel, static_cast<std::uint8_t>(light.value)), "the panel's brightness");
+  if (sender_rests != nullptr) xSemaphoreGive(sender_rests);
+}
+
+// The button pulls its pin low while it is down. The loop looks every few milliseconds, which is longer than a
+// contact bounces.
+void amoled_175::read_the_button() {
+  const bool down = gpio_get_level(button) == 0;
+  if (!bezel_ || down == pressed_) return;
+  pressed_ = down;
+  if (down) bezel_.press();
+  else bezel_.release();
+}
+
 void amoled_175::poll() {
   if (!started_) return;
   answer_the_console();
+  read_the_button();
   if (!finger_ && !fingers_) return;
   if (told.down) {
     bool ended           = false;

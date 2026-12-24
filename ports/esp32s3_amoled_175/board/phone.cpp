@@ -47,6 +47,10 @@ bool code_shown = false;
 // The connection that stands, for phone_forget(), and none.
 std::atomic<std::uint16_t> linked{BLE_HS_CONN_HANDLE_NONE};
 
+// Whether the wearer wants a link, and the connection that stands from its first moment on, paired or not.
+std::atomic<bool> wanted{true};
+std::atomic<std::uint16_t> connected{BLE_HS_CONN_HANDLE_NONE};
+
 // Whether the link was paired with the code the watch showed, and its keys are kept. A phone that
 // pairs without the code ("just works") has an encrypted link too, and is no phone of the wearer's.
 bool paired_with_the_code(std::uint16_t connection) {
@@ -101,13 +105,17 @@ int found_service(std::uint16_t connection, const ble_gatt_error* error, const b
 int event(ble_gap_event* e, void*) {
   switch (e->type) {
     case BLE_GAP_EVENT_CONNECT:
-      if (e->connect.status == 0)
-        ble_gap_security_initiate(e->connect.conn_handle);
-      else
+      if (e->connect.status != 0) {
         advertise();
+        break;
+      }
+      connected = e->connect.conn_handle;
+      if (wanted) ble_gap_security_initiate(e->connect.conn_handle);
+      else ble_gap_terminate(e->connect.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
       break;
     case BLE_GAP_EVENT_DISCONNECT:
       linked      = BLE_HS_CONN_HANDLE_NONE;
+      connected   = BLE_HS_CONN_HANDLE_NONE;
       code_shown  = false;
       time_handle = 0;
       ancs::stop();
@@ -157,6 +165,7 @@ int event(ble_gap_event* e, void*) {
 }
 
 void advertise() {
+  if (!wanted || ble_gap_adv_active() != 0) return;
   ble_hs_adv_fields fields{};
   fields.flags            = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
   fields.sol_uuids128     = &ancs;
@@ -189,6 +198,18 @@ std::optional<std::uint32_t> phone_pairing_code() {
   const std::uint32_t shown = code;
   if (shown == no_code) return std::nullopt;
   return shown;
+}
+
+void let_the_phone_in(bool in) {
+  if (wanted.exchange(in) == in || ble_hs_synced() == 0) return;
+  ESP_LOGI(tag, "the link is %s", in ? "on" : "off");
+  const std::uint16_t connection = connected;
+  if (in) {
+    if (connection == BLE_HS_CONN_HANDLE_NONE) advertise();
+    return;
+  }
+  ble_gap_adv_stop();
+  if (connection != BLE_HS_CONN_HANDLE_NONE) ble_gap_terminate(connection, BLE_ERR_REM_USER_CONN_TERM);
 }
 
 void phone_forget() {

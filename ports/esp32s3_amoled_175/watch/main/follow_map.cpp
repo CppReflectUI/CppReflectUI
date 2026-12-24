@@ -12,7 +12,6 @@
 #include "freertos/idf_additions.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "nvs.h"
 
 #include <card.hpp>
 #include <net.hpp>
@@ -220,40 +219,6 @@ bool fill(board::session& osm, const watch::tile_view& view) {
   }
   stored->save();  // a fetched tile's age is kept at once
   return true;
-}
-
-// The size of the street names the wearer chose, kept in flash; half as large again until one was chosen.
-// The task that draws calls it: it alone may touch the page.
-constexpr const char* names_in = "map";
-constexpr const char* names_as = "names";
-
-watch::map_names read_the_names() {
-  std::uint8_t kept = static_cast<std::uint8_t>(watch::map_names::half_again);
-  nvs_handle_t flash = 0;
-  if (nvs_open(names_in, NVS_READONLY, &flash) == ESP_OK) {
-    nvs_get_u8(flash, names_as, &kept);
-    nvs_close(flash);
-  }
-  return static_cast<watch::map_names>(std::min(kept, static_cast<std::uint8_t>(watch::map_names::twice)));
-}
-
-void write_the_names(watch::map_names chosen) {
-  nvs_handle_t flash = 0;
-  if (nvs_open(names_in, NVS_READWRITE, &flash) != ESP_OK) return;
-  if (nvs_set_u8(flash, names_as, static_cast<std::uint8_t>(chosen)) != ESP_OK || nvs_commit(flash) != ESP_OK)
-    ESP_LOGW(tag, "the size of the names was not kept");
-  nvs_close(flash);
-}
-
-void keep_the_names() {
-  static constinit std::optional<watch::map_names> kept;
-  if (!kept) {
-    kept = read_the_names();
-    watch::set_map_names(*kept);
-  } else if (watch::map_names_chosen() != *kept) {
-    kept = watch::map_names_chosen();
-    write_the_names(*kept);
-  }
 }
 
 // The index also notes when a tile was shown, which is written now and then.
@@ -468,7 +433,6 @@ bool follow_the_map() {
 void show_the_map(bool open) {
   if (map_is_open.exchange(open) != open) ESP_LOGI(tag, "the map is %s", open ? "open" : "closed");
   if (open) watch::set_map_signal({.heard = board::heard(), .fix = board::where().has_value()});
-  keep_the_names();
   if (guard == nullptr || xSemaphoreTake(guard, 0) != pdTRUE) return;
   hand_over();
   xSemaphoreGive(guard);
