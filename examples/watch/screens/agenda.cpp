@@ -5,7 +5,6 @@
 // entries and the time (calendar.hpp), and what a row says changes with the minute.
 
 #include "carry.hpp"
-#include "now.hpp"
 #include "pages.hpp"
 
 #include "../design/design.hpp"
@@ -16,6 +15,7 @@
 #include <crui/computed.hpp>
 #include <crui/crui.hpp>
 #include <crui/gesture.hpp>
+#include <crui/icons.hpp>
 #include <crui/list.hpp>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -98,6 +99,72 @@ constexpr int place_of(int at) { return at * pitch - top; }
 constinit crui::state pan{place_of(0) * px};
 constinit crui::state window_x{side * px};
 //! [place]
+
+//! [now]
+// Where now stands in the day that is shown, counted in half rows from the middle of the first entry: an
+// even number is the entry that runs, an odd one the gap before the entry that comes next.
+constexpr int now_in_half_rows(std::span<const agenda_row> rows) {
+  for (std::size_t i = 0; i < rows.size(); ++i) {
+    if (rows[i].over) continue;
+    return static_cast<int>(2 * i) - (rows[i].waits ? 1 : 0);
+  }
+  return static_cast<int>(2 * rows.size()) - 1;
+}
+constexpr int place_of_half_row(int half_rows) { return half_rows * pitch / 2 - top; }
+// The entry that a tap on the time brings to the centre: the one that runs, or the next.
+constexpr int entry_of_half_row(int half_rows) { return (half_rows + 1) / 2; }
+
+// The place of now in the list, whether the day that is shown has one, and whether an entry runs.
+constinit crui::state now_place{place_of_half_row(0) * px};
+constinit crui::state now_marked{false};
+constinit int now_entry = 0;
+
+// The time stands at the right edge at the height of now while that is near the middle: further up or
+// down the round edge would cut it, so there it waits at the middle with a mark of the way to now.
+constexpr int reach = tok.layout.now_reach->raw();
+constexpr bool near(crui::length from_middle) {
+  return from_middle.raw() >= -reach && from_middle.raw() <= reach;
+}
+constinit crui::computed now_from_middle{
+  [](crui::length now, crui::length list) { return (now.raw() - list.raw()) * px; }, now_place, pan
+};
+constinit crui::computed now_seen{
+  [](bool marked, crui::length from_middle) { return marked && near(from_middle); },
+  now_marked,
+  now_from_middle
+};
+constinit crui::computed now_unseen{std::logical_not<>{}, now_seen};
+constinit crui::computed time_from_middle{
+  [](bool seen, crui::length from_middle) { return seen ? from_middle : 0 * px; },
+  now_seen,
+  now_from_middle
+};
+constinit crui::computed now_is_above{
+  [](bool marked, crui::length from_middle) { return marked && from_middle.raw() < -reach; },
+  now_marked,
+  now_from_middle
+};
+constinit crui::computed now_is_below{
+  [](bool marked, crui::length from_middle) { return marked && from_middle.raw() > reach; },
+  now_marked,
+  now_from_middle
+};
+constinit crui::computed now_not_above{std::logical_not<>{}, now_is_above};
+constinit crui::computed now_not_below{std::logical_not<>{}, now_is_below};
+// A line across the entries only where now lies between two of them: an entry that runs has its bar.
+constinit crui::state now_in_a_gap{false};
+constinit crui::computed no_line{
+  [](bool seen, bool in_a_gap) { return !(seen && in_a_gap); }, now_seen, now_in_a_gap
+};
+
+void mark_now(std::span<const agenda_row> rows, bool is_today) {
+  const int at = now_in_half_rows(rows);
+  now_marked   = is_today && !rows.empty();
+  now_in_a_gap = at % 2 != 0;
+  now_place    = place_of_half_row(at) * px;
+  now_entry    = entry_of_half_row(at);
+}
+//! [now]
 
 //! [move]
 void mark(int at, bool is_chosen) {
@@ -183,6 +250,7 @@ int show(int which) {
   }
   for (const agenda_row& row : std::span{rows}.first(written.count))
     static_cast<void>(entries.push_back(row));  // the list has room for a day
+  mark_now(std::span{rows}.first(written.count), which == today && wall_time.has_value());
   empty_says = words_now().says;
   empty_hint = words_now().hint;
   chosen     = crui::counter{std::min<int>(chosen.get().value, last())};
@@ -205,6 +273,14 @@ void open_at_what_matters() {
   chosen = crui::counter{at};
   mark(at, true);
   pan = place_of(at) * px;
+}
+
+// The strip of the time is narrower than a finger: a press counts this far beside it.
+constexpr int beside_the_time = (tok.size.target->raw() - side + 1) / 2;
+
+// A tap on the time brings now back to the centre. On another day now is not there to go to.
+void back_to_now() {
+  if (now_marked.get()) choose(now_entry);
 }
 
 // The day changes in two halves: the list leaves to one side, then the other day comes in from
@@ -232,6 +308,9 @@ void swiped_aside(crui::swipe way) {
   day_changes = crui::spawn(change_day(to, by));
 }
 //! [day]
+
+// The time and its carets lie on the face beside the entries, never on one.
+constexpr auto on_ground = crui::text_ground(sig.color.ground);
 
 //! [row]
 // The row of an entry. An entry that is over is an outline, the one that runs has a bar along
@@ -304,6 +383,35 @@ constexpr auto agenda = crui::group(
     )
   ),
   empty_day,
+  crui::group({
+    .clickable  = false,
+    .hidden     = crui::bind(no_line),
+    .scrollable = false,
+    .y          = crui::bind(now_from_middle),
+    .style      = crui::look<"agenda-now-line">,
+  }),
+  crui::group(
+    {
+      .ext_click_area = beside_the_time,
+      .scrollable     = false,
+      .y              = crui::bind(time_from_middle),
+      .style          = crui::look<"agenda-now">,
+      .on_clicked     = &back_to_now,
+    },
+    crui::group({
+      .clickable  = false,
+      .hidden     = crui::bind(now_unseen),
+      .scrollable = false,
+      .style      = crui::look<"agenda-now-tick">,
+    }),
+    crui::icon<"caret-up">(
+      {.align = "top_mid", .hidden = crui::bind(now_not_above), .style = mark_icons | on_ground}
+    ),
+    crui::label({.align = "center", .text = crui::bind(clock), .style = label_text | on_ground}),
+    crui::icon<"caret-down">(
+      {.align = "bottom_mid", .hidden = crui::bind(now_not_below), .style = mark_icons | on_ground}
+    )
+  ),
   crui::group(
     {.clickable = false, .scrollable = false, .style = crui::look<"agenda-side">},
     crui::label({
@@ -313,8 +421,7 @@ constexpr auto agenda = crui::group(
                crui::contrast_unchecked<"the list passes under it only while the day changes"> |
                crui::style({.transform_rotation = crui::raw(-90 * deg)}),
     })
-  ),
-  now
+  )
 );
 //! [agenda]
 
