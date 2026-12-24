@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { writeFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { waitForPage } from './chrome-page.mjs';
 
 const args = process.argv.slice(2);
 const expectAt = args.indexOf('--expect-title');
@@ -22,18 +23,18 @@ const proc = spawn(chrome, [...(process.env.HEADED ? [] : ['--headless=new', '--
   '--window-size=700,800', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-let target;
-for (const deadline = Date.now() + CHROME_START_MS; !target && Date.now() < deadline;) {
-  try {
-    const targets = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(deadline - Date.now()) })).json();
-    target = targets.find(t => t.type === 'page');
-  } catch { /* not listening yet */ }
-  if (!target) await sleep(CHROME_POLL_MS);
-}
-if (!target) {
+const exited = () => proc.signalCode !== null ? `was ended by ${proc.signalCode}`
+  : proc.exitCode !== null ? `exited with code ${proc.exitCode}` : null;
+let found;
+try {
+  found = await waitForPage({ port, startMs: CHROME_START_MS, pollMs: CHROME_POLL_MS, exited });
+} catch (error) {
   proc.kill();
-  throw new Error(`Chrome opened no page on port ${port} within ${CHROME_START_MS / 1000} s`);
+  throw error;
 }
+const { target, waitedMs } = found;
+// A night that passes says how close it came to the limit.
+console.log(`Chrome listed its page after ${waitedMs} ms`);
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise(r => ws.addEventListener('open', r));
 let id = 0; const waiting = new Map();

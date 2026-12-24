@@ -1582,6 +1582,12 @@ if(Python3_FOUND)
   add_test(NAME compile_report_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_compile_report.py)
   # The nightly compile-cost measure: its parsing, the judging of a night and the trend page.
   add_test(NAME compile_cost_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_compile_cost.py)
+  # The wait of the browser check for Chrome's page. It needs Node, which the image of the pull
+  # request run lacks: the nightly job web-browser runs the same file.
+  find_program(CPPREFLECTUI_NODE node)
+  if(CPPREFLECTUI_NODE)
+    add_test(NAME drive_chrome_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_drive_chrome.py)
+  endif()
   # The nightly mutation run: which headers it mutates, its time budget and its summary.
   add_test(NAME mutation_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_mutation.py)
   # The nightly issues: one open issue for each kind, found by its marker, commented on, opened or closed.
