@@ -15,11 +15,11 @@ constexpr auto type = crui::typeface(
     700,
     crui::icons::phosphor_bold_ttf,
     crui::glyphs<
-      "alarm", "arrow-counter-clockwise", "bell", "bluetooth", "chat-circle", "cloud", "cloud-fog",
-      "cloud-lightning", "cloud-rain", "cloud-snow", "cloud-sun", "coins", "crosshair",
+      "alarm", "arrow-counter-clockwise", "bell", "bicycle", "bluetooth", "chat-circle", "cloud",
+      "cloud-fog", "cloud-lightning", "cloud-rain", "cloud-snow", "cloud-sun", "crosshair",
       "flag-checkered", "flashlight", "hourglass", "map-trifold", "minus", "music-notes",
-      "navigation-arrow", "pause", "play", "plus", "signpost", "speaker-high", "speaker-slash",
-      "sun", "timer", "wifi-high", "wifi-low", "wifi-medium", "wifi-none">}}
+      "navigation-arrow", "pause", "person-simple-walk", "play", "plus", "signpost", "speaker-high",
+      "speaker-slash", "sun", "timer", "wifi-high", "wifi-low", "wifi-medium", "wifi-none">}}
 );
 
 }  // namespace

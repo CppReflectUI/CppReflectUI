@@ -3,6 +3,8 @@
 // What several screens share: which screen the watch shows, and what the wearer has set.
 // A value that one screen alone uses lives in that screen's file.
 
+#include "guidance.hpp"
+
 #include <crui/crui.hpp>
 #include <crui/keep.hpp>
 #include <crui/navigator.hpp>
@@ -94,6 +96,9 @@ inline void open_the_applications() { nav.go(screen::applications); }
 inline constinit crui::state<const char*> clock{"--:--"};
 inline constinit crui::state<const char*> date{"NO TIME YET"};
 
+// Whether the wearer asked for a route and has not ended it.
+inline constinit crui::state guided{false};
+
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};
 
@@ -126,6 +131,7 @@ struct settings {
   // The day the glasses were drunk on, in days since 1970; 0 while the watch knew no day.
   crui::state_between<crui::counter, 0, last_day> glasses_day{crui::counter{0}};
   crui::state<map_names> street_names{map_names::as_drawn};
+  crui::state<travel> goes{travel::on_foot};  // how the wearer goes on a route
 };
 inline constinit settings kept;
 

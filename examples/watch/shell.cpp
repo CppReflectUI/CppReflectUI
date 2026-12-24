@@ -114,6 +114,7 @@ bool start(crui::obj screen) {
   set_map_names(kept.street_names.get());
   set_the_timer();
   watch_for_the_alarm();
+  follow_the_guidance();
   static auto frame  = crui::mount<ui>(screen);
   static auto swipes = crui::mount<top_edge>(screen);  // after the frame: it lies over it
   static auto over   = crui::mount<pairing>(screen);   // and the code over both

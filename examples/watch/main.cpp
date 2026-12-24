@@ -17,6 +17,7 @@
 #include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
+#include "sample_route.hpp"
 #include "town.hpp"
 
 #include <crui/crui.hpp>
@@ -247,7 +248,11 @@ int picture_the_route(crui::application& app, crui::pointer<>& finger, crui::obj
   steps(app, settled);
   press_long(app, finger, centre);
   if (!crui::write_png(screen, "watch_map_menu.png")) return 3;
+  set_the_place(shown_place);
   tap(app, finger, route_key);
+  if (!take_a_route_request()) return 40;
+  answer_with_the_sample();
+  steps(app, settled);
   if (!crui::write_png(screen, "watch_navigation.png")) return 3;
   press_long(app, finger, centre);
   if (!crui::write_png(screen, "watch_navigation_menu.png")) return 3;

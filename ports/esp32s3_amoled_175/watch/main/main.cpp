@@ -6,6 +6,7 @@
 #include "follow_calendar.hpp"
 #include "follow_map.hpp"
 #include "follow_music.hpp"
+#include "follow_route.hpp"
 #include "follow_weather.hpp"
 #include "follow_wifi.hpp"
 #include "messages.hpp"
@@ -180,6 +181,7 @@ crui::task<> follow_the_phone() {
     if (watch::take_a_forgetting()) board::phone_forget();
     sound_what_is_asked();
     show_the_weather();
+    pass_the_route_on();
     follow_the_wifi();
     const auto now = board::local_time();
     show_the_calendar(now);
@@ -244,6 +246,7 @@ extern "C" void app_main() {
   follow_the_weather();
   follow_the_calendar();
   follow_the_map();
+  follow_the_route();
   crui::spawn(follow_the_music(speaker, card));  // belongs to the whole program
   crui::spawn(follow_the_phone());
   if (board::start_power()) crui::spawn(follow_the_battery());  // belongs to the whole program

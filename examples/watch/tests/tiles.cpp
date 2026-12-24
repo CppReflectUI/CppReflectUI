@@ -3,7 +3,9 @@
 #include "../tiles.hpp"
 
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 
 namespace {
 
@@ -125,6 +127,29 @@ static_assert(
 );
 static_assert(watch::quarter_of({14, 3, 9}, 0, 1) == watch::tile{15, 6, 19});
 
+// A point gives its place back to within a pixel, which at zoom 15 is 43 millionths of a degree from west to
+// east. Around the world it is the same place, and beyond the last row it is the edge of the map.
+int a_point_gives_its_place_back() {
+  constexpr int a_pixel  = 43;
+  constexpr int map_edge = 85'051'129;
+  const auto is_near     = [](std::int32_t a, std::int32_t b) {
+    return std::abs(a - b) <= a_pixel;
+  };
+  constexpr int places[][2]{{51'477'900, -1'500}, {-33'500'000, 18'500'000}, {0, 0}};
+  for (const auto& place : places) {
+    auto point      = watch::point_of(place[0], place[1], 15);
+    const auto back = watch::place_of(point);
+    if (!is_near(back.latitude, place[0]) || !is_near(back.longitude, place[1])) return 50;
+    point.x += std::int64_t{watch::tile_pixels} << 15;
+    if (watch::place_of(point) != back) return 51;
+    point.y = -1;
+    if (!is_near(watch::place_of(point).latitude, map_edge)) return 52;
+    point.y = std::int64_t{watch::tile_pixels} << 16;
+    if (!is_near(watch::place_of(point).latitude, -map_edge)) return 53;
+  }
+  return 0;
+}
+
 }  // namespace
 
 // A tile that did not come because nothing answered is asked for again after two seconds, then after twice
@@ -147,6 +172,7 @@ int main() {
         &the_world_goes_round,
         &the_view_is_covered,
         &a_point_is_the_place_in_pixels,
+        &a_point_gives_its_place_back,
         &a_tile_has_a_slot_of_its_own,
         &a_move_by_a_tile_changes_three_slots,
         &a_small_move_changes_no_tile,

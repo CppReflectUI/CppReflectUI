@@ -93,7 +93,11 @@ The nightly run builds this port in an image with ESP-IDF at that commit, with t
 
 Beside the face, the pages and touch, the port links to an iPhone over Bluetooth, plays the ring and the chime through the board's codec, reads its place from the satellite receiver of the board's -G version, and joins a Wi-Fi network to fetch the weather of that place.
 
-The network's name and password are typed once, over USB, with `python3 tools/board_wifi.py <port>`: the watch keeps them in its flash, not encrypted, and the console never shows them. The place leaves the watch only made coarse to about a kilometre, in the request for the weather to [Open-Meteo](https://open-meteo.com/), and the console says whether the receiver has a fix, never where.
+The network's name and password are typed once, over USB, with `python3 tools/board_wifi.py <port>`: the watch keeps them in its flash, not encrypted, and the console never shows them. The place leaves the watch in three ways, and the console says whether the receiver has a fix, never where:
+
+- Made coarse to about a kilometre, in the request for the weather to [Open-Meteo](https://open-meteo.com/).
+- As the map tiles in view, which the watch asks of [OpenStreetMap](https://www.openstreetmap.org/).
+- Exact, together with the goal, when the wearer asks for a route, to the [Valhalla](https://github.com/valhalla/valhalla) server of [FOSSGIS](https://www.fossgis.de/). `idf.py menuconfig` names another server.
 
 The agenda reads a calendar through its link, which `python3 tools/board_calendar.py <port>` sends to the board once. The link is a secret and is kept as the password is: in the flash, not encrypted, and never shown on the console. The watch asks the link's own server for the calendar twice an hour, and sends it nothing.
 
