@@ -11,12 +11,20 @@ scenarios, then each scenario's steps with what held and what did not.
     scenario_report.py --check --log run.log --run ./watch_scenarios a_name
     scenario_report.py --html report.html run.log
 
+    scenario_report.py --check --port /dev/cu.usbmodem101 --restart --until start
+
 --run runs a program and reads what it prints; it must stand last. --log keeps
-those lines in a file. --html writes the report also as one HTML page that needs
+those lines in a file.
+
+--port reads a device's console (it needs pyserial) for --seconds, or until the
+scenario named by --until said its result. Only the lines of scenarios are taken
+from it: nothing else a console says is printed or kept. --restart restarts the
+device first, by the RTS line as the boards of Espressif take it, so that what
+the program says as it starts is read from its first line. --html writes the report also as one HTML page that needs
 nothing else.
 
 --check makes the exit status 1 when an expectation failed, when a scenario did
-not say its result, when no scenario was found, or when the program of --run
+not say its result (also the one of --until), when no scenario was found, or when the program of --run
 ended with another status than 0.
 """
 
@@ -24,10 +32,17 @@ import argparse
 import html
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 
 HELD = "PASS"
 BROKEN = "FAIL"
+
+# A device's console.
+BAUD = 115200
+READ_S = 0.2  # the longest wait for one line, so that the end of --seconds is noticed
+RESTART_S = 0.1  # how long the RTS line is held to restart the chip
+LISTEN_S = 30.0
 
 
 @dataclass
@@ -162,6 +177,46 @@ def run_program(command):
     return done.stdout.splitlines(), done.returncode
 
 
+def open_port(name, baud, restart):
+    """A device's console, restarted first when asked."""
+    try:
+        import serial  # noqa: PLC0415 - only a run with --port needs it
+    except ImportError:
+        sys.exit("scenario_report.py: --port needs pyserial (python3 -m pip install pyserial)")
+    port = serial.Serial()
+    port.port, port.baudrate, port.timeout = name, baud, READ_S
+    port.dtr = port.rts = False  # opening must not hold the chip in reset
+    port.open()
+    if restart:
+        port.rts = True
+        time.sleep(RESTART_S)
+        port.rts = False
+    return port
+
+
+def ends(keyword, rest, until):
+    return keyword == "RESULT" and until is not None and rest.startswith(until + " ")
+
+
+def scenario_lines(port, seconds, until, now=time.monotonic):
+    """The lines of scenarios that a console says within `seconds`, or until the
+    scenario `until` said its result. Every other line is dropped unread."""
+    lines, end = [], now() + seconds
+    while now() < end:
+        line = port.readline().decode("utf-8", errors="replace").strip()
+        keyword, rest = keyword_of(line)
+        if keyword is None:
+            continue
+        lines.append(line[line.find(keyword + " "):])
+        if ends(keyword, rest, until):
+            break
+    return lines
+
+
+def said_its_result(scenarios, name):
+    return name is None or any(s.name == name and s.ended for s in scenarios)
+
+
 def save(path, text):
     with open(path, "w", encoding="utf-8") as file:
         file.write(text)
@@ -187,17 +242,34 @@ def arguments():
     parser.add_argument("--check", action="store_true", help="exit 1 unless every scenario passed")
     parser.add_argument("--log", help="keep the lines read in this file")
     parser.add_argument("--html", help="write the report as an HTML page to this file")
+    parser.add_argument("--port", help="read the console of the device at this serial port")
+    parser.add_argument("--baud", type=int, default=BAUD, help="the speed of --port")
+    parser.add_argument("--restart", action="store_true", help="restart the device of --port first")
+    parser.add_argument("--seconds", type=float, default=LISTEN_S, help="how long --port is read at most")
+    parser.add_argument("--until", help="stop reading --port when this scenario said its result")
     parser.add_argument("--run", nargs=argparse.REMAINDER, help="run this program and read what it prints")
     return parser.parse_args()
 
 
+def lines_and_status(args):
+    if args.run:
+        return run_program(args.run)
+    if args.port:
+        with open_port(args.port, args.baud, args.restart) as port:
+            return scenario_lines(port, args.seconds, args.until), 0
+    return lines_of(args.files), 0
+
+
 def main():
     args = arguments()
-    lines, status = run_program(args.run) if args.run else (lines_of(args.files), 0)
+    lines, status = lines_and_status(args)
     if args.log:
         save(args.log, "".join(line + "\n" for line in lines))
     scenarios = read(lines)
     report(scenarios, status, args.html)
+    if not said_its_result(scenarios, args.until):
+        sys.stdout.write(f"\nThe scenario {args.until} did not say its result.\n")
+        status = status or 1
     return 1 if args.check and (status != 0 or not all_passed(scenarios)) else 0
 
 
