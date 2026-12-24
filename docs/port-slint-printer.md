@@ -281,21 +281,23 @@ constexpr auto title_and_details = crui::group(
   title_line, details
 );
 
+constexpr auto card_look = crui::style({
+  .bg_color     = tok.queue.card,
+  .bg_opa       = tok.solid,
+  .border_color = tok.queue.card_border,
+  .border_width = tok.control.thin,
+  .pad_all      = tok.space.card,
+  .pad_gap      = tok.space.gap,
+  .radius       = tok.queue.radius,
+});
+
 constexpr auto card = crui::group(
   {
     .checkable     = true,
     .flex_flow     = "column",
     .size          = {card_width * px, crui::size_content},
     .state_trickle = true,
-    .style = {
-      .bg_color     = tok.queue.card,
-      .bg_opa       = tok.solid,
-      .border_color = tok.queue.card_border,
-      .border_width = tok.control.thin,
-      .pad_all      = tok.space.card,
-      .pad_gap      = tok.space.gap,
-      .radius       = tok.queue.radius,
-    },
+    .style         = card_look | original_sizes,
   },
   status_row, title_and_details
 );

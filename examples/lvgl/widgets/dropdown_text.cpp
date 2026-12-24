@@ -12,6 +12,7 @@ constexpr auto ui = crui::group(
     .options = {"Cut", "Copy", "Paste"},
     .width   = 110 * px,
     .x       = -100 * px,
+    .style   = original_sizes,
   }),
   crui::dropdown({
     .align   = "center",
@@ -19,6 +20,7 @@ constexpr auto ui = crui::group(
     .text    = "Menu",
     .width   = 110 * px,
     .x       = 100 * px,
+    .style   = original_sizes,
   })
 );
 

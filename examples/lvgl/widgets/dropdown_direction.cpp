@@ -11,12 +11,14 @@ constexpr auto ui = crui::group(
     .align   = "top_mid",
     .options = {"Apple", "Banana", "Orange", "Melon"},
     .y       = 20 * px,
+    .style   = original_sizes,
   }),
   crui::dropdown({
     .align   = "bottom_mid",
     .dir     = "top",
     .options = {"Apple", "Banana", "Orange", "Melon"},
     .y       = -20 * px,
+    .style   = original_sizes,
   }),
   crui::dropdown({
     .align   = "left_mid",
@@ -24,6 +26,7 @@ constexpr auto ui = crui::group(
     .options = {"Apple", "Banana", "Orange", "Melon"},
     .width   = 80 * px,
     .x       = 20 * px,
+    .style   = original_sizes,
   }),
   crui::dropdown({
     .align   = "right_mid",
@@ -31,6 +34,7 @@ constexpr auto ui = crui::group(
     .options = {"Apple", "Banana", "Orange", "Melon"},
     .width   = 80 * px,
     .x       = -20 * px,
+    .style   = original_sizes,
   })
 );
 

@@ -8,7 +8,7 @@ using namespace crui::units;
 // A button as large as its label needs, and one with a size of its own.
 constexpr auto ui = crui::group(
   {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
-  crui::button(crui::label({.align = "center", .text = "Click me"})),
+  crui::button({.style = original_sizes}, crui::label({.align = "center", .text = "Click me"})),
   crui::button(
     {.size = {160 * px, 48 * px}}, crui::label({.align = "center", .text = "Wide button"})
   )

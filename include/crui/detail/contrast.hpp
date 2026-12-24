@@ -597,8 +597,8 @@ struct part_styles {
   }
   consteval void layers(style_layers list) const {
     for (const style_layer& l : list.list()) {
-      if (!states_contrast(l.selector)) constant(l.style, l.selector);
-      else if (Part == LV_PART_MAIN) put_statement(all.rest, l);
+      if (!is_statement(l.selector)) constant(l.style, l.selector);
+      else if (Part == LV_PART_MAIN && states_contrast(l.selector)) put_statement(all.rest, l);
     }
   }
   // What the properties of a widget give it.

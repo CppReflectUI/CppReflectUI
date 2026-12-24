@@ -11,7 +11,9 @@ Write each option as an item.
 <!-- snippet: examples/lvgl/widgets/dropdown_event.cpp list -->
 ```cpp
   crui::dropdown(
-    {.options = {"Berlin", "Paris", "Tokyo", "Sydney"}, .on_value_changed = &show_choice}
+    {.options          = {"Berlin", "Paris", "Tokyo", "Sydney"},
+     .style            = original_sizes,
+     .on_value_changed = &show_choice}
   ),
 ```
 
@@ -62,6 +64,7 @@ A state of the enum follows the choice with `.selected = crui::bind(state)`, in 
     .options  = crui::options_of<fruit>,
     .selected = crui::bind(chosen),
     .width    = 160 * px,
+    .style    = original_sizes,
   }),
 ```
 

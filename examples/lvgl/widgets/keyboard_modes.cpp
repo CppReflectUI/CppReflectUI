@@ -13,7 +13,7 @@ constexpr auto ui = crui::group(
     .placeholder_text = "Type some numbers",
     .width            = 90 * pct,
     .y                = 10 * px,
-    .style            = original_colors,
+    .style            = original_colors | original_sizes,
   }),
   crui::widget<"keyboard">({
     .align = "bottom_mid",

@@ -40,11 +40,11 @@ constexpr auto ui = crui::group(
     .flex_flow = "column",
     .style     = centered | crui::style({.pad_row = tok.checkbox.styled.row_gap}),
   },
-  crui::checkbox({.text = "Default look", .style = look}),
+  crui::checkbox({.text = "Default look", .style = look | original_sizes}),
   crui::checkbox({
     .checked = true,
     .text    = "Pre-checked",
-    .style   = look,
+    .style   = look | original_sizes,
   })
 );
 

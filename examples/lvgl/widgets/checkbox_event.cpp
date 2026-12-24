@@ -16,7 +16,9 @@ constexpr auto ui = crui::group(
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
-  crui::checkbox({.checked = crui::bind(enabled), .text = "Enable feature"}),
+  crui::checkbox(
+    {.checked = crui::bind(enabled), .text = "Enable feature", .style = original_sizes}
+  ),
   crui::label({.text = crui::bind(status)})
 );
 

@@ -66,7 +66,7 @@ constexpr auto ui = crui::group(
     .min_value = 0,
     .size      = {90 * pct, 22 * px},
     .value     = {55, false},
-    .style     = look,
+    .style     = look | original_sizes,
   })
 );
 

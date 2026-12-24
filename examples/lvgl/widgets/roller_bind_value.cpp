@@ -21,7 +21,8 @@ constexpr auto ui = crui::group(
     .width             = 160 * px,
   }),
   crui::button(
-    {.on_clicked = &jump_to_wednesday}, crui::label({.align = "center", .text = "Jump to Wed"})
+    {.style = original_sizes, .on_clicked = &jump_to_wednesday},
+    crui::label({.align = "center", .text = "Jump to Wed"})
   )
 );
 

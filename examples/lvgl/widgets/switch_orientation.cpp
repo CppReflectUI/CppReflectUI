@@ -10,12 +10,14 @@ constexpr auto lying = crui::toggle({
   .checked     = true,
   .orientation = "horizontal",
   .size        = {60 * px, 30 * px},
+  .style       = original_sizes,
 });
 
 constexpr auto standing = crui::toggle({
   .checked     = true,
   .orientation = "vertical",
   .size        = {30 * px, 60 * px},
+  .style       = original_sizes,
 });
 
 }  // namespace

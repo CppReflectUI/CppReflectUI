@@ -18,6 +18,7 @@
 
 #include <crui/detail/contrast.hpp>
 #include <crui/detail/kids.hpp>
+#include <crui/detail/touch_size.hpp>
 #include <crui/owned.hpp>
 #include <crui/props.hpp>
 #include <crui/view.hpp>
@@ -756,14 +757,16 @@ class mounted {
   // the tree is still being built.
   static void root_deleted(lv_event_t* e) { static_cast<mounted*>(lv_event_get_user_data(e))->end(); }
 
-  // Every text of the tree can be read, in the look of the display (docs/contrast.md).
-  static void check_text(obj parent) {
+  // Every text of the tree can be read, in the look of the display (docs/contrast.md), and what a finger presses is large
+  // enough (docs/touch-size.md).
+  static void check_tree(obj parent) {
+    static_assert(detail::touch::too_small<Tree>.empty(), detail::touch::too_small<Tree>);
     static_assert(detail::contrast::unreadable<Tree>.empty(), detail::contrast::unreadable<Tree>);
     contract_assert(detail::contrast::was_checked_with_the_look_of<Tree>(parent.raw()) &&
                     "the display has another theme than the one the text was checked with: name it in crui::display_themes");
   }
 
-  // A page of crui::shown in the file of the tree that shows it: its text was checked there, where it stands.
+  // A page of crui::shown in the file of the tree that shows it: it was checked there, where it stands.
   mounted(obj parent, detail::checked_where_it_stands) { (void)build(parent); }
 
   // The root gets its delete handler as soon as it exists, and `gone_` is false from before
@@ -799,7 +802,7 @@ class mounted {
   explicit mounted(obj parent)
     pre(parent.raw() != nullptr)
   {
-    check_text(parent);
+    check_tree(parent);
     (void)build(parent);
   }
 
@@ -817,7 +820,7 @@ class mounted {
     pre(parent.raw() != nullptr)
     pre(gone_)
   {
-    check_text(parent);
+    check_tree(parent);
     return build(parent);
   }
 

@@ -43,6 +43,7 @@ constexpr auto ui = crui::arc(
     .value       = crui::bind(shown),
     .width       = 80 * px,
     .y           = -20 * px,
+    .style       = original_sizes,
   }),
   crui::button(
     {
@@ -50,6 +51,7 @@ constexpr auto ui = crui::arc(
       .size                   = {30 * px, 30 * px},
       .x                      = -20 * px,
       .y                      = 20 * px,
+      .style                  = original_sizes,
       .on_clicked             = &lower,
       .on_long_pressed_repeat = &lower,
     },
@@ -61,6 +63,7 @@ constexpr auto ui = crui::arc(
       .size                   = {30 * px, 30 * px},
       .x                      = 20 * px,
       .y                      = 20 * px,
+      .style                  = original_sizes,
       .on_clicked             = &raise,
       .on_long_pressed_repeat = &raise,
     },

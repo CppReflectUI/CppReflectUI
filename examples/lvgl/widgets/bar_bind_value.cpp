@@ -43,12 +43,12 @@ constexpr auto ui = crui::group(
     {.size = {180 * px, crui::size_content}, .style = stepper},
     // A click steps once; holding the button down repeats the step.
     crui::button(
-      {.on_clicked = &step_down, .on_long_pressed_repeat = &step_down},
+      {.style = original_sizes, .on_clicked = &step_down, .on_long_pressed_repeat = &step_down},
       crui::label({.align = "center", .text = "-"})
     ),
     crui::label({.text = crui::bind(level, "{}%")}),
     crui::button(
-      {.on_clicked = &step_up, .on_long_pressed_repeat = &step_up},
+      {.style = original_sizes, .on_clicked = &step_up, .on_long_pressed_repeat = &step_up},
       crui::label({.align = "center", .text = "+"})
     )
   )

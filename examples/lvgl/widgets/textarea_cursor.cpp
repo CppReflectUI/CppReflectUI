@@ -31,7 +31,7 @@ constexpr auto block_field = crui::textarea({
   .one_line   = true,
   .text       = "Block",
   .width      = 60 * pct,
-  .style      = crui::on("cursor", "focused", block),
+  .style      = crui::on("cursor", "focused", block) | original_sizes,
 });
 
 constexpr auto bar_field = crui::textarea({
@@ -40,7 +40,7 @@ constexpr auto bar_field = crui::textarea({
   .one_line   = true,
   .text       = "Bar",
   .width      = 60 * pct,
-  .style      = crui::on("cursor", "focused", bar),
+  .style      = crui::on("cursor", "focused", bar) | original_sizes,
 });
 
 constexpr auto ui = crui::group(

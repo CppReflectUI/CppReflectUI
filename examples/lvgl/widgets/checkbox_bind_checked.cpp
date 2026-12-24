@@ -13,6 +13,7 @@ constexpr auto ui = crui::group(
     .align   = "center",
     .checked = crui::bind(details_wanted),
     .text    = "Show extra details",
+    .style   = original_sizes,
   }),
   crui::label({
     .align  = "center",

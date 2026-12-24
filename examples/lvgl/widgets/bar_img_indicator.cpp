@@ -59,12 +59,12 @@ constexpr auto ui = crui::group(
   crui::row(
     {.size = {180 * px, crui::size_content}, .style = stepper},
     crui::button(
-      {.on_clicked = &one_less, .on_long_pressed_repeat = &one_less},
+      {.style = original_sizes, .on_clicked = &one_less, .on_long_pressed_repeat = &one_less},
       crui::label({.align = "center", .text = "-"})
     ),
     crui::label({.text = crui::bind(lit, "{}")}),
     crui::button(
-      {.on_clicked = &one_more, .on_long_pressed_repeat = &one_more},
+      {.style = original_sizes, .on_clicked = &one_more, .on_long_pressed_repeat = &one_more},
       crui::label({.align = "center", .text = "+"})
     )
   )

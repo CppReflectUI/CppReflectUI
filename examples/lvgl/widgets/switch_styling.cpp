@@ -48,11 +48,11 @@ constexpr auto ui = crui::group(
     .flex_flow = "column",
     .style     = centered | crui::style({.pad_row = tok.gap.lg}),
   },
-  crui::toggle({.size = {width, height}, .style = look}),
+  crui::toggle({.size = {width, height}, .style = look | original_sizes}),
   crui::toggle({
     .checked = true,
     .size    = {width, height},
-    .style   = look,
+    .style   = look | original_sizes,
   })
 );
 

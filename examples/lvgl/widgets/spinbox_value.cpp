@@ -20,6 +20,7 @@ constexpr auto ui = crui::group(
     .step        = 3,
     .value       = 25,
     .width       = 160 * px,
+    .style       = original_sizes,
   })
 );
 

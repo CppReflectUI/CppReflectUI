@@ -192,11 +192,13 @@ struct style_layers {
   constexpr std::span<const style_layer> list() const { return {first, count}; }
 };
 
-// What crui::text_ground and crui::contrast_unchecked put among the layers of a style: words for the compiler, that no
-// widget gets. No part of a widget has these bits.
+// What crui::text_ground, crui::contrast_unchecked and crui::touch_unchecked put among the layers of a style: words for
+// the compiler, that no widget gets. No part of a widget has these bits.
 inline constexpr lv_style_selector_t text_ground_selector = 0xfff0000;
 inline constexpr lv_style_selector_t contrast_unchecked_selector = 0xffe0000;
+inline constexpr lv_style_selector_t touch_unchecked_selector = 0xffd0000;
 constexpr bool states_contrast(lv_style_selector_t s) { return s >= contrast_unchecked_selector; }
+constexpr bool is_statement(lv_style_selector_t s) { return s >= touch_unchecked_selector; }
 
 template <class D>
 consteval std::vector<std::meta::info> style_specs() {
@@ -334,7 +336,7 @@ constexpr bool is_set(const S& s) {
 inline bool add_layers(lv_obj_t* o, style_layers layers) {
   bool all = true;
   for (const style_layer& l : layers.list())
-    if (!states_contrast(l.selector)) all = add_style(o, l.style, l.selector) && all;
+    if (!is_statement(l.selector)) all = add_style(o, l.style, l.selector) && all;
   return all;
 }
 
@@ -863,6 +865,9 @@ consteval style_t<D> layer_of(lv_style_selector_t selector, const style_t<D>& s)
   if (s.layers.count != 0 && states_contrast(s.layers.first->selector))
     fail("crui: crui::text_ground and crui::contrast_unchecked say what the text of a widget lies on, in all its states. Put them "
          "beside crui::on, not in it: base | crui::on(\"pressed\", {...}) | crui::text_ground(tok.color.scrim).");
+  if (s.layers.count != 0 && is_statement(s.layers.first->selector))
+    fail("crui: crui::touch_unchecked says that a widget is small on purpose, in all its states. Put it beside crui::on, not in it: "
+         "base | crui::on(\"pressed\", {...}) | crui::touch_unchecked<\"sixteen keys share a small face\">.");
   if (s.layers.count != 0)
     fail("crui: a crui::on cannot hold another crui::on. Put them side by side: "
          "base | crui::on(\"knob\", {...}) | crui::on(\"knob\", \"pressed\", {...}).");
@@ -993,10 +998,10 @@ struct words_of_ground {
   lv_style_const_prop_t said[3];
 };
 
-// A style that says something about the contrast of a widget's text: a layer that no widget gets.
+// A style that says something to the compiler about a widget: a layer that no widget gets.
 // The properties are a parameter of any type so that nothing here is worked out where it is read.
 template <class D, class Said>
-consteval style_t<D> contrast_statement(lv_style_selector_t selector, const Said& said) {
+consteval style_t<D> statement(lv_style_selector_t selector, const Said& said) {
   const Said* const kept = std::define_static_object(said);
   const std::array one{style_layer{selector, std::define_static_object(const_style(kept->said))}};
   style_t<D> out{};
@@ -1012,7 +1017,7 @@ consteval style_t<D> contrast_statement(lv_style_selector_t selector, const Said
 // With two colours, the darkest and the lightest of the ground: the text must be readable on all between them.
 template <class D = void>
 consteval detail::style_t<D> text_ground(styled<lv_color_t> darkest, styled<lv_color_t> lightest) {
-  return detail::contrast_statement<D>(
+  return detail::statement<D>(
       detail::text_ground_selector,
       detail::words_of_ground<D>{.said = {{.prop = LV_STYLE_BG_COLOR, .value = detail::lvgl_style_value(darkest.raw())},
                                           {.prop = LV_STYLE_BG_GRAD_COLOR, .value = detail::lvgl_style_value(lightest.raw())},
@@ -1030,8 +1035,18 @@ template <detail::fixed Why>
 inline constexpr auto contrast_unchecked = [] {
   static_assert(!Why.sv().empty(), "crui: say why the text need not be checked: crui::contrast_unchecked<\"the user picks the photo\">.");
   using later = std::void_t<decltype(detail::fixed{Why})>;
-  return detail::contrast_statement<later>(detail::contrast_unchecked_selector,
+  return detail::statement<later>(detail::contrast_unchecked_selector,
                                            detail::words_of_ground<later>{.said = {{.prop = LV_STYLE_PROP_INV, .value = {}}}});
+}();
+
+// A widget, and the widgets in it, may be smaller than crui::touch_target, for a reason (docs/touch-size.md):
+//   .style = crui::look<"key"> | crui::touch_unchecked<"sixteen keys share a small face">
+template <detail::fixed Why>
+inline constexpr auto touch_unchecked = [] {
+  static_assert(!Why.sv().empty(), "crui: say why the widget may be small for a finger: crui::touch_unchecked<\"sixteen keys share a small face\">.");
+  using later = std::void_t<decltype(detail::fixed{Why})>;
+  return detail::statement<later>(detail::touch_unchecked_selector,
+                                  detail::words_of_ground<later>{.said = {{.prop = LV_STYLE_PROP_INV, .value = {}}}});
 }();
 
 }  // namespace crui

@@ -52,6 +52,10 @@ constexpr auto picture(int x, int y) {
   });
 }
 
+// The arrows, the switch and the names of the looks are lower than what a finger hits with ease. The port keeps
+// their sizes.
+constexpr auto original_sizes = crui::touch_unchecked<"the sizes are the original's">;
+
 // Text lies beside and on pictures here, and some of it is fainter than crui asks for. The port keeps
 // the pictures and the colors.
 constexpr auto text_look(const auto& color, const auto& font) {
@@ -113,7 +117,7 @@ constexpr auto arrow_button(const box& b, void (*clicked)()) {
         .size          = {b.w * px, b.h * px},
         .x             = b.x * px,
         .y             = b.y * px,
-        .style         = style,
+        .style         = style | original_sizes,
         .style_pressed = pressed,
         .on_clicked    = clicked,
       },
@@ -129,7 +133,7 @@ constexpr auto arrow_button(const box& b, void (*clicked)()) {
         .size          = {b.w * px, b.h * px},
         .x             = b.x * px,
         .y             = b.y * px,
-        .style         = style,
+        .style         = style | original_sizes,
         .style_pressed = pressed,
         .on_clicked    = clicked,
       },
@@ -176,31 +180,32 @@ constexpr auto big_button(
 
 // The switch between manual and auto: a black track and a handle that sits over the chosen word.
 constexpr auto mode_toggle(const box& b, const auto& track, const auto& handle) {
-  const auto handle_at = [&](int x, const auto& hidden) {
+  const auto track_look = crui::style({
+    .bg_color     = track,
+    .bg_opa       = tok.solid,
+    .pad_all      = tok.space.none,
+    .radius       = tok.toggle.radius,
+    .shadow_width = crui::raw(0 * px),
+  });
+  const auto handle_at  = [&](int x, const auto& hidden) {
     return crui::group({
-      .hidden = hidden,
-      .size   = {switch_handle.w * px, switch_handle.h * px},
-      .x      = x * px,
-      .y      = switch_handle.y * px,
-      .style = {
-        .bg_color = handle,
-        .bg_opa   = tok.solid,
-        .radius   = tok.toggle.radius,
-      },
+       .hidden = hidden,
+       .size   = {switch_handle.w * px, switch_handle.h * px},
+       .x      = x * px,
+       .y      = switch_handle.y * px,
+       .style = {
+         .bg_color = handle,
+         .bg_opa   = tok.solid,
+         .radius   = tok.toggle.radius,
+       },
     });
   };
   return crui::button(
     {
-      .size = {b.w * px, b.h * px},
-      .x    = b.x * px,
-      .y    = b.y * px,
-      .style = {
-        .bg_color     = track,
-        .bg_opa       = tok.solid,
-        .pad_all      = tok.space.none,
-        .radius       = tok.toggle.radius,
-        .shadow_width = crui::raw(0 * px),
-      },
+      .size       = {b.w * px, b.h * px},
+      .x          = b.x * px,
+      .y          = b.y * px,
+      .style      = track_look | original_sizes,
       .on_clicked = &toggle_mode,
     },
     handle_at(switch_manual_x, crui::bind(auto_mode)),
@@ -225,7 +230,7 @@ constexpr auto look_button(
       {
         .size       = {theme_button_width * px, theme_button_height * px},
         .x          = column * theme_button_step * px,
-        .style      = style,
+        .style      = style | original_sizes,
         .on_clicked = &choose_look<L>,
       },
       text_top(theme_title, name, font, on),
@@ -236,7 +241,7 @@ constexpr auto look_button(
       {
         .size       = {theme_button_width * px, theme_button_height * px},
         .x          = column * theme_button_step * px,
-        .style      = style,
+        .style      = style | original_sizes,
         .on_clicked = &choose_look<L>,
       },
       text_top(theme_title, name, font, off)

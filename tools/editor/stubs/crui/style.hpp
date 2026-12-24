@@ -57,6 +57,12 @@ template <detail::fixed Why>
   requires(!Why.sv().empty())
 inline constexpr stub::style_t contrast_unchecked{};
 
+/// A widget that is smaller than a finger hits with ease, and the widgets in it, are not checked, for a reason:
+///   .style = crui::look<"key"> | crui::touch_unchecked<"sixteen keys share a small face">
+template <detail::fixed Why>
+  requires(!Why.sv().empty())
+inline constexpr stub::style_t touch_unchecked{};
+
 namespace stub {
 
 /// Two styles merge with |: what the right one sets wins.

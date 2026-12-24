@@ -38,7 +38,8 @@ constexpr auto ui = crui::group(
     crui::label({.align = "center", .text = "Panel content"})
   ),
   crui::button(
-    {.on_clicked = &flip_theme}, crui::label({.align = "center", .text = "Toggle theme"})
+    {.style = original_sizes, .on_clicked = &flip_theme},
+    crui::label({.align = "center", .text = "Toggle theme"})
   )
 );
 

@@ -20,6 +20,7 @@ constexpr auto ui = crui::group(
     .step          = 1,
     .value         = 123,
     .width         = 160 * px,
+    .style         = original_sizes,
   }),
   crui::widget<"spinbox">({
     .dec_point_pos = 2,
@@ -27,6 +28,7 @@ constexpr auto ui = crui::group(
     .step          = 1,
     .value         = 123,
     .width         = 160 * px,
+    .style         = original_sizes,
   })
 );
 

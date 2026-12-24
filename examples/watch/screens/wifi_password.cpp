@@ -114,7 +114,7 @@ constinit crui::computed no_group{[](crui::counter group) { return group.value =
 
 constexpr auto key(auto text, crui::tree_handler auto pressed) {
   return crui::button(
-    {.style = crui::look<"key">, .on_clicked = pressed},
+    {.style = crui::look<"key"> | small_key, .on_clicked = pressed},
     crui::label({.align = "center", .text = text, .style = label_text})
   );
 }
@@ -167,13 +167,13 @@ constexpr auto keys = crui::group(
   ),
   row(
     crui::button(
-      {.style = crui::look<"key-wide">, .on_clicked = &show_or_hide},
+      {.style = crui::look<"key-wide"> | small_key, .on_clicked = &show_or_hide},
       crui::label({.align = "center", .text = crui::bind(show_text), .style = label_text})
     ),
     crui::button(
       {
         .checked    = crui::bind(long_enough),
-        .style      = crui::look<"key-wide">,
+        .style      = crui::look<"key-wide"> | small_key,
         .on_clicked = &join,
       },
       crui::label({.align = "center", .text = crui::bind(join_text), .style = label_text})

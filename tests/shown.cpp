@@ -27,9 +27,9 @@ constinit crui::state<bool> online{false};
 
 // The pages: each a constexpr tree of its own, with its own ids.
 constexpr auto home_ui = crui::column({.size = {200 * px, 100 * px}})[
-    crui::label({.id = "title", .text = "Home"}), crui::button({.id = "go", .size = {60 * px, 30 * px}})];
+    crui::label({.id = "title", .text = "Home"}), crui::button({.id = "go", .ext_click_area = 9, .size = {60 * px, 30 * px}})];
 constexpr auto settings_ui = crui::column({.size = {200 * px, 100 * px}})[
-    crui::label({.id = "title", .text = "Settings"}), crui::slider({.id = "level"}), crui::button({.id = "back"})];
+    crui::label({.id = "title", .text = "Settings"}), crui::slider({.id = "level", .ext_click_area = 18}), crui::button({.id = "back", .ext_click_area = 24})];
 constexpr auto online_ui = crui::label({.id = "status", .text = "online"});
 
 // How many times each .on_shown ran, and the title it read through its handle.
@@ -58,7 +58,7 @@ void start_home(crui::held<home_ui> page) {
 // Two large pages, for the peak of a switch.
 constexpr int many[80] = {};
 constexpr auto big_a = crui::column({.size = {200 * px, 100 * px}})[crui::for_each<many>([]<int I> { return crui::label({.text = "a"}); })];
-constexpr auto big_b = crui::column({.size = {200 * px, 100 * px}})[crui::for_each<many>([]<int I> { return crui::button(); })];
+constexpr auto big_b = crui::column({.size = {200 * px, 100 * px}, .style = crui::touch_unchecked<"a test of the memory">})[crui::for_each<many>([]<int I> { return crui::button(); })];
 enum class big { a, b };
 constinit crui::state<big> current_big{big::a};
 constexpr auto big_window = crui::group({.size = {240 * px, 160 * px}})[
@@ -437,7 +437,7 @@ enum class knob { first, second };
 constinit crui::state<knob> current_knob{knob::first};
 constexpr auto first_knob = crui::button({.size = {40 * px, 30 * px}});
 constexpr auto second_knob = crui::button({.size = {50 * px, 30 * px}});
-constexpr auto knobs = crui::group({.size = {100 * px, 40 * px}})[
+constexpr auto knobs = crui::group({.size = {100 * px, 40 * px}, .style = crui::touch_unchecked<"a test of the focus">})[
     crui::shown(current_knob)[crui::is<knob::second>(second_knob), crui::is<knob::first>(first_knob)]];  // not in the enum's order
 
 // With a widget of the group outside the node, LVGL gives that widget the focus when the old page goes; the
@@ -483,6 +483,7 @@ constinit crui::state<rest> resting{rest::first};
 constexpr auto all_hidden = crui::group(crui::button({.hidden = true}), crui::button({.hidden = true}));
 constexpr auto one_hidden = crui::group(crui::group({.hidden = true}, crui::button()), crui::button());
 constexpr auto rests = crui::group(
+  {.style = crui::touch_unchecked<"a test of the focus">},
   crui::shown(resting, crui::is<rest::first>(all_hidden), crui::is<rest::second>(one_hidden)));
 
 void focus_passes_the_hidden_widgets(crui::obj screen) {
@@ -505,6 +506,7 @@ constinit crui::state<sheet> sheets{sheet::short_one};
 constexpr auto short_sheet = crui::group(crui::button());
 constexpr auto long_sheet = crui::group(crui::button({.y = 500 * px}));
 constexpr auto two_sheets = crui::group(
+  {.style = crui::touch_unchecked<"a test of the focus">},
   crui::shown(sheets, crui::is<sheet::short_one>(short_sheet), crui::is<sheet::long_one>(long_sheet)));
 
 void a_page_comes_from_its_top(crui::obj screen) {

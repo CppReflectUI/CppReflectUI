@@ -34,7 +34,7 @@ constexpr auto ui = crui::group(
     .step          = 1,
     .value         = 12345,
     .width         = 180 * px,
-    .style         = field,
+    .style         = field | original_sizes,
     .style_cursor  = cursor,
   })
 );

@@ -11,6 +11,7 @@
 
 #include <crui/owned.hpp>
 #include <crui/props.hpp>
+#include <crui/units.hpp>
 #include <crui/view.hpp>
 
 #include <cstddef>
@@ -33,6 +34,11 @@ template <fixed W, class... Kids>
 inline constexpr bool is_node<node<W, Kids...>> = true;
 
 }  // namespace detail
+
+/// The least width and height of what a finger presses, 48 px by default. A program for a dense panel says its own once:
+///   template <> inline constexpr auto crui::touch_target<crui::override> = tok.size.target;
+template <class = override>
+inline constexpr length touch_target = length::px(48);
 
 /// A node of a tree: what crui::button({...})[...] and a part that returns one make. Where a
 /// part takes a piece of a tree to put inside its own.
