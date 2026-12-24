@@ -21,6 +21,9 @@ namespace crui {
 /// The longest line of a scenario's report, in characters: a longer one is cut.
 inline constexpr std::size_t longest_scenario_line = 160;
 
+/// How many things a scenario can be told to watch throughout.
+inline constexpr std::size_t most_watched = 4;
+
 /// Takes one line of a scenario's report, without a line break.
 using scenario_sink = void (*)(std::string_view line);
 
@@ -38,6 +41,9 @@ class scenario {
   /// A number for the report, such as a delay or the bytes of a heap.
   void measure(std::string_view, long long, std::string_view) {}
   /// The end of the scenario: says the result.
+  void throughout(std::string_view, bool (*)()) {}
+  void look() {}
+  std::size_t watching() const { return 0; }
   void done() {}
 
   bool finished() const { return false; }
@@ -95,7 +101,17 @@ inline obj widget_at(const display&, point) { return obj{}; }
 /// The front-most label on a display that the user can see and that shows `text`; false where there is none.
 inline obj widget_with_text(const display&, std::string_view) { return obj{}; }
 
+/// A label whose text holds a character that its font cannot draw, and that character; false when there is none.
+struct undrawn {
+  obj label;
+  char32_t character = 0;
+  explicit operator bool() const { return false; }
+};
+
+/// The front-most label on a display that the user can see and that holds a character its font cannot draw.
+inline undrawn undrawn_text(const display&) { return {}; }
+
 /// Runs an application whose clock the program moves until the scenario is done.
-inline bool play(application&, const scenario&, duration, int) { return false; }
+inline bool play(application&, scenario&, duration, int) { return false; }
 
 }  // namespace crui

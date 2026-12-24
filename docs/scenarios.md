@@ -55,6 +55,12 @@ RESULT a tap 1 passed 1 failed
 
 `--run <program> <arguments>`, at the end of the command, runs the program and reads what it prints; `--check` then also fails when the program ends with another status than 0. `--log run.log` keeps the lines read, and `--html report.html` writes the report as one HTML page that needs no other file. The page holds the steps and their results, no pictures.
 
+## What must hold all the way
+
+Some things must hold at every step, whatever the scenario is about. `s.throughout(sentence, &check)` names one, with a function that says whether it holds now. `crui::play` asks after each step, a program on a device calls `s.look()` where it steps its application, and the scenario says once at its end whether it held all the way. A scenario watches at most `crui::most_watched` things, 4.
+
+`crui::undrawn_text(display)` is made for it. It is the front-most label that the user can see and whose text holds a character that its font, and the fonts that one falls back to, cannot draw: LVGL draws an empty box for such a character. It gives the label and the character, and is false when every label is drawn whole. So a text that comes from outside the program, such as a name in another language, fails a scenario on any page it passes, without an expectation written for it. It reads labels only.
+
 The watch example keeps its scenarios beside it, in [examples/watch/scenarios](../examples/watch/scenarios), one file for each journey and one test for each scenario.
 
 ## Follow a widget on the screen

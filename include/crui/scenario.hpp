@@ -26,6 +26,10 @@
 //   MEASURE <name> <value> <unit>
 //   RESULT <name> <passed> passed <failed> failed
 //
+// What must hold at every step is said once, s.throughout(sentence, &check): crui::play looks after each
+// step, and the scenario says at its end whether it held all the way. crui::undrawn_text(display) is made
+// for it: the text on the screen that holds a character its font cannot draw.
+//
 // A scenario and a track are not copied or moved, and allocate nothing. A track must not outlive
 // the display of its widget; it stops when its widget is deleted.
 
@@ -49,6 +53,9 @@ using scenario_sink = void (*)(std::string_view line);
 
 // The longest line of a scenario's report, in characters: a longer one is cut.
 inline constexpr std::size_t longest_scenario_line = 160;
+
+// How many things a scenario can be told to watch throughout.
+inline constexpr std::size_t most_watched = 4;
 
 namespace detail {
 
@@ -75,12 +82,21 @@ class report_line {
 }  // namespace detail
 
 class scenario {
+  // Something that must hold at every step, and whether it ever did not.
+  struct watched {
+    std::string_view sentence;
+    bool (*holds)() = nullptr;
+    bool broke = false;
+  };
+
   std::string_view name_;
   scenario_sink out_ = nullptr;
   int step_ = 0;
   int passed_ = 0;
   int failed_ = 0;
   bool done_ = false;
+  std::array<watched, most_watched> watched_{};
+  std::size_t watching_ = 0;
 
  public:
   // Says the scenario's name. `name` must outlive the scenario (a literal does); a sentence is read
@@ -111,8 +127,28 @@ class scenario {
     out_((detail::report_line{} << "MEASURE " << name << " " << value << " " << unit).text());
   }
 
-  // The end of the scenario: says the result.
+  // What must hold at every step, in a sentence, and the function that says whether it holds now. The
+  // scenario asks it at each look() and says once, at its end, whether it held all the way. `sentence` must
+  // outlive the scenario, as its name must.
+  void throughout(std::string_view sentence, bool (*holds)())
+    pre(holds != nullptr)
+    pre(watching() < most_watched) {
+    watched_[watching_++] = {.sentence = sentence, .holds = holds};
+  }
+
+  // Asks what is watched throughout. crui::play does after each step; a program on a device does where it
+  // steps its application.
+  void look() {
+    for (std::size_t i = 0; i < watching_; ++i)
+      if (!watched_[i].broke) watched_[i].broke = !watched_[i].holds();
+  }
+
+  std::size_t watching() const { return watching_; }
+
+  // The end of the scenario: looks once more, says what held throughout, and says the result.
   void done() {
+    look();
+    for (std::size_t i = 0; i < watching_; ++i) expect(watched_[i].sentence, !watched_[i].broke);
     done_ = true;
     out_((detail::report_line{} << "RESULT " << name_ << " " << passed_ << " passed " << failed_ << " failed").text());
   }
@@ -325,12 +361,91 @@ inline obj widget_with_text(const display& on, std::string_view text) {
   return obj{};
 }
 
-// Runs an application whose clock the program moves until the scenario is done: `tick` of time and
-// one step, at most `most` times. False if the scenario did not end by then.
-inline bool play(application& app, const scenario& s, duration tick, int most) {
+namespace detail {
+
+// UTF-8: a byte below `two_bytes` is a character of its own, and a lead byte says how many bytes follow it.
+inline constexpr unsigned char two_bytes = 0xc0, three_bytes = 0xe0, four_bytes = 0xf0;
+inline constexpr unsigned bits_of_a_following_byte = 6, following_byte = 0x3f, lead_of_two = 0x1f;
+
+struct read_character {
+  std::uint32_t character;
+  std::size_t bytes;
+};
+
+inline std::size_t bytes_of(unsigned char lead) {
+  if (lead < two_bytes) return 1;  // also a following byte that stands alone
+  return lead < three_bytes ? 2 : lead < four_bytes ? 3 : 4;
+}
+
+// The character that `text` starts with. Bytes that are no UTF-8 are read as one character each.
+inline read_character first_character(std::string_view text) {
+  const auto lead = static_cast<unsigned char>(text.front());
+  const std::size_t bytes = bytes_of(lead);
+  if (bytes == 1 || bytes > text.size()) return {lead, 1};
+  std::uint32_t character = lead & (lead_of_two >> (bytes - 2));
+  for (std::size_t i = 1; i < bytes; ++i)
+    character = character << bits_of_a_following_byte | (static_cast<unsigned char>(text[i]) & following_byte);
+  return {character, bytes};
+}
+
+// The first character of `text` that `font` and the fonts it falls back to have no glyph for, 0 when they
+// have all. A line break is drawn by no glyph.
+inline std::uint32_t character_without_glyph(const lv_font_t* font, std::string_view text) {
+  while (!text.empty()) {
+    const read_character next = first_character(text);
+    text.remove_prefix(next.bytes);
+    lv_font_glyph_dsc_t glyph{};
+    const bool breaks = next.character == '\n' || next.character == '\r';
+    if (!breaks && !lv_font_get_glyph_dsc(font, &glyph, next.character, 0)) return next.character;
+  }
+  return 0;
+}
+
+struct undrawn_label {
+  lv_obj_t* label = nullptr;
+  std::uint32_t character = 0;
+};
+
+// The front-most label on `o` or below it that can be seen and has a character with no glyph.
+inline undrawn_label undrawn_on(lv_obj_t* o) {
+  for (std::uint32_t i = lv_obj_get_child_count(o); i > 0; --i)
+    if (const undrawn_label found = undrawn_on(lv_obj_get_child(o, static_cast<std::int32_t>(i - 1))); found.label) return found;
+  if (!lv_obj_check_type(o, &lv_label_class) || !lv_obj_is_visible(o)) return {};
+  const std::uint32_t character = character_without_glyph(lv_obj_get_style_text_font(o, LV_PART_MAIN), lv_label_get_text(o));
+  return character != 0 ? undrawn_label{o, character} : undrawn_label{};
+}
+
+}  // namespace detail
+
+// A text that the user cannot read whole: the label, and the first character of its text that its font has no
+// glyph for. LVGL draws an empty box for such a character, or nothing. False when there is none.
+struct undrawn {
+  obj label;
+  char32_t character = 0;
+
+  explicit operator bool() const { return static_cast<bool>(label); }
+};
+
+// The front-most label on a display that the user can see and whose text holds a character that its font,
+// and the fonts that one falls back to, cannot draw: in the layers above the screen first, then on the
+// screen, then below it. False when every label can be drawn whole. It reads labels only; a scenario
+// watches it throughout, so that no page it passes shows a box.
+inline undrawn undrawn_text(const display& on) {
+  lv_display_t* d = on.raw();
+  for (lv_obj_t* layer : {lv_display_get_layer_sys(d), lv_display_get_layer_top(d), lv_display_get_screen_active(d),
+                          lv_display_get_layer_bottom(d)})
+    if (const detail::undrawn_label found = detail::undrawn_on(layer); found.label) return {obj{found.label}, char32_t{found.character}};
+  return {};
+}
+
+// Runs an application whose clock the program moves until the scenario is done: `tick` of time, one step
+// and a look at what the scenario watches throughout, at most `most` times. False if the scenario did not
+// end by then.
+inline bool play(application& app, scenario& s, duration tick, int most) {
   for (int i = 0; i < most && !s.finished(); ++i) {
     app.advance(tick);
     app.step();
+    s.look();
   }
   return s.finished();
 }
