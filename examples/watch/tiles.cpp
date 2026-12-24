@@ -64,6 +64,18 @@ map_point point_of(std::int32_t latitude, std::int32_t longitude, int zoom) {
   };
 }
 
+ground_place place_of(map_point point) {
+  const double pixels = std::ldexp(1.0 * tile_pixels, point.zoom);
+  const double east   = static_cast<double>(point.x) / pixels;
+  const double across = east - std::floor(east);
+  const double down   = std::clamp(static_cast<double>(point.y) / pixels, 0.0, 1.0);
+  const double north  = std::atan(std::sinh((1.0 - 2.0 * down) * std::numbers::pi));
+  return {
+    static_cast<std::int32_t>(std::lround(north * half_a_turn / std::numbers::pi * millionths)),
+    static_cast<std::int32_t>(std::lround((across * whole_turn - half_a_turn) * millionths)),
+  };
+}
+
 namespace {
 
 // The whole part of `a / b` towards the lower number, and what is left, which is never negative.

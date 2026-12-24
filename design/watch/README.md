@@ -1,6 +1,6 @@
 # The watch: the design the example will build
 
-`mockup.html` is the specification of the watch in `examples/watch`: fifteen screens on a round face in Signal's dark theme. Open the page in a browser. It loads Barlow and Barlow Condensed from Google Fonts.
+`mockup.html` is the specification of the watch in `examples/watch`: sixteen screens on a round face in Signal's dark theme. Open the page in a browser. It loads Barlow and Barlow Condensed from Google Fonts.
 
 Each face plays a script of turns and presses, again and again, to show how the screen behaves. `mockup.html#t=2.5` shows every face as it stands 2.5 seconds into its script, and with reduced motion set in the system each face stands still at its first state.
 
@@ -16,8 +16,8 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 4 | Launcher | Built, moved a tile at a time | Fourteen applications laid like bricks on a grid larger than the face, in rows of five, four and five, each of which opens a screen that works; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A page that follows the finger, for the drag: a swipe moves the grid by one tile until then |
 | 5 | Face gallery | Wireframe | Four faces of our own (Meridian with hands, Grid with the day's ring, Pulse with the heart's line, Orbit with three marks), one at a time, with the progress of its install | A page that follows the finger; a drawing surface |
 | 6 | Agenda | Built | The day before, today and the next day of the wearer's calendar, up to 16 rows each. A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a turn or a finger moves the list, and a swipe to the side changes the day; today shows what is over and how far the running entry is | Nothing |
-| 7 | Navigation | Built, without the map | The distance to the next turn, the street, the way done as the ring | A drawing surface, for the map |
-| 8 | Map options | Built | Three choices over the route, as tiles | Nothing |
+| 7 | Navigation | Built, without the map | The distance to the next turn, its street or what the turn is, when the wearer arrives and how far it still is, and the way done as the ring; off the route it says so | A drawing surface, for the map |
+| 8 | Route options | Built | On foot or by bike, the end of the route, and whose data the route is made of | Nothing |
 | 9 | Notification | Built, with a list the mock-up does not draw yet | A list of the messages the phone still has, newest first, and one message with what can be done about it | Nothing |
 | 10 | Media player | Built | The track, its progress, one control, and the volume as the ring, which takes the turns of the bezel; a swipe to the left is the next track, one to the right the track before | Nothing |
 | 11 | Game | Wireframe | A falling block and a catcher that the bezel moves along the ring; each catch makes the catcher shorter, a miss ends the run | A drawing surface that takes events |
@@ -25,6 +25,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 13 | Wi-Fi | Built | The networks around the watch, the strongest first; a tap joins one, or asks for its password | Nothing |
 | 14 | Wi-Fi password | Built | Eight keys of three or four letters each, and four large tiles for the letters of the key that was tapped | Nothing |
 | 15 | Agenda with no entries | Built | Why the day is empty, and one line that says what helps | Nothing |
+| 16 | No route yet | Built | What stands in the place of the guidance: no route, no place, asking, no connection, no route found | Nothing |
 
 The first three are the first cut of the example. The others are built after it, each once the framework has the feature it waits for.
 

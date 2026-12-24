@@ -2,7 +2,8 @@
 # display, turned by a bezel. `watch` checks the screens and writes their pictures; the pages are one library, so the
 # window does not compile them again.
 set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.cpp
-    screens/launcher.cpp screens/map.cpp tiles.cpp screens/navigation.cpp screens/map_options.cpp screens/notification.cpp
+    screens/launcher.cpp screens/map.cpp tiles.cpp route.cpp guidance.cpp guidance_words.cpp
+    screens/navigation.cpp screens/map_options.cpp screens/notification.cpp
     screens/media.cpp calendar.cpp sample_calendar.cpp screens/agenda.cpp
     screens/weather.cpp screens/timer.cpp screens/stopwatch.cpp screens/alarm.cpp screens/torch.cpp
     screens/breath.cpp screens/water.cpp screens/dice.cpp screens/sums.cpp screens/about.cpp
@@ -29,7 +30,7 @@ target_link_libraries(watch_scenarios PRIVATE watch_pages)
 set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_battery face_steps face_unknown face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
     launcher_finger_way launcher_tap launcher_memory map_place map_drag map_here map_zoom map_menu map_names
-    map_edges map_pinch map_twist route_and_back route_choices message_dismiss message_arrives message_list
+    map_edges map_pinch map_twist route_and_back route_followed route_missing route_choices message_dismiss message_arrives message_list
     message_mute button_readable message_way_back message_over_torch message_long
     music_pause_and_next music_previous music_volume music_goes_on music_none
     running_song running_paused running_all
@@ -121,6 +122,8 @@ add_executable(watch_tiles tests/tiles.cpp tiles.cpp)
 target_compile_features(watch_tiles PRIVATE cxx_std_26)  # the editor check reads the file with these flags
 add_executable(watch_route tests/route.cpp route.cpp)
 target_compile_features(watch_route PRIVATE cxx_std_26)
+add_executable(watch_guidance_words tests/guidance_words.cpp guidance_words.cpp)
+target_compile_features(watch_guidance_words PRIVATE cxx_std_26)
 add_executable(watch_guidance tests/guidance.cpp guidance.cpp route.cpp)
 target_compile_features(watch_guidance PRIVATE cxx_std_26)
 # What the route service is asked, and what it answers.
@@ -156,7 +159,7 @@ target_compile_features(board_drawable PRIVATE cxx_std_26)
 add_executable(board_ical ${port}/watch/tests/ical.cpp ${port}/watch/main/ical.cpp)
 target_include_directories(board_ical PRIVATE ${port}/watch/main)
 target_compile_features(board_ical PRIVATE cxx_std_26)
-foreach(check board_link_text watch_calendar board_ical board_local_clock board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store board_mp3_file board_song_stream board_told_song board_drawable board_joining board_networks watch_typed board_power_state board_day_steps watch_route watch_guidance board_route_answer)
+foreach(check board_link_text watch_calendar board_ical board_local_clock board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store board_mp3_file board_song_stream board_told_song board_drawable board_joining board_networks watch_typed board_power_state board_day_steps watch_route watch_guidance board_route_answer watch_guidance_words)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()

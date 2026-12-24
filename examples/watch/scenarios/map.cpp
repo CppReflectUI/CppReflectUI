@@ -125,7 +125,7 @@ crui::task<> the_menu_opens_and_closes(crui::scenario& s, stage on) {
   s.step("Hold a finger on the map");
   co_await press_long(on, centre);
   s.expect(
-    "The menu is over the map", shows(on, "HERE") && shows(on, "NORTH") && shows(on, "ROUTE")
+    "The menu is over the map", shows(on, "HERE") && shows(on, "NORTH") && shows(on, "GO HERE")
   );
   s.expect("The screen looks different", differ(picture_of(on), before));
   s.step("Tap beside the keys");

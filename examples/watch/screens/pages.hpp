@@ -2,6 +2,7 @@
 
 // The pages of the watch. Each is defined in its own file, and the shell shows them.
 
+#include "../guidance.hpp"
 #include "../state.hpp"
 #include "../tiles.hpp"
 
@@ -12,6 +13,7 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include <span>
 
 namespace watch {
 
@@ -43,8 +45,7 @@ extern const crui::page wifi_password_page;
 // The switches of the quick settings, for main's checks.
 bool torch_is_on();
 
-// What the route avoids and what plays, for main's checks.
-bool tolls_are_avoided();
+// What plays, for main's checks.
 bool music_plays();
 const char* track_title();
 
@@ -139,6 +140,24 @@ map_point map_centre();
 void set_map_names(map_names chosen);
 map_names map_names_chosen();
 void map_holds(int slot, tile which);
+
+//! [route-told]
+// The guidance: the wearer asks for it on the map, a platform with a receiver tells where the wearer stands,
+// and one with a network takes the requests and gives each its answer. The page shows what comes of it, and
+// keeps the route itself, so the line and the turns may go when the call returns. The streets are drawn as
+// they are told: give them in letters that the fonts of the watch have.
+void go_to(ground_place where);
+void end_the_route();
+void choose_travel(travel how);
+void set_the_place(ground_place live);  // from the receiver, never one that was kept
+std::optional<route_request> take_a_route_request();
+void set_the_route(
+  std::span<const ground_place> line, std::span<const route_turn> turns, std::chrono::seconds takes
+);
+void set_no_route(answer why);  // `no_route` or `nothing`
+// Counts the time of the guidance. The frame calls it once.
+void follow_the_guidance();
+//! [route-told]
 
 // The word the page shows for a sky code.
 const char* sky_of(int code);

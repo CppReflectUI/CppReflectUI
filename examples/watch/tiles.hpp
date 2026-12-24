@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "route.hpp"
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -47,6 +49,8 @@ struct map_point {
 
 // The point of a place, which is in millionths of a degree.
 map_point point_of(std::int32_t latitude, std::int32_t longitude, int zoom);
+// The place of a point: a map that was moved around the world gives the place itself.
+ground_place place_of(map_point point);
 
 // The nine tiles around a point, placed so that the point is the centre of a view of `across` pixels each
 // way. A tile's slot is its column and its row counted in threes, so a tile keeps its slot while a moving

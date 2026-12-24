@@ -133,6 +133,7 @@ constinit crui::state place_is_told{false};
 constinit crui::state live_is_hidden{true};
 constinit crui::state kept_is_hidden{true};
 constinit crui::state heard{crui::counter{}};
+constinit crui::state aim_is_hidden{true};
 
 void mark_the_place() {
   place_is_told  = placed;
@@ -231,6 +232,9 @@ void place() {
   const crui::point dot = on_the_face(home);
   dot_x                 = crui::length{dot.x * px};
   dot_y                 = crui::length{dot.y * px};
+  // A mark says what the middle is once the map was moved off the wearer's place.
+  constexpr int near_home = tok.size.target->raw() / 2;
+  aim_is_hidden           = !placed || std::hypot(dot.x, dot.y) < near_home;
 }
 
 // Makes what the middle of the face shows the anchor, no further from home than `furthest` each way.
@@ -313,8 +317,10 @@ void turn_north_up() {
   close_the_menu();
   heading = crui::decidegrees{0};
 }
+// The middle of the map is where the wearer goes; while a route is held the key shows it.
 void show_the_route() {
   close_the_menu();
+  if (!guided.get()) go_to(place_of(centre_now()));
   nav.replace(screen::navigation);
 }
 template <map_names Chosen>
@@ -322,6 +328,10 @@ void choose_names() {
   close_the_menu();
   set_map_names(Chosen);
 }
+
+constinit crui::computed route_word{
+  [](bool on_a_route) { return on_a_route ? "ROUTE" : "GO HERE"; }, guided
+};
 
 //! [menu]
 constexpr auto menu_key(crui::tree_node auto art, const char* name, crui::tree_handler auto then) {
@@ -354,7 +364,11 @@ constexpr auto menu = crui::column(
      .style      = crui::look<"map-keys">},
     menu_key(crui::icon<"crosshair">({.style = control_icons}), "HERE", &show_my_place),
     menu_key(crui::icon<"navigation-arrow">({.style = control_icons}), "NORTH", &turn_north_up),
-    menu_key(crui::icon<"signpost">({.style = control_icons}), "ROUTE", &show_the_route)
+    crui::button(
+      {.style = crui::look<"map-key">, .on_clicked = &show_the_route},
+      crui::icon<"signpost">({.style = control_icons}),
+      crui::label({.text = crui::bind(route_word), .style = label_text})
+    )
   ),
   crui::row(
     {.clickable  = false,
@@ -418,6 +432,11 @@ constexpr auto map = crui::group(
     .x          = crui::bind(dot_x),
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place-kept">,
+  }),
+  crui::label({
+    .hidden = crui::bind(aim_is_hidden),
+    .text   = crui::glyph<"plus">,
+    .style  = crui::look<"map-aim"> | control_icons | crui::text_ground(tok.color.map_ground),
   }),
   crui::row(
     {

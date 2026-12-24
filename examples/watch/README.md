@@ -11,7 +11,7 @@ A watch on a round display of 466 px, built from the mock-up in [design/watch](.
 | Map menu | ![The menu of the map: HERE, NORTH and ROUTE, and the three sizes of the street names](../../docs/media/watch-map-menu.png) | Nothing |
 | Navigation | ![The navigation](../../docs/media/watch-navigation.png) | Nothing |
 | Navigation menu | ![The menu of the navigation: the key MAP](../../docs/media/watch-navigation-menu.png) | Nothing |
-| Map options | ![The options of the route](../../docs/media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
+| Route options | ![The options of the route](../../docs/media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |
 | Messages | ![Three messages in a list](../../docs/media/watch-messages.png) | A tap on a message opens it; DISMISS clears it on the phone too |
 | Notification | ![A message](../../docs/media/watch-notification.png) | A turn moves the focus between the two answers |
 | Media player | ![The player](../../docs/media/watch-media.png) | A turn is one step of the volume, and the ring shows it; a swipe to the left is the next track, one to the right the track before; a press pauses and plays. On the board it plays the MP3 files of the card |
@@ -25,9 +25,15 @@ Fourteen applications stand like bricks on a grid larger than the face. The one 
 
 ![The grid on its way to the next application](../../docs/media/watch-launcher-moving.png)
 
-Every application opens a screen that works: ALERTS shows the notifications the phone still has, the home screen to the left of the face, and a tap on one opens it; MAP is the map, where a finger that stays still opens a menu whose ROUTE leads to the navigation, where a tap shows the options of the route and a long press the key back to the map; MUSIC is the player and AGENDA the days' entries; SKY is the weather, which stands still until a platform tells it what it fetched; TIMER, STOP (the stopwatch) and ALARM keep time while another screen is open, and the timer and the alarm put their screen in front when their time comes; TORCH lights the whole face; BREATH counts breaths of four seconds in and four out; WATER counts glasses against eight; DICE rolls a die; SUMS is a calculator of whole numbers; ABOUT says what the watch is. Each comes down over the launcher, and a swipe up from the bottom edge leaves it for the face.
+Every application opens a screen that works: ALERTS shows the notifications the phone still has, the home screen to the left of the face, and a tap on one opens it; MAP is the map, where a finger that stays still opens a menu whose GO HERE asks for a route to the middle of the map and opens the navigation, where a tap shows the options of the route and a long press the key back to the map; MUSIC is the player and AGENDA the days' entries; SKY is the weather, which stands still until a platform tells it what it fetched; TIMER, STOP (the stopwatch) and ALARM keep time while another screen is open, and the timer and the alarm put their screen in front when their time comes; TORCH lights the whole face; BREATH counts breaths of four seconds in and four out; WATER counts glasses against eight; DICE rolls a die; SUMS is a calculator of whole numbers; ABOUT says what the watch is. Each comes down over the launcher, and a swipe up from the bottom edge leaves it for the face.
 
 The grid stands at one place, two states. Where a tile is and how large it is drawn follow them, a drag moves the states with the finger (`crui::dragged`), and an animation moves them to the choice, so a newer move, or a finger, takes over from where the grid stands ([screens/launcher.cpp](screens/launcher.cpp)).
+
+## The navigation
+
+GO HERE on the map asks for a route, and the page counts down to the next turn. `watch::guide` decides when to ask, what an answer means and when the wearer has left the route ([guidance.hpp](guidance.hpp)), over the arithmetic of a place on a line ([route.hpp](route.hpp)). Neither knows a screen, a receiver or a service, so a desk checks both with places and times of its own. On the desk the route is invented; on the board it comes from [Valhalla](https://github.com/valhalla/valhalla).
+
+![A turn to the right in 340 m](../../docs/media/watch-navigation.png)
 
 ## The Wi-Fi
 
@@ -87,5 +93,6 @@ It also runs on a board, an ESP32-S3 with a round AMOLED touch display, where a 
 
 - The other three screens of the mock-up (face gallery, game, animated face): each waits for a feature of the framework that the mock-up's readme names.
 - A reply to a message: it can be dismissed and closed, not answered.
+- The route drawn on the map.
 - The browser page.
 - The ring of the volume jumps to its value; in the mock-up it moves there in `duration-enter`.
