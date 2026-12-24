@@ -10,6 +10,7 @@
 // same watch in a window, with the mouse wheel as the bezel.
 
 #include "design/design.hpp"
+#include "calendar.hpp"
 #include "messages.hpp"
 #include "wifi.hpp"
 #include "screens/apps.hpp"
@@ -336,6 +337,14 @@ int play_the_music(
 // nothing; two to the right are yesterday. The entry at the centre keeps its place in the day. The
 // wearer may leave while the day changes.
 constexpr int today = 1;
+
+// The agenda of a watch that was told of no calendar.
+crui::obj picture_with_no_calendar(crui::application& app, crui::obj screen) {
+  set_calendar(calendar_is::missing);
+  steps(app, settled);
+  return screen;
+}
+
 int read_the_agenda(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
@@ -373,6 +382,8 @@ int read_the_agenda(
   // And the day changes again: the change that ran while they were away has ended.
   swipe(app, finger, 1);
   if (agenda_day() != today - 1) return 60;
+  if (!crui::write_png(picture_with_no_calendar(app, screen), "watch_agenda_none.png")) return 3;
+  set_sample_calendar();
   return leave_it(app, finger) ? 0 : 59;
 }
 
@@ -775,6 +786,7 @@ int main() {
   watch::receive_samples();
   watch::set_sample_weather();
   watch::set_sample_day();
+  watch::set_sample_calendar();
   watch::set_sample_wifi();
   watch::steps(app, 5);
   if (display.screen().get<"width">() != watch::across) return 2;

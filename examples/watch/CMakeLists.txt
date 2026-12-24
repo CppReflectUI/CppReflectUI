@@ -3,7 +3,7 @@
 # window does not compile them again.
 set(pages shell.cpp messages.cpp screens/messages.cpp screens/face.cpp screens/quick_settings.cpp screens/volume.cpp
     screens/launcher.cpp screens/map.cpp tiles.cpp screens/navigation.cpp screens/map_options.cpp screens/notification.cpp
-    screens/media.cpp screens/agenda.cpp
+    screens/media.cpp calendar.cpp sample_calendar.cpp screens/agenda.cpp
     screens/weather.cpp screens/timer.cpp screens/stopwatch.cpp screens/alarm.cpp screens/torch.cpp
     screens/breath.cpp screens/water.cpp screens/dice.cpp screens/sums.cpp screens/about.cpp
     wifi.cpp screens/wifi.cpp screens/wifi_password.cpp
@@ -24,7 +24,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
                scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
                scenarios/messages.cpp scenarios/buttons.cpp
-               scenarios/music.cpp scenarios/running.cpp scenarios/wifi.cpp scenarios/settings.cpp)
+               scenarios/music.cpp scenarios/running.cpp scenarios/agenda.cpp scenarios/wifi.cpp scenarios/settings.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
 set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_battery face_steps face_unknown face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
@@ -33,6 +33,7 @@ set(scenarios face_quick_settings face_torch face_volume face_volume_buttons fac
     message_mute button_readable message_way_back message_over_torch message_long
     music_pause_and_next music_previous music_volume music_goes_on music_none
     running_song running_paused running_all
+    agenda_passes agenda_lengths agenda_midnight agenda_empty
     wifi_join wifi_refused wifi_wrong_group wifi_open_and_forget)
 add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios} settings_set settings_kept)
 find_package(Python3 COMPONENTS Interpreter)
@@ -62,7 +63,7 @@ if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)
   foreach(picture face face_unknown face_running quick_settings volume applications launcher_moving map map_menu navigation navigation_menu
                   map_options messages notification
-                  media agenda agenda_yesterday back pairing message weather timer stopwatch alarm torch breath
+                  media agenda agenda_yesterday agenda_none back pairing message weather timer stopwatch alarm torch breath
                   water dice sums about
                   wifi wifi_password wifi_letters wifi_refused wifi_long)
     string(REPLACE "_" "-" reference ${picture})
@@ -117,6 +118,8 @@ add_executable(watch_tiles tests/tiles.cpp tiles.cpp)
 target_compile_features(watch_tiles PRIVATE cxx_std_26)  # the editor check reads the file with these flags
 add_executable(watch_typed tests/typed.cpp)
 target_compile_features(watch_typed PRIVATE cxx_std_26)
+add_executable(watch_calendar tests/calendar.cpp calendar.cpp)
+target_link_libraries(watch_calendar PRIVATE cppreflectui::cppreflectui)
 add_executable(board_tile_store ${port}/watch/tests/tile_store.cpp ${port}/watch/main/tile_store.cpp)
 target_include_directories(board_tile_store PRIVATE ${port}/watch/main ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(board_tile_store PRIVATE cxx_std_26)
@@ -139,7 +142,7 @@ target_compile_features(board_drawable PRIVATE cxx_std_26)
 add_executable(board_ical ${port}/watch/tests/ical.cpp ${port}/watch/main/ical.cpp)
 target_include_directories(board_ical PRIVATE ${port}/watch/main)
 target_compile_features(board_ical PRIVATE cxx_std_26)
-foreach(check board_ical board_local_clock board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store board_mp3_file board_song_stream board_told_song board_drawable board_joining board_networks watch_typed board_power_state)
+foreach(check watch_calendar board_ical board_local_clock board_place_text board_forecast board_png_rows watch_tiles board_card_sector board_touch_report board_tile_store board_mp3_file board_song_stream board_told_song board_drawable board_joining board_networks watch_typed board_power_state)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()

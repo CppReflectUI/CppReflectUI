@@ -1,6 +1,6 @@
 # The watch: the design the example will build
 
-`mockup.html` is the specification of the watch in `examples/watch`: fourteen screens on a round face in Signal's dark theme. Open the page in a browser. It loads Barlow and Barlow Condensed from Google Fonts.
+`mockup.html` is the specification of the watch in `examples/watch`: fifteen screens on a round face in Signal's dark theme. Open the page in a browser. It loads Barlow and Barlow Condensed from Google Fonts.
 
 Each face plays a script of turns and presses, again and again, to show how the screen behaves. `mockup.html#t=2.5` shows every face as it stands 2.5 seconds into its script, and with reduced motion set in the system each face stands still at its first state.
 
@@ -15,7 +15,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 3 | Volume ring | Final | The volume as the ring and as the one number; the ring takes the turns of the bezel | Nothing |
 | 4 | Launcher | Built, moved a tile at a time | Fourteen applications laid like bricks on a grid larger than the face, in rows of five, four and five, each of which opens a screen that works; a turn or a drag moves the grid, and the tile at the centre is the choice; each application has an icon | A page that follows the finger, for the drag: a swipe moves the grid by one tile until then |
 | 5 | Face gallery | Wireframe | Four faces of our own (Meridian with hands, Grid with the day's ring, Pulse with the heart's line, Orbit with three marks), one at a time, with the progress of its install | A page that follows the finger; a drawing surface |
-| 6 | Agenda | Built | Three days of eight entries each. A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a turn or a finger moves the list, and a swipe to the side changes the day; today shows what is over and how far the running entry is | Nothing |
+| 6 | Agenda | Built | The day before, today and the next day of the wearer's calendar, up to 16 rows each. A day's entries over the whole height of the face, the one at the centre chosen, the earlier and later ones cut by the edge; a turn or a finger moves the list, and a swipe to the side changes the day; today shows what is over and how far the running entry is | Nothing |
 | 7 | Navigation | Built, without the map | The distance to the next turn, the street, the way done as the ring | A drawing surface, for the map |
 | 8 | Map options | Built | Three choices over the route, as tiles | Nothing |
 | 9 | Notification | Built, with a list the mock-up does not draw yet | A list of the messages the phone still has, newest first, and one message with what can be done about it | Nothing |
@@ -24,6 +24,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 12 | Animated face | Wireframe | Sixty marks on the ring, filled by the seconds | A drawing surface, or a ring with marks |
 | 13 | Wi-Fi | Built | The networks around the watch, the strongest first; a tap joins one, or asks for its password | Nothing |
 | 14 | Wi-Fi password | Built | Eight keys of three or four letters each, and four large tiles for the letters of the key that was tapped | Nothing |
+| 15 | Agenda with no entries | Built | Why the day is empty, and one line that says what helps | Nothing |
 
 The first three are the first cut of the example. The others are built after it, each once the framework has the feature it waits for.
 
@@ -47,7 +48,8 @@ The first three are the first cut of the example. The others are built after it,
 - **The bezel is the encoder.** On a screen with switches or a list it moves the focus, and a press acts. A screen with one value (the volume, the game) takes the turns itself.
 - **The agenda's day is written along the left edge**, turned a quarter. It is the one text outside the middle 70 %: a label of a few letters that says which day the list is, never a reading. It leaves the whole height to the entries.
 - **The time is on every screen.** It is a watch: every screen that is not a watch face shows the time of day at the top centre, in `label` and `muted`, `space-2` below the ring's width, clear of a ring at the edge. It lies over what scrolls under it, on a patch of `ground`.
-- **The agenda shows where today stands.** An entry that is over is an outline in `line` with no fill. The entry that runs has a bar of `stroke-bar` along its foot, filled in `active` as far as it has passed. Between two entries the same bar lies in the gap. Another day has neither.
+- **The agenda shows where today stands.** An entry that is over is an outline in `line` with no fill. The entry that runs has a bar of `stroke-bar` along its foot, filled in `active` as far as it has passed. Another day has neither.
+- **The agenda says why it is empty.** `NO CALENDAR`, `NOT READ YET`, `NOT A CALENDAR` and `NOTHING PLANNED` stand in the middle in `label` and `muted`, with one line in `caption` that says what helps. Entries that do not fit, or that the watch cannot read, are counted in the last row: `3 MORE`, `not shown on the watch`.
 - **What can be pressed has an icon** of Phosphor (MIT), the icon set the framework ships, drawn in its text colour at `space-12`, as the outline of the font's glyph, so that the page loads no font file for it: a switch, a choice of the route, a button, an application. A switch shows its icon and its name, and says that it is on by being filled. A message names its kind with a small icon in its chip. A launcher tile at the centre shows icon and name; a tile away from it shows the icon alone, since a name at that size cannot be read. No picture is used: an icon takes the colour of its tile, and a font of 35 icons is drawn by the compiler from the file the framework already has.
 - **Text is sized for the eye, on this panel.** Signal's small sizes are made for coarser screens: at this panel's 10.48 px a millimetre and 300 mm from the eye, its `label` of 16 px has capitals of 1.07 mm, which is 12 minutes of arc, and its `caption` of 13 px has capitals of 0.87 mm, which is 10 minutes of arc. The watch raises them until nothing is under 12 minutes of arc and what is read at a glance has 16 or more (the thresholds and the method are in `docs/research/device-ui.md`, "Text size by viewing distance"; the distance is an assumption):
 

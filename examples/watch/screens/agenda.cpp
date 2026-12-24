@@ -1,7 +1,8 @@
 // The agenda: the entries of a day over the whole height of the face. The entry at the centre is
 // the choice, and the edge of the face cuts the earlier and the later ones. The list stands at
 // one place, a state, and the window keeps the widgets of the rows that fit and of no other. A
-// turn or a finger moves the list, and a swipe to the side changes the day.
+// turn or a finger moves the list, and a swipe to the side changes the day. The platform tells the
+// entries and the time (calendar.hpp), and what a row says changes with the minute.
 
 #include "carry.hpp"
 #include "now.hpp"
@@ -9,18 +10,25 @@
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
+#include "../calendar.hpp"
 #include "../state.hpp"
 
+#include <crui/computed.hpp>
 #include <crui/crui.hpp>
 #include <crui/gesture.hpp>
 #include <crui/list.hpp>
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
 
-#include <array>
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <optional>
+#include <span>
+#include <string_view>
 
 namespace watch {
 namespace {
@@ -28,84 +36,49 @@ namespace {
 using namespace crui::units;
 
 //! [days]
-// An entry as its row shows it. The time stands still at 10:09 of the second day, so what is
-// over, what runs and how far it has passed are written here and not worked out.
-struct entry {
-  const char* title = "";
-  const char* note  = "";
-  bool over         = false;
-  bool waits        = true;  // it does not run: its row shows no bar
-  bool chosen       = false;
-};
-
-constexpr entry was(const char* title, const char* note) {
-  return {.title = title, .note = note, .over = true};
-}
-constexpr entry runs(const char* title, const char* note) {
-  return {.title = title, .note = note, .waits = false};
-}
-constexpr entry comes(const char* title, const char* note) {
-  return {.title = title, .note = note};
-}
-
-constexpr std::size_t entries_a_day = 8;
-struct day {
-  const char* name;
-  std::array<entry, entries_a_day> entries;
-};
-
-constexpr std::array days{
-  day{
-    "WED 9 DEC",
-    {was("06:45 RUN", "5 km"),
-     was("09:30 STAND-UP", "room 1"),
-     was("11:00 PLANNING", "room 3"),
-     was("12:30 LUNCH", "with Sam"),
-     was("14:00 REVIEW", "room 2"),
-     was("16:00 CALL JO", "30 min"),
-     was("18:30 SHOPPING", "market"),
-     was("20:00 DINNER", "at home")},
-  },
-  day{
-    "THU 10 DEC",
-    {was("07:00 SWIM", "done"),
-     runs("09:30 STAND-UP", "21 min left"),
-     comes("12:00 LUNCH", "in 1 h 51 min"),
-     comes("13:30 DENTIST", "High Street"),
-     comes("15:15 REVIEW", "room 2"),
-     comes("16:30 CALL MIA", "20 min"),
-     comes("18:00 RUN", "5 km"),
-     comes("20:00 DINNER", "at home")},
-  },
-  day{
-    "FRI 11 DEC",
-    {comes("08:00 TRAIN", "platform 4"),
-     comes("10:00 WORKSHOP", "all day"),
-     comes("13:00 LUNCH", "with Sam"),
-     comes("15:00 DEMO", "hall B"),
-     comes("17:40 TRAIN", "platform 1"),
-     comes("19:30 CINEMA", "screen 3"),
-     comes("21:45 TAXI", "home"),
-     comes("22:30 PACK", "for Saturday")},
-  },
-};
+// The day before today, today and the day after.
 constexpr int today    = 1;
-constexpr int last_day = static_cast<int>(days.size()) - 1;
-constexpr int last     = static_cast<int>(entries_a_day) - 1;
+constexpr int last_day = 2;
+
+// What the platform told. The watch says nothing about a day before it knows the time.
+constinit calendar_is known = calendar_is::missing;
+constinit std::array<appointment, most_appointments> told{};
+constinit std::size_t told_count = 0;
+constinit int left_out           = 0;
+constinit std::optional<std::chrono::local_seconds> wall_time;
 
 // The entries of the day that is shown, and which of them stands at the centre.
-constinit crui::list<entry, entries_a_day> entries;
+constinit crui::list<agenda_row, rows_a_day> entries;
 constinit crui::state shown_day{crui::counter{today}};
-constinit crui::state chosen{crui::counter{1}};
+constinit crui::state chosen{crui::counter{0}};
+constinit crui::state<const char*> day_name{""};
 
-// How far the entry that runs has passed. One entry runs at a time, so it is one value of the
-// watch and no field of a row: the clock would write it, and here it stands still.
-constinit crui::state passed{crui::length{65 * pct}};
-
-constinit crui::computed day_name{
-  [](crui::counter d) { return days[static_cast<std::size_t>(d.value)].name; }, shown_day
-};
+int last() { return entries.empty() ? 0 : static_cast<int>(entries.size()) - 1; }
 //! [days]
+
+//! [empty]
+// What the agenda says in place of entries.
+struct words {
+  const char* says;
+  const char* hint;
+};
+constexpr words no_time{"NO TIME YET", ""};
+constexpr words no_calendar{"NO CALENDAR", "Send its link from a computer."};
+constexpr words not_read{"NOT READ YET", "The calendar comes over Wi-Fi."};
+constexpr words not_there{"NOT A CALENDAR", "The link gave something else."};
+constexpr words no_entries{"NOTHING PLANNED", ""};
+
+constinit crui::state<const char*> empty_says{no_calendar.says};
+constinit crui::state<const char*> empty_hint{no_calendar.hint};
+constinit crui::computed has_entries{[](crui::counter n) { return n.value > 0; }, entries.count()};
+
+const words& words_now() {
+  if (known == calendar_is::missing) return no_calendar;
+  if (known == calendar_is::awaited) return not_read;
+  if (known == calendar_is::no_calendar_there) return not_there;
+  return wall_time ? no_entries : no_time;
+}
+//! [empty]
 
 //! [place]
 constexpr int across = tok.size.face->raw();
@@ -122,13 +95,14 @@ constexpr int place_of(int at) { return at * pitch - top; }
 
 // The place of the list, and where its window stands from the left: a change of the day moves
 // the window off the face and brings it back from the other side.
-constinit crui::state pan{place_of(1) * px};
+constinit crui::state pan{place_of(0) * px};
 constinit crui::state window_x{side * px};
 //! [place]
 
 //! [move]
 void mark(int at, bool is_chosen) {
-  entries.update(static_cast<std::size_t>(at), [&](entry& e) { e.chosen = is_chosen; });
+  if (static_cast<std::size_t>(at) >= entries.size()) return;  // a day with no entry has no choice
+  entries.update(static_cast<std::size_t>(at), [&](agenda_row& e) { e.chosen = is_chosen; });
 }
 
 // The list comes to rest with the choice at the centre. A newer move takes over from where the
@@ -139,7 +113,7 @@ crui::task<> rest(int at) {
 
 // The list rests on the choice again also when the choice stays: a finger may have moved it.
 void choose(int at) {
-  const int to = at < 0 ? 0 : at > last ? last : at;
+  const int to = std::clamp<int>(at, 0, last());
   if (to != chosen.get().value) {
     mark(chosen.get().value, false);
     chosen = crui::counter{to};
@@ -151,18 +125,19 @@ void choose(int at) {
 // A step of the bezel is the next entry.
 void turned(crui::counter steps) { choose(chosen.get().value + steps.value); }
 
-// The entry nearest to the centre when the list stands at `place`.
+// The place nearest to the centre when the list stands at `place`, in a day with every row it may have.
+constexpr int furthest = static_cast<int>(rows_a_day) - 1;
 constexpr int nearest(std::int64_t place) {
-  return static_cast<int>(std::clamp<std::int64_t>((place + top + pitch / 2) / pitch, 0, last));
+  return static_cast<int>(std::clamp<std::int64_t>((place + top + pitch / 2) / pitch, 0, furthest));
 }
 
-// A finger on the window moves the list freely, between its first and its last entry. When it
-// leaves, the list comes to rest on the entry nearest to where its speed would carry it. The
-// task belongs to the window: it ends with the page.
+// A finger on the window moves the list freely, also past its last entry. When it leaves, the list comes to
+// rest on the entry nearest to where its speed would carry it. The task belongs to the window: it ends with
+// the page.
 crui::task<> follow_the_finger(crui::obj window) {
   for (;;) {
     const crui::drag_speed left_at = co_await crui::dragged(
-      window, {.y = crui::against_finger(pan, place_of(0) * px, place_of(last) * px)}
+      window, {.y = crui::against_finger(pan, place_of(0) * px, place_of(furthest) * px)}
     );
     choose(nearest(std::int64_t{pan.get().raw()} + carried(left_at.y)));
   }
@@ -170,12 +145,66 @@ crui::task<> follow_the_finger(crui::obj window) {
 //! [move]
 
 //! [day]
-void show(int which) {
-  entries.clear();
-  for (const entry& e : days[static_cast<std::size_t>(which)].entries)
-    static_cast<void>(entries.push_back(e));  // the list has room for a day
+std::chrono::local_days day_at(int which) {
+  return std::chrono::floor<std::chrono::days>(*wall_time) + std::chrono::days{which - today};
+}
+
+// THU 10 DEC
+void name_the_day(std::chrono::local_days day) {
+  static constexpr const char* weekdays[]{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+  static constexpr const char* months[]{
+    "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+  };
+  static constinit char name[sizeof "THU 10 DEC"]{};
+  const std::chrono::year_month_day date{day};
+  std::snprintf(
+    name,
+    sizeof name,
+    "%s %u %s",
+    weekdays[std::chrono::weekday{day}.c_encoding()],
+    static_cast<unsigned>(date.day()) % 100,
+    months[static_cast<unsigned>(date.month()) - 1]
+  );
+  day_name = name;
+}
+
+// Writes the day's rows as they stand now, and gives the row that matters now.
+int show(int which) {
+  static constinit std::array<agenda_row, rows_a_day> rows{};
   shown_day = crui::counter{which};
+  entries.clear();
+  agenda_rows written;
+  if (wall_time) {
+    name_the_day(day_at(which));
+    if (known == calendar_is::read)
+      written = write_the_rows(
+        day_at(which), *wall_time, std::span{told}.first(told_count), left_out, rows
+      );
+  }
+  for (const agenda_row& row : std::span{rows}.first(written.count))
+    static_cast<void>(entries.push_back(row));  // the list has room for a day
+  empty_says = words_now().says;
+  empty_hint = words_now().hint;
+  chosen     = crui::counter{std::min<int>(chosen.get().value, last())};
   mark(chosen.get().value, true);
+  return static_cast<int>(written.now);
+}
+
+// The entries or the minute changed: the list stays where the wearer has it.
+void show_again() {
+  const int before = chosen.get().value;
+  show(shown_day.get().value);
+  if (chosen.get().value != before) crui::spawn(rest(chosen.get().value));
+}
+
+// Today opens with what runs, or what comes next, at the centre.
+void open_at_what_matters() {
+  const int at = show(shown_day.get().value);
+  if (shown_day.get().value != today) return;
+  mark(chosen.get().value, false);
+  chosen = crui::counter{at};
+  mark(at, true);
+  pan = place_of(at) * px;
 }
 
 // The day changes in two halves: the list leaves to one side, then the other day comes in from
@@ -187,6 +216,7 @@ constinit bool day_changes = false;
 crui::task<> change_day(int to, int way) {
   co_await crui::animate(window_x, (side - way * across) * px, *tok.duration.day, *tok.ease.out);
   show(to);
+  pan      = place_of(chosen.get().value) * px;  // the other day may have fewer entries
   window_x = (side + way * across) * px;
   co_await crui::animate(window_x, side * px, *tok.duration.day, *tok.ease.out);
   day_changes = false;
@@ -208,18 +238,28 @@ void swiped_aside(crui::swipe way) {
 // its foot, and the one at the centre a border and bright text.
 constexpr auto entry_row = crui::group(
   {
-    .checked      = crui::bind(&entry::over),
+    .checked      = crui::bind(&agenda_row::over),
     .clickable    = false,
     .scrollable   = false,
-    .state_user_1 = crui::bind(&entry::chosen),
+    .state_user_1 = crui::bind(&agenda_row::chosen),
     .style        = crui::look<"entry">,
   },
-  crui::label({.text = crui::bind(&entry::title), .style = crui::look<"entry-text"> | label_text}),
-  crui::label({.text = crui::bind(&entry::note), .style = crui::look<"entry-text"> | caption_text}),
+  crui::label({
+    .long_mode = "dots",
+    .text      = crui::bind(&agenda_row::title),
+    .width     = 100 * pct,
+    .style     = crui::look<"entry-text"> | label_text,
+  }),
+  crui::label({
+    .long_mode = "dots",
+    .text      = crui::bind(&agenda_row::note),
+    .width     = 100 * pct,
+    .style     = crui::look<"entry-text"> | caption_text,
+  }),
   crui::group(
     {
       .clickable     = false,
-      .hidden        = crui::bind(&entry::waits),
+      .hidden        = crui::bind(&agenda_row::waits),
       .ignore_layout = true,
       .scrollable    = false,
       .style         = crui::look<"entry-passed">,
@@ -227,12 +267,22 @@ constexpr auto entry_row = crui::group(
     crui::group({
       .clickable  = false,
       .scrollable = false,
-      .width      = crui::bind(passed),
+      .width      = crui::bind(&agenda_row::passed),
       .style      = crui::look<"entry-passed-fill">,
     })
   )
 );
 //! [row]
+
+constexpr auto empty_day = crui::group(
+  {
+    .clickable = false,
+    .hidden    = crui::bind(has_entries),
+    .style     = crui::look<"safe"> | crui::text_ground(sig.color.ground),
+  },
+  crui::label({.text = crui::bind(empty_says), .style = crui::look<"muted"> | label_text}),
+  crui::label({.text = crui::bind(empty_hint), .style = crui::look<"muted"> | caption_text})
+);
 
 //! [agenda]
 constexpr auto agenda = crui::group(
@@ -253,6 +303,7 @@ constexpr auto agenda = crui::group(
       entries, {.at = crui::bind(pan), .row_size = pitch * px, .rows = kept}, entry_row
     )
   ),
+  empty_day,
   crui::group(
     {.clickable = false, .scrollable = false, .style = crui::look<"agenda-side">},
     crui::label({
@@ -271,12 +322,28 @@ constexpr auto agenda = crui::group(
 
 // The day's entries are there, and the finger is followed, from the moment the page is built.
 void start(crui::held<agenda> page) {
-  show(shown_day.get().value);
+  open_at_what_matters();
   const auto window = page->get<"window">();
   crui::spawn(follow_the_finger(window), window);
 }
 
 constinit const crui::page agenda_page = crui::page_of<agenda, {.on_shown = &start}>;
+
+void set_calendar(calendar_is is, std::span<const appointment> all, int not_shown) {
+  known      = is;
+  told_count = std::min(all.size(), told.size());
+  left_out   = not_shown + static_cast<int>(all.size() - told_count);
+  std::ranges::copy(all.first(told_count), told.begin());
+  show_again();
+}
+
+void set_wall_time(std::chrono::local_seconds told_now) {
+  using std::chrono::minutes;
+  if (wall_time && std::chrono::floor<minutes>(told_now) == std::chrono::floor<minutes>(*wall_time))
+    return;
+  wall_time = told_now;
+  show_again();
+}
 
 int agenda_day() { return shown_day.get().value; }
 int agenda_entry() { return chosen.get().value; }

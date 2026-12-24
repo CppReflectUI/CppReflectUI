@@ -3,6 +3,7 @@
 // the page used, so that the compiler's sum can be compared with what LVGL allocated.
 #include "check.hpp"
 
+#include <watch/calendar.hpp>
 #include <watch/shell.hpp>
 #include <watch/state.hpp>
 
@@ -63,6 +64,7 @@ int main() {
   crui::encoder knob{display};
   crui::pointer finger{display};
   if (!watch::start(display.screen())) return 1;
+  watch::set_sample_calendar();  // a full day in the agenda
   settle(app);
   for (const screen_entry& s : screens) {
     watch::nav.go(s.value);

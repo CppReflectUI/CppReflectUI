@@ -55,6 +55,7 @@ std::span<const entry> message_scenarios();
 std::span<const entry> button_scenarios();
 std::span<const entry> music_scenarios();
 std::span<const entry> running_scenarios();
+std::span<const entry> agenda_scenarios();
 std::span<const entry> wifi_scenarios();
 std::span<const entry> settings_scenarios();
 
