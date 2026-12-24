@@ -23,4 +23,15 @@ constexpr std::optional<battery_state> battery_in(
   return battery_state{.percent = percent, .charging = second_status >> current_goes == into_the_cell};
 }
 
+// The limits of the charge (AXP2101 datasheet V1.0, registers 0x62 and 0x64): the low bits of each register are a
+// step of its table, and the others are not ours.
+inline constexpr std::uint8_t charge_current_bits = 0b1'1111;
+inline constexpr std::uint8_t charge_at_300_ma    = 9;
+inline constexpr std::uint8_t charge_voltage_bits = 0b111;
+inline constexpr std::uint8_t charge_to_4_2_v     = 3;
+
+constexpr std::uint8_t with_bits(std::uint8_t before, std::uint8_t mask, std::uint8_t value) {
+  return static_cast<std::uint8_t>((before & ~mask) | (value & mask));
+}
+
 }  // namespace board
