@@ -37,11 +37,11 @@ WI-FI in the quick settings opens the networks around the watch. A locked one as
 
 ## The agenda
 
-Three days of eight entries each: yesterday, today and tomorrow. The entry at the centre is the choice, and the edge of the face cuts the earlier and the later ones, so there is always more to see. A turn of the bezel brings the next entry to the centre. A finger moves the list freely, and it comes to rest on the nearest entry. A swipe to the left is the next day and one to the right the day before; the day is written along the left edge. A swipe down that starts at the top edge leads back to the launcher.
+Yesterday, today and tomorrow of the wearer's calendar, up to 16 rows a day; the pictures show invented days. A watch that was told of no calendar says so. The entry at the centre is the choice, and the edge of the face cuts the earlier and the later ones, so there is always more to see. A turn of the bezel brings the next entry to the centre. A finger moves the list freely, and it comes to rest on the nearest entry. A swipe to the left is the next day and one to the right the day before; the day is written along the left edge. A swipe down that starts at the top edge leads back to the launcher.
 
 ![Yesterday: every entry is over](../../docs/media/watch-agenda-yesterday.png)
 
-Today shows where the day stands: an entry that is over is an outline, and the one that runs has a strip along its foot, filled as far as it has passed.
+Today shows where the day stands: an entry that is over is an outline, and the one that runs has a strip along its foot, filled as far as it has passed. A row says how long the running entry still takes, when the next one begins, and otherwise where it is or how long it lasts. [The watch's page](../../docs/watch.md) says how a platform tells the entries and how the board gets them from a calendar link.
 
 The list is a `crui::list` shown through a window (`crui::each_visible`): the window keeps the widgets of six rows, the ones the face shows and the two its edges cut, whatever the length of the day. The list stands at one place, a state; a drag moves the state with the finger (`crui::dragged`) and an animation moves it to the choice. A change of the day fills the same list again, and the same six rows show it.
 

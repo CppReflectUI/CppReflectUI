@@ -455,11 +455,62 @@ The tiles themselves are in [screens/launcher.cpp](../examples/watch/screens/lau
 
 ## The agenda: a long list through a window
 
-The agenda holds three days of entries and builds the widgets of six rows.
+The agenda shows three days of the wearer's calendar, up to 16 rows a day, and builds the widgets of six rows.
 `crui::each_visible` shows the rows that a window covers; the list stands where a state says, and a turn or a finger moves that state.
 A swipe to the left is the next day, and one to the right the day before.
 
 ![Today's entries, the next one at the centre](media/watch-agenda.png)
+
+The platform tells the entries and the time, and the screen does the rest:
+
+<!-- snippet: examples/watch/calendar.hpp told -->
+```cpp
+inline constexpr std::size_t calendar_text_bytes = 64;
+
+// An entry of the calendar, in the time of the wearer's wall. One of whole days ends at the midnight
+// after its last day.
+struct appointment {
+  std::chrono::local_seconds from{};
+  std::chrono::local_seconds to{};
+  bool whole_days = false;
+  char title[calendar_text_bytes]{};
+  char place[calendar_text_bytes]{};
+};
+
+enum class calendar_is {
+  missing,            // the watch was told of no calendar
+  awaited,            // there is one, and it was not read yet
+  no_calendar_there,  // the link was asked, and gave none
+  read
+};
+
+// The entries are copied, in the order of their start, and those that do not fit are counted with the
+// `not_shown`: entries the platform had no room for or could not read. The agenda shows the day before
+// today, today and the day after; a platform that tells a day more has tomorrow ready at midnight.
+inline constexpr std::size_t most_appointments = 40;
+void set_calendar(calendar_is is, std::span<const appointment> entries = {}, int not_shown = 0);
+
+// The time on the wearer's wall. It may be told often: the agenda changes with the minute.
+void set_wall_time(std::chrono::local_seconds now);
+
+// Three invented days (sample_calendar.cpp), for a watch with no calendar.
+void set_sample_calendar();
+```
+
+What a row says changes with the minute: how long the running entry still takes, when the next one begins, and otherwise where it is or how long it lasts.
+`write_the_rows` in [calendar.cpp](../examples/watch/calendar.cpp) works that out with no screen, so its test needs none.
+Entries that do not fit, and entries the platform could not read, are counted in the last row of today, so nothing is missing in silence.
+
+A watch with nothing to show says why:
+
+![The agenda of a watch with no calendar](media/watch-agenda-none.png)
+
+On the ESP32-S3 board the entries come from a calendar link in the iCalendar format, over Wi-Fi and HTTPS, twice an hour.
+Send the link once with `python3 tools/board_calendar.py <port>`; in Google Calendar it is the "Secret address in iCal format" of a calendar's settings.
+A link that gives no calendar is asked again every minute, and the agenda says so.
+The link is a secret, since whoever has it reads the calendar: the watch keeps it in its flash, not encrypted, and the console never shows it or a word of an entry.
+The reader ([ical.cpp](../ports/esp32s3_amoled_175/watch/main/ical.cpp)) takes the file in pieces and keeps only the days it needs, so an export of many years fits.
+It follows repeated entries, their exceptions and the time zones the file explains; it counts, and does not show, the rare rules it cannot follow, such as the nth week of a year.
 
 The screen is [screens/agenda.cpp](../examples/watch/screens/agenda.cpp), and [Lists](lists.md) explains the window.
 
@@ -1102,11 +1153,11 @@ Each font is drawn by the compiler in one file of its own, with only the charact
 
 ## How it is checked
 
-`examples/watch/scenarios/` tells the watch as its wearer meets it, in [scenarios](scenarios.md): the face and its swipes, the launcher, the map and its menu, the route and the way back, a message that arrives, and the player with a scenario in the platform's place.
+`examples/watch/scenarios/` tells the watch as its wearer meets it, in [scenarios](scenarios.md): the face and its swipes, the launcher, the map and its menu, the route and the way back, a message that arrives, the agenda as its day passes, and the player with a scenario in the platform's place.
 Each step is a sentence and so is each expectation, and each scenario is a test of its own, `watch_scenario_<name>`.
 The job's page on CI shows the report of a run.
 
-`examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through the screens and writes the pictures, and it checks the screens that have no scenario yet (the agenda and the small applications).
+`examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through the screens and writes the pictures, and it checks the screens that have no scenario yet (the small applications).
 A second test for each picture compares it with the one on this page, so a page cannot show what the program no longer draws.
 The same pages run in a desktop window, where the mouse is the finger and the wheel is the bezel (`platform/window.cpp`).
 
@@ -1329,7 +1380,8 @@ What the board fills in needs something beside it:
 - LIGHT sets the brightness of the panel, in three levels; a lit torch takes all of it. PHONE ends the link to the iPhone and allows it again, and the pairing stays.
 - The button BOOT is the press of the bezel, since the rim of the glass can be turned by a finger but not pressed.
 - The notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows.
-- The weather and the map need Wi-Fi: join a network on the watch ([Join a Wi-Fi network](#join-a-wi-fi-network)), or let `python3 tools/board_wifi.py <port>` (it needs pyserial) ask for one and send it to the watch.
+- The agenda needs the link of a calendar: `python3 tools/board_calendar.py <port>` asks for it and sends it to the watch.
+- The weather, the map and the agenda need Wi-Fi: join a network on the watch ([Join a Wi-Fi network](#join-a-wi-fi-network)), or let `python3 tools/board_wifi.py <port>` (it needs pyserial) ask for one and send it to the watch.
 - They also need a place, which comes from the satellite receiver that only the -G version of the board has.
 
 [Targets](targets.md#a-real-board) says more about the port.

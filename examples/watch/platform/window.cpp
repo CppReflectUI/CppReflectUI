@@ -3,6 +3,7 @@
 // (cmake -DCPPREFLECTUI_BUILD_WINDOW_EXAMPLES=ON).
 // editor-check: skip, it needs SDL2, which the window examples find in CMake
 
+#include "../calendar.hpp"
 #include "../messages.hpp"
 #include "../shell.hpp"
 #include "../wifi.hpp"
@@ -32,5 +33,6 @@ int main() {
   watch::set_sample_weather();
   watch::set_sample_wifi();
   watch::set_sample_day();
+  watch::set_sample_calendar();
   return app.run();  // until the window is closed
 }

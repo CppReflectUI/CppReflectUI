@@ -9,6 +9,7 @@
 
 #include "scenarios.hpp"
 
+#include "../calendar.hpp"
 #include "../messages.hpp"
 #include "../town.hpp"
 
@@ -84,6 +85,7 @@ std::vector<entry> every_scenario() {
         button_scenarios(),
         music_scenarios(),
         running_scenarios(),
+        agenda_scenarios(),
         wifi_scenarios(),
         settings_scenarios()})
     all.insert(all.end(), journey.begin(), journey.end());
@@ -168,6 +170,7 @@ int main(int argc, char** argv) {
   watch::receive_samples();
   watch::set_sample_weather();
   watch::set_sample_day();
+  watch::set_sample_calendar();
   for (int i = 0; i < 5; ++i) app.advance(tick), app.step();  // past the first refresh
   return run({app, display, finger, knob, panel, &watch::draw_the_town, &contrast_in_tenths}, args);
 }

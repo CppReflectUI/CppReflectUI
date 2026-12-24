@@ -392,6 +392,61 @@ std::optional<std::size_t> fetch(const char* url, std::span<char> into) {
 
 namespace {
 
+struct long_answer {
+  void (*take)(void* to, std::string_view piece);
+  void* to;
+};
+
+// The pages that send a request on, or say why there is no answer, are none of it.
+esp_err_t on_a_piece(esp_http_client_event_t* event) {
+  if (event->event_id != HTTP_EVENT_ON_DATA || esp_http_client_get_status_code(event->client) != ok_status)
+    return ESP_OK;
+  const auto* const answer = static_cast<const long_answer*>(event->user_data);
+  answer->take(answer->to, {static_cast<const char*>(event->data), static_cast<std::size_t>(event->data_len)});
+  return ESP_OK;
+}
+
+// A request names the whole address in its first line, and an answer may name another as long.
+constexpr int longest_header = 2048;
+
+// The client's errors name the address, so it says nothing while one of these lives.
+class no_word_of_the_client {
+  static constexpr const char* client = "HTTP_CLIENT";
+  esp_log_level_t before_             = esp_log_level_get(client);
+
+ public:
+  no_word_of_the_client() { esp_log_level_set(client, ESP_LOG_NONE); }
+  no_word_of_the_client(const no_word_of_the_client&)            = delete;
+  no_word_of_the_client& operator=(const no_word_of_the_client&) = delete;
+  ~no_word_of_the_client() { esp_log_level_set(client, before_); }
+};
+
+}  // namespace
+
+int fetch_long(const char* url, void (*take)(void* to, std::string_view piece), void* to) {
+  if (!online()) return 0;
+  const no_word_of_the_client quiet;
+  long_answer answer{take, to};
+  esp_http_client_config_t config{};
+  config.url               = url;
+  config.timeout_ms        = answer_in_ms;
+  config.crt_bundle_attach = esp_crt_bundle_attach;
+  config.event_handler     = &on_a_piece;
+  config.user_data         = &answer;
+  config.buffer_size       = longest_header;
+  config.buffer_size_tx    = longest_header;
+  const esp_http_client_handle_t client = esp_http_client_init(&config);
+  if (client == nullptr) return 0;
+  const bool answered = esp_http_client_perform(client) == ESP_OK;
+  const int status    = answered ? esp_http_client_get_status_code(client) : 0;
+  const bool whole    = answered && esp_http_client_is_complete_data_received(client);
+  esp_http_client_cleanup(client);
+  ESP_LOGI(tag, "a long answer: status %d, %s", status, whole ? "whole" : "cut");
+  return whole ? status : 0;
+}
+
+namespace {
+
 esp_err_t on_event(esp_http_client_event_t* event) {
   if (event->event_id == HTTP_EVENT_ON_DATA)
     static_cast<session*>(event->user_data)->take(event->data, static_cast<std::size_t>(event->data_len));

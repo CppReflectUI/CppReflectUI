@@ -125,7 +125,7 @@ constexpr auto track_row = crui::button(
 );
 ```
 
-A field holds what a state holds. That is a text (`const char*`, `std::string` or a character array), a quantity, a named value, an enum, a bool, a color or a pointer.
+A field holds what a state holds. That is a text (`const char*`, `std::string` or a character array), a quantity, a length, a named value, an enum, a bool, a color or a pointer.
 
 ### Fill the list
 

@@ -1,5 +1,6 @@
-# The pixels of the map's tiles are 1.2 MB of zeroed data: they lie in the external RAM.
+# The pixels of the map's tiles are 1.2 MB of zeroed data, and most of the agenda's 13 KB are zeroed too: they lie in the external RAM.
 [mapping:watch_map]
 archive: libmain.a
 entries:
     map (extram_bss)
+    agenda (extram_bss)
