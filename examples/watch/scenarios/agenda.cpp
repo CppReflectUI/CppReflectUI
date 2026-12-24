@@ -126,11 +126,27 @@ crui::task<> nothing_to_show(crui::scenario& s, stage on) {
   s.done();
 }
 
+// Text from outside the watch: the letters of the wearer's language, in every font that draws them.
+crui::task<> polish_letters(crui::scenario& s, stage on) {
+  appointment boat = entry_of(monday + 14h + 30min, 1h, "Zażółć gęślą jaźń: ŻÓŁTA ŁÓDŹ");
+  std::ranges::copy(std::string_view{"Przystań Śródka 3, Ćmielów"}, boat.place);
+  set_calendar(calendar_is::read, std::span{&boat, 1});
+  set_wall_time(monday + 14h + 40min);
+  s.step("Open the agenda of a calendar in Polish");
+  co_await open_the_agenda(s, on);
+  s.expect(
+    "The title is there, with its letters", shows(on, "14:30 Zażółć gęślą jaźń: ŻÓŁTA ŁÓDŹ")
+  );
+  s.expect("So is the place", shows(on, "50 min left, Przystań Śródka 3, Ćmielów"));
+  s.done();
+}
+
 constexpr entry all[]{
   {"agenda_passes", "The agenda follows the clock", &a_day_that_passes},
   {"agenda_lengths", "Days with many entries, one and none", &days_of_other_lengths},
   {"agenda_midnight", "The agenda at midnight", &midnight},
   {"agenda_empty", "An agenda with nothing to show says why", &nothing_to_show},
+  {"agenda_polish", "A calendar in Polish shows its letters", &polish_letters},
 };
 
 }  // namespace
