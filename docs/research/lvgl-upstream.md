@@ -15,6 +15,14 @@ Most of this file comes from one research report of 2026-11-13. It checked the `
 
 The migration guide is [migration-v10.mdx](https://github.com/lvgl/lvgl/blob/master/docs/src/changelog/migration-v10.mdx).
 
+### The v10 pin of 2026-12-24
+
+| Claim | Mark |
+|---|---|
+| Between `53819fe4` (2026-11-11) and `d403cb90` (2026-12-14) LVGL stopped queueing what it draws: `lv_layer_t` has no `draw_task_head`, and `lv_draw_dispatch_layer`, `lv_draw_dispatch_wait_for_request` and `lv_draw_layer_alloc_buf` are gone. A layer has its pixels when it is made. `crui::painted` finds out which it is. | `source` (LVGL's code) 2026-12-24 |
+| The events `LV_EVENT_LAYOUT_CHANGED` and `LV_EVENT_UPDATE_LAYOUT_COMPLETED` are gone, `LV_EVENT_INDEV_SAMPLE` is new, and a label has `offset_x` and `offset_y`. | `source` (`docs/reference/lvgl-v10-pin.json`) 2026-12-24 |
+| The commits after it change the draw buffer (from 2026-12-15 on; `lv_draw_buf_width_to_stride` is removed): a later pin needs another port. | `source` (LVGL's history) 2026-12-24 |
+
 What it means for us: use only `include/lvgl`, and test every change on v9.6.0 and on the v10 pin.
 
 ## Machine-readable API

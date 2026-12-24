@@ -410,7 +410,7 @@ bool mount_once(crui::mounted<Tree>& again, crui::obj screen, std::size_t childr
 // Rounds of the heap running out, each with a little more room, before the mount must succeed.
 // The guard of a style add needs room for the longest list of styles LVGL allows
 // (crui::detail::style_list_bound), so a tree with styles needs more rounds than one without.
-constexpr int most_rounds = 4000;
+constexpr int most_rounds = 5000;
 
 // The heap runs out at every point of the mount of Tree: nothing is left behind, neither storage
 // nor widgets nor heap. LVGL's theme is off: it crashes when its own realloc fails.

@@ -434,13 +434,14 @@ consteval void (*page_hook_of())(shown_slot&) {
 // what hangs on it; for each property set, an allowance for the styles, handlers and watchers it brings; for
 // each style of a part or a state, LVGL's entry for it; for each text, its copy.
 // The allowances are in pointers, so that they follow the target. Fitted to the peaks of the watch's
-// pages, 64-bit (2026-12-24): the sum is 1.05 to 1.44 times each page's peak. tests/watch_page_memory.cpp
-// holds every page between its peak and one and a half times it. A page that needs more spills into the
-// shared pool, which is slower to give back and counted, never wrong.
+// pages, 64-bit (2026-12-24): the sum is 1.05 to 1.41 times each page's peak on v9.6.1 and 1.09 to 1.48
+// times on the v10 pin. tests/watch_page_memory.cpp holds every page between its peak and one and a half
+// times it. A page that needs more spills into the shared pool, which is slower to give back and counted,
+// never wrong.
 inline constexpr std::size_t page_pointers_of_a_widget = 12;
 inline constexpr std::size_t page_pointers_of_a_property = 8;
 inline constexpr std::size_t page_pointers_of_a_layer = 3;  // a style for a part or a state: LVGL's entry in the widget's list
-inline constexpr std::size_t page_pointers_of_a_structure = 48;  // crui::each and its like: a view, its watchers and handlers
+inline constexpr std::size_t page_pointers_of_a_structure = 40;  // crui::each and its like: a view, its watchers and handlers
 
 // The characters of a text that follows a state, its zero included: LVGL copies it as it does a constant one,
 // and only the program knows how long it gets.

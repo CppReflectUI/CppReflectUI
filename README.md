@@ -263,7 +263,7 @@ A page's file ends with `constinit const crui::page home_page = crui::page_of<ui
 cmake --preset host-v96 && cmake --build --preset host-v96 && ctest --preset host-v96
 ```
 
-`host-v96` builds against LVGL v9.6.1, and `host-v10` against the v10 development line (commit `53819fe4`). `-DFETCHCONTENT_SOURCE_DIR_LVGL=<path>` builds against a local checkout of LVGL.
+`host-v96` builds against LVGL v9.6.1, and `host-v10` against the v10 development line (commit `d403cb90`). `-DFETCHCONTENT_SOURCE_DIR_LVGL=<path>` builds against a local checkout of LVGL.
 
 ## On a microcontroller
 
