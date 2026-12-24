@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstring>
 #include <dirent.h>
+#include <utility>
 
 namespace board {
 namespace {
@@ -53,7 +54,9 @@ struct told {
   song_text title{};
   song_text artist{};
   std::chrono::milliseconds length{};
-  std::uint32_t from = 0;  // the ring's count at the song's first sample
+  std::uint32_t from = 0;  // the ring's count at the first sample that was decoded
+  std::chrono::seconds before{};  // where in the song that sample is
+  std::int32_t song = 0;
 };
 
 constinit std::span<song_name> songs{};
@@ -84,6 +87,7 @@ struct deck {
   std::int16_t* pcm   = nullptr;  // one frame as the decoder writes it, then as one channel
   std::FILE* file     = nullptr;
   std::size_t at      = 0;  // the song of the list
+  std::chrono::seconds begins{};  // where the song that is opened next goes on
   std::span<const std::uint8_t> waiting{};  // read and not yet decoded
   std::uint64_t left   = 0;                 // of the file's sound, not yet read
   std::uint64_t played = 0;                 // samples of this song handed to the ring
@@ -103,12 +107,14 @@ void close(deck& d) {
   d.waiting  = {};
 }
 
-void publish(const mp3_facts& facts, const song_name& name) {
+void publish(const mp3_facts& facts, const song_name& name, std::chrono::seconds before) {
   xSemaphoreTake(guard, portMAX_DELAY);
   current = {.title  = facts.title[0] != 0 ? facts.title : title_from_name(name.data()),
              .artist = facts.artist,
              .length = facts.length,
-             .from   = stream.ring.written()};
+             .from   = stream.ring.written(),
+             .before = before,
+             .song   = song_id(name.data())};
   xSemaphoreGive(guard);
 }
 
@@ -122,12 +128,16 @@ bool open_song(deck& d) {
   const long size = std::ftell(d.file);
   card_file bytes{d.file};
   const auto facts = read_mp3(bytes, size < 0 ? 0 : static_cast<std::uint64_t>(size));
-  if (!facts || std::fseek(d.file, static_cast<long>(facts->sound_from), SEEK_SET) != 0) return false;
+  const std::chrono::seconds asked = std::exchange(d.begins, {});  // of this song alone, also when it fails
+  if (!facts) return false;
+  const std::chrono::seconds begins = asked < facts->length ? asked : std::chrono::seconds{};
+  const std::uint64_t first         = byte_at(facts->sound_from, facts->sound_to, begins, facts->length);
+  if (std::fseek(d.file, static_cast<long>(first), SEEK_SET) != 0) return false;
   d.decoder.reset();
-  d.left       = facts->sound_to - facts->sound_from;
+  d.left       = facts->sound_to - first;
   d.played     = 0;
   d.bad_frames = 0;
-  publish(*facts, name);
+  publish(*facts, name, begins);
   ESP_LOGI(tag, "a song of %lld s", static_cast<long long>(facts->length.count() / 1000));
   return true;
 }
@@ -215,6 +225,7 @@ void obey_a_skip(deck& d) {
   close(d);
   stream.ending = true;
   stream.ring.skip();
+  d.begins   = {};
   d.at       = stepped(d.at, steps, songs.size());
   d.failures = 0;
 }
@@ -255,11 +266,15 @@ struct rooms {
   std::int16_t* pcm;
 };
 constinit rooms taken{};
+constinit std::size_t first_song = 0;
+constinit std::chrono::seconds first_begins{};
 
 void music_task(void*) {
   deck d{};
   d.input = taken.input;
   d.pcm   = taken.pcm;
+  d.at     = first_song;
+  d.begins = first_begins;
   const TaskHandle_t speaker_task = xTaskGetHandle(speaker_task_name);
   for (;;) {
     turn(d);
@@ -304,12 +319,18 @@ bool make_room() {
 
 }  // namespace
 
-bool start_music() {
+bool start_music(song_place from) {
   if (!make_room()) return false;
   songs = read_the_folder(songs);
   if (songs.empty()) return false;
-  // Until the task has read the first song, its name stands for it.
-  current.title = title_from_name(songs.front().data());
+  const auto kept = std::ranges::find(songs, from.song, [](const song_name& n) { return song_id(n.data()); });
+  if (kept != songs.end()) {
+    first_song   = static_cast<std::size_t>(kept - songs.begin());
+    first_begins = from.played;
+  }
+  // Until the task has read the song, its name stands for it.
+  const song_name& name = songs[first_song];
+  current = {.title = title_from_name(name.data()), .before = first_begins, .song = song_id(name.data())};
   play_song(stream);
   return xTaskCreatePinnedToCoreWithCaps(music_task, "music", task_stack, nullptr, task_priority, nullptr, task_core,
                                          MALLOC_CAP_SPIRAM) == pdPASS;
@@ -323,9 +344,9 @@ std::optional<music_now> now_playing() {
   const std::uint32_t rate = stream.rate;
   const std::uint32_t samples = rate == 0 ? 0 : heard(stream.ring.taken(), song.from);
   const auto length = std::chrono::duration_cast<std::chrono::seconds>(song.length);
-  const std::chrono::seconds played{rate == 0 ? 0 : samples / rate};
+  const std::chrono::seconds played = song.before + std::chrono::seconds{rate == 0 ? 0 : samples / rate};
   return music_now{.title = song.title, .artist = song.artist, .played = std::min(played, length),
-                   .length = length, .playing = stream.playing};
+                   .length = length, .playing = stream.playing, .song = song.song};
 }
 
 void play_music(bool on) { stream.playing = on; }

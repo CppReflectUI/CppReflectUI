@@ -1325,7 +1325,7 @@ What the board fills in needs something beside it:
 
 - The music comes from the card: format it as FAT32 and put MP3 files into a folder named `music` at its top, or send them to the card in the watch with `python3 tools/board_music.py <port> song.mp3` and restart it.
 - The time of day comes from a time server over Wi-Fi or from an iPhone, whichever answers first. A server knows no time zone: the watch takes it from the iPhone or from the weather's answer for the wearer's place, and keeps it for the next start. Until it knows both, the clock stands still.
-- What the wearer sets is kept in the chip's flash by one `crui::keeper` over the struct of settings above: it comes back after a restart. [Settings that outlive a restart](keeping-settings.md) says how. The glasses of water belong to their day and start from 0 on the next.
+- What the wearer sets is kept in the chip's flash by one `crui::keeper` over the struct of settings above: it comes back after a restart. [Settings that outlive a restart](keeping-settings.md) says how. The player goes on with its song where it was, paused. The glasses of water belong to their day and start from 0 on the next.
 - LIGHT sets the brightness of the panel, in three levels; a lit torch takes all of it. PHONE ends the link to the iPhone and allows it again, and the pairing stays.
 - The button BOOT is the press of the bezel, since the rim of the glass can be turned by a finger but not pressed.
 - The notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows.

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "mp3_file.hpp"
+#include "song_stream.hpp"
 
 #include <chrono>
 #include <optional>
@@ -18,11 +19,12 @@ struct music_now {
   std::chrono::seconds played;
   std::chrono::seconds length;
   bool playing;
+  std::int32_t song;  // song_id() of its file
 };
 
-// Reads which songs the mounted card has and starts the task that plays them, stopped at the first. Call it
-// after start_card() and start_sound(). False when there is no song, or no memory or speaker to play it.
-bool start_music();
+// Reads which songs the mounted card has and starts the task that plays them, stopped at `from`, or at the first
+// song when the card has that one no more. Call it after start_card() and start_sound(). False when there is no song, or no memory or speaker to play it.
+bool start_music(song_place from = {});
 
 // What plays now, or nothing when start_music() found no song.
 std::optional<music_now> now_playing();
