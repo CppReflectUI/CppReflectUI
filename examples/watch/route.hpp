@@ -21,11 +21,14 @@ struct metres {
 struct ground_place {
   std::int32_t latitude  = 0;
   std::int32_t longitude = 0;
+
+  friend constexpr bool operator==(const ground_place&, const ground_place&) = default;
 };
 
 //! [route]
 enum class turn_kind {
   ahead,
+  roundabout,
   slight_left,
   left,
   sharp_left,
