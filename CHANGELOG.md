@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `examples/watch`: when Wi-Fi did not start, its page says so and what helps, in place of LOOKING... for ever
+- `cppreflectui_forbid_text(target list)` fails a build whose program holds a forbidden text, and `tools/list_sample_texts.py` writes the list of a program's sample texts from its sources. The build of the watch for the ESP32-S3 board uses both; its image still holds the player's own tracks, which are listed as known
 - `examples/watch` on the ESP32-S3 board is worn with USB-C at 6 o'clock and the buttons at 12: the panel turns the picture by a quarter, and the touch follows
 - `examples/watch`: the title of an entry of the agenda shows its small Polish letters, which were empty boxes. Every font for text now draws one list of letters, `examples/watch/letters.hpp`
 - `examples/watch` on the ESP32-S3 board reads the calendar and the weather also while the chip's own RAM is short: the cipher and the hashes of TLS run in software, because the chip's units need memory that was not there

@@ -125,6 +125,7 @@ Every change must pass `host-v96` and `host-v10` locally. Run the tests side by 
 - A font in a style comes from a typography token through `crui::typeface`; `crui::raw(font)` marks one
   that no token names. `include/crui/detail/coverage.hpp` is derived from font-rs and stays under the
   Apache License 2.0: keep its notice, and list any other borrowed part in `NOTICE.md`.
+- Sample data of a program that also runs on a device stands in a file named `sample_*` or between `// sample: begin` and `// sample: end`: a board's build lists its texts from there (`tools/list_sample_texts.py`) and `cppreflectui_forbid_text` (`cmake/forbid_text.cmake`, `docs/shipped-text.md`) fails for one in its image. A hit that is not fixed yet goes into the port's `known_sample_texts.txt`, never as a way to hide a new one.
 - A part of LVGL that costs the device code or heap is behind a CMake option of its own, off by
   default (`CPPREFLECTUI_TTF`, `CPPREFLECTUI_PNG`, `CPPREFLECTUI_JPEG`). So is leaving something out: `CPPREFLECTUI_NO_DEFAULT_THEME`
   drops LVGL's own theme (`host-v96-no-theme` tests it). The tests build with them. Its C functions are found by reflection
