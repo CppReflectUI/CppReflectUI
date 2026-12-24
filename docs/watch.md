@@ -1351,6 +1351,8 @@ struct wifi_told {
 };
 
 void set_wifi(std::span<const wifi_told> networks, bool looking);
+// Wi-Fi did not start: nothing will be looked for until the next start of the watch.
+void set_no_wifi();
 
 // What the wearer wants of the platform since it last took it.
 struct wifi_join {

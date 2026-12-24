@@ -150,6 +150,19 @@ crui::task<> open_and_forget(crui::scenario& s, stage on) {
   s.done();
 }
 
+crui::task<> the_radio_does_not_run(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  s.step("Wi-Fi does not start, and the wearer opens its page");
+  set_no_wifi();
+  co_await pull_down(on);
+  co_await tap_on(s, on, "WI-FI");
+  s.expect("The page says so", shows(on, "NO WI-FI"));
+  s.expect("It says what helps", shows(on, "Wi-Fi did not start. Restart the watch."));
+  s.expect("It does not say that it looks", !shows(on, "LOOKING..."));
+  s.expect("It wants nothing of the radio", !take_wifi_wishes().look);
+  s.done();
+}
+
 constexpr entry journeys[] = {
   {"wifi_join", "A new network is joined with a password typed on the watch", &join_a_new_one},
   {"wifi_refused", "A wrong password is said, and typed again", &a_wrong_password},
@@ -157,6 +170,7 @@ constexpr entry journeys[] = {
   {"wifi_open_and_forget",
    "An open network needs no password, and a known one can be forgotten",
    &open_and_forget},
+  {"wifi_off", "Wi-Fi that did not start says so", &the_radio_does_not_run},
 };
 
 }  // namespace

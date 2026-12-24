@@ -62,7 +62,7 @@ constexpr auto wifi = crui::group(
     crui::each(networks, &wifi_network::id, {.on_row = &start_row}, network_row),
     crui::label({
       .long_mode = "wrap",
-      .text      = "A 5 GHz network is not heard by this watch.",
+      .text      = crui::bind(wifi_hint),
       .width     = 100 * pct,
       .style     = crui::look<"muted"> | caption_text | crui::style({.text_align = "center"}),
     })
