@@ -64,6 +64,37 @@ map_point point_of(std::int32_t latitude, std::int32_t longitude, int zoom) {
   };
 }
 
+points_of_a_way::points_of_a_way(int zoom)
+    : zoom_(zoom),
+      pixels_a_radian_(std::ldexp(1.0 * tile_pixels, zoom) / (2 * std::numbers::pi)),
+      east_(static_cast<float>(pixels_a_radian_ * std::numbers::pi / (half_a_turn * millionths))) {}
+
+void points_of_a_way::start_at(ground_place at) {
+  const double latitude = at.latitude / millionths * std::numbers::pi / half_a_turn;
+  const double secant   = 1 / std::cos(latitude);
+  near_                 = at;
+  from_                 = point_of(at.latitude, at.longitude, zoom_);
+  first_                = static_cast<float>(pixels_a_radian_ * secant);
+  second_               = static_cast<float>(pixels_a_radian_ * secant * std::tan(latitude) / 2);
+  started_              = true;
+}
+
+map_point points_of_a_way::operator()(ground_place at) {
+  constexpr std::int32_t near =
+    10'000;  // millionths: about a kilometre, over which a parabola is the curve
+  if (!started_ || std::abs(at.latitude - near_.latitude) > near ||
+      std::abs(at.longitude - near_.longitude) > near)
+    start_at(at);
+  constexpr float radian = static_cast<float>(std::numbers::pi / (half_a_turn * millionths));
+  const float north      = static_cast<float>(at.latitude - near_.latitude) * radian;
+  const float east       = static_cast<float>(at.longitude - near_.longitude) * east_;
+  return {
+    .zoom = zoom_,
+    .x    = from_.x + std::lround(east),
+    .y    = from_.y - std::lround(north * (first_ + second_ * north)),
+  };
+}
+
 ground_place place_of(map_point point) {
   const double pixels = std::ldexp(1.0 * tile_pixels, point.zoom);
   const double east   = static_cast<double>(point.x) / pixels;

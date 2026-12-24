@@ -150,6 +150,29 @@ int a_point_gives_its_place_back() {
   return 0;
 }
 
+// A way of steps from a metre to some kilometres lies where each of its places does, at both ends of the latitudes
+// that people live at, and across the equator and Greenwich.
+int a_way_lies_where_its_places_do() {
+  constexpr int zoom = 17;
+  constexpr int starts[][2]{
+    {69'650'000, 18'950'000}, {51'477'900, -1'500}, {200, 100}, {-54'800'000, -68'300'000}
+  };
+  for (const auto& start : starts) {
+    watch::points_of_a_way points{zoom};
+    watch::ground_place at{start[0], start[1]};
+    for (int step = 0; step < 4000; ++step) {
+      const watch::map_point quick = points(at),
+                             exact = watch::point_of(at.latitude, at.longitude, zoom);
+      if (quick.zoom != zoom || std::abs(quick.x - exact.x) > 1 || std::abs(quick.y - exact.y) > 1)
+        return 60;
+      const int far = step % 100 == 0 ? 30'000 : 10 + step % 90;
+      at.latitude += step % 3 == 0 ? -far : far;
+      at.longitude += step % 5 == 0 ? -far : far;
+    }
+  }
+  return 0;
+}
+
 }  // namespace
 
 // A tile that did not come because nothing answered is asked for again after two seconds, then after twice
@@ -173,6 +196,7 @@ int main() {
         &the_view_is_covered,
         &a_point_is_the_place_in_pixels,
         &a_point_gives_its_place_back,
+        &a_way_lies_where_its_places_do,
         &a_tile_has_a_slot_of_its_own,
         &a_move_by_a_tile_changes_three_slots,
         &a_small_move_changes_no_tile,

@@ -49,6 +49,25 @@ struct map_point {
 
 // The point of a place, which is in millionths of a degree.
 map_point point_of(std::int32_t latitude, std::int32_t longitude, int zoom);
+// The points of many places that lie near one another, as those of a route do: the same as `point_of` to within a
+// pixel up to a zoom of 17, at a small part of its cost, which on a small chip is the arithmetic in double.
+class points_of_a_way {
+ public:
+  explicit points_of_a_way(int zoom);
+  map_point operator()(ground_place at);
+
+ private:
+  void start_at(ground_place at);
+
+  int zoom_;
+  double pixels_a_radian_;
+  ground_place near_{};
+  map_point from_{};
+  float first_  = 0;  // of the way north, and of its square: pixels for radians
+  float second_ = 0;
+  float east_   = 0;  // pixels for a millionth of a degree
+  bool started_ = false;
+};
 // The place of a point: a map that was moved around the world gives the place itself.
 ground_place place_of(map_point point);
 
