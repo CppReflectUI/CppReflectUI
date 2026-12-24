@@ -87,6 +87,10 @@
       "tests": "^scenario$|^fail_track_one_place$",
       "targets": "scenario"
     },
+    "include/crui/keep.hpp": {
+      "tests": "^keep$|^keep_violation|^example_keep|fail_keep_|fail_state_between_|fail_missing_header_keeper$",
+      "targets": "keep example_keep"
+    },
     "include/crui/navigator.hpp": {
       "tests": "^navigator$|^example_navigation$|navigator_violation|fail_navigator_|fail_missing_header_navigator$|fail_missing_header_swipe_from$|^contrast$",
       "targets": "navigator example_navigation contrast"

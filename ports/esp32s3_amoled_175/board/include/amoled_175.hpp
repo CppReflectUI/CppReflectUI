@@ -52,6 +52,9 @@ T* in_own_memory() {
 // The time since the chip started, for crui::application's clock.
 crui::duration since_start();
 
+// A number from the chip's source of noise. It is chance once Bluetooth or Wi-Fi runs.
+std::uint32_t by_chance();
+
 // The lines LVGL draws at a time. The chip's own RAM has one free piece of about 75 KB once the program is
 // loaded, and a band of 80 lines takes 74.6 KB of it: a band in the extra RAM draws at half the speed.
 inline constexpr int band_lines = 80;
@@ -106,11 +109,15 @@ class amoled_175 {
   }
 
   // The bezel that the rim of the touch panel turns: a finger that slides along the edge of the round
-  // face turns it, a step for each `rim_step` degrees, and such a finger is no press for the pointer.
+  // face turns it, a step for each `rim_step` degrees, and such a finger is no press for the pointer. The button
+  // BOOT presses it.
   void attach(crui::encoder_feed feed) { bezel_ = feed; }
   void detach(crui::encoder_feed feed) {
     if (bezel_ == feed) bezel_ = {};
   }
+
+  // How bright the panel is, in percent of the brightest. It waits until the frame on its way has gone.
+  void shine(crui::percent light) pre(light.value >= 0 && light.value <= 100);
 
   // Reads the touch panel, before each step of the application.
   void poll();
@@ -118,6 +125,7 @@ class amoled_175 {
   void wait(crui::duration due) const;
 
  private:
+  void read_the_button();
   void read_touch();
   void read_two_fingers();
   void feed_one(crui::point at, crui::contact state);
@@ -131,6 +139,7 @@ class amoled_175 {
   crui::point began_{};
   float angle_ = 0;  // degrees, where the last step of the bezel was
   crui::encoder_feed bezel_{};
+  bool pressed_ = false;  // the button of the board, which is the bezel's press
 
   std::int64_t reported_us_ = 0;  // when the touch chip last had a report
   std::span<const std::byte> frame_{};

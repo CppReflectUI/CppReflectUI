@@ -49,9 +49,9 @@ constexpr auto tiles = crui::group(
   {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tiles">},
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
-    tile<bluetooth_on>(crui::icon<"bluetooth">({.style = control_icons}), "PHONE"),
-    tile<popups_on>(crui::icon<"bell">({.style = control_icons}), "POP-UPS"),
-    tile<muted>(crui::icon<"speaker-slash">({.style = control_icons}), "MUTE")
+    tile<kept.phone>(crui::icon<"bluetooth">({.style = control_icons}), "PHONE"),
+    tile<kept.popups>(crui::icon<"bell">({.style = control_icons}), "POP-UPS"),
+    tile<kept.muted>(crui::icon<"speaker-slash">({.style = control_icons}), "MUTE")
   ),
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
@@ -63,7 +63,7 @@ constexpr auto tiles = crui::group(
     crui::button(
       {.style = crui::look<"tile">, .on_clicked = &next_brightness},
       crui::icon<"sun">({.style = control_icons}),
-      crui::label({.text = crui::bind(brightness, "LIGHT {}"), .style = label_text})
+      crui::label({.text = crui::bind(kept.brightness, "LIGHT {}"), .style = label_text})
     ),
     crui::button(
       {

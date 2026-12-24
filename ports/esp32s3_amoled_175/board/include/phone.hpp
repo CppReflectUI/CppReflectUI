@@ -13,6 +13,10 @@ namespace board {
 // paired without the code is ended.
 void start_phone();
 
+// Whether the watch has a link to the phone at all: off ends the link that stands and stops advertising, and on
+// advertises again. The pairing is kept. It may be said before start_phone().
+void let_the_phone_in(bool in);
+
 // Gives up the keys of every paired phone and ends the link. The one way to pair anew: a phone
 // that is paired and asks for a new pairing is refused, since anything can say it is that phone.
 // The iPhone has to forget the watch too (Settings, Bluetooth) before it pairs again.

@@ -209,7 +209,7 @@ constexpr auto volume_ring = crui::arc({
   .clickable = false,
   .range     = {0, loudest.value},
   .rotation  = 270 * crui::deg,
-  .value     = crui::bind(volume),
+  .value     = crui::bind(kept.volume),
   .style     = crui::look<"ring"> | crui::style({.arc_rounded = false}) |
            crui::on("indicator", {.arc_rounded = false}),
 });

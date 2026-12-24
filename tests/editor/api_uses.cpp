@@ -30,6 +30,7 @@
 #include <crui/scenario.hpp>
 #include <crui/scaled_font.hpp>
 #include <crui/shown.hpp>
+#include <crui/keep.hpp>
 #include <crui/navigator.hpp>
 #include <crui/signal.hpp>
 #include <crui/signal_lamps.hpp>
@@ -496,6 +497,31 @@ constexpr auto two_ways_pages =
 constexpr auto sliding_pages = crui::group[crui::shown(current_page, {.alive = 2, .enter = slide_in, .leave = slide_out})[
     crui::is<screen_page::main>(main_page), crui::is<screen_page::popup_page>(popup_page), crui::otherwise()]];
 static_assert(crui::page_of<popup>.size > 0);
+
+// crui::keeper: settings that outlive the program.
+struct kept_settings {
+  crui::state_between<crui::counter, 0, 100> volume{crui::counter{40}};
+  crui::state<bool> muted{false};
+};
+constinit kept_settings all_kept;
+struct no_store {
+  std::optional<std::int32_t> read(const char*) { return std::nullopt; }
+  bool write(const char*, std::int32_t) { return true; }
+};
+static_assert(crui::kept_store<no_store> && !crui::kept_store<kept_settings>);
+static_assert(crui::dependency<decltype(all_kept.volume)>);
+static_assert(decltype(all_kept.volume)::may_be(100) && !decltype(all_kept.volume)::may_be(101));
+constexpr auto kept_ui = crui::label({.hidden = crui::bind(all_kept.muted), .text = crui::bind(all_kept.volume, "{}")});
+void keep_settings() {
+  no_store store;
+  crui::keeper keeps{store, all_kept};
+  static_assert(std::same_as<decltype(keeps), crui::keeper<kept_settings>>);
+  constexpr crui::keep_options rests_shortly{.rest = 500 * ms};
+  crui::keeper keeps_soon{store, all_kept, rests_shortly};
+  all_kept.volume = crui::counter{50};
+  all_kept.volume.update([](crui::counter v) { return v; });
+  static_cast<void>(keeps.save() && keeps_soon.save());
+}
 
 // crui::navigator: the screens with a history.
 constinit crui::navigator nav{screen_page::main};

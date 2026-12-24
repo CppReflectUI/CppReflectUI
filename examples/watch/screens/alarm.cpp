@@ -23,13 +23,9 @@ using namespace crui::units;
 
 //! [alarm]
 constexpr int minutes_an_hour = 60;
-constexpr int hours_a_day     = 24;
-constexpr int minutes_a_day   = hours_a_day * minutes_an_hour;
+constexpr int hours_a_day     = minutes_a_day / minutes_an_hour;
 constexpr int minute_step     = 5;
-constexpr int at_first        = 7 * minutes_an_hour;  // seven in the morning
 
-constinit crui::state at{crui::counter{at_first}};  // minutes after midnight
-constinit crui::state is_set{false};
 constinit crui::state rings{false};
 constinit crui::state sets_hours{true};
 constinit crui::computed heading{[](bool ringing) { return ringing ? "WAKE UP" : "ALARM"; }, rings};
@@ -47,12 +43,12 @@ void show(crui::counter minutes) {
   );
   shown = reading;
 }
-constinit crui::effect reading_follows{&show, at};
+constinit crui::effect reading_follows{&show, kept.alarm};
 
 // A step is an hour or five minutes, round the day.
 void turned(crui::counter steps) {
   const int by = steps.value * (sets_hours.get() ? minutes_an_hour : minute_step);
-  at.update([&](crui::counter m) {
+  kept.alarm.update([&](crui::counter m) {
     return crui::counter{((m.value + by) % minutes_a_day + minutes_a_day) % minutes_a_day};
   });
 }
@@ -61,7 +57,7 @@ void turned(crui::counter steps) {
 constinit bool rang = false;
 void look_at_the_clock(const char* time) {
   const bool now_is_the_time = std::string_view{time} == shown.get();
-  if (now_is_the_time && is_set.get() && !rang) {
+  if (now_is_the_time && kept.alarm_on.get() && !rang) {
     rings = true;
     nav.replace(screen::alarm);
   }
@@ -74,7 +70,7 @@ void switched() {
   if (rings.get())
     rings = false;
   else
-    is_set = !is_set.get();
+    kept.alarm_on = !kept.alarm_on.get();
 }
 
 constexpr auto alarm = crui::group(
@@ -99,7 +95,9 @@ constexpr auto alarm = crui::group(
         crui::icon<"minus">({.style = control_icons})
       ),
       crui::button(
-        {.checked = crui::bind(is_set), .style = crui::look<"tile">, .on_clicked = &switched},
+        {.checked    = crui::bind(kept.alarm_on),
+         .style      = crui::look<"tile">,
+         .on_clicked = &switched},
         crui::icon<"alarm">({.style = control_icons})
       ),
       crui::button(
@@ -112,18 +110,18 @@ constexpr auto alarm = crui::group(
 );
 //! [alarm]
 
-// The reading follows its state, and the alarm the clock, from the first time the screen is opened.
-void begin(crui::held<alarm>) {
+}  // namespace
+
+constinit const crui::page alarm_page = crui::page_of<alarm>;
+
+// The reading first: the clock is compared with it.
+void watch_for_the_alarm() {
   reading_follows.start();
   clock_is_watched.start();
 }
 
-}  // namespace
-
-constinit const crui::page alarm_page = crui::page_of<alarm, {.on_shown = &begin}>;
-
-int alarm_minutes() { return at.get().value; }
-bool alarm_is_set() { return is_set.get(); }
+int alarm_minutes() { return kept.alarm.get().value; }
+bool alarm_is_set() { return kept.alarm_on.get(); }
 bool alarm_rings() { return rings.get(); }
 
 }  // namespace watch

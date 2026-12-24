@@ -111,14 +111,17 @@ constexpr auto pairing = crui::group(
 // The frame lives as long as the program. Its pages come from LVGL's heap: one block for two of
 // them, since the shell cannot see their size.
 bool start(crui::obj screen) {
+  set_map_names(kept.street_names.get());
+  set_the_timer();
+  watch_for_the_alarm();
   static auto frame  = crui::mount<ui>(screen);
   static auto swipes = crui::mount<top_edge>(screen);  // after the frame: it lies over it
   static auto over   = crui::mount<pairing>(screen);   // and the code over both
   return static_cast<bool>(frame) && static_cast<bool>(swipes) && static_cast<bool>(over);
 }
 
-bool rings_now() { return !muted.get() && (alarm_rings() || timer_is_up()); }
+bool rings_now() { return !kept.muted.get() && (alarm_rings() || timer_is_up()); }
 
-bool take_a_chime() { return std::exchange(chime_waits, false) && !muted.get(); }
+bool take_a_chime() { return std::exchange(chime_waits, false) && !kept.muted.get(); }
 
 }  // namespace watch

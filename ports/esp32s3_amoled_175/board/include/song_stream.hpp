@@ -1,11 +1,12 @@
 // What the music task hands the speaker's task, and the rules of the playlist: a ring of samples between the
-// two, the mix down to one channel, which names are songs and in what order, and what a step through them
-// lands on. It knows no board, so a host checks it (tests/song_stream.cpp).
+// two, the mix down to one channel, which names are songs and in what order, what a step through them lands
+// on, and where the music goes on after a restart. It knows no board, so a host checks it (tests/song_stream.cpp).
 
 #pragma once
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -117,6 +118,42 @@ inline std::size_t stepped(std::size_t at, int steps, std::size_t count) {
   if (count == 0) return 0;
   const auto all = static_cast<std::int64_t>(count);
   return static_cast<std::size_t>(((static_cast<std::int64_t>(at) + steps) % all + all) % all);
+}
+
+// Where the music is: a song, and how far it was heard.
+struct song_place {
+  std::int32_t song = 0;  // song_id() of its file; 0 is no song
+  std::chrono::seconds played{};
+  bool operator==(const song_place&) const = default;
+};
+
+// A number for the name of a file (FNV-1a, 31 bits), never 0. It finds the song again when songs were added to
+// the card, where its place in the list would not.
+inline std::int32_t song_id(std::string_view name) {
+  constexpr std::uint32_t start = 2'166'136'261, prime = 16'777'619, positive = 0x7fff'ffff;
+  std::uint32_t id = start;
+  for (const char c : name) id = (id ^ static_cast<std::uint8_t>(c)) * prime;
+  id &= positive;
+  return id == 0 ? 1 : static_cast<std::int32_t>(id);
+}
+
+// The byte from which a song goes on after `played`, between the first byte of its sound and the last. It is
+// exact for a song of one bit rate and near for another, and a decoder finds the next frame from there.
+inline std::uint64_t byte_at(std::uint64_t from, std::uint64_t to, std::chrono::milliseconds played,
+                             std::chrono::milliseconds length) {
+  if (to <= from || length.count() <= 0 || played.count() <= 0 || played >= length) return from;
+  return from + static_cast<std::uint64_t>(static_cast<double>(to - from) * static_cast<double>(played.count()) /
+                                           static_cast<double>(length.count()));
+}
+
+// How much of a song may be heard again after the power went.
+inline constexpr std::chrono::seconds most_heard_again{60};
+
+// Whether the place `now` is written over `kept`: another song, a pause, a step back, or a minute later. A song
+// that plays moves all the time, and a flash wears with each write.
+inline bool is_worth_keeping(const song_place& now, const song_place& kept, bool playing) {
+  if (now == kept) return false;
+  return now.song != kept.song || !playing || now.played < kept.played || now.played - kept.played >= most_heard_again;
 }
 
 }  // namespace board

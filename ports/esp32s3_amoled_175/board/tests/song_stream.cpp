@@ -82,9 +82,36 @@ void the_playlist() {
   CHECK(board::stepped(1, 7, 3) == 2 && board::stepped(1, -7, 3) == 0 && board::stepped(5, 1, 0) == 0);
 }
 
+void the_music_goes_on_where_it_was() {
+  using std::chrono::seconds;
+  CHECK(board::song_id("a.mp3") == board::song_id("a.mp3") && board::song_id("a.mp3") != board::song_id("b.mp3"));
+  CHECK(board::song_id("") > 0 && board::song_id("\xc5\x82.mp3") > 0);
+  CHECK(board::byte_at(100, 1100, seconds{5}, seconds{10}) == 600);
+  CHECK(board::byte_at(100, 1100, seconds{0}, seconds{10}) == 100);
+  // A place at the end or past it, a song of no length, and a kept number that is wrong: from the start.
+  CHECK(board::byte_at(100, 1100, seconds{10}, seconds{10}) == 100);
+  CHECK(board::byte_at(100, 1100, seconds{-5}, seconds{10}) == 100);
+  CHECK(board::byte_at(100, 1100, seconds{5}, seconds{0}) == 100 && board::byte_at(9, 3, seconds{5}, seconds{10}) == 9);
+  // A file of 2 GB: nothing overflows on the way.
+  CHECK(board::byte_at(0, 2'000'000'000, seconds{40'000}, seconds{80'000}) == 1'000'000'000);
+}
+
+void a_place_is_written_rarely() {
+  using std::chrono::seconds;
+  const board::song_place kept{.song = 7, .played = seconds{30}};
+  const auto worth = [&](int song, int played, bool playing) {
+    return board::is_worth_keeping({.song = song, .played = seconds{played}}, kept, playing);
+  };
+  CHECK(!worth(7, 31, true) && !worth(7, 89, true) && worth(7, 90, true));
+  CHECK(worth(7, 31, false) && !worth(7, 30, false));    // a pause, once
+  CHECK(worth(8, 30, true) && worth(7, 29, true));       // another song, and the same one from its start
+}
+
 }  // namespace
 
 int main() {
+  the_music_goes_on_where_it_was();
+  a_place_is_written_rarely();
   the_ring_keeps_the_order_across_its_end();
   a_skip_throws_away_what_waits();
   two_channels_become_one();

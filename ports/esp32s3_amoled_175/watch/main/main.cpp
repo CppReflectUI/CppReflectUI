@@ -15,8 +15,10 @@
 #include <amoled_175.hpp>
 #include <card.hpp>
 #include <clock.hpp>
+#include <flash.hpp>
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
+#include <crui/keep.hpp>
 #include <crui/touch.hpp>
 #include <crui/signal.hpp>
 #include <crui/task.hpp>
@@ -134,7 +136,7 @@ constexpr board::note chime[]{{1568, 90ms}, {2093, 140ms}};
 constexpr int looks_a_ring = 4;  // the ring lasts one second, and the phone is looked at four times in it
 constinit int looks_to_ring = 0;
 
-board::loudness how_loud() { return {static_cast<std::uint8_t>(watch::volume.get().value)}; }
+board::loudness how_loud() { return {static_cast<std::uint8_t>(watch::kept.volume.get().value)}; }
 
 // Called at each look at the phone.
 void sound_what_is_asked() {
@@ -177,8 +179,20 @@ crui::task<> follow_the_phone() {
     sound_what_is_asked();
     show_the_weather();
     follow_the_wifi();
-    if (const auto now = board::local_time()) write_the_time(*now);
+    if (const auto now = board::local_time()) {
+      write_the_time(*now);
+      watch::set_day(std::chrono::floor<std::chrono::days>(std::chrono::sys_seconds{*now}));
+    }
   }
+}
+
+// What the quick settings switch on the board: each runs at the start and at every change.
+void follow_the_switches(board::amoled_175& panel) {
+  static board::amoled_175* const lit = &panel;
+  static crui::effect light{[](crui::percent to) { lit->shine(to); }, watch::panel_light};
+  static crui::effect phone{[](bool on) { board::let_the_phone_in(on); }, watch::kept.phone};
+  light.start();
+  phone.start();
 }
 
 // How full the battery is changes slowly, and a charger is seen after a few seconds.
@@ -203,10 +217,15 @@ extern "C" void app_main() {
   if (display == nullptr) return;
   static crui::encoder knob{*display, panel};  // before the widgets: they join its focus order
   static crui::touch finger{*display, panel};  // two fingers: the panel reads the chip's whole report
+  static board::flash store{"settings"};
+  watch::kept.street_names = watch::map_names::half_again;  // on this panel, until the wearer chooses
+  static crui::keeper keeps{store, watch::kept};            // before the watch starts from them
   if (!watch::start(display->screen())) return;
+  follow_the_switches(panel);
   board::start_phone();
   const bool speaker = board::start_sound();
   board::start_net();
+  watch::seed_the_dice(board::by_chance());
   board::start_clock();
   board::start_place();
   const bool card = board::start_card().has_value();

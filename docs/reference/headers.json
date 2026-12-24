@@ -16,6 +16,7 @@
   "crui/gesture.hpp": ["swiped", "hold", "dragged", "per_second", "drag_speed", "drag_options", "with_finger", "against_finger", "with_pinch", "with_twist"],
   "crui/icons.hpp": ["glyph", "glyphs", "icon"],
   "crui/image.hpp": ["image_file", "mask_file", "image_of", "decoded_image", "image_object"],
+  "crui/keep.hpp": ["keeper", "state_between", "kept_store", "keep_options"],
   "crui/list.hpp": ["list", "each", "each_visible", "list_error", "bind", "row_view", "visible_options"],
   "crui/look.hpp": ["look", "design_of", "design", "drawn_font", "font_object", "look_of", "font_of", "draw"],
   "crui/match.hpp": ["is", "otherwise", "match"],

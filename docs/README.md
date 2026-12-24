@@ -43,6 +43,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Values and units](values.md) | Typed property values, measures with mp-units, angles in the unit LVGL means, and LVGL's values by name |
 | [Where a tree lives](mounting.md) | Mounting a tree in a variable or a global, unmounting it, pages that follow a state, and one slot for one of several trees |
 | [Screens with a way back](navigation.md) | A history of screens: one gesture leads back from each, and a screen that leaves cleans up |
+| [Settings that outlive a restart](keeping-settings.md) | A struct of states that is read from flash or a file at the start and written after it changed |
 
 ### A screen that changes
 

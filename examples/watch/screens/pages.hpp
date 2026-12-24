@@ -2,6 +2,7 @@
 
 // The pages of the watch. Each is defined in its own file, and the shell shows them.
 
+#include "../state.hpp"
 #include "../tiles.hpp"
 
 #include <crui/crui.hpp>
@@ -9,6 +10,7 @@
 #include <crui/shown.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <optional>
 
 namespace watch {
@@ -134,13 +136,17 @@ map_point map_centre();
 // How large the map draws its street names, which are a part of its tiles: as the tiles have them, or
 // magnified from one zoom further out. The wearer chooses it on the map; a platform keeps it and tells it
 // after a restart.
-enum class map_names { as_drawn, half_again, twice };
 void set_map_names(map_names chosen);
 map_names map_names_chosen();
 void map_holds(int slot, tile which);
 
 // The word the page shows for a sky code.
 const char* sky_of(int code);
+
+// What the watch does with its settings before any page is opened: the alarm looks at the clock, and the timer
+// stands at the wearer's time. The frame calls them once.
+void watch_for_the_alarm();
+void set_the_timer();
 
 // What the platform's speaker is asked for. The ring goes on while the alarm rings or the timer
 // is up; a chime is asked for once, by a notification that is shown at once. Neither while the
@@ -149,7 +155,13 @@ bool rings_now();
 bool take_a_chime();
 int breaths_taken();
 int glasses_drunk();
+
+// The day it is where the wearer is: the glasses of another day are counted no more.
+void set_day(std::chrono::sys_days today);
 int dice_face();
+
+// Where the die's row of numbers starts: the platform gives a number that nobody can foresee.
+void seed_the_dice(std::uint32_t with);
 const char* sums_result();
 
 // Whether the wearer asked, on the page about the watch, to forget the paired phone: true once

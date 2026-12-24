@@ -211,6 +211,11 @@ add_test(NAME shown_direction COMMAND shown_direction A:${CMAKE_CURRENT_SOURCE_D
                                                       A:${CMAKE_CURRENT_SOURCE_DIR}/ref/shown_direction_back.png
                                                       A:${CMAKE_CURRENT_SOURCE_DIR}/ref/shown_direction_top.png)
 cppreflectui_test(shown_kept)
+# Settings that outlive the program: crui::keeper over a store that the test holds.
+cppreflectui_test(keep)
+add_test(NAME keep_violation_outside
+         COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:keep> -DCASE=outside
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 # A screen with a history: crui::navigator, its pages and the gesture that goes back.
 cppreflectui_test(navigator)
 foreach(case close_home close_no_screen go_no_screen replace_no_screen home_no_screen state_page_on_left)
@@ -1185,6 +1190,17 @@ add_test(NAME example_mounting COMMAND example_mounting)
 add_executable(example_pages ${PROJECT_SOURCE_DIR}/examples/pages/main.cpp)
 target_link_libraries(example_pages PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
 add_test(NAME example_pages COMMAND example_pages)
+# The example of docs/keeping-settings.md: one run sets, the next one finds what was set.
+add_executable(example_keep ${PROJECT_SOURCE_DIR}/examples/keep/main.cpp)
+target_link_libraries(example_keep PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+set(kept_settings ${CMAKE_CURRENT_BINARY_DIR}/example_keep_settings.txt)
+add_test(NAME example_keep_none COMMAND ${CMAKE_COMMAND} -E rm -f ${kept_settings})
+add_test(NAME example_keep COMMAND example_keep ${kept_settings})
+add_test(NAME example_keep_again COMMAND example_keep ${kept_settings} again)
+set_tests_properties(example_keep_none PROPERTIES FIXTURES_SETUP no_kept_settings)
+set_tests_properties(example_keep PROPERTIES FIXTURES_REQUIRED no_kept_settings FIXTURES_SETUP kept_settings)
+set_tests_properties(example_keep_again PROPERTIES FIXTURES_REQUIRED kept_settings)
+
 # Screens with a history: go, replace, close, and the gesture that goes back.
 add_executable(example_navigation ${PROJECT_SOURCE_DIR}/examples/navigation/main.cpp)
 target_link_libraries(example_navigation PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
@@ -1920,6 +1936,16 @@ cppreflectui_compile_fail_message(navigator_bound deleted "crui: a property does
 cppreflectui_compile_fail_message(navigator_unknown_edge constexpr "crui::swipe_from has no edge 'botom'. Its edges: left, top, right, bottom.")
 cppreflectui_compile_fail_message(navigator_no_depth constexpr "crui::swipe_from: the depth of the edge is more than nothing: crui::swipe_from(\"bottom\", 24 * crui::px).")
 cppreflectui_compile_fail_message(navigator_page_on_left_in_arm static_assert "crui::shown: a page of another file takes its .on_left in its own file: constinit const crui::page home_page = crui::page_of<ui, {.on_left = &f}>;")
+# Settings that outlive the program (crui/keep.hpp).
+cppreflectui_compile_fail_message(keep_no_range static_assert "crui::keeper: `volume` is a number with no range, so a wrong number in the store could not be told from a right one. Say what it may be: crui::state_between<crui::counter, 0, 100>.")
+cppreflectui_compile_fail_message(keep_no_state static_assert "crui::keeper: `volume` is no crui::state. A struct of settings holds states only: crui::state<crui::counter> volume{crui::counter{40}};")
+cppreflectui_compile_fail_message(keep_text static_assert "crui::keeper: `name` holds a text, a colour or a length, and a store keeps numbers. Keep what it is made from: a number, a bool or an enum.")
+cppreflectui_compile_fail_message(keep_long_name static_assert "crui::keeper: `notifications_on` has a name of more than 15 characters, and its name is the key of the store. Give it a shorter one.")
+cppreflectui_compile_fail_message(keep_nothing static_assert "crui::keeper keeps a struct whose members are states: struct settings { crui::state<bool> muted{false}; }; constinit settings set; crui::keeper keeps{store, set};")
+cppreflectui_compile_fail_message(state_between_bool static_assert "crui::state_between says what a number may be. A bool and an enum know their values: leave the range out, crui::state<bool> muted{false};")
+cppreflectui_compile_fail_message(state_between_reversed static_assert "crui::state_between<T, Least, Most>: Least is more than Most, so no number is in between.")
+cppreflectui_compile_fail(state_between_start "contract predicate is false in constant expression")
+cppreflectui_compile_fail_message(missing_header_keeper static_assert "crui::keeper is in <crui/keep.hpp>: add #include <crui/keep.hpp>")
 cppreflectui_compile_fail_message(missing_header_navigator static_assert "crui::navigator is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>")
 cppreflectui_compile_fail_message(missing_header_swipe_from deleted "crui::swipe_from is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>")
 cppreflectui_compile_fail(page_of_wrong_front "the function of .on_front takes the crui::held of another tree than the page.s")

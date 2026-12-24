@@ -69,11 +69,13 @@ crui::task<> previous(crui::scenario& s, stage on) {
 
 crui::task<> louder(crui::scenario& s, stage on) {
   co_await open_the_player(s, on);
-  const int before = volume.get().value;
+  const int before = kept.volume.get().value;
   const auto quiet = crui::encode_png(on.display.screen());
   s.step("Turn the bezel two steps");
   co_await turn(on, 2);
-  s.expect("The volume is two steps louder", volume.get().value == before + 2 * volume_step.value);
+  s.expect(
+    "The volume is two steps louder", kept.volume.get().value == before + 2 * volume_step.value
+  );
   s.expect("The face shows it", crui::encode_png(on.display.screen()) != quiet);
   const music_wishes wished = take_music_wishes();
   s.expect("The track stays", !wished.play && wished.steps == 0 && shows(on, "SLOW RIVER"));

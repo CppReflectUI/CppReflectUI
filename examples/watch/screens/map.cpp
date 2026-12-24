@@ -554,6 +554,7 @@ void set_map_names(map_names chosen) {
   const map_point from   = home;
   const int steps        = coarser();
   names                  = chosen;
+  kept.street_names      = chosen;
   names_as_drawn         = chosen == map_names::as_drawn;
   names_half_again       = chosen == map_names::half_again;
   names_twice            = chosen == map_names::twice;

@@ -18,13 +18,11 @@ using namespace crui::units;
 
 //! [water]
 constexpr crui::counter goal{8};
-constexpr crui::counter most{12};
-constinit crui::state glasses{crui::counter{0}};
 
 void drink(crui::counter by) {
-  glasses.update([&](crui::counter n) {
+  kept.glasses.update([&](crui::counter n) {
     const int to = n.value + by.value;
-    return crui::counter{to < 0 ? 0 : to > most.value ? most.value : to};
+    return crui::counter{to < 0 ? 0 : to > most_glasses.value ? most_glasses.value : to};
   });
 }
 
@@ -40,7 +38,7 @@ constexpr auto water = crui::group(
     .clickable = false,
     .range     = {0, goal.value},
     .rotation  = 270 * crui::deg,
-    .value     = crui::bind(glasses),
+    .value     = crui::bind(kept.glasses),
     .style     = crui::look<"ring"> | crui::style({.arc_rounded = false}) |
              crui::on("indicator", {.arc_rounded = false}),
   }),
@@ -48,7 +46,7 @@ constexpr auto water = crui::group(
   crui::group(
     {.style = crui::look<"safe">},
     crui::label({.text = "GLASSES OF 8", .style = crui::look<"muted"> | label_text}),
-    crui::label({.text = crui::bind(glasses, "{}"), .style = reading_text}),
+    crui::label({.text = crui::bind(kept.glasses, "{}"), .style = reading_text}),
     crui::group(
       {.size = {crui::size_content, crui::size_content}, .style = crui::look<"buttons">},
       crui::button(
@@ -68,6 +66,15 @@ constexpr auto water = crui::group(
 
 constinit const crui::page water_page = crui::page_of<water>;
 
-int glasses_drunk() { return glasses.get().value; }
+int glasses_drunk() { return kept.glasses.get().value; }
+
+// The day comes from a phone or a time server: one that no calendar has is not taken. What was drunk before the
+// watch knew any day counts for the first one it is told.
+void set_day(std::chrono::sys_days today) {
+  const auto number = today.time_since_epoch().count();
+  if (number < 1 || number > last_day || number == kept.glasses_day.get().value) return;
+  if (kept.glasses_day.get().value != 0) kept.glasses = crui::counter{0};
+  kept.glasses_day = crui::counter{static_cast<int>(number)};
+}
 
 }  // namespace watch

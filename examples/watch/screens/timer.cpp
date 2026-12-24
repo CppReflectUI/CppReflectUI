@@ -26,15 +26,9 @@ using namespace crui::units;
 constexpr unsigned seconds_a_minute = 60;
 constexpr unsigned minutes_shown    = 100;  // two digits of minutes
 constexpr crui::counter shortest{1};
-constexpr crui::counter longest{60};
 
-constexpr crui::counter at_first{5};
-
-constinit crui::state minutes{at_first};  // what the wearer set
-constinit crui::state left{
-  crui::counter{at_first.value * static_cast<int>(seconds_a_minute)}
-};                                // seconds
-constinit crui::state up{false};  // the time is up, until the wearer says so
+constinit crui::state left{crui::counter{0}};  // seconds
+constinit crui::state up{false};               // the time is up, until the wearer says so
 constinit crui::computed stopped{[](bool runs) { return !runs; }, timer_runs};
 constinit crui::computed heading{[](bool is_up) { return is_up ? "TIME IS UP" : "TIMER"; }, up};
 
@@ -55,17 +49,17 @@ constinit crui::effect reading_follows{&show, left};
 
 void wind_up() {
   up   = false;
-  left = crui::counter{minutes.get().value * static_cast<int>(seconds_a_minute)};
+  left = crui::counter{kept.timer.get().value * static_cast<int>(seconds_a_minute)};
 }
 
 // A step of the bezel is a minute more or less, while the timer stands.
 void turned(crui::counter steps) {
   if (timer_runs.get()) return;
-  const int to = minutes.get().value + steps.value;
-  minutes      = crui::counter{
-    to < shortest.value  ? shortest.value
-         : to > longest.value ? longest.value
-                              : to
+  const int to = kept.timer.get().value + steps.value;
+  kept.timer   = crui::counter{
+    to < shortest.value        ? shortest.value
+      : to > longest_timer.value ? longest_timer.value
+                                 : to
   };
   wind_up();
 }
@@ -126,12 +120,14 @@ constexpr auto timer = crui::group(
 );
 //! [timer]
 
-// The reading follows its state from the first time the screen is opened.
-void begin(crui::held<timer>) { reading_follows.start(); }
-
 }  // namespace
 
-constinit const crui::page timer_page = crui::page_of<timer, {.on_shown = &begin}>;
+constinit const crui::page timer_page = crui::page_of<timer>;
+
+void set_the_timer() {
+  wind_up();
+  reading_follows.start();
+}
 
 int timer_seconds() { return left.get().value; }
 bool timer_is_up() { return up.get(); }

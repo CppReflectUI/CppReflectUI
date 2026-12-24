@@ -24,7 +24,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
                scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
                scenarios/messages.cpp scenarios/buttons.cpp
-               scenarios/music.cpp scenarios/running.cpp scenarios/wifi.cpp)
+               scenarios/music.cpp scenarios/running.cpp scenarios/wifi.cpp scenarios/settings.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
 set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_battery face_steps face_unknown face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
@@ -34,7 +34,7 @@ set(scenarios face_quick_settings face_torch face_volume face_volume_buttons fac
     music_pause_and_next music_previous music_volume music_goes_on music_none
     running_song running_paused running_all
     wifi_join wifi_refused wifi_wrong_group wifi_open_and_forget)
-add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios})
+add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios} settings_set settings_kept)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   set(runs ${CMAKE_CURRENT_BINARY_DIR}/scenario_runs)
@@ -44,6 +44,18 @@ if(Python3_FOUND)
              COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
                      --log ${runs}/${scenario}.log --run $<TARGET_FILE:watch_scenarios> ${scenario})
   endforeach()
+  # A restart: two processes with one file of settings between them, the second after the first.
+  set(settings ${runs}/settings.txt)
+  add_test(NAME watch_settings_none COMMAND ${CMAKE_COMMAND} -E rm -f ${settings})
+  set_tests_properties(watch_settings_none PROPERTIES FIXTURES_SETUP no_settings)
+  foreach(scenario settings_set settings_kept)
+    add_test(NAME watch_scenario_${scenario}
+             COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
+                     --log ${runs}/${scenario}.log
+                     --run $<TARGET_FILE:watch_scenarios> --kept ${settings} ${scenario})
+  endforeach()
+  set_tests_properties(watch_scenario_settings_set PROPERTIES FIXTURES_REQUIRED no_settings FIXTURES_SETUP settings_set)
+  set_tests_properties(watch_scenario_settings_kept PROPERTIES FIXTURES_REQUIRED settings_set)
 endif()
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")

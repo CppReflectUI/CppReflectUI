@@ -78,6 +78,7 @@ inline constexpr fallback fallbacks[] = {
     {"pointer"sv, "crui/pointer.hpp"sv},     {"most_pointer_samples"sv, "crui/pointer.hpp"sv},
     {"touch"sv, "crui/touch.hpp"sv},
     {"shown"sv, "crui/shown.hpp"sv},         {"when"sv, "crui/shown.hpp"sv},
+    {"keeper"sv, "crui/keep.hpp"sv},
     {"navigator"sv, "crui/navigator.hpp"sv}, {"swipe_from"sv, "crui/navigator.hpp"sv},
     {"swiped"sv, "crui/gesture.hpp"sv},      {"hold"sv, "crui/gesture.hpp"sv},
     {"dragged"sv, "crui/gesture.hpp"sv},
@@ -244,6 +245,16 @@ struct tree_arm {
   static_assert(header_missing<T>, "crui::is<...>(tree) is an arm of crui::shown, in <crui/shown.hpp>: add #include <crui/shown.hpp>");
 };
 }  // namespace detail
+
+// crui/keep.hpp
+template <class S>
+class keeper {
+  static_assert(detail::header_missing<S>, "crui::keeper is in <crui/keep.hpp>: add #include <crui/keep.hpp>");
+
+ public:
+  template <class Store>
+  keeper(Store&, S&);
+};
 
 // crui/navigator.hpp
 template <class E>
