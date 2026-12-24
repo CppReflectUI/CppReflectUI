@@ -24,7 +24,7 @@
       "name": "host-v10",
       "inherits": "host",
       "cacheVariables": {
-        "CPPREFLECTUI_LVGL_REF": "53819fe4fd3f3a767420743cbfdb2816f3928931"
+        "CPPREFLECTUI_LVGL_REF": "d403cb9014fa8812cf890880a255cadae77f5ddb"
       }
     },
     {

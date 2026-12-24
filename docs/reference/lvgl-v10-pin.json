@@ -123,10 +123,10 @@
     {"name": "on_hover_leave", "kind": "event"},
     {"name": "on_hover_over", "kind": "event"},
     {"name": "on_indev_reset", "kind": "event"},
+    {"name": "on_indev_sample", "kind": "event"},
     {"name": "on_insert", "kind": "event"},
     {"name": "on_invalidate_area", "kind": "event"},
     {"name": "on_key", "kind": "event"},
-    {"name": "on_layout_changed", "kind": "event"},
     {"name": "on_leave", "kind": "event"},
     {"name": "on_long_pressed", "kind": "event"},
     {"name": "on_long_pressed_repeat", "kind": "event"},
@@ -165,7 +165,6 @@
     {"name": "on_triple_clicked", "kind": "event"},
     {"name": "on_turned", "kind": "event"},
     {"name": "on_unchecked", "kind": "event"},
-    {"name": "on_update_layout_completed", "kind": "event"},
     {"name": "on_value_changed", "kind": "event"},
     {"name": "on_vsync", "kind": "event"},
     {"name": "on_vsync_request", "kind": "event"}
@@ -232,6 +231,8 @@
     "label": [
     {"name": "long_mode", "kind": "property", "sets": "lv_label_set_long_mode", "takes": [{"write": "one of the enum's names, in quotes", "enum": "lv_label_long_mode_t"}]},
     {"name": "max_lines", "kind": "property", "sets": "lv_label_set_max_lines", "takes": [{"write": "a whole number (not bool, not floating point)"}]},
+    {"name": "offset_x", "kind": "property", "sets": "lv_label_set_offset_x", "takes": [{"write": "a width or x (120 * crui::px, 50 * crui::pct or crui::size_content, not a vertical length)"}]},
+    {"name": "offset_y", "kind": "property", "sets": "lv_label_set_offset_y", "takes": [{"write": "a height or y (120 * crui::px, 50 * crui::pct or crui::size_content, not a horizontal length)"}]},
     {"name": "recolor", "kind": "property", "sets": "lv_label_set_recolor", "takes": [{"write": "true or false"}]},
     {"name": "text", "kind": "property", "sets": "lv_label_set_text", "takes": [{"write": "const char*"}]},
     {"name": "text_selection_end", "kind": "property", "sets": "lv_label_set_text_selection_end", "takes": [{"write": "a whole number (not bool, not floating point)"}]},

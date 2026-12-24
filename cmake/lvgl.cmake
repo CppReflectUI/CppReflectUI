@@ -71,7 +71,7 @@ if(CPPREFLECTUI_PAGE_MEMORY)
   # object file, and a script writes them into a header of numbers. The lists of widgets are kept by hand.
   if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
     set(page_sizes v9_6)
-  elseif(CPPREFLECTUI_LVGL_REF STREQUAL "53819fe4fd3f3a767420743cbfdb2816f3928931")
+  elseif(CPPREFLECTUI_LVGL_REF STREQUAL "d403cb9014fa8812cf890880a255cadae77f5ddb")
     set(page_sizes v10)
   else()
     message(FATAL_ERROR "CPPREFLECTUI_PAGE_MEMORY: no list of widget sizes for LVGL ${CPPREFLECTUI_LVGL_REF}. "

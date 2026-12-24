@@ -8,14 +8,14 @@ So the text is a model-made summary of the API JSON: treat as `source` with that
 
 LVGL published four advisories on 2026-12-16 with [v9.6.1](https://github.com/lvgl/lvgl/releases/tag/v9.6.1), which fixes them. The project builds against v9.6.1 since 2026-12-24. Marks: `source` for all of it: the advisories, the release and LVGL's history were read through GitHub's API.
 
-| Advisory | Severity | What | Needs | Our builds of v9.6.0 | v10 pin `53819fe4` (2026-11-11) |
+| Advisory | Severity | What | Needs | Our builds of v9.6.0 | v10 pin `d403cb90` (2026-12-14) |
 |---|---|---|---|---|---|
-| [GHSA-727h-pcmp-4wh2](https://github.com/lvgl/lvgl/security/advisories/GHSA-727h-pcmp-4wh2) | medium | Heap overflow in the GIF decoder | `LV_USE_GIF` | Not built | Not fixed (the fix is of 2026-11-16), not built |
-| [GHSA-7v3h-5xf7-w737](https://github.com/lvgl/lvgl/security/advisories/GHSA-7v3h-5xf7-w737) | medium | Heap overflow when an indexed `.bin` picture is loaded | `LV_BIN_DECODER_RAM_LOAD` | Not built | Not fixed (the fixes, [#11103](https://github.com/lvgl/lvgl/pull/11103) and [#11102](https://github.com/lvgl/lvgl/pull/11102), are of 2026-12-03 and 2026-12-04), not built |
-| [GHSA-ppfh-jjp4-qwpr](https://github.com/lvgl/lvgl/security/advisories/GHSA-ppfh-jjp4-qwpr) | medium | Out-of-bounds reads in the loader of binary fonts | a font file from outside | Built, never called by our headers | Not fixed (2026-11-25), never called |
+| [GHSA-727h-pcmp-4wh2](https://github.com/lvgl/lvgl/security/advisories/GHSA-727h-pcmp-4wh2) | medium | Heap overflow in the GIF decoder | `LV_USE_GIF` | Not built | Fixed (2026-11-16), not built |
+| [GHSA-7v3h-5xf7-w737](https://github.com/lvgl/lvgl/security/advisories/GHSA-7v3h-5xf7-w737) | medium | Heap overflow when an indexed `.bin` picture is loaded | `LV_BIN_DECODER_RAM_LOAD` | Not built | Fixed ([#11103](https://github.com/lvgl/lvgl/pull/11103) and [#11102](https://github.com/lvgl/lvgl/pull/11102), 2026-12-03 and 2026-12-04), not built |
+| [GHSA-ppfh-jjp4-qwpr](https://github.com/lvgl/lvgl/security/advisories/GHSA-ppfh-jjp4-qwpr) | medium | Out-of-bounds reads in the loader of binary fonts | a font file from outside | Built, never called by our headers | Fixed (2026-11-25), never called |
 | [GHSA-j4m6-rm4m-6j95](https://github.com/lvgl/lvgl/security/advisories/GHSA-j4m6-rm4m-6j95) | low | One byte read past a file in memory | `LV_USE_FS_MEMFS` | Built with `CPPREFLECTUI_JPEG`: `crui::encoded_image` reads a JPEG through it | Fixed (`cba88f6e` is in the pin) |
 
-A program that turns on one of these through `CPPREFLECTUI_LVGL_DEFINITIONS` on the v10 pin is exposed to the first three. The rest of this page is the sweep of 2026-11-16 and speaks of v9.6.0.
+The pin before it, `53819fe4`, had only the last fix. The rest of this page is the sweep of 2026-11-16 and speaks of v9.6.0.
 
 ## What we build against (read from the repo, source)
 - LVGL v9.6.0 tag (cmake/lvgl.cmake); v10 pin is a commit, presumably 93f4c4b21a16f0ae108333066297e3acb48a0179 in build/host-v10/_deps/lvgl-src (rev-parse; that dir is a checkout of the pin).
