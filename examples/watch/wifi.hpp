@@ -43,6 +43,8 @@ struct wifi_told {
 };
 
 void set_wifi(std::span<const wifi_told> networks, bool looking);
+// Wi-Fi did not start: nothing will be looked for until the next start of the watch.
+void set_no_wifi();
 
 // What the wearer wants of the platform since it last took it.
 struct wifi_join {
@@ -80,6 +82,7 @@ inline constinit crui::list<wifi_network, most_networks> networks;
 
 inline constinit crui::state wifi_joined{false};
 inline constinit crui::state<const char*> wifi_note{""};
+inline constinit crui::state<const char*> wifi_hint{"A 5 GHz network is not heard by this watch."};
 
 // The network the wearer chose, as its page shows it.
 inline constinit crui::state<const char*> chosen_name{""};

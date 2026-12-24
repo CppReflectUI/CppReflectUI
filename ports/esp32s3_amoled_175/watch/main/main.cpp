@@ -13,6 +13,7 @@
 #include "screens/pages.hpp"
 #include "shell.hpp"
 #include "state.hpp"
+#include "wifi.hpp"
 
 #include <amoled_175.hpp>
 #include <card.hpp>
@@ -238,7 +239,7 @@ extern "C" void app_main() {
   follow_the_switches(panel);
   board::start_phone();
   const bool speaker = board::start_sound();
-  board::start_net();
+  if (!board::start_net()) watch::set_no_wifi();
   watch::seed_the_dice(board::by_chance());
   board::start_clock();
   board::start_place();

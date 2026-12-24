@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch`: when Wi-Fi did not start, its page says so and what helps, in place of LOOKING... for ever
 - `examples/watch` on the ESP32-S3 board is worn with USB-C at 6 o'clock and the buttons at 12: the panel turns the picture by a quarter, and the touch follows
 - `examples/watch`: the title of an entry of the agenda shows its small Polish letters, which were empty boxes. Every font for text now draws one list of letters, `examples/watch/letters.hpp`
 - `examples/watch` on the ESP32-S3 board reads the calendar and the weather also while the chip's own RAM is short: the cipher and the hashes of TLS run in software, because the chip's units need memory that was not there

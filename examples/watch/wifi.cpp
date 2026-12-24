@@ -92,6 +92,8 @@ void show_chosen(wifi_is is, bool known, bool open) {
   cannot_forget        = !known;
 }
 
+constinit bool wifi_runs = true;
+
 // A row stays where it is while the list is open, so that none moves away under a finger.
 void put_in_the_list(const wifi_told& told, std::size_t wanted) {
   const wifi_network row = row_of(told);
@@ -129,6 +131,12 @@ void set_wifi(std::span<const wifi_told> told, bool looking) {
   wifi_note = looking ? "LOOKING..." : told.empty() ? "NO NETWORK IN REACH" : "WI-FI";
 }
 
+void set_no_wifi() {
+  wifi_runs = false;
+  wifi_note = "NO WI-FI";
+  wifi_hint = "Wi-Fi did not start. Restart the watch.";
+}
+
 wifi_wishes take_wifi_wishes() {
   if (std::exchange(word_taken, false)) told_word.fill(0);
   word_taken = waiting.join.has_value();
@@ -154,6 +162,7 @@ void set_sample_wifi() { tell_the_samples(wifi_is::locked); }
 void refuse_the_sample_network() { tell_the_samples(wifi_is::refused); }
 
 void look_for_networks() {
+  if (!wifi_runs) return;
   waiting.look = true;
   if (networks.empty()) wifi_note = "LOOKING...";
 }
