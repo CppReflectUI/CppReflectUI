@@ -131,6 +131,7 @@
       "title": "The program",
       "pages": [
         "application.md",
+        "shipped-text.md",
         "input.md",
         "encoder.md",
         "gestures.md",

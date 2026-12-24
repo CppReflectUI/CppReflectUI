@@ -260,6 +260,9 @@ target_link_libraries(fonts_split PRIVATE cppreflectui::cppreflectui cppreflectu
 add_test(NAME fonts_split COMMAND fonts_split)
 # The build checks that every font a program names has a file that draws it (tools/check_fonts.py).
 add_test(NAME check_fonts_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_fonts.py)
+# A program can forbid texts in what it ships (cmake/forbid_text.cmake).
+add_test(NAME check_no_text_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_no_text.py)
+add_test(NAME list_sample_texts_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_list_sample_texts.py)
 add_test(NAME check_fonts_program
          COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_fonts.py ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_main.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_label.cpp ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_small.cpp)

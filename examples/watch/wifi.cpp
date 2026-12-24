@@ -145,6 +145,7 @@ wifi_wishes take_wifi_wishes() {
 
 namespace {
 
+// sample: begin
 void tell_the_samples(wifi_is of_new) {
   const wifi_told samples[] = {
     {{1}, "Home upstairs", wifi_is::joined, 3, true, false},
@@ -154,12 +155,15 @@ void tell_the_samples(wifi_is of_new) {
   };
   set_wifi(samples, false);
 }
+// sample: end
 
 }  // namespace
 
+// sample: begin
 void set_sample_wifi() { tell_the_samples(wifi_is::locked); }
 
 void refuse_the_sample_network() { tell_the_samples(wifi_is::refused); }
+// sample: end
 
 void look_for_networks() {
   if (!wifi_runs) return;

@@ -59,6 +59,14 @@ if(Python3_FOUND)
   set_tests_properties(watch_scenario_settings_set PROPERTIES FIXTURES_REQUIRED no_settings FIXTURES_SETUP settings_set)
   set_tests_properties(watch_scenario_settings_kept PROPERTIES FIXTURES_REQUIRED settings_set)
 endif()
+# The list of sample texts that a board's build refuses is written from the sources: this fails for sample
+# code that is not marked as such (sample_texts.cmake).
+if(Python3_FOUND)
+  include(sample_texts.cmake)
+  add_test(NAME watch_sample_texts
+           COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/list_sample_texts.py
+                   --out ${CMAKE_CURRENT_BINARY_DIR}/sample_texts.txt ${watch_sample_text_arguments})
+endif()
 # The pictures are the ones the mock-up is compared with. LVGL v10 may draw other pixels.
 if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
   set_tests_properties(example_watch PROPERTIES FIXTURES_SETUP watch_pictures)

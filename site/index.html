@@ -568,6 +568,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <li><strong>Runtime JSON screens</strong> and patches by id</li>
         <li><strong>Agent kit</strong>: tree dump, PNG screenshot, MCP server in the host program</li>
         <li><strong>Project settings</strong> in one JSON file for the whole program: <code>"allow": {"threads": false}</code> makes every part of CppReflectUI that needs threads a compile error that names the key</li>
+        <li><strong>Text that must not ship</strong>: a build fails when its program holds a listed text, such as sample data</li>
         <li><strong>Editor support</strong>: completion, documentation and marks on mistakes in clangd, from one CMake line</li>
         <li><strong>Example ports</strong>: 85 of LVGL's own examples, pixel for pixel with the C original, and two UIs of other frameworks: a <a href="#port-slint">Slint printer panel</a> and a <a href="#port-qt">Qt treadmill panel</a></li>
         <li><strong>A whole application</strong>: <a href="docs/watch.html">a watch on a round display</a>, <!-- number: count.watch_screens -->24<!-- /number --> screens turned by a bezel and moved by a finger, each with a picture a test compares</li>

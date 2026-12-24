@@ -1073,7 +1073,9 @@ A song, the timer and the stopwatch go on when the wearer leaves their screens. 
 // The song: whether it plays, how far it is, and whether the face shows it. A song that is paused stays there
 // for a while.
 inline constinit crui::state song_plays{false};
+// sample: begin
 inline constinit crui::state<const char*> song_played{"1:44"};
+// sample: end
 inline constinit crui::state song_on_the_face{false};
 
 // The timer: whether it runs down, and the time left.
@@ -1397,7 +1399,7 @@ Then, in the CppReflectUI checkout, with the board on USB:
 idf.py -C ports/esp32s3_amoled_175/watch -B build/esp32s3-watch build flash monitor
 ```
 
-The build downloads LVGL, at the release CppReflectUI pins, and the board's drivers, at the versions the project's `dependencies.lock` pins. `idf.py` takes `-p <port>` when it does not find the board by itself. `tools/esp32s3-run.sh` builds without flashing and prints the sizes of the program.
+The build downloads LVGL, at the release CppReflectUI pins, and the board's drivers, at the versions the project's `dependencies.lock` pins. `idf.py` takes `-p <port>` when it does not find the board by itself. `tools/esp32s3-run.sh` builds without flashing and prints the sizes of the program. The build fails when the image holds a sample text of the desk's watch that is not listed as known ([Text that must not ship](shipped-text.md)).
 
 What the board fills in needs something beside it:
 

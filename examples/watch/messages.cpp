@@ -60,6 +60,7 @@ void dismiss_the_open_message() {
   clear_message(id);
 }
 
+// sample: begin
 void receive_samples() {
   static constexpr message samples[] = {
     {{1}, "MESSAGES", "ANNA", "Running ten minutes late, start without me."},
@@ -68,6 +69,7 @@ void receive_samples() {
   };
   for (const message& m : samples) receive(m, false);
 }
+// sample: end
 
 std::optional<message_id> take_a_dismissal() {
   if (waiting_count == 0) return std::nullopt;

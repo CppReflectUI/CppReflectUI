@@ -195,11 +195,13 @@ void set_battery(std::optional<battery_told> told) {
   battery_known          = told.has_value();
 }
 
+// sample: begin
 void set_sample_day() {
   clock = "10:09";
   date  = "THU 10 DEC";
   set_steps(6420);
   set_battery(battery_told{.percent = 82, .charging = false});
 }
+// sample: end
 
 }  // namespace watch
