@@ -110,6 +110,12 @@ From the [board's page at Waveshare](https://www.waveshare.com/wiki/ESP32-S3-Tou
 - Measured on the board, 2026-12-21, with a card the owner put in (14,832 MiB, FAT32): one-bit SDMMC with the clock on GPIO 2, the command on GPIO 1 and data line 0 on GPIO 3 mounts in 43 ms, with GPIO 41 (the card's fourth data line) held high. A test file of 64 KiB was written in 54 ms and read back in 35 ms, compared equal and deleted. Mark: measured. The watch never formats a card: when the mount fails the console says why and the card is formatted as FAT32 on a computer.
 
 
+### The picture turned by a quarter
+
+- The panel's controller turns the picture itself: the driver `esp_lcd_co5300` has `esp_lcd_panel_swap_xy` and `esp_lcd_panel_mirror` for the bus of the board since [v2.1.0](https://components.espressif.com/components/espressif/esp_lcd_co5300/versions/2.1.0/changelog). Exchanged and mirrored in x, the picture is upright with USB-C at 6 o'clock. Seen by the owner on the board: turned and not mirrored, and a page that slides moves smoothly. Mark: `measured`, 2026-12-24. The watch composes and sends a frame as before, so nothing is spent on the turn.
+- The glass begins at column 6 of a memory of 480 columns, by the vendor's start-up commands (columns 6 to 471). Turned, the picture's lines go to these columns from the far end, so the gap of the lines is 480 - 466 - 6 = 8. With a gap of 6 a black line stood near the edge of the glass; with 8 the owner sees none, and touch follows the finger. Mark: `measured`, 2026-12-24.
+- The case is why: its battery and its antenna lie at 9 and 3 o'clock, where USB-C, the card and the buttons were.
+
 ### Two fingers on the board's touch chip
 
 Measured on the board, 2026-12-20, with a local trial build; mark: measured.

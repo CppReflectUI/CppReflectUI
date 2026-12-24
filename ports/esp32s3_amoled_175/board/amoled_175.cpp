@@ -55,8 +55,11 @@ constexpr spi_host_device_t panel_bus = SPI2_HOST;
 constexpr gpio_num_t button           = GPIO_NUM_0;  // BOOT: it is a button like any other once the chip has started
 constexpr int bits_a_pixel            = 16;
 constexpr int bytes_a_pixel           = bits_a_pixel / 8;
-// The panel's first visible column: its glass begins 6 columns into the controller's memory.
-constexpr int first_column            = 6;
+// The controller's memory is 480 columns wide and the glass begins at the sixth. The watch is worn with USB-C at 6
+// o'clock, so the controller turns the picture by a quarter: a line of it goes to a column, counted from the far end.
+constexpr int memory_columns = 480;
+constexpr int first_column   = 6;
+constexpr int first_line     = memory_columns - across - first_column;
 constexpr std::size_t cache_line      = 64;  // CONFIG_ESP32S3_DATA_CACHE_LINE_64B
 constexpr std::uint32_t look_every_ms = 10;
 // The most lines of one piece sent to the panel. A larger piece goes in parts.
@@ -476,6 +479,12 @@ bool start_button() {
   return ok(gpio_config(&input), "the button");
 }
 
+bool turn_the_picture() {
+  return ok(esp_lcd_panel_set_gap(panel, 0, first_line), "the panel's first line") &&
+         ok(esp_lcd_panel_swap_xy(panel, true), "the picture's turn") &&
+         ok(esp_lcd_panel_mirror(panel, true, false), "the picture's turn");
+}
+
 bool start_panel() {
   ESP_LOGI(tag, "starting the panel");
   free_buffers = xSemaphoreCreateCounting(buffers, buffers);
@@ -511,9 +520,9 @@ bool start_panel() {
   config.bits_per_pixel = bits_a_pixel;
   config.vendor_config  = &vendor;
   return ok(esp_lcd_new_panel_co5300(handle, &config, &panel), "the panel") &&
-         ok(esp_lcd_panel_set_gap(panel, first_column, 0), "the panel's first column") &&
          ok(esp_lcd_panel_reset(panel), "the panel's reset") &&
          ok(esp_lcd_panel_init(panel), "the panel's start") &&
+         turn_the_picture() &&
          ok(esp_lcd_panel_disp_on_off(panel, true), "the panel's light");
 }
 
@@ -730,7 +739,7 @@ void amoled_175::read_two_fingers() {
   const bool read =
     esp_lcd_panel_io_tx_param(touch->io, high, &low, 1) == ESP_OK &&
     (vTaskDelay(pdMS_TO_TICKS(report_pause_ms)), esp_lcd_panel_io_rx_param(touch->io, -1, raw.data(), raw.size())) == ESP_OK;
-  const report_of_points report = read ? points_of(raw, across) : report_of_points{};
+  const report_of_points report = read ? report_turned(points_of(raw, across), across) : report_of_points{};
   // How many fingers the chip hears, each time it changes: never where they are.
   if (report.count != fingers_heard) {
     fingers_heard = report.count;
@@ -760,7 +769,7 @@ void amoled_175::read_touch() {
   esp_lcd_touch_point_data_t at{};
   std::uint8_t fingers = 0;
   const bool touched   = esp_lcd_touch_get_data(touch, &at, &fingers, 1) == ESP_OK && fingers > 0;
-  if (touched) last_ = {std::clamp<int>(at.x, 0, across - 1), std::clamp<int>(at.y, 0, across - 1)};
+  if (touched) last_ = turned({std::clamp<int>(at.x, 0, across - 1), std::clamp<int>(at.y, 0, across - 1)}, across);
   pass(touched);
 }
 
