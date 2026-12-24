@@ -5,7 +5,7 @@ namespace {
 using namespace widgets;
 using namespace crui::units;
 
-// A field and a keyboard under it. The C example does not join them either: the
+// A field and a keyboard under it. The C example of LVGL 9.6 does not join them either: the
 // keyboard writes into the field that has the focus, once an input device gives it.
 constexpr auto ui = crui::group(
   crui::textarea({
