@@ -11,7 +11,7 @@ LVGL published four advisories on 2026-12-16 with [v9.6.1](https://github.com/lv
 | Advisory | Severity | What | Needs | Our builds of v9.6.0 | v10 pin `53819fe4` (2026-11-11) |
 |---|---|---|---|---|---|
 | [GHSA-727h-pcmp-4wh2](https://github.com/lvgl/lvgl/security/advisories/GHSA-727h-pcmp-4wh2) | medium | Heap overflow in the GIF decoder | `LV_USE_GIF` | Not built | Not fixed (the fix is of 2026-11-16), not built |
-| [GHSA-7v3h-5xf7-w737](https://github.com/lvgl/lvgl/security/advisories/GHSA-7v3h-5xf7-w737) | medium | Heap overflow when an indexed `.bin` picture is loaded | `LV_BIN_DECODER_RAM_LOAD` | Not built | Not checked, not built |
+| [GHSA-7v3h-5xf7-w737](https://github.com/lvgl/lvgl/security/advisories/GHSA-7v3h-5xf7-w737) | medium | Heap overflow when an indexed `.bin` picture is loaded | `LV_BIN_DECODER_RAM_LOAD` | Not built | Not fixed (the fixes, [#11103](https://github.com/lvgl/lvgl/pull/11103) and [#11102](https://github.com/lvgl/lvgl/pull/11102), are of 2026-12-03 and 2026-12-04), not built |
 | [GHSA-ppfh-jjp4-qwpr](https://github.com/lvgl/lvgl/security/advisories/GHSA-ppfh-jjp4-qwpr) | medium | Out-of-bounds reads in the loader of binary fonts | a font file from outside | Built, never called by our headers | Not fixed (2026-11-25), never called |
 | [GHSA-j4m6-rm4m-6j95](https://github.com/lvgl/lvgl/security/advisories/GHSA-j4m6-rm4m-6j95) | low | One byte read past a file in memory | `LV_USE_FS_MEMFS` | Built with `CPPREFLECTUI_JPEG`: `crui::encoded_image` reads a JPEG through it | Fixed (`cba88f6e` is in the pin) |
 

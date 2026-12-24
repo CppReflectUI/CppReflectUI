@@ -166,3 +166,19 @@ All of it from 2026-12-23.
 ## Steps
 
 - The driver of the motion chip QMI8658 in [SensorLib](https://github.com/lewisxhe/SensorLib/blob/master/src/SensorQMI8658.hpp) has a pedometer in the chip: configured with CTRL9 command 0x0D in two parts, reset with 0x0F, enabled with bit 4 of CTRL8, a count of 24 bits. The chip is at 0x6B or 0x6A. Mark: `source`, 2026-12-23. The range and the rate it needs, and whether this board's version of the chip has it, are not confirmed.
+
+## A route from a service, 2026-12-23
+
+What the watch would need: one route at a time, a few times a day, on foot or by bike, with the turns and the names of the streets. The pages were read by an agent on 2026-12-23 (`summary`), and no route was asked for. The usage policy of FOSSGIS, which runs two of the three services, could not be read: <https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/> refuses programs, so a person has to open it. Until then the wording of the attribution, how long a request is kept and a limit for each day are not known.
+
+| | OSRM at FOSSGIS | Valhalla at FOSSGIS | openrouteservice |
+|---|---|---|---|
+| Read | [about page](https://routing.openstreetmap.de/about.html), [wiki](https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server) | [README](https://github.com/valhalla/valhalla), [discussion 3373](https://github.com/valhalla/valhalla/discussions/3373) | Nothing: its pages of terms and plans showed no text |
+| Key or account | None named | None named | Not found |
+| Limit | One request a second, no heavy use, non-commercial | One call a second for each user and 100 in all (2021); "a lot stricter now", bursts of 10 (2026) | Not found |
+| What it asks for | A valid User-Agent, the attribution, a link "fix the map" | For a program given to others: a note to the maintainers and a header `X-Client-Id` | Not found |
+| On foot, by bike | Both, worldwide | Not confirmed on the pages read | Not found |
+| Turns with street names | Not checked for the server | Not checked for the server | Not found |
+| What is kept | The request, in the server's log; for how long is not said | Not found | Not found |
+
+A request holds the exact place and the destination. The rule of the watch is that the exact place does not leave it, so a service is named to the owner and approved before the first request.
