@@ -75,9 +75,18 @@ constinit crui::state<bool> offline{false};
 // The buttons that choose the page.
 constexpr auto menu = crui::column(
   {.size = {80 * px, 240 * px}},
-  crui::button({.on_clicked = [] { current = page::home; }}, crui::label({.text = "Home"})),
-  crui::button({.on_clicked = [] { current = page::settings; }}, crui::label({.text = "Settings"})),
-  crui::button({.on_clicked = [] { current = page::about; }}, crui::label({.text = "About"}))
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::home; }},
+    crui::label({.align = "center", .text = "Home"})
+  ),
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::settings; }},
+    crui::label({.align = "center", .text = "Settings"})
+  ),
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::about; }},
+    crui::label({.align = "center", .text = "About"})
+  )
 );
 
 // The page that follows `current`, and a banner above it while the device is offline.

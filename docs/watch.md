@@ -560,7 +560,7 @@ constinit crui::computed has_messages{
 
 // One message: which app sent it, and its title on one line.
 constexpr auto message_row = crui::button(
-  {.size = {100 * pct, crui::size_content}, .style = crui::look<"message-row">},
+  {.width = 100 * pct, .style = crui::look<"message-row">},
   crui::label({.text = crui::bind(&message::kind), .style = crui::look<"advice"> | label_text}),
   crui::label({
     .long_mode = "dots",

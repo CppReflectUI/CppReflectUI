@@ -92,7 +92,12 @@ constexpr auto rows = crui::group(
   {.scroll_dir = "ver", .scrollbar_mode = "off", .style = crui::look<"rows">},
   row("Descale", value_then_page("12 days", "left")),
   row("Water hardness", value_then_page("3", "of 5")), row("Brightness", brightness_control),
-  row("Eco mode", crui::toggle({.checked = crui::bind(eco), .look = crui::mode_look<"switch">})),
+  row(
+    "Eco mode",
+    crui::toggle(
+      {.checked = crui::bind(eco), .ext_click_area = 8, .look = crui::mode_look<"switch">}
+    )
+  ),
   row("Display", mode_control)
 );
 

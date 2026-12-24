@@ -24,7 +24,7 @@ constexpr auto ui = crui::column(
     },
     crui::label({.align = "center", .text = "72 %"})
   ),
-  crui::button(crui::label({.text = "Charge"}))
+  crui::button({.size = {96 * px, 48 * px}}, crui::label({.align = "center", .text = "Charge"}))
 );
 //! [tree]
 

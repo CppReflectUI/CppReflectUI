@@ -49,7 +49,7 @@ void to_settings();
 
 constexpr auto home = crui::column({.size = {320 * px, 240 * px}})[
     crui::label({.id = "title", .text = "Home"}),
-    crui::button({.id = "next", .size = {80 * px, 40 * px}, .on_clicked = &to_settings})[crui::label({.text = "Next"})],
+    crui::button({.id = "next", .ext_click_area = 4, .size = {80 * px, 40 * px}, .on_clicked = &to_settings})[crui::label({.text = "Next"})],
     stamp{}];
 constexpr auto settings = crui::column[crui::label({.id = "heading", .text = "Settings"}), crui::row[stamp{}], crui::box[stamp{}]];
 constexpr auto dialog = crui::column[crui::label({.id = "question", .text = "Discard?"})];

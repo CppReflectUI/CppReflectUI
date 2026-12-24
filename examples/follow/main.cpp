@@ -54,9 +54,10 @@ constexpr auto ui = crui::column(
     })
   ),
   crui::slider({
-    .range = {0, 100},
-    .value = crui::bind(along),
-    .width = track * px,
+    .ext_click_area = 20,  // a finger may press beside the thin bar
+    .range          = {0, 100},
+    .value          = crui::bind(along),
+    .width          = track * px,
   })
 );
 //! [follow]

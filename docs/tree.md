@@ -50,15 +50,17 @@ A screen lists named pieces: a constant for a widget, or a function that returns
 constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
   crui::dropdown({
-    .options  = crui::options_of<drink>,
-    .selected = crui::bind(chosen),
-    .width    = 140 * px,
+    .ext_click_area = 6,  // a finger may press beside the box
+    .options        = crui::options_of<drink>,
+    .selected       = crui::bind(chosen),
+    .size           = {140 * px, 36 * px},
   }),
   stepper<cups>(cups_text),
   crui::slider({
-    .range = {1, 5},
-    .value = crui::bind(bold),
-    .width = 200 * px,
+    .ext_click_area = 20,  // a finger may press beside the thin bar
+    .range          = {1, 5},
+    .value          = crui::bind(bold),
+    .width          = 200 * px,
   }),                                                        // follows, and writes back
   crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
   crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only

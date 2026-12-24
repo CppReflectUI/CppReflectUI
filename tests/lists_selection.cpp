@@ -32,7 +32,7 @@ constinit crui::state<song_id> current{song_id{0}};  // no song has the id 0
 
 // A row is checked while it is the selected one. state_trickle hands the state to its
 // children, so that the label styles itself for it too.
-constexpr auto song_row = crui::button({.size = {100 * pct, crui::size_content}, .state_trickle = true,
+constexpr auto song_row = crui::button({.ext_click_area = 24, .size = {100 * pct, crui::size_content}, .state_trickle = true,
                                       .style = {.bg_color = tok.color.card},
                                       .style_checked = {.bg_color = tok.color.text}})[
     crui::label({.text = crui::bind(&song::title), .style = {.text_color = tok.color.text},

@@ -20,13 +20,19 @@ constinit crui::state lit{false};
 
 constexpr auto home = crui::column(
   crui::label({.text = "10:09"}),
-  crui::button({.on_clicked = [] { nav.go(screen::menu); }}, crui::label({.text = "Menu"}))
+  crui::button(
+    {.size = {96 * px, 48 * px}, .on_clicked = [] { nav.go(screen::menu); }},
+    crui::label({.align = "center", .text = "Menu"})
+  )
 );
 
 //! [open]
 // What the menu opens takes the menu's place: the way back from the torch is the home screen.
 constexpr auto menu = crui::column(
-  crui::button({.on_clicked = [] { nav.replace(screen::torch); }}, crui::label({.text = "Torch"}))
+  crui::button(
+    {.size = {96 * px, 48 * px}, .on_clicked = [] { nav.replace(screen::torch); }},
+    crui::label({.align = "center", .text = "Torch"})
+  )
 );
 
 // A message comes over whatever screen is open, and the way back from it is that screen.
@@ -38,7 +44,10 @@ void withdraw() { nav.close(screen::message); }
 
 constexpr auto message = crui::column(
   crui::label({.text = "See you at ten"}),
-  crui::button({.on_clicked = [] { nav.back(); }}, crui::label({.text = "Close"}))
+  crui::button(
+    {.size = {96 * px, 48 * px}, .on_clicked = [] { nav.back(); }},
+    crui::label({.align = "center", .text = "Close"})
+  )
 );
 
 //! [torch]

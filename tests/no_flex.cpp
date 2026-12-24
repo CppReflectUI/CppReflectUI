@@ -8,7 +8,7 @@ namespace {
 using namespace crui::units;
 
 constexpr auto ui = crui::group({.size = {100 * px, 40 * px}}, crui::label({.id = "text", .text = "no flex"}),
-                              crui::button({.id = "go", .x = 50 * px}));
+                              crui::button({.id = "go", .ext_click_area = 24, .x = 50 * px}));
 
 }  // namespace
 

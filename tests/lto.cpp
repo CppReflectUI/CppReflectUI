@@ -12,7 +12,7 @@ void clicked() { ++clicks; }
 
 constexpr auto ui = crui::column({.size = {100 * px, 60 * px}},
                                crui::arc({.id = "dial", .value = 10, .style = {.arc_width = crui::raw(4 * px)}}),
-                               crui::button({.id = "go", .on_clicked = &clicked}));
+                               crui::button({.id = "go", .ext_click_area = 24, .on_clicked = &clicked}));
 
 }  // namespace
 

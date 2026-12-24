@@ -6,7 +6,10 @@ void tapped() { ++taps; }
 
 constexpr auto ui = crui::column(
   crui::label({.text = crui::bind(taps, "{} taps")}),
-  crui::button({.on_clicked = &tapped}, crui::label({.text = "Tap"}))
+  crui::button(
+    {.size = {96 * crui::px, 48 * crui::px}, .on_clicked = &tapped},
+    crui::label({.align = "center", .text = "Tap"})
+  )
 );
 
 constinit crui::frame<320, 240> frame;  // the display's memory

@@ -25,7 +25,7 @@ struct icons {
 
 //! [tile]
 constexpr auto tile = []<subpage Page> {
-  return crui::button({.on_clicked = [] { active = Page; }})[
+  return crui::button({.ext_click_area = 24, .on_clicked = [] { active = Page; }})[
       crui::label({.text = crui::like<Page, icons>}), crui::label({.text = crui::name_of<Page>})];
 };
 constexpr auto home = crui::row[crui::for_each<subpage, crui::but<subpage::none>>(tile)];

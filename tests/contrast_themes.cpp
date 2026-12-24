@@ -21,7 +21,7 @@ namespace {
 using namespace crui::units;
 
 // Signal's own text colour follows the theme, so it can be read in both.
-constexpr auto ui = crui::button(crui::label({.id = "words", .text = "Save"}));
+constexpr auto ui = crui::button({.ext_click_area = 24}, crui::label({.id = "words", .text = "Save"}));
 static_assert(told<ui>.empty());
 
 // White is readable on the dark look and not on the other.

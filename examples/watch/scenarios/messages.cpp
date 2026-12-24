@@ -36,7 +36,7 @@ crui::task<> a_message_is_dismissed(crui::scenario& s, stage on) {
   s.expect("The second is the calendar's", shows(on, "REVIEW"));
   const message_id second = messages[1].id;
   s.step("Tap the second message");
-  co_await tap(on, centre);
+  co_await tap_on(s, on, "REVIEW");
   s.expect("It is open", shows(on, "DISMISS") && shows(on, "REVIEW"));
   s.step("Tap DISMISS");
   co_await tap_on(s, on, "DISMISS");

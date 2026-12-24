@@ -169,6 +169,8 @@ constexpr crui::point quieter{across / 2 - to_a_button, button_row};
 constexpr crui::point louder{across / 2 + to_a_button, button_row};
 
 constexpr crui::point centre{across / 2, across / 2};
+// The second row of a list of messages, whose rows are as high as a target.
+constexpr crui::point second_row{across / 2, across / 2 + tok.size.target->raw() / 2};
 // From the middle of a target to a point space-2 inside its edge.
 constexpr int near_the_edge = tok.size.target->raw() / 2 - sig.space._2->raw();
 
@@ -298,7 +300,7 @@ int picture_the_choices(crui::application& app, crui::pointer<>& finger, crui::o
 }
 
 // One step back are the notifications the phone still has: a home screen, to the left of the
-// face. The second of the three stands at the middle of the face: a tap opens it, and DISMISS, where
+// face. A tap on the second of the three opens it, and DISMISS, where
 // the quieter button of the volume stands, takes it off the list.
 int picture_the_messages(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
@@ -307,7 +309,7 @@ int picture_the_messages(
   steps(app, settled);
   tap(app, finger, centre);
   if (!crui::write_png(screen, "watch_messages.png")) return 3;
-  tap(app, finger, centre);
+  tap(app, finger, second_row);
   if (!crui::write_png(screen, "watch_notification.png")) return 3;
   tap(app, finger, quieter);
   pull_up(app, finger);

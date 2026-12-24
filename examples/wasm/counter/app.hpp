@@ -43,19 +43,21 @@ inline constexpr auto dial_view = crui::arc(
 
 inline constexpr auto stepper = crui::row(
   {.flex_align = {"center", "center", "center"}, .size = {crui::size_content, crui::size_content}},
-  crui::button({.on_clicked = &fewer}, crui::label({.text = "-"})),
+  crui::button({.ext_click_area = 24, .on_clicked = &fewer}, crui::label({.text = "-"})),
   crui::label({.text = crui::bind(clicks, "{} clicks")}),
-  crui::button({.on_clicked = &more}, crui::label({.text = "+"}))
+  crui::button({.ext_click_area = 24, .on_clicked = &more}, crui::label({.text = "+"}))
 );
 
 inline constexpr auto switches = crui::row(
   {.flex_align = {"center", "center", "center"}, .size = {crui::size_content, crui::size_content}},
   crui::slider({
-    .range = {0, 100},
-    .size  = {200 * px, 12 * px},
-    .value = crui::bind(volume),
+    .ext_click_area = 18,  // a finger may press beside the thin bar
+    .range          = {0, 100},
+    .size           = {200 * px, 12 * px},
+    .value          = crui::bind(volume),
   }),
-  crui::toggle({.checked = crui::bind(lamp)}), crui::label({.text = crui::bind(ticks, "{} ticks")})
+  crui::toggle({.checked = crui::bind(lamp), .ext_click_area = 9}),
+  crui::label({.text = crui::bind(ticks, "{} ticks")})
 );
 
 inline constexpr auto ui = crui::column(

@@ -11,7 +11,7 @@ void tap() { ++taps; }
 
 constexpr auto ui = crui::column[
     crui::label({.id = "count", .text = crui::bind(taps, "{} taps")}),
-    crui::button({.on_clicked = &tap})[crui::label({.text = "Tap"})]];
+    crui::button({.ext_click_area = 24, .on_clicked = &tap})[crui::label({.text = "Tap"})]];
 
 }  // namespace
 

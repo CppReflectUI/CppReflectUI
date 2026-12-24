@@ -24,9 +24,9 @@ using namespace crui::units;
 using crui::signal::mode;
 
 constexpr auto ui = crui::column({.size = {160 * px, 120 * px}},
-                               crui::button({.id = "start"}, crui::label({.text = "Start"})),
+                               crui::button({.id = "start", .ext_click_area = 24}, crui::label({.text = "Start"})),
                                crui::arc({.id = "ring", .size = {60 * px, 60 * px}, .value = 60}),
-                               crui::group({.id = "group"}, crui::button({.id = "inner"})));
+                               crui::group({.id = "group"}, crui::button({.id = "inner", .ext_click_area = 24})));
 
 constinit crui::frame<160, 120> frame;
 constinit crui::state<mode> chosen{mode::day};

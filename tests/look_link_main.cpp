@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr auto tile = crui::button({.style = crui::look<"tile"> | crui::look<"tile-print">});
+constexpr auto tile = crui::button({.ext_click_area = 24, .style = crui::look<"tile"> | crui::look<"tile-print">});
 
 unsigned rgb(lv_color_t c) { return lv_color_to_u32(c) & 0xffffffu; }
 

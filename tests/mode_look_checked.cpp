@@ -51,7 +51,7 @@ constinit crui::computed in_mode{[](mode m) { return m == M; }, current};
 
 template <mode M>
 constexpr auto segment(const char* id) {
-  return crui::button({.id = id, .checked = crui::bind(in_mode<M>), .look = crui::mode_look<"choice">, .on_clicked = [] { current = M; }},
+  return crui::button({.id = id, .checked = crui::bind(in_mode<M>), .ext_click_area = 24, .look = crui::mode_look<"choice">, .on_clicked = [] { current = M; }},
                     crui::label({.text = id, .style = crui::contrast_unchecked<"the colors only tell the modes apart">}));
 }
 

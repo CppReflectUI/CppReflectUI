@@ -58,7 +58,7 @@ constexpr auto ui = crui::column({.flex_align = {"center", "end", "space_between
     crui::label({.id = "plain", .text = "y"}),
     crui::image({.id = "picture", .inner_align = "top_left"}),
     // A name beside a value of another kind: lv_roller_set_options takes a text, then a mode.
-    crui::roller({.id = "days", .options = {"Mon\nTue\nWed", "infinite"}})];
+    crui::roller({.id = "days", .ext_click_area = 24, .options = {"Mon\nTue\nWed", "infinite"}})];
 
 void names_reach_lvgl() {
   auto screen = crui::screen_active();

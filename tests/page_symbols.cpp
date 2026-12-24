@@ -8,7 +8,7 @@
 #include <crui/crui.hpp>
 #include <crui/shown.hpp>
 
-static constexpr auto kept_out = crui::group(crui::label({.text = "a page"}), crui::button());
+static constexpr auto kept_out = crui::group(crui::label({.text = "a page"}), crui::button({.ext_click_area = 24}));
 
 extern const crui::page a_page;
 constinit const crui::page a_page = crui::page_of<kept_out>;

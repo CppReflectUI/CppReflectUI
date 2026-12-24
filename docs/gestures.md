@@ -14,7 +14,7 @@ A page that takes a swipe with a handler, and a task that waits for one:
 ```cpp
 constexpr auto ui = crui::column(
     {.id = "page", .scroll_dir = "none", .size = {320 * px, 240 * px}, .on_swiped = &on_swipe},
-    crui::button({.id = "ring", .size = {100 * px, 40 * px}}),
+    crui::button({.id = "ring", .ext_click_area = 4, .size = {100 * px, 40 * px}}),
     crui::box({.id = "scroller", .scroll_dir = "ver", .size = {300 * px, 100 * px}},
             crui::box({.id = "tall", .size = {300 * px, 400 * px}})),
     crui::box({.id = "quiet", .align = "bottom_right", .gesture_bubble = false, .size = {80 * px, 20 * px}}));
