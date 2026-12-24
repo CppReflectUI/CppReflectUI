@@ -149,7 +149,7 @@ crui::button({.on_clicked = &reset})[crui::label({.text = "Reset"})]
 | What is generated | Widget methods that fit the table, and 89 listed style setters. | 35 widgets, 210 widget properties, 139 style properties, 78 events and 38 enums at v9.6.0. |
 | How it is kept honest | Nothing. | `docs/reference/lvgl-*.json` is committed, and the test `reference_data` fails on a difference. |
 
-- The row "What is generated" is `measured`: I counted the committed `docs/reference/lvgl-v9.6.0.json`.
+- The row "What is generated" is `measured`: I counted the committed `docs/reference/lvgl-v9.6.1.json`.
   The v10 pin has 29 widgets, 210 widget properties and 79 events.
   The six widgets it lacks (`list`, `win`, `menu` and its three parts) have no own property, so the total stays 210.
 - The prefix row is `measured` on both pins.

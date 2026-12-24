@@ -70,7 +70,7 @@
     <dl class="titleblock">
       <div><dt>Version</dt><dd>0.2.0</dd></div>
       <div><dt>Compiler</dt><dd>GCC 16.2 or newer</dd></div>
-      <div><dt>LVGL</dt><dd>v9.6.0 and v10 pin</dd></div>
+      <div><dt>LVGL</dt><dd>v9.6.1 and v10 pin</dd></div>
       <div><dt>Tested on</dt><dd>Linux host, in CI</dd></div>
     </dl>
   </div>
@@ -387,7 +387,7 @@
       <ul class="features works">
       <li><strong>Migration pages</strong> <span>From Qt Quick, From Slint and From TouchGFX: each concept of the toolkit next to CppReflectUI's answer, and what is not there yet. The readiness table is in the Migration section below.</span> <small>docs/from-*.md; docs_check</small></li>
       <li><strong>Example ports: LVGL get_started</strong> <span>The four LVGL <code>get_started</code> examples, rewritten with CppReflectUI. Each gives the same pixels as the C original.</span> <small>examples/lvgl/get_started/; examples_get_started.cpp</small></li>
-      <li><strong>Example ports: LVGL widgets</strong> <span>81 of the 163 widget examples of LVGL v9.6.0, in the label, button, arc, bar, slider, switch, checkbox, led, line, obj, buttonmatrix, dropdown, roller, spinbox, spinner, textarea, image, scale and keyboard groups. Each draws the same pixels as the C original on both LVGL versions. The others are listed with what each needs.</span> <small>examples/lvgl/widgets/; examples_widgets</small></li>
+      <li><strong>Example ports: LVGL widgets</strong> <span>81 of the 164 widget examples of LVGL v9.6.1, in the label, button, arc, bar, slider, switch, checkbox, led, line, obj, buttonmatrix, dropdown, roller, spinbox, spinner, textarea, image, scale and keyboard groups. Each draws the same pixels as the C original on both LVGL versions. The others are listed with what each needs.</span> <small>examples/lvgl/widgets/; examples_widgets</small></li>
       <li><strong>Example port: Slint's printer panel</strong> <span>The printer demo of Slint (MIT): a side bar, seven pages that slide in, a queue and bound controls. Each page is its own tree in its own source file, and compiles on its own.</span> <small>examples/ports/slint/printer/; ports_printer</small></li>
       <li><strong>Example port: Qt Design Studio treadmill</strong> <span>The treadmill panel of Qt Design Studio (BSD-3-Clause): a splash screen and a main screen in three looks.</span> <small>examples/ports/qt/treadmill/; ports_treadmill</small></li>
       </ul>
@@ -447,7 +447,7 @@
       <table>
         <thead><tr><th scope="col">Check</th><th scope="col">Count</th><th scope="col">Detail</th></tr></thead>
         <tbody>
-          <tr><th scope="row">LVGL versions</th><td class="num">2</td><td>v9.6.0 and a pinned commit of the v10 development line. Most reference pictures serve both; the pictures of the bounce, the printer, the coffee machine and the documentation are compared on v9.6.0 only, since v10 may draw other pixels.</td></tr>
+          <tr><th scope="row">LVGL versions</th><td class="num">2</td><td>v9.6.1 and a pinned commit of the v10 development line. Most reference pictures serve both; the pictures of the bounce, the printer, the coffee machine and the documentation are compared on v9.6.1 only, since v10 may draw other pixels.</td></tr>
           <tr><th scope="row">Build presets</th><td class="num"><!-- number: count.presets_push -->11<!-- /number --></td><td><span class="path">host-v96, host-v10, host-v96-asan, host-v96-analyze</span> on every test; <span class="path">host-v96-tsan</span> on the threaded tests, <span class="path">host-v96-no-theme</span> on its test, <span class="path">host-v96-coverage</span> for CRAP; <span class="path">host-v96-page-memory</span>, <span class="path">host-v10-page-memory</span> and <span class="path">host-v96-page-memory-coverage</span> on the tests of pages.</td></tr>
           <tr><th scope="row">Compile-fail tests</th><td class="num"><!-- number: compile_fail.more_than -->500<!-- /number -->+</td><td>Each is a file in <code>tests/fail/</code> that must not compile, with the text its error must contain, on both LVGL versions and with the sanitizers' flags.</td></tr>
           <tr><th scope="row">Test sources</th><td class="num"><!-- number: count.test_sources_more_than -->150<!-- /number -->+</td><td>The C++ files in <code>tests/</code>: run-time tests of the library, the agent kit and the examples. <code>tests/fail/</code> and <code>tests/editor/</code> hold more.</td></tr>

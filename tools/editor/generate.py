@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the stub headers that let an editor read CppReflectUI code.
 
-    python3 tools/editor/generate.py --reference docs/reference/lvgl-v9.6.0.json --out DIR
+    python3 tools/editor/generate.py --reference docs/reference/lvgl-v9.6.1.json --out DIR
         [--scan PROJECT_DIR] [--skip DIR] [--tokens FILE ...] [--real-include DIR]
 
 CppReflectUI is C++26 with reflection, which only GCC 16 compiles. clangd, the language

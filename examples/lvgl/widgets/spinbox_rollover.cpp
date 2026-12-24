@@ -9,7 +9,7 @@ using namespace crui::units;
 constexpr auto ui = crui::group(
   crui::label({
     .align = "center",
-    .text  = "Use the arrows to change the value",
+    .text  = "Use the arrow keys to change the value",
     .y     = -50 * px,
   }),
   crui::widget<"spinbox">({

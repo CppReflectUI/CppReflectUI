@@ -11,7 +11,7 @@ cmake --preset host-v96 && cmake --build --preset host-v96 && ctest --preset hos
 cmake --preset host-v10 && cmake --build --preset host-v10 && ctest --preset host-v10 -j 8
 ```
 
-Every change passes both presets: LVGL v9.6.0 and the pinned v10. The compile-fail tests need no build: `ctest --preset host-v96 -L compile-fail -j 8` after configuring.
+Every change passes both presets: LVGL v9.6.1 and the pinned v10. The compile-fail tests need no build: `ctest --preset host-v96 -L compile-fail -j 8` after configuring.
 
 A change to the documentation or the site runs the checks of the pages, which need Python 3 and, to render, pandoc:
 

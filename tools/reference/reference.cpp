@@ -6,7 +6,7 @@
 // through the functions that generate the library's own structs: it cannot disagree
 // with what compiles.
 //
-//   lv_reference > docs/reference/lvgl-v9.6.0.json
+//   lv_reference > docs/reference/lvgl-v9.6.1.json
 //
 // The test `reference_data` fails when the committed file differs from the output.
 

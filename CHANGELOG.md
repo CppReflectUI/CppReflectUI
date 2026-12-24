@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- LVGL v9.6.1 in place of v9.6.0. It fixes [four security advisories](https://github.com/lvgl/lvgl/releases/tag/v9.6.1); the one that reached a build of ours is a read of one byte past a JPEG in memory, with `CPPREFLECTUI_JPEG`. A project that sets `CPPREFLECTUI_LVGL_REF` to v9.6.0 moves it too
 - `examples/watch` on the ESP32-S3 board joins a new network at once, also while it still tries to join another that is out of reach: before, the radio refused the new one and the watch needed a restart. It tries a network again after a pause that grows from one second to a minute, and says whether the network was not found or refused the password
 - `examples/watch`: the face shows how warm it is and what the sky does in place of a pulse that nothing measures, and a press opens the weather. Until a platform has told the weather, the face and the weather's screen say so and show no number
 - `examples/watch`: while a song, the timer or the stopwatch runs, the face shows a tile for each in place of its numbers, and a press opens that screen; a paused song keeps its tile for five minutes

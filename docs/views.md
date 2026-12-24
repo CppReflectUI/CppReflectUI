@@ -111,4 +111,4 @@ What is planned is on the [status page](https://cppreflectui.github.io/status.ht
 
 ## Names
 
-`<crui/crui.hpp>` declares `crui::view`, `crui::owned`, `crui::weak` and `crui::mounted`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. The getters and setters each widget has are in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<crui/crui.hpp>` declares `crui::view`, `crui::owned`, `crui::weak` and `crui::mounted`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. The getters and setters each widget has are in the reference data: [lvgl-v9.6.1.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.1.json).

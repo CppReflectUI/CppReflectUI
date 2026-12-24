@@ -3,7 +3,7 @@
 # To build from a local checkout, set FETCHCONTENT_SOURCE_DIR_LVGL.
 include(FetchContent)
 
-set(CPPREFLECTUI_LVGL_REF "v9.6.0" CACHE STRING "LVGL tag or commit sha to build against")
+set(CPPREFLECTUI_LVGL_REF "v9.6.1" CACHE STRING "LVGL tag or commit sha to build against")
 
 # LVGL is configured from compile definitions, not from an lv_conf.h.
 set(LV_CONF_SKIP ON CACHE BOOL "" FORCE)
@@ -14,9 +14,9 @@ set(CONFIG_LV_USE_THORVG OFF CACHE BOOL "" FORCE)
 
 # The pinned release is checked against the hash of its archive. Another tag or a sha is
 # the user's choice and has no hash here.
-set(CPPREFLECTUI_LVGL_V960_SHA256 "b20ee3acc1bba13c62d854f9ebd62e4c51e0b443b1e0225892e86442defa84df")
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
-  set(CPPREFLECTUI_LVGL_HASH URL_HASH SHA256=${CPPREFLECTUI_LVGL_V960_SHA256})
+set(CPPREFLECTUI_LVGL_V961_SHA256 "5ceff62b9d773b9c7b6e4f5ff062433c38283a5cc902ebff31dcc8ff19d9d7b8")
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
+  set(CPPREFLECTUI_LVGL_HASH URL_HASH SHA256=${CPPREFLECTUI_LVGL_V961_SHA256})
 else()
   set(CPPREFLECTUI_LVGL_HASH "")
 endif()
@@ -69,7 +69,7 @@ if(CPPREFLECTUI_PAGE_MEMORY)
 
   # The sizes of LVGL's widget structs, which page blocks are summed from: a probe holds them as a text in its
   # object file, and a script writes them into a header of numbers. The lists of widgets are kept by hand.
-  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
+  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
     set(page_sizes v9_6)
   elseif(CPPREFLECTUI_LVGL_REF STREQUAL "53819fe4fd3f3a767420743cbfdb2816f3928931")
     set(page_sizes v10)

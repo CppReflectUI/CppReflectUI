@@ -169,4 +169,4 @@ What is planned for the tree is on the [status page](https://cppreflectui.github
 
 ## Names
 
-`<crui/crui.hpp>` declares `crui::group`, `crui::column`, `crui::row`, `crui::widget`, `crui::props`, `crui::mount` and `crui::place`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. Which properties a widget has, and what each takes, is in the reference data: [lvgl-v9.6.0.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.0.json).
+`<crui/crui.hpp>` declares `crui::group`, `crui::column`, `crui::row`, `crui::widget`, `crui::props`, `crui::mount` and `crui::place`, as [headers.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/headers.json) lists them. Which properties a widget has, and what each takes, is in the reference data: [lvgl-v9.6.1.json](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/reference/lvgl-v9.6.1.json).

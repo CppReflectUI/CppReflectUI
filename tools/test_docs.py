@@ -31,7 +31,7 @@ def guide(**replace: str) -> str:
         "What it costs": COSTS,
         "Rules": docs.rules_block("no-boilerplate-4"),
         "Limits": "See the [status page](https://example.org/status.html).\n",
-        "Names": "See the [reference](https://example.org/docs/reference/lvgl-v9.6.0.json).\n",
+        "Names": "See the [reference](https://example.org/docs/reference/lvgl-v9.6.1.json).\n",
     }
     body.update({k.replace("_", " "): v for k, v in replace.items()})
     opening = "# A guide\n\nOne sentence of what it is for.\n\nHeader: `<crui/list.hpp>`\n\n"

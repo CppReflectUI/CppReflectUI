@@ -86,7 +86,7 @@ inline <span class="k">constexpr</span> <span class="k">auto</span> <span class=
           <div class="frame">
             <img src="docs/media/quick-start.png" width="320" height="240" alt="The rendered screen in Signal's dark look: the label Speed, a yellow-green dial at half of its range with 120 km/h in its middle, and a Reset button, on a 320 by 240 display.">
           </div>
-          <figcaption>docs/media/quick-start.png, 320 x 240: the tree above, mounted with Signal's dark theme after <code>speed = 120 * km / h</code>. The quick start writes the picture with <code>crui::write_png</code>, and the test <code>quick_start_picture</code> compares it byte for byte on every pull request, with LVGL v9.6.0.</figcaption>
+          <figcaption>docs/media/quick-start.png, 320 x 240: the tree above, mounted with Signal's dark theme after <code>speed = 120 * km / h</code>. The quick start writes the picture with <code>crui::write_png</code>, and the test <code>quick_start_picture</code> compares it byte for byte on every pull request, with LVGL v9.6.1.</figcaption>
         </figure>
       </div>
     </div>
@@ -98,7 +98,7 @@ inline <span class="k">constexpr</span> <span class="k">auto</span> <span class=
       <div><dt>Runs on</dt><dd>Microcontroller to Linux</dd></div>
       <div><dt>Language</dt><dd>C++26, reflection</dd></div>
       <div><dt>Compiler</dt><dd>GCC 16.2 or newer</dd></div>
-      <div><dt>LVGL</dt><dd>v9.6.0 and v10 pin</dd></div>
+      <div><dt>LVGL</dt><dd>v9.6.1 and v10 pin</dd></div>
       <div><dt>AI agents</dt><dd>MCP server, llms.txt</dd></div>
     </dl>
   </div>
@@ -156,7 +156,7 @@ inline <span class="k">constexpr</span> <span class="k">auto</span> <span class=
         <div class="frame">
           <img src="docs/media/coffee-7.png" width="480" height="320" alt="The same screen drawn by CppReflectUI: four tiles with a photo, a name and a price; Espresso is chosen, in black with a yellow-green tick; a Next button bottom right.">
         </div>
-        <figcaption>The program: <code>docs/media/coffee-7.png</code>, drawn by <code>examples/coffee/7-service</code> with LVGL. A test compares it with the picture the program writes, on LVGL v9.6.0.</figcaption>
+        <figcaption>The program: <code>docs/media/coffee-7.png</code>, drawn by <code>examples/coffee/7-service</code> with LVGL. A test compares it with the picture the program writes, on LVGL v9.6.1.</figcaption>
       </figure>
     </div>
 
@@ -272,10 +272,10 @@ inline <span class="k">constexpr</span> <span class="k">auto</span> <span class=
       </figure>
       <div class="prose">
         <span class="tag">LVGL's own examples</span>
-        <h3>81 of LVGL's 163 widget examples</h3>
+        <h3>81 of LVGL's 164 widget examples</h3>
         <p>LVGL's C examples, rewritten with CppReflectUI. The four <code>get_started</code> examples are ported too.</p>
         <dl class="spec">
-          <div><dt>Ported</dt><dd>81 of the 163 widget examples of LVGL v9.6.0, and 4 of 4 <code>get_started</code>. <code>examples/README.md</code> counts the ones that wait by what each needs.</dd></div>
+          <div><dt>Ported</dt><dd>81 of the 164 widget examples of LVGL v9.6.1, and 4 of 4 <code>get_started</code>. <code>examples/README.md</code> counts the ones that wait by what each needs.</dd></div>
           <div><dt>Checked by</dt><dd><code>tests/examples_get_started.cpp</code> and <code>tests/examples_widgets_*.cpp</code> draw the C original and the port, and compare them pixel for pixel, also after clicks, drags and time.</dd></div>
         </dl>
         <ul class="links">
@@ -685,7 +685,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
 
     <ul class="facts">
       <li><b><!-- number: compile_fail.more_than -->500<!-- /number -->+</b><span>compile-fail tests, each with the message the user must see</span><small>tests/CMakeLists.txt</small></li>
-      <li><b>2</b><span>LVGL versions on every change: v9.6.0 and the v10 pin</span><small>CMakePresets.json</small></li>
+      <li><b>2</b><span>LVGL versions on every change: v9.6.1 and the v10 pin</span><small>CMakePresets.json</small></li>
       <li><b>9</b><span>build presets: warnings as errors, sanitizers, analyzer, coverage, a microcontroller</span><small>CMakePresets.json</small></li>
       <li><b>8</b><span>the limit for complexity and for CRAP, for every function</span><small>tools/crap.py</small></li>
       <li><b>4</b><span>fuzz targets, one for each input that comes from outside</span><small>fuzz/</small></li>
@@ -728,7 +728,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <p class="when">Inputs</p>
         <div class="pair">
           <div><b>tokens.json</b><span>W3C design tokens, read with <code>#embed</code></span></div>
-          <div><b>LVGL headers</b><span>v9.6.0 or the v10 pin, read by reflection</span></div>
+          <div><b>LVGL headers</b><span>v9.6.1 or the v10 pin, read by reflection</span></div>
         </div>
       </li>
       <li><p class="when">Compile time</p><b>constexpr tree</b><span>Typed properties, units, ids, tokens and styles. Mistakes stop here.</span></li>

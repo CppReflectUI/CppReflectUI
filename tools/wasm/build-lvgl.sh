@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds LVGL v9.6.0 for wasm32-wasi with the WASI SDK's Clang. Usage: lvgl-build.sh <lvgl-src> <out-dir> [extra cflags]
+# Builds LVGL v9.6.1 for wasm32-wasi with the WASI SDK's Clang. Usage: lvgl-build.sh <lvgl-src> <out-dir> [extra cflags]
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 src=$1; out=$2; shift 2

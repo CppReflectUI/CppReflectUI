@@ -50,7 +50,7 @@ The tests are `tests/examples_get_started.cpp` and `tests/examples_widgets_*.cpp
 | LVGL `widgets`: buttonmatrix, dropdown, roller, spinbox, textarea, image, scale, keyboard | 32 | 50 | Same pixels, also after a choice, a key or a click |
 | Other `widgets` (the spinner so far), `layouts`, `styles`, `event`, `anim`, `scroll` and the rest | 1 | 193 | Same pixels, also after time |
 
-That is 85 of 299 examples, and 81 of the 163 widget examples.
+That is 85 of 300 examples, and 81 of the 164 widget examples.
 [examples/README.md](../examples/README.md) holds the current table, and the list of what is not ported.
 
 ## A skipped example is a finding
@@ -66,7 +66,7 @@ For you, a finding is a warning.
 If your UI uses the same feature, expect the same gap.
 Look in the table before you start a port, and write your own gaps down, as the examples do.
 
-Every widget folder of LVGL v9.6.0 has been tried. [ported-examples.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/ported-examples.md) says what each example that waits needs.
+Every widget folder of LVGL v9.6.1 has been tried. [ported-examples.md](https://github.com/CppReflectUI/CppReflectUI/blob/main/docs/research/ported-examples.md) says what each example that waits needs.
 
 ## Rules for a port
 

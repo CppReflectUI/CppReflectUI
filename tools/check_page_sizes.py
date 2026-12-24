@@ -7,7 +7,7 @@ import re
 import sys
 
 # Each list and the reference data of its version.
-LISTS = {"page_sizes_v9_6.cpp": "lvgl-v9.6.0.json", "page_sizes_v10.cpp": "lvgl-v10-pin.json"}
+LISTS = {"page_sizes_v9_6.cpp": "lvgl-v9.6.1.json", "page_sizes_v10.cpp": "lvgl-v10-pin.json"}
 # The base widget: a list needs it, and the reference data names it as no factory of its own.
 BASE = {"obj"}
 

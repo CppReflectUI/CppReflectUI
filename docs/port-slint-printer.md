@@ -27,7 +27,7 @@ The port has the same screens and the same behaviour.
 It is about 1800 lines of C++, with its screenshot tool and window, and a token file of about 470 lines.
 The test `ports_printer` shows every page on each push and compares it with a reference picture.
 The two pictures above are written by the test `ports_printer_shot`, which runs the port's own screenshot tool.
-On LVGL v9.6.0, the tests `ports_printer_picture_home` and `ports_printer_picture_copy` fail when a picture here differs from what the port draws.
+On LVGL v9.6.1, the tests `ports_printer_picture_home` and `ports_printer_picture_copy` fail when a picture here differs from what the port draws.
 
 ## Build and run
 

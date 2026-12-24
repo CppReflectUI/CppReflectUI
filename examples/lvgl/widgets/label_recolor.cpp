@@ -1,5 +1,7 @@
 #include "widgets.hpp"
 
+using namespace crui::units;
+
 namespace {
 
 // A label that reads the #rrggbb color commands in its text.
@@ -9,7 +11,8 @@ constexpr auto ui = crui::label({
   .align   = "center",
   .recolor = true,
   .text    = "Write a #ff0000 red# word, a #00a000 green# word, and a #0000ff blue# word.",
-  .style   = widgets::original_colors,
+  .width   = 90 * pct,
+  .style   = widgets::original_colors | crui::style({.text_align = "center"}),
 });
 
 }  // namespace

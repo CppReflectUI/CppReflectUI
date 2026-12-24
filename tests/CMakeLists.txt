@@ -542,7 +542,14 @@ function(cppreflectui_widget_ports folder)
   set(originals)
   set(ports)
   foreach(name ${arg_UNPARSED_ARGUMENTS})
-    list(APPEND originals ${CPPREFLECTUI_C_WIDGETS}/${folder}/lv_example_${folder}_${name}.c)
+    # A port follows the release. Where the v10 pin has an older form of an example, the release's file is
+    # compared there too, from a copy.
+    set(released ${CMAKE_CURRENT_SOURCE_DIR}/lvgl_v9_6_1/lv_example_${folder}_${name}.c)
+    if(EXISTS ${released} AND NOT CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
+      list(APPEND originals ${released})
+    else()
+      list(APPEND originals ${CPPREFLECTUI_C_WIDGETS}/${folder}/lv_example_${folder}_${name}.c)
+    endif()
     list(APPEND ports ${CPPREFLECTUI_WIDGETS}/${folder}_${name}.cpp)
   endforeach()
   # The pictures an example draws with come from LVGL's examples/assets.
@@ -552,6 +559,8 @@ function(cppreflectui_widget_ports folder)
   add_library(lvgl_c_widgets_${folder} STATIC EXCLUDE_FROM_ALL ${originals})
   target_link_libraries(lvgl_c_widgets_${folder} PRIVATE lvgl::lvgl)
   target_compile_definitions(lvgl_c_widgets_${folder} PRIVATE LV_BUILD_EXAMPLES=1)
+  # An original includes "../../lv_examples.h"; a copy of one finds it from here.
+  target_include_directories(lvgl_c_widgets_${folder} PRIVATE ${CPPREFLECTUI_C_WIDGETS}/${folder})
 
   add_executable(examples_widgets_${folder} examples_widgets_${folder}.cpp ${ports})
   target_compile_options(examples_widgets_${folder} PRIVATE --embed-dir=${CPPREFLECTUI_WIDGETS})
@@ -678,7 +687,7 @@ add_test(NAME lists_printer COMMAND lists_printer)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/ports_printer_out)
 add_test(NAME ports_printer_shot COMMAND printer_shot ${CMAKE_CURRENT_BINARY_DIR}/ports_printer_out)
 set_tests_properties(ports_printer_shot PROPERTIES FIXTURES_SETUP ports_printer_pictures)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   foreach(scene home copy)
     add_test(NAME ports_printer_picture_${scene}
              COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/ports_printer_out/${scene}.png
@@ -1099,7 +1108,7 @@ if(NOT CPPREFLECTUI_SANITIZE AND NOT CPPREFLECTUI_ANALYZE AND NOT CPPREFLECTUI_C
                    --test-command quick_start)
   set_tests_properties(quick_start PROPERTIES TIMEOUT 900 FIXTURES_SETUP quick_start_picture)
   # The picture on the page is the one the program writes. LVGL v10 may draw other pixels.
-  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
+  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
     add_test(NAME quick_start_picture
              COMMAND ${CMAKE_COMMAND} -E compare_files ${CPPREFLECTUI_QUICK_START}/quick_start.png
                      ${PROJECT_SOURCE_DIR}/docs/media/quick-start.png)
@@ -1124,7 +1133,7 @@ target_link_libraries(example_lists PRIVATE cppreflectui::cppreflectui cppreflec
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_lists_out)
 add_test(NAME example_lists COMMAND example_lists WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_lists_out)
 set_tests_properties(example_lists PROPERTIES FIXTURES_SETUP example_lists_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_lists_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_lists_out/lists.png
                    ${PROJECT_SOURCE_DIR}/docs/media/lists.png)
@@ -1138,7 +1147,7 @@ target_link_libraries(example_long_list PRIVATE cppreflectui::cppreflectui cppre
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out)
 add_test(NAME example_long_list COMMAND example_long_list WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out)
 set_tests_properties(example_long_list PROPERTIES FIXTURES_SETUP example_long_list_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_long_list_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_long_list_out/long_list.png
                    ${PROJECT_SOURCE_DIR}/docs/media/long_list.png)
@@ -1155,7 +1164,7 @@ target_link_libraries(example_state PRIVATE cppreflectui::cppreflectui cppreflec
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_state_out)
 add_test(NAME example_state COMMAND example_state WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_state_out)
 set_tests_properties(example_state PROPERTIES FIXTURES_SETUP example_state_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_state_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_state_out/state.png
                    ${PROJECT_SOURCE_DIR}/docs/media/state.png)
@@ -1188,7 +1197,7 @@ target_link_libraries(example_theme PRIVATE cppreflectui::cppreflectui cppreflec
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_theme_out)
 add_test(NAME example_theme COMMAND example_theme WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_theme_out)
 set_tests_properties(example_theme PROPERTIES FIXTURES_SETUP example_theme_pictures)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   foreach(look signal paper)
     add_test(NAME example_theme_picture_${look}
              COMMAND ${CMAKE_COMMAND} -E compare_files
@@ -1206,7 +1215,7 @@ target_link_libraries(example_looks PRIVATE cppreflectui::cppreflectui cppreflec
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_looks_out)
 add_test(NAME example_looks COMMAND example_looks WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_looks_out)
 set_tests_properties(example_looks PROPERTIES FIXTURES_SETUP example_looks_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_looks_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files
                    ${CMAKE_CURRENT_BINARY_DIR}/example_looks_out/looks.png
@@ -1224,7 +1233,7 @@ set(bounce_times 300 420 730 1500 3000)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_bounce_out)
 add_test(NAME example_bounce_shot COMMAND bounce_shot ${CMAKE_CURRENT_BINARY_DIR}/example_bounce_out ${bounce_times})
 set_tests_properties(example_bounce_shot PROPERTIES FIXTURES_SETUP example_bounce_pictures)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   foreach(at IN LISTS bounce_times)
     add_test(NAME example_bounce_picture_${at}
              COMMAND ${CMAKE_COMMAND} -E compare_files
@@ -1248,7 +1257,7 @@ file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_signal_type_out)
 add_test(NAME example_signal_type COMMAND example_signal_type
          WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_signal_type_out)
 set_tests_properties(example_signal_type PROPERTIES FIXTURES_SETUP example_signal_type_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_signal_type_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files
                    ${CMAKE_CURRENT_BINARY_DIR}/example_signal_type_out/signal_type.png
@@ -1263,7 +1272,7 @@ target_link_libraries(example_images PRIVATE cppreflectui::cppreflectui cpprefle
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_images_out)
 add_test(NAME example_images COMMAND example_images WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_images_out)
 set_tests_properties(example_images PROPERTIES FIXTURES_SETUP example_images_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_images_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_images_out/images.png
                    ${PROJECT_SOURCE_DIR}/docs/media/images.png)
@@ -1276,7 +1285,7 @@ target_link_libraries(example_pixels PRIVATE cppreflectui::cppreflectui cpprefle
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_pixels_out)
 add_test(NAME example_pixels COMMAND example_pixels WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_pixels_out)
 set_tests_properties(example_pixels PROPERTIES FIXTURES_SETUP example_pixels_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_pixels_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_pixels_out/pixels.png
                    ${PROJECT_SOURCE_DIR}/docs/media/pixels.png)
@@ -1289,7 +1298,7 @@ target_link_libraries(example_painted PRIVATE cppreflectui::cppreflectui cpprefl
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_painted_out)
 add_test(NAME example_painted COMMAND example_painted WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_painted_out)
 set_tests_properties(example_painted PROPERTIES FIXTURES_SETUP example_painted_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_painted_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_painted_out/painted.png
                    ${PROJECT_SOURCE_DIR}/docs/media/painted.png)
@@ -1306,7 +1315,7 @@ file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out)
 add_test(NAME example_images_split COMMAND example_images_split
          WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out)
 set_tests_properties(example_images_split PROPERTIES FIXTURES_SETUP example_images_split_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
   add_test(NAME example_images_split_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_images_split_out/images_split.png
                    ${PROJECT_SOURCE_DIR}/docs/media/images.png)
@@ -1327,7 +1336,7 @@ target_link_libraries(example_icons PRIVATE cppreflectui::cppreflectui cppreflec
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_icons_out)
 add_test(NAME example_icons COMMAND example_icons WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_icons_out)
 set_tests_properties(example_icons PROPERTIES FIXTURES_SETUP example_icons_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_icons_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_icons_out/icons.png
                    ${PROJECT_SOURCE_DIR}/docs/media/icons.png)
@@ -1355,7 +1364,7 @@ target_link_libraries(example_fonts PRIVATE cppreflectui::cppreflectui cppreflec
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_fonts_out)
 add_test(NAME example_fonts COMMAND example_fonts WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_fonts_out)
 set_tests_properties(example_fonts PROPERTIES FIXTURES_SETUP example_fonts_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_fonts_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_fonts_out/fonts.png
                    ${PROJECT_SOURCE_DIR}/docs/media/fonts.png)
@@ -1372,7 +1381,7 @@ target_link_libraries(example_fonts_split PRIVATE cppreflectui::cppreflectui cpp
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_fonts_split_out)
 add_test(NAME example_fonts_split COMMAND example_fonts_split WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_fonts_split_out)
 set_tests_properties(example_fonts_split PROPERTIES FIXTURES_SETUP example_fonts_split_picture)
-if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.0")  # LVGL v10 may draw other pixels
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
   add_test(NAME example_fonts_split_picture
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_fonts_split_out/fonts_split.png
                    ${PROJECT_SOURCE_DIR}/docs/media/fonts.png)

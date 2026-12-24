@@ -3,7 +3,7 @@
 // Every style CppReflectUI adds to a widget goes through add_style: the start of a factory, a node's own
 // style, a look, a layer of crui::on, a theme, the rows and columns of a document.
 //
-// lv_obj_add_style of LVGL v9.6.0 and of the v10 pin grows the widget's list of styles with an
+// lv_obj_add_style of LVGL v9.6.1 and of the v10 pin grows the widget's list of styles with an
 // unchecked lv_realloc, and writes through the null pointer when it fails (lvgl/lvgl#11014). A
 // later LVGL returns lv_result_t instead (lvgl/lvgl#11015). add_style uses that result where the
 // function returns one; otherwise it first makes sure that a list of the most styles LVGL allows

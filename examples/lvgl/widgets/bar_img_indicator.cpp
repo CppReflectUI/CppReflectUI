@@ -12,7 +12,9 @@ using namespace widgets;
 using namespace crui::units;
 
 // How many segments are lit. The bar shows up to 20.
-constinit crui::state lit{crui::counter{20}};
+constexpr int segments = 20;  // of the picture
+
+constinit crui::state lit{crui::counter{segments}};
 
 // The count stays between 0 and 100, the limits the C example gives its subject.
 void one_less() {
@@ -20,7 +22,7 @@ void one_less() {
 }
 
 void one_more() {
-  lit.update([](crui::counter c) { return c.value < 100 ? ++c : c; });
+  lit.update([](crui::counter c) { return c.value < segments ? ++c : c; });
 }
 
 // Each part is a picture, with no fill of its own and square corners.
@@ -47,7 +49,7 @@ constexpr auto stepper = crui::style({
 constexpr auto ui = crui::group(
   {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
   crui::bar({
-    .max_value       = 20,
+    .max_value       = segments,
     .min_value       = 0,
     .size            = {280 * px, 35 * px},
     .value           = crui::bind(lit),
