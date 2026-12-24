@@ -262,6 +262,16 @@ template <class... A>
   requires detail::not_read<"crui/gesture.hpp", A...>
 stub::anything dragged(A&&...) = delete("crui::dragged is in <crui/gesture.hpp>: add #include <crui/gesture.hpp>");
 
+// crui/keep.hpp
+template <class S>
+class keeper {
+  static_assert(detail::header_missing<S>, "crui::keeper is in <crui/keep.hpp>: add #include <crui/keep.hpp>");
+
+ public:
+  template <class Store>
+  keeper(Store&, S&) {};
+};
+
 // crui/navigator.hpp
 template <class E>
 class navigator {

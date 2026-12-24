@@ -102,7 +102,7 @@ T value_of_number(std::int32_t n) {
 // The number a state carries in an integer subject: of a quantity, in its own unit; of a
 // named value, its member.
 template <class T>
-std::int32_t number_of(const T& v) {
+constexpr std::int32_t number_of(const T& v) {
   if constexpr (std::same_as<T, length>)
     return v.raw();
   else if constexpr (integer_quantity<T>)
