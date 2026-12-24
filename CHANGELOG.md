@@ -3,6 +3,8 @@
 ## Unreleased
 
 - `examples/watch` on the ESP32-S3 board joins a new network at once, also while it still tries to join another that is out of reach: before, the radio refused the new one and the watch needed a restart. It tries a network again after a pause that grows from one second to a minute, and says whether the network was not found or refused the password
+- `examples/watch` on the ESP32-S3 board reads the battery from the power chip, and the face says when it charges
+- `examples/watch`: what nothing has measured shows `--` in place of an invented number: the steps, the battery, and the time until a time server or the phone tells it
 - `examples/watch`: the face shows how warm it is and what the sky does in place of a pulse that nothing measures, and a press opens the weather. Until a platform has told the weather, the face and the weather's screen say so and show no number
 - `examples/watch`: while a song, the timer or the stopwatch runs, the face shows a tile for each in place of its numbers, and a press opens that screen; a paused song keeps its tile for five minutes
 - `crui::encoder`: a press goes to no hidden widget. The focus moves on to the next one that can be seen, and without one the press is lost

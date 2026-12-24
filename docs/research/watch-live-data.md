@@ -157,3 +157,12 @@ All of it from 2026-12-23.
 - Easy Connect names only "some Android smartphones with Android 10 or higher" ([Espressif](https://docs.espressif.com/projects/esp-idf/en/v6.0/esp32s3/api-reference/network/esp_dpp.html)). Mark: `source`. Nothing was found for the iPhone. Safari has no Web Bluetooth ([WebKit](https://bugs.webkit.org/show_bug.cgi?id=101034)). Mark: `summary`.
 - An iPhone's hotspot has the switch "Maximize Compatibility" ([Apple](https://support.apple.com/en-us/111785)). Mark: `source`. That it means 2.4 GHz, which is all this chip hears: `summary`.
 - Watches with a phone's app use the phone as the keyboard; Apple Watch also takes the password on the watch, and joins no network with a login page ([Apple](https://support.apple.com/guide/watch/connect-to-wi-fi-apdff5efc8fb/26/watchos)). Mark: `source`.
+
+## The battery
+
+- The power chip AXP2101 answers at 0x34 on the board's I2C bus. Its kind is 0x4A in register 0x03. Bit 3 of register 0x00 says that a battery is there, bits 7 to 5 of register 0x01 are 1 while it charges, 2 while it drains and 0 at rest, and register 0xA4 is the charge in percent. Sources: [AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/master/src/REG/AXP2101Constants.h) and [XPowersAXP2101.hpp](https://github.com/lewisxhe/XPowersLib/blob/master/src/XPowersAXP2101.hpp) of XPowersLib. Mark: `source`, 2026-12-23; `summary` for register 0x03 and for how the library reads the percentage.
+- XPowersLib gives no percentage when no battery is there. The range of the register is not stated there: the board takes more than 100 as no reading.
+
+## Steps
+
+- The driver of the motion chip QMI8658 in [SensorLib](https://github.com/lewisxhe/SensorLib/blob/master/src/SensorQMI8658.hpp) has a pedometer in the chip: configured with CTRL9 command 0x0D in two parts, reset with 0x0F, enabled with bit 4 of CTRL8, a count of 24 bits. The chip is at 0x6B or 0x6A. Mark: `source`, 2026-12-23. The range and the rate it needs, and whether this board's version of the chip has it, are not confirmed.

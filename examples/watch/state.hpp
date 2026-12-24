@@ -87,9 +87,10 @@ inline void open_the_applications() { nav.go(screen::applications); }
 //! [screens]
 
 //! [state]
-// The time of day and the date, as the watch shows them. The platform's clock writes them; here they stand still.
-inline constinit crui::state<const char*> clock{"10:09"};
-inline constinit crui::state<const char*> date{"THU 10 DEC"};
+// The time of day and the date, as the watch shows them. The platform's clock writes them:
+// until it knows the time, the watch says so.
+inline constinit crui::state<const char*> clock{"--:--"};
+inline constinit crui::state<const char*> date{"NO TIME YET"};
 
 // The code a phone asks the wearer to type while the two pair, or nothing: the platform writes it.
 inline constinit crui::state<const char*> pairing_code{""};

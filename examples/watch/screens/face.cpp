@@ -14,26 +14,46 @@
 #include <crui/look.hpp>
 #include <crui/shown.hpp>
 
+#include <algorithm>
+#include <cstdint>
+#include <functional>
+#include <optional>
+
 namespace watch {
 namespace {
 
 using namespace crui::units;
 
 //! [face]
-// What a sensor will write; here they stand still.
-constinit crui::state steps{crui::counter{6420}};
-constinit crui::state battery{crui::counter{82}};
+// What a platform measures. Nothing is known until it tells it, and the face then shows no number.
+constinit crui::state steps_known{false};
+constinit crui::state steps{crui::counter{0}};
+constinit crui::state battery_known{false};
+constinit crui::state battery{crui::counter{0}};
+constinit crui::state charging{false};
+constinit crui::computed no_steps{std::logical_not<>{}, steps_known};
+constinit crui::computed no_battery{std::logical_not<>{}, battery_known};
+constinit crui::computed battery_word{
+  [](bool charges) { return charges ? "CHARGING" : "BATTERY"; }, charging
+};
 
-// The day's activity, in hundredths of the goal: the ring.
-constexpr int ring_full = 100;
-constinit crui::state activity{crui::counter{64}};
+// The ring: the steps of the day, in hundredths of the goal.
+constexpr int steps_a_day = 10'000;
+constexpr int ring_full   = 100;
+constinit crui::computed activity{
+  [](crui::counter walked) {
+    return crui::counter{
+      std::min<std::int32_t>(walked.value, steps_a_day) * ring_full / steps_a_day
+    };
+  },
+  steps
+};
 
 // A complication: a value, and what it is.
-constexpr auto complication(crui::tree_node auto value, const char* what) {
+constexpr auto complication(crui::tree_node auto... parts) {
   return crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"complication">},
-    value,
-    crui::label({.text = what, .style = crui::look<"muted"> | label_text})
+    parts...
   );
 }
 
@@ -136,10 +156,22 @@ constexpr auto face = crui::group(
         .size   = {100 * pct, crui::size_content},
         .style  = crui::look<"complications">,
       },
-      complication(crui::label({.text = crui::bind(steps, "{}"), .style = numeral_text}), "STEPS"),
+      complication(
+        crui::label(
+          {.hidden = crui::bind(no_steps), .text = crui::bind(steps, "{}"), .style = numeral_text}
+        ),
+        crui::label({.hidden = crui::bind(steps_known), .text = "--", .style = numeral_text}),
+        crui::label({.text = "STEPS", .style = crui::look<"muted"> | label_text})
+      ),
       sky,
       complication(
-        crui::label({.text = crui::bind(battery, "{}%"), .style = numeral_text}), "BATTERY"
+        crui::label(
+          {.hidden = crui::bind(no_battery),
+           .text   = crui::bind(battery, "{}%"),
+           .style  = numeral_text}
+        ),
+        crui::label({.hidden = crui::bind(battery_known), .text = "--", .style = numeral_text}),
+        crui::label({.text = crui::bind(battery_word), .style = crui::look<"muted"> | label_text})
       )
     ),
     what_runs
@@ -150,5 +182,24 @@ constexpr auto face = crui::group(
 }  // namespace
 
 constinit const crui::page face_page = crui::page_of<face>;
+
+void set_steps(std::optional<int> today) {
+  steps       = crui::counter{today.value_or(0)};
+  steps_known = today.has_value();
+}
+
+void set_battery(std::optional<battery_told> told) {
+  const battery_told now = told.value_or(battery_told{.percent = 0, .charging = false});
+  battery                = crui::counter{now.percent};
+  charging               = now.charging;
+  battery_known          = told.has_value();
+}
+
+void set_sample_day() {
+  clock = "10:09";
+  date  = "THU 10 DEC";
+  set_steps(6420);
+  set_battery(battery_told{.percent = 82, .charging = false});
+}
 
 }  // namespace watch

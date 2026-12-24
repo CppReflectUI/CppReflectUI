@@ -31,5 +31,6 @@ int main() {
   watch::receive_samples();
   watch::set_sample_weather();
   watch::set_sample_wifi();
+  watch::set_sample_day();
   return app.run();  // until the window is closed
 }

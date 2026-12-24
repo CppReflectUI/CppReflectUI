@@ -64,6 +64,17 @@ int alarm_minutes();
 bool alarm_is_set();
 bool alarm_rings();
 
+// What a platform measures: the steps of the day, and the battery's charge in percent. Nothing is what it
+// cannot measure or has not measured yet, as a watch with no battery: the face then shows no number.
+struct battery_told {
+  int percent;
+  bool charging;
+};
+void set_steps(std::optional<int> today);
+void set_battery(std::optional<battery_told> told);
+// An invented day, for a host that measures nothing.
+void set_sample_day();
+
 // The weather a platform has fetched: how warm it is and the day's highest and lowest, in whole
 // degrees Celsius, the sky as the code of the World Meteorological Organization (table 4677, as
 // weather services give it), and who the data is from, which the page says.
