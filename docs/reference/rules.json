@@ -413,6 +413,26 @@
       "evidence": null
     },
     {
+      "id": "checked-12",
+      "quality": "checked",
+      "rule": "Give everything a finger presses a size, or a least size in its look: `.size`, `min_width` and `min_height`.",
+      "why": "The compiler checks each against `crui::touch_target`, 48 px unless the program names the size for its panel.",
+      "example": "examples/watch/design/design.hpp touch",
+      "check": {"by": "compiler", "test": "touch_content", "message": "error: static assertion failed: crui: the compiler cannot tell whether the button 'Save' is large enough for a finger: its width and its height depend on what it holds. What a finger presses is at least 48 by 48 px (crui::touch_target). Say its size, .size = {96 * crui::px, 48 * crui::px}, or the least one: .min_width and .min_height in its style, its look or its theme. If it must stay so, say why: .style = ... | crui::touch_unchecked<\"sixteen keys share a small face\">."},
+      "guide": "touch-size.md",
+      "evidence": null
+    },
+    {
+      "id": "checked-13",
+      "quality": "checked",
+      "rule": "Let the finger press around a thin widget with `.ext_click_area`; use `crui::touch_unchecked` only when there is no room.",
+      "why": "The area around a widget changes no pixel, and a widget that is not checked keeps its reason in the code.",
+      "example": "examples/follow/main.cpp follow",
+      "check": {"by": "compiler", "test": "touch_reach", "message": "error: static assertion failed: crui: the slider 'volume' is too small for a finger: its height is 13 px, with 7 px around it that take the finger too. What a finger presses is at least 48 by 48 px (crui::touch_target). Give it a larger .size, or let the finger press around it: .ext_click_area = 18. If it must stay so, say why: .style = ... | crui::touch_unchecked<\"sixteen keys share a small face\">."},
+      "guide": "touch-size.md",
+      "evidence": null
+    },
+    {
       "id": "expressive-1",
       "quality": "expressive",
       "rule": "Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value.",

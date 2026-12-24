@@ -49,6 +49,8 @@ Where two qualities pull apart, a rule says which one wins, and why.
 | [`checked-9`](#checked-9) | Reach a widget of a mounted tree by its id, `root->get<"title">()`; never keep a pointer to it or search for it at run time. |
 | [`checked-10`](#checked-10) | Name the themes of the display once, in the header that every file with a tree includes. |
 | [`checked-11`](#checked-11) | Say what a text lies on where the compiler cannot tell, with `crui::text_ground`; use `crui::contrast_unchecked` only when nothing can be said. |
+| [`checked-12`](#checked-12) | Give everything a finger presses a size, or a least size in its look: `.size`, `min_width` and `min_height`. |
+| [`checked-13`](#checked-13) | Let the finger press around a thin widget with `.ext_click_area`; use `crui::touch_unchecked` only when there is no room. |
 | [`expressive-1`](#expressive-1) | Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value. |
 | [`expressive-2`](#expressive-2) | Name a value made from states as a `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`. |
 | [`expressive-3`](#expressive-3) | Write a sequence in time, such as wait for a click, pause, then animate, as one `crui::task` coroutine, not as callbacks and timers. |
@@ -78,15 +80,17 @@ The compiler checks the whole tree against the widgets' properties, and `crui::m
 constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
   crui::dropdown({
-    .options  = crui::options_of<drink>,
-    .selected = crui::bind(chosen),
-    .width    = 140 * px,
+    .ext_click_area = 6,  // a finger may press beside the box
+    .options        = crui::options_of<drink>,
+    .selected       = crui::bind(chosen),
+    .size           = {140 * px, 36 * px},
   }),
   stepper<cups>(cups_text),
   crui::slider({
-    .range = {1, 5},
-    .value = crui::bind(bold),
-    .width = 200 * px,
+    .ext_click_area = 20,  // a finger may press beside the thin bar
+    .range          = {1, 5},
+    .value          = crui::bind(bold),
+    .width          = 200 * px,
   }),                                                        // follows, and writes back
   crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
   crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
@@ -334,9 +338,18 @@ The library builds the page or the dialog that is current and ends the one befor
 // The buttons that choose the page.
 constexpr auto menu = crui::column(
   {.size = {80 * px, 240 * px}},
-  crui::button({.on_clicked = [] { current = page::home; }}, crui::label({.text = "Home"})),
-  crui::button({.on_clicked = [] { current = page::settings; }}, crui::label({.text = "Settings"})),
-  crui::button({.on_clicked = [] { current = page::about; }}, crui::label({.text = "About"}))
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::home; }},
+    crui::label({.align = "center", .text = "Home"})
+  ),
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::settings; }},
+    crui::label({.align = "center", .text = "Settings"})
+  ),
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::about; }},
+    crui::label({.align = "center", .text = "About"})
+  )
 );
 
 // The page that follows `current`, and a banner above it while the device is offline.
@@ -422,11 +435,13 @@ A list keeps each row at one address, so a label shows the row's text where it i
 // state to the labels, which style themselves for it.
 constexpr auto track_row = crui::button(
   {
+    .flex_align    = {"start", "center", "center"},
     .flex_flow     = "row",
-    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
+    .width         = 100 * pct,
     .style = {
       .bg_color = tok.color.row,
+      .height   = tok.size.target,
       .pad_all  = tok.space.edge,
       .radius   = tok.radius.row,
     },
@@ -553,15 +568,17 @@ LVGL skips a hidden widget when it draws. A covered widget, or one at opacity ze
 constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
   crui::dropdown({
-    .options  = crui::options_of<drink>,
-    .selected = crui::bind(chosen),
-    .width    = 140 * px,
+    .ext_click_area = 6,  // a finger may press beside the box
+    .options        = crui::options_of<drink>,
+    .selected       = crui::bind(chosen),
+    .size           = {140 * px, 36 * px},
   }),
   stepper<cups>(cups_text),
   crui::slider({
-    .range = {1, 5},
-    .value = crui::bind(bold),
-    .width = 200 * px,
+    .ext_click_area = 20,  // a finger may press beside the thin bar
+    .range          = {1, 5},
+    .value          = crui::bind(bold),
+    .width          = 200 * px,
   }),                                                        // follows, and writes back
   crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
   crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
@@ -754,15 +771,17 @@ The compiler pays for a widget kind once in each file; what one node adds on top
 constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
   crui::dropdown({
-    .options  = crui::options_of<drink>,
-    .selected = crui::bind(chosen),
-    .width    = 140 * px,
+    .ext_click_area = 6,  // a finger may press beside the box
+    .options        = crui::options_of<drink>,
+    .selected       = crui::bind(chosen),
+    .size           = {140 * px, 36 * px},
   }),
   stepper<cups>(cups_text),
   crui::slider({
-    .range = {1, 5},
-    .value = crui::bind(bold),
-    .width = 200 * px,
+    .ext_click_area = 20,  // a finger may press beside the thin bar
+    .range          = {1, 5},
+    .value          = crui::bind(bold),
+    .width          = 200 * px,
   }),                                                        // follows, and writes back
   crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
   crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
@@ -818,11 +837,13 @@ The names are read from LVGL's headers, so they are complete, and the same on bo
 // state to the labels, which style themselves for it.
 constexpr auto track_row = crui::button(
   {
+    .flex_align    = {"start", "center", "center"},
     .flex_flow     = "row",
-    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
+    .width         = 100 * pct,
     .style = {
       .bg_color = tok.color.row,
+      .height   = tok.size.target,
       .pad_all  = tok.space.edge,
       .radius   = tok.radius.row,
     },
@@ -862,11 +883,13 @@ The design then lives in one token file, and a value typed straight into a style
 // state to the labels, which style themselves for it.
 constexpr auto track_row = crui::button(
   {
+    .flex_align    = {"start", "center", "center"},
     .flex_flow     = "row",
-    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
+    .width         = 100 * pct,
     .style = {
       .bg_color = tok.color.row,
+      .height   = tok.size.target,
       .pad_all  = tok.space.edge,
       .radius   = tok.radius.row,
     },
@@ -1042,6 +1065,88 @@ error: static assertion failed: crui: the compiler cannot tell whether the label
 
 Guide: [Text that can be read](contrast.md).
 
+### checked-12
+
+**Give everything a finger presses a size, or a least size in its look: `.size`, `min_width` and `min_height`.**
+
+The compiler checks each against `crui::touch_target`, 48 px unless the program names the size for its panel.
+
+<!-- snippet: examples/watch/design/design.hpp touch -->
+```cpp
+// What a finger presses is 9 mm on the watch's panel: the compiler checks each control against it.
+template <>
+inline constexpr auto crui::touch_target<crui::override> = watch::tok.size.target;
+
+namespace watch {
+// The keys of the calculator and of the password are smaller: size.key, 6.7 mm.
+inline constexpr auto small_key =
+  crui::touch_unchecked<"sixteen keys and a result share the round face">;
+}  // namespace watch
+```
+
+Checked by the compiler. The test `touch_content` pins the message.
+
+```text
+error: static assertion failed: crui: the compiler cannot tell whether the button 'Save' is large enough for a finger: its width and its height depend on what it holds. What a finger presses is at least 48 by 48 px (crui::touch_target). Say its size, .size = {96 * crui::px, 48 * crui::px}, or the least one: .min_width and .min_height in its style, its look or its theme. If it must stay so, say why: .style = ... | crui::touch_unchecked<"sixteen keys share a small face">.
+```
+
+Guide: [Large enough for a finger](touch-size.md).
+
+### checked-13
+
+**Let the finger press around a thin widget with `.ext_click_area`; use `crui::touch_unchecked` only when there is no room.**
+
+The area around a widget changes no pixel, and a widget that is not checked keeps its reason in the code.
+
+<!-- snippet: examples/follow/main.cpp follow -->
+```cpp
+// How far along the track the dot is, in percent: the slider writes it.
+constinit crui::state along{crui::percent{25}};
+
+constexpr int track = 240;  // px, the way the dot can go
+constexpr int dot   = 24;   // px across
+
+// Where the dot stands, and how well it is seen: the further, the fainter.
+constinit crui::computed dot_x{
+  [](crui::percent p) { return p.value * (track - dot) / 100 * px; }, along
+};
+constinit crui::computed dot_seen{
+  [](crui::percent p) { return crui::percent{100 - p.value / 2}; }, along
+};
+
+constexpr auto ui = crui::column(
+  {.flex_align = {"center", "center", "center"}, .size = {320 * px, 160 * px}},
+  crui::group(
+    {.size = {track * px, dot * px}},
+    crui::group({
+      .id    = "dot",
+      .size  = {dot * px, dot * px},
+      .x     = crui::bind(dot_x),  // a position follows a state of a length
+      .style = crui::style({
+        .bg_color = sig.color.active,
+        .bg_opa   = crui::raw(crui::opa::cover),
+        .opa      = crui::bind(dot_seen),  // a value of the widget's own style follows a state too
+        .radius   = sig.space._3,
+      }),
+    })
+  ),
+  crui::slider({
+    .ext_click_area = 20,  // a finger may press beside the thin bar
+    .range          = {0, 100},
+    .value          = crui::bind(along),
+    .width          = track * px,
+  })
+);
+```
+
+Checked by the compiler. The test `touch_reach` pins the message.
+
+```text
+error: static assertion failed: crui: the slider 'volume' is too small for a finger: its height is 13 px, with 7 px around it that take the finger too. What a finger presses is at least 48 by 48 px (crui::touch_target). Give it a larger .size, or let the finger press around it: .ext_click_area = 18. If it must stay so, say why: .style = ... | crui::touch_unchecked<"sixteen keys share a small face">.
+```
+
+Guide: [Large enough for a finger](touch-size.md).
+
 ## Expressive
 
 Write what the screen means, in the words of the product, and let the compiler derive the rest.
@@ -1057,15 +1162,17 @@ A new enumerator then reaches every place that lists the choices, and a `crui::m
 constexpr auto ui = crui::column(
   {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
   crui::dropdown({
-    .options  = crui::options_of<drink>,
-    .selected = crui::bind(chosen),
-    .width    = 140 * px,
+    .ext_click_area = 6,  // a finger may press beside the box
+    .options        = crui::options_of<drink>,
+    .selected       = crui::bind(chosen),
+    .size           = {140 * px, 36 * px},
   }),
   stepper<cups>(cups_text),
   crui::slider({
-    .range = {1, 5},
-    .value = crui::bind(bold),
-    .width = 200 * px,
+    .ext_click_area = 20,  // a finger may press beside the thin bar
+    .range          = {1, 5},
+    .value          = crui::bind(bold),
+    .width          = 200 * px,
   }),                                                        // follows, and writes back
   crui::label({.text = crui::bind(dose)}),                   // a quantity shows its unit: "18 g"
   crui::label({.text = crui::bind(needed, "{} g in all")}),  // a format shows the number only
@@ -1178,11 +1285,13 @@ A semantic name says why the value is there, and survives a new palette or a dar
 // state to the labels, which style themselves for it.
 constexpr auto track_row = crui::button(
   {
+    .flex_align    = {"start", "center", "center"},
     .flex_flow     = "row",
-    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
+    .width         = 100 * pct,
     .style = {
       .bg_color = tok.color.row,
+      .height   = tok.size.target,
       .pad_all  = tok.space.edge,
       .radius   = tok.radius.row,
     },
@@ -1217,9 +1326,18 @@ A name says what a piece is, the screen shows its shape at a glance, and a piece
 // The buttons that choose the page.
 constexpr auto menu = crui::column(
   {.size = {80 * px, 240 * px}},
-  crui::button({.on_clicked = [] { current = page::home; }}, crui::label({.text = "Home"})),
-  crui::button({.on_clicked = [] { current = page::settings; }}, crui::label({.text = "Settings"})),
-  crui::button({.on_clicked = [] { current = page::about; }}, crui::label({.text = "About"}))
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::home; }},
+    crui::label({.align = "center", .text = "Home"})
+  ),
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::settings; }},
+    crui::label({.align = "center", .text = "Settings"})
+  ),
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::about; }},
+    crui::label({.align = "center", .text = "About"})
+  )
 );
 
 // The page that follows `current`, and a banner above it while the device is offline.
@@ -1254,11 +1372,13 @@ Every example then has the one shape that a person reads at a glance, a diff sho
 // state to the labels, which style themselves for it.
 constexpr auto track_row = crui::button(
   {
+    .flex_align    = {"start", "center", "center"},
     .flex_flow     = "row",
-    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
+    .width         = 100 * pct,
     .style = {
       .bg_color = tok.color.row,
+      .height   = tok.size.target,
       .pad_all  = tok.space.edge,
       .radius   = tok.radius.row,
     },
