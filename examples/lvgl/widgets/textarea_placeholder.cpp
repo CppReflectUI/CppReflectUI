@@ -22,7 +22,7 @@ constexpr auto ui = crui::group(
   }),
   crui::textarea({
     .one_line         = true,
-    .placeholder_text = "Search\xE2\x80\xA6",
+    .placeholder_text = "Search...",
     .text             = "Hello world!",
     .width            = 60 * pct,
     .style            = original_colors | original_sizes,

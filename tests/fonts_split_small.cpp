@@ -1,4 +1,4 @@
-// The only file that draws the font of text.small: sixteen characters of the same Barlow.
+// The only file that draws the font of text.small: the sixteen characters of the same Barlow that its token names.
 #include "fonts_split.hpp"
 
 namespace {
@@ -6,7 +6,7 @@ namespace {
 constexpr unsigned char barlow[] = {
 #embed "fonts/Barlow-Medium.ttf"
 };
-constexpr auto type = crui::typeface({{"Barlow", 500, barlow, "0123456789:. abc"}});
+constexpr auto type = crui::typeface({{"Barlow", 500, barlow}});
 
 }  // namespace
 

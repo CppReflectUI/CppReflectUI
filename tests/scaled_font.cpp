@@ -28,7 +28,7 @@ constinit crui::scaled_font title{barlow_ttf, tok.text.title};  // 20 px
 constinit crui::scaled_font odd{barlow_ttf, crui::raw(31 * px)};
 
 constexpr auto ui = crui::column({.size = {320 * px, 240 * px}, .style = {.bg_color = tok.color.surface, .bg_opa = tok.opacity.opaque, .text_color = tok.color.text}})[
-    crui::label({.id = "title", .text = "Wake up", .style = {.text_color = tok.color.text, .text_font = crui::bind(title)}}),
+    crui::label({.id = "title", .text = "Wake up", .style = crui::style({.text_color = tok.color.text, .text_font = crui::bind(title)}) | crui::font_holds("Wake up")}),
     crui::label({.id = "plain", .text = "Wake up"})];
 
 std::size_t used_bytes() {

@@ -3,21 +3,17 @@
 
 #include "design.hpp"
 #include "fonts.hpp"
+#include "tile_glyphs.hpp"
 
 #include <crui/font.hpp>
-#include <crui/icons.hpp>
 #include <crui/icons_font.hpp>
 
 namespace watch {
 
 using namespace crui::units;
 
-// The font draws only the applications' icons.
 constinit const crui::sized_font tile_icons = crui::font<crui::icons::phosphor_bold_ttf>.sizes(
-  smallest_icon * px, largest_icon * px,
-  crui::glyphs<
-    "alarm", "bell", "calculator", "calendar", "cloud-sun", "dice-five", "drop", "flashlight",
-    "hourglass", "info", "map-trifold", "music-notes", "timer", "wind">
+  smallest_icon * px, largest_icon * px, tile_glyphs
 );
 
 }  // namespace watch

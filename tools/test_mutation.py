@@ -87,10 +87,10 @@ class Plan(unittest.TestCase):
                          [("a-1of2", "1/2", True), ("a-2of2", "2/2", True)])
         self.assertEqual(len(shards), 3)  # and the unlisted detail/b.hpp
 
-    def test_the_real_config_splits_the_slow_headers_and_runs_seven_headers_logic_only(self):
+    def test_the_real_config_splits_the_slow_headers_and_runs_eight_headers_logic_only(self):
         headers = json.loads(plan.CONFIG.read_text())["headers"]
         logic = sorted(h for h, c in headers.items() if c.get("logic"))
-        self.assertEqual(logic, ["include/crui/detail/contrast.hpp", "include/crui/detail/touch_size.hpp", "include/crui/look.hpp", "include/crui/one_of.hpp", "include/crui/style.hpp",
+        self.assertEqual(logic, ["include/crui/detail/contrast.hpp", "include/crui/detail/glyphs.hpp", "include/crui/detail/touch_size.hpp", "include/crui/look.hpp", "include/crui/one_of.hpp", "include/crui/style.hpp",
                                  "include/crui/tree.hpp", "include/crui/values.hpp"])
         self.assertEqual({h: c["parts"] for h, c in headers.items() if "parts" in c},
                          {"include/crui/look.hpp": 3, "include/crui/props.hpp": 3, "include/crui/tokens.hpp": 4,

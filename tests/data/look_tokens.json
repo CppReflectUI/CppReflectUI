@@ -24,7 +24,8 @@
     "fontWeight": 500,
     "lineHeight": 1.2,
     "letterSpacing": {"value": 1, "unit": "px"}
-   }
+   },
+   "$extensions": {"io.github.cppreflectui": {"characters": "0123456789:. abc"}}
   }
  },
  "color": {

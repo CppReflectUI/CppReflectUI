@@ -4,21 +4,12 @@
 #include "design.hpp"
 
 #include <crui/font.hpp>
-#include <crui/icons.hpp>
 #include <crui/icons_font.hpp>
 #include <crui/look.hpp>
 
 namespace {
 
-constexpr auto type = crui::typeface(
-  {{"Phosphor",
-    700,
-    crui::icons::phosphor_bold_ttf,
-    crui::glyphs<
-      "arrow-bend-up-left", "arrow-bend-up-right", "arrow-down-left", "arrow-down-right",
-      "arrow-u-down-left", "arrow-up", "arrow-up-left", "arrow-up-right", "arrows-clockwise",
-      "crosshair", "flag-checkered", "hourglass", "pause", "prohibit", "signpost", "wifi-slash">}}
-);
+constexpr auto type = crui::typeface({{"Phosphor", 700, crui::icons::phosphor_bold_ttf}});
 
 }  // namespace
 

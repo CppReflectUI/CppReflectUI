@@ -11,7 +11,7 @@ namespace {
 constexpr unsigned char face_ttf[] = {
 #embed "fonts/Barlow-SemiBold.ttf"
 };
-constexpr auto type = crui::typeface({{"Barlow", 600, face_ttf, crui::ascii_plus<"€">}});
+constexpr auto type = crui::typeface({{"Barlow", 600, face_ttf}});
 
 }  // namespace
 

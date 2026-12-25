@@ -1,4 +1,4 @@
-# Design rules the compiler enforces in a program: text contrast and touch size
+# Design rules the compiler enforces in a program: text contrast, touch size and glyphs
 
 Status: built, in `include/crui/detail/contrast.hpp`; the page for users is [Text that can be read](../contrast.md). Written 2026-12-23. Marks: `measured` is a run on a Mac with GCC 16.2, `summary` is a web page read through a search, `source` is read in this repository, LVGL or a standard, `reasoned` has no run behind it. "The prototype" is the walk of the first measurement, before the feature was built.
 
@@ -12,7 +12,7 @@ Status: built, in `include/crui/detail/contrast.hpp`; the page for users is [Tex
 6. Text placed over a sibling needs a statement. As built, a sibling with a known plain ground is judged on that ground, and only one whose ground is not known needs the statement.
 7. Checked and pressed at once is judged.
 
-Touch size is built too ([below](#touch-size)). Text that fits and navigation come later.
+Touch size and glyphs are built too ([Touch size](#touch-size), [Glyphs](#glyphs)). Text that fits and navigation come later.
 
 ## What a user writes
 
@@ -193,3 +193,51 @@ Instructions of one compile in G, `main` against this branch, measured as in [Wh
 A file that mounts nothing pays for the reading of about 570 lines, 0.03 G.
 
 The walk of the rule in `tests/large_tree.cpp`, 18 buttons among 112 widgets, is 0.11 G, +0.16 percent; the rest is the least size that its buttons now have in their style. Written as a property, `.ext_click_area`, the same fix cost +1.2 percent there: each property of a node of the tree makes a setter of its own, and a style is one constant. So a least size belongs in a look.
+
+## Glyphs
+
+Built 2026-12-25, in `include/crui/detail/glyphs.hpp`; the page for users is [Text that its font can draw](../glyphs.md). A small Polish letter in the agenda of the watch was an empty box for weeks: the fonts drew the capitals only. `crui::undrawn_text` finds that in a scenario that reaches the screen; this rule finds it in every fixed text, reached or not. The owner's decisions for every rule of this kind hold: on for every program, an error until stated where the compiler cannot tell, a settings key that turns it off (`rules.undrawn_text`). The rest is a decision of the design, with its reason:
+
+- **The typography token says what a font holds**, in `$extensions` under `io.github.cppreflectui`: `characters`, `extra_characters` or `icons`. The watch and the coffee machine name each font (`crui::font_of`) and draw it in another file, so the set has to stand where both files read it. The token file is that place already, for the size and the weight. The alternative, a specialization beside `crui::design`, was a second list by hand of the same names.
+- **The file that draws the font reads the token**, and a typeface that names other characters there is an error. Two places for one set is how the watch's letters were lost.
+- **An address finds its name by a friend function.** A style keeps the address of a font and no name. `crui::font_of<"text.title">` instantiates a class whose friend function maps the address to the token (`names_font`), and the walk asks for that function. GCC 16.2 accepts it without a warning, also under the sanitizers (`measured`). A font that no name was given for has no such function, so it counts as unknown and stops the build: the way it can fail is loud.
+- **LVGL's Montserrat is known by a table.** Nearly every small program draws with it, and an error for each would teach people to turn the rule off. The 21 sizes of v9.6.1 hold the same 157 characters (`measured`); the font is recognised by the compiler's own text for its address, and any other name counts as unknown. `tests/glyphs.cpp` compares the table with the LVGL that runs, on both versions.
+- **A font of this file is read from its character map**, and its fallbacks are followed as LVGL follows them.
+- **`crui::font_holds` is believed, and only where nothing is known.** It cannot make a known font larger. `crui::glyphs_unchecked<"why">` is the way out, with a reason. Both are layers of the style with a selector that no widget has, as the statements of the contrast are.
+- **Of a number that follows a state the digits are known**, and the words of its format. The minus is not looked up: whether a state can be negative is not in its type.
+- **LVGL's own symbols are not judged**: the arrow of a dropdown and the tick of a checkbox are no text of the program. Signal's fonts have no arrow, which was known before (`signal_type.hpp`), and judging it would refuse every dropdown in Signal with nothing for its user to do. It stays on the page's list of what is not checked; the fix is a glyph in Signal's fonts.
+- **A walk of its own**, as the touch size has: it carries one font downward, which takes far less than the scene of the contrast.
+- **The oracle is LVGL.** The test asks `lv_font_get_glyph_dsc` and the rule about the same 3,152 code points (U+0001 to U+0250, U+2000 to U+20FF, U+EFFF to U+F8FE) for eight fonts: LVGL's, three drawn in the file, three named, one that falls back.
+
+### What the glyph rule found
+
+The first build of the repository with the rule on, 2026-12-25 (`measured`):
+
+| Where | What | What was done |
+|---|---|---|
+| `examples/lvgl/widgets/textarea_placeholder.cpp` | the hint "Search…" ends in U+2026, which LVGL's Montserrat does not have: an empty box, hidden because the field has a text | "Search...", as LVGL's own example has it |
+| `examples/scaled_font/main.cpp`, `examples/lvgl/widgets/roller_styling.cpp`, the icons of the watch's launcher | a font the compiler does not know: drawn on the device, made in C, drawn in another file as a range of sizes | `crui::font_holds(...)` |
+| 75 files `font_*.cpp` of the coffee machine, the watch and `fonts_split` | a set of characters that only the file of the font knew | the set stands on the token |
+| Signal's four numeral fonts | digits only, known to one file each | `characters` on the tokens, written by `tools/signal_tokens.py` |
+| `tests/editor/api_uses.cpp` | "Speed" and "120 km/h" in fonts of digits only, and a font of the device | the fonts hold the letters, and `crui::font_holds` |
+| `tests/icons.cpp` | two icons in Montserrat, which has none of them; the test reads the texts and draws nothing | `crui::glyphs_unchecked` with that reason |
+| `tests/scaled_font.cpp`, `tests/sized_font.cpp` | fonts the compiler does not know | `crui::font_holds(...)` |
+| `tests/look.cpp` | "text" in `text.small`, whose sixteen characters moved from `tests/fonts_split_small.cpp` to the shared token file | the text is "abc" |
+
+The fixed texts of the watch and of the coffee machine were whole: the scenario of the undrawn text had found their missing letters before.
+
+### What the glyph rule costs
+
+Instructions of `cc1plus` on a Mac, three runs each of main and of the change by turns, 2026-12-25 (`measured`):
+
+| File | main, G instructions: min (median) | with the rule | Change of the min (median) |
+|---|---|---|---|
+| `tests/include_only.cpp`, seven runs | 8.975 (8.977) | 9.035 (9.051) | +0.67 % (+0.82 %) |
+| `tests/large_tree.cpp` | 72.949 (73.087) | 72.819 (72.853) | -0.18 % (-0.32 %) |
+| `examples/quick_start/main.cpp` | 113.698 (113.714) | 113.891 (113.911) | +0.17 % (+0.17 %) |
+| `examples/watch/screens/face.cpp` | 178.420 (178.530) | 178.212 (178.235) | -0.12 % (-0.17 %) |
+| `examples/coffee/7-service/screens/service.cpp` | 209.800 (209.815) | 208.589 (208.592) | -0.58 % (-0.58 %) |
+
+The rule alone cost 1.5 percent of the watch's face at first. The JSON reader read the text of every member twice, once to give it and once to find the next, and a token file is read several times over; reading it once took off 2.9 G of 178.8 G, more than the rule costs. Of what the rule costs in that file most is the reading of what each named font holds. A file that shows no text pays 0.07 G for the header.
+
+The program does not change: `quick_start`, the watch's face and the coffee machine's service page have objects of the same size in every section at `-Os`, with the rule and without (`measured`).

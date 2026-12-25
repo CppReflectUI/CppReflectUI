@@ -35,6 +35,7 @@
 #include <crui/detail/fixed_string.hpp>
 #include <crui/detail/source.hpp>
 #include <crui/detail/ttf.hpp>
+#include <crui/detail/utf8.hpp>
 #include <crui/token_types.hpp>
 #include <crui/units.hpp>
 #include <crui/values.hpp>
@@ -57,26 +58,6 @@ namespace crui {
 namespace detail {
 
 inline constexpr std::string_view ascii = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
-
-// A number in hexadecimal, at least four digits: how a character is written (U+00B0).
-consteval std::string hex(std::uint32_t v) {
-  std::string out;
-  for (int shift = 20; shift >= 0; shift -= 4)
-    if (shift < 16 || (v >> shift) != 0) out.push_back("0123456789ABCDEF"[(v >> shift) & 15]);
-  return out;
-}
-
-// The bytes that follow the first one of a UTF-8 character.
-consteval std::size_t utf8_tail(unsigned char lead) { return lead < 0x80 ? 0 : lead < 0xe0 ? 1 : lead < 0xf0 ? 2 : 3; }
-
-// The character of a UTF-8 text that starts at `i`. `i` moves past it.
-consteval std::uint32_t next_character(std::string_view text, std::size_t& i) {
-  const auto lead = static_cast<unsigned char>(text[i++]);
-  const std::size_t tail = utf8_tail(lead);
-  std::uint32_t c = tail == 0 ? lead : lead & (0x3fu >> tail);
-  for (std::size_t k = 0; k < tail && i < text.size(); ++k) c = c << 6 | (static_cast<unsigned char>(text[i++]) & 0x3f);
-  return c;
-}
 
 // The characters of a UTF-8 text, sorted, each once.
 consteval std::vector<std::uint32_t> characters_of(std::string_view text) {
@@ -126,6 +107,48 @@ consteval std::string ascii_plus_text(std::string_view extra, std::string_view s
     fail("crui: a font holds at most 255 characters, and the " + decimal(base) + " of " + (accents ? "crui::latin1" : "the default set") +
          " and the " + decimal(count - base) + " you add are " + decimal(count) + ". Make a second font for the others.");
   return out;
+}
+
+// A text as a JSON document writes it, read: \u00b0 is a degree sign.
+consteval std::string json_text(std::string_view written) {
+  constexpr std::size_t digits = 4;
+  std::string out;
+  for (std::size_t i = 0; i < written.size(); ++i) {
+    if (written[i] != '\\') {
+      out.push_back(written[i]);
+    } else if (written[++i] != 'u') {
+      out.push_back(written[i]);  // \" \\ and \/: a font has no other escape to hold
+    } else {
+      std::uint32_t c = 0;
+      for (std::size_t k = 1; k <= digits; ++k) c = c * 16 + static_cast<std::uint32_t>(hex_digit(written[i + k]));
+      out += utf8_of(c);
+      i += digits;
+    }
+  }
+  return out;
+}
+
+// The characters of the icons that a typography token names.
+template <class D>
+consteval std::string icons_said(std::string_view names) {
+  if (names.empty()) return {};
+  if (knows_icons<D>()) return std::meta::extract<std::string (*)(std::string_view)>(std::meta::substitute(^^text_of_icons, {^^D}))(names);
+  fail("crui: a typography token names the icons that its font holds, and the names are in <crui/icons.hpp>: add #include <crui/icons.hpp>");
+}
+
+// The characters that a token names one by one, or the default ones where it only adds to them.
+consteval std::string base_said(const typography_token& t) {
+  if (!t.characters.empty()) return json_text(t.characters);
+  return t.extra_characters.empty() ? std::string{} : str(ascii);
+}
+
+// Which characters a typography token says that its font holds, empty when it says nothing.
+template <class D>
+consteval std::string_view characters_said(const typography_token& t) {
+  const std::string out = base_said(t) + json_text(t.extra_characters) + icons_said<D>(t.icons);
+  if (out.empty()) return {};
+  if (invalid_utf8_at(out) != out.size()) fail("crui: the characters of a typography token are not UTF-8 text.");
+  return {std::define_static_string(out), out.size()};
 }
 
 // The box of a glyph in pixels: left, bottom, right and top, the baseline at 0.
@@ -569,14 +592,20 @@ class typeface {
                  detail::decimal(static_cast<std::size_t>(t->font_weight)) + ", its_ttf}}).");
   }
 
-  // The font of file number `file` at `px` pixels.
-  consteval const lv_font_t* draw(std::size_t file, std::int32_t px) const {
-    return detail::make_font(files_[file].file, px, files_[file].characters);
+  // The characters that file number `file` was given, empty for the default ones.
+  consteval std::string_view characters_of(std::size_t file) const { return files_[file].characters; }
+
+  // The font of file number `file` at `px` pixels, with the characters that the file was given, or else those that its
+  // token says.
+  consteval const lv_font_t* draw(std::size_t file, std::int32_t px, std::string_view said = {}) const {
+    return detail::make_font(files_[file].file, px, files_[file].characters.empty() ? said : files_[file].characters);
   }
 
-  /// The font of a typography token: its family, weight and size.
+  /// The font of a typography token: its family, weight and size, and the characters that the token says where the file
+  /// was given none.
+  template <class D = void>
   consteval token<const lv_font_t*> operator()(const token<typography_token>& t) const {
-    return {draw(file_of(t), t->font_size.raw()), detail::from_design_tokens{}};
+    return {draw(file_of(t), t->font_size.raw(), detail::characters_said<D>(*t)), detail::from_design_tokens{}};
   }
 
  private:

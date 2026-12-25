@@ -24,8 +24,8 @@
       "logic": true
     },
     "include/crui/style.hpp": {
-      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$|^bind_layout$|fail_on_bound|fail_bind_style|fail_each_style|fail_on_overridden_bound|fail_theme_overridden_bound",
-      "targets": "no_flex concepts styles style_selectors start_style style_add mounted_storage bind_layout",
+      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$|^bind_layout$|fail_on_bound|fail_bind_style|fail_each_style|fail_on_overridden_bound|fail_theme_overridden_bound|^glyphs$|fail_glyphs_",
+      "targets": "no_flex concepts styles style_selectors start_style style_add mounted_storage bind_layout glyphs",
       "logic": true
     },
     "include/crui/state.hpp": {
@@ -33,8 +33,8 @@
       "targets": "concepts state state_plain bind_layout"
     },
     "include/crui/list.hpp": {
-      "tests": "^lists$|^lists_selection$|^each_visible$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$|^mount_gone$|^touch_size$",
-      "targets": "lists lists_selection each_visible state_plain for_each mode_look mount_gone touch_size"
+      "tests": "^lists$|^lists_selection$|^each_visible$|^state_plain$|fail_each|fail_list|fail_row|^for_each$|^mode_look$|^mount_gone$|^touch_size$|^glyphs$",
+      "targets": "lists lists_selection each_visible state_plain for_each mode_look mount_gone touch_size glyphs"
     },
     "include/crui/owned.hpp": {
       "tests": "^l1_views$|^l2_tree$|fail_weak|fail_owned",
@@ -54,13 +54,13 @@
       "targets": "resolved_tokens resolved_tokens_values"
     },
     "include/crui/tokens.hpp": {
-      "tests": "^tokens$|^tokens_over|fail_token|^look$|^resolved_tokens",
-      "targets": "tokens tokens_over tokens_over_values look resolved_tokens",
+      "tests": "^tokens$|^tokens_over|fail_token|^look$|^resolved_tokens|fail_tokens_font_|^glyphs$",
+      "targets": "tokens tokens_over tokens_over_values look resolved_tokens glyphs",
       "parts": 4
     },
     "include/crui/look.hpp": {
-      "tests": "^look$|^looks_example$|^fonts_split$|fail_look_|fail_font_of_|fail_font_draw_|^mounted_storage$|^tokens_over$|^contrast_themes$|^touch_size$",
-      "targets": "look looks_example fonts_split mounted_storage tokens_over contrast_themes touch_size",
+      "tests": "^look$|^looks_example$|^fonts_split$|fail_look_|fail_font_of_|fail_font_draw_|^mounted_storage$|^tokens_over$|^contrast_themes$|^touch_size$|^glyphs$|fail_glyphs_",
+      "targets": "look looks_example fonts_split mounted_storage tokens_over contrast_themes touch_size glyphs",
       "logic": true,
       "parts": 3,
       "jobs": 1
@@ -84,8 +84,8 @@
       "logic": true
     },
     "include/crui/scenario.hpp": {
-      "tests": "^scenario$|^fail_track_one_place$",
-      "targets": "scenario"
+      "tests": "^scenario$|^fail_track_one_place$|^glyphs$",
+      "targets": "scenario glyphs"
     },
     "include/crui/keep.hpp": {
       "tests": "^keep$|^keep_violation|^example_keep|fail_keep_|fail_state_between_|fail_missing_header_keeper$",
@@ -96,13 +96,13 @@
       "targets": "navigator example_navigation contrast"
     },
     "include/crui/shown.hpp": {
-      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|^shown_pictures$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$|^navigator$|navigator_violation|fail_navigator_page|^contrast$|^touch_size$",
-      "targets": "shown shown_transitions shown_direction shown_kept shown_pictures example_pages printer_cost encoder navigator contrast touch_size",
+      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|^shown_pictures$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$|^navigator$|navigator_violation|fail_navigator_page|^contrast$|^touch_size$|^glyphs$",
+      "targets": "shown shown_transitions shown_direction shown_kept shown_pictures example_pages printer_cost encoder navigator contrast touch_size glyphs",
       "parts": 3
     },
     "include/crui/mode_look.hpp": {
-      "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$|fail_mode_look|fail_missing_header_mode_look|^tokens_over$|^contrast_themes$|^touch_size$",
-      "targets": "mode_look mode_look_checked mode_look_edges tokens_over contrast_themes touch_size"
+      "tests": "^mode_look$|^mode_look_checked$|^mode_look_edges$|fail_mode_look|fail_missing_header_mode_look|^tokens_over$|^contrast_themes$|^touch_size$|^glyphs$",
+      "targets": "mode_look mode_look_checked mode_look_edges tokens_over contrast_themes touch_size glyphs"
     },
     "include/crui/detail/contrast.hpp": {
       "tests": "^contrast$|^contrast_themes$|^contrast_violation|fail_contrast_",
@@ -113,6 +113,15 @@
       "tests": "^touch_size$|fail_touch_content|fail_touch_grown|fail_touch_handler|fail_touch_limited|fail_touch_low$|fail_touch_no_reason|fail_touch_parent|fail_touch_reach|fail_touch_screen|fail_touch_state$|fail_touch_statement|fail_touch_target_",
       "targets": "touch_size",
       "logic": true
+    },
+    "include/crui/detail/glyphs.hpp": {
+      "tests": "^glyphs$|fail_glyphs_",
+      "targets": "glyphs",
+      "logic": true
+    },
+    "include/crui/detail/utf8.hpp": {
+      "tests": "^glyphs$|^font$|^font_extra$|^icons$|^tokens$|fail_glyphs_",
+      "targets": "glyphs font font_extra icons tokens"
     },
     "include/crui/detail/lvgl_look.hpp": {
       "tests": "^lvgl_look$|^contrast$",
@@ -291,8 +300,8 @@
       "targets": "handlers l1_views"
     },
     "include/crui/font.hpp": {
-      "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$|^sized_font$|^fail_font_sizes_backwards$",
-      "targets": "concepts font font_bytes look font_extra icons_font sized_font"
+      "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$|^sized_font$|^fail_font_sizes_backwards$|^glyphs$|fail_glyphs_",
+      "targets": "concepts font font_bytes look font_extra icons_font sized_font glyphs"
     },
     "include/crui/host.hpp": {
       "tests": "^application$",
@@ -327,12 +336,12 @@
       "targets": "agent_kit"
     },
     "include/crui/repeat.hpp": {
-      "tests": "^concepts$|^for_each$|^look$|^fail_part_repeat_capturing_lambda$|^call_form$|^shown$",
-      "targets": "concepts for_each look call_form shown"
+      "tests": "^concepts$|^for_each$|^look$|^fail_part_repeat_capturing_lambda$|^call_form$|^shown$|^glyphs$",
+      "targets": "concepts for_each look call_form shown glyphs"
     },
     "include/crui/scaled_font.hpp": {
-      "tests": "^scaled_font$|^fail_scaled_font_bound_to_number$|^fail_scaled_font_needs_ttf$|^fail_scaled_font_plain_size$|^fail_scaled_font_raw_needs_ttf$",
-      "targets": "scaled_font"
+      "tests": "^scaled_font$|^fail_scaled_font_bound_to_number$|^fail_scaled_font_needs_ttf$|^fail_scaled_font_plain_size$|^fail_scaled_font_raw_needs_ttf$|^glyphs$",
+      "targets": "scaled_font glyphs"
     },
     "include/crui/signal_motion_file.hpp": {
       "tests": "^signal$|^signal_motion$",
@@ -367,12 +376,12 @@
       "targets": "task app_loop"
     },
     "include/crui/theme.hpp": {
-      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$|^contrast_themes$|^touch_size$",
-      "targets": "look start_style style_selectors signal mode_look theme theme_follow theme_restyle contrast_themes touch_size"
+      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$|^contrast_themes$|^touch_size$|^glyphs$|fail_glyphs_statement",
+      "targets": "look start_style style_selectors signal mode_look theme theme_follow theme_restyle contrast_themes touch_size glyphs"
     },
     "include/crui/token_types.hpp": {
-      "tests": "^tokens$|^concepts$",
-      "targets": "tokens concepts"
+      "tests": "^tokens$|^concepts$|^glyphs$",
+      "targets": "tokens concepts glyphs"
     },
     "include/crui/ui_scheduler.hpp": {
       "tests": "^ui_scheduler$|^fail_restrict_ui_scheduler$|^fail_restrict_post$",

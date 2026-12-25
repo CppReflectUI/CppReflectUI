@@ -21,11 +21,12 @@ constexpr auto tok = crui::tokens<tokens_json>;
 constinit crui::scaled_font reading{barlow_ttf, tok.text.label};  // the size of the token: 16 px
 
 constexpr auto ui = crui::column(
-  {.size = {320 * px, 240 * px}}, crui::label({
-                                    .id    = "reading",
-                                    .text  = "21.5",
-                                    .style = {.text_font = crui::bind(reading)},
-                                  })
+  {.size = {320 * px, 240 * px}},
+  crui::label({
+    .id    = "reading",
+    .text  = "21.5",
+    .style = crui::style({.text_font = crui::bind(reading)}) | crui::font_holds("0123456789."),
+  })
 );
 //! [font]
 

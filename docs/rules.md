@@ -51,6 +51,8 @@ Where two qualities pull apart, a rule says which one wins, and why.
 | [`checked-11`](#checked-11) | Say what a text lies on where the compiler cannot tell, with `crui::text_ground`; use `crui::contrast_unchecked` only when nothing can be said. |
 | [`checked-12`](#checked-12) | Give everything a finger presses a size, or a least size in its look: `.size`, `min_width` and `min_height`. |
 | [`checked-13`](#checked-13) | Let the finger press around a thin widget with `.ext_click_area`; use `crui::touch_unchecked` only when there is no room. |
+| [`checked-14`](#checked-14) | Say which characters a font holds on its typography token, not in the file that draws it: `extra_characters`, `characters` or `icons`. |
+| [`checked-15`](#checked-15) | State what a font holds beside it when the compiler cannot read it: `crui::font_holds(characters)`. Use `crui::glyphs_unchecked` only when nothing can be said. |
 | [`expressive-1`](#expressive-1) | Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value. |
 | [`expressive-2`](#expressive-2) | Name a value made from states as a `crui::computed`, and bind it like a state: `.hidden = crui::bind(enough)`. |
 | [`expressive-3`](#expressive-3) | Write a sequence in time, such as wait for a click, pause, then animate, as one `crui::task` coroutine, not as callbacks and timers. |
@@ -1146,6 +1148,61 @@ error: static assertion failed: crui: the slider 'volume' is too small for a fin
 ```
 
 Guide: [Large enough for a finger](touch-size.md).
+
+### checked-14
+
+**Say which characters a font holds on its typography token, not in the file that draws it: `extra_characters`, `characters` or `icons`.**
+
+Every file that names the font reads the token, so the compiler finds a letter that the font cannot draw in the file that writes it.
+
+<!-- snippet: examples/fonts_split/main.cpp tree -->
+```cpp
+constexpr auto ui = crui::column(
+  {.flex_align = {"center", "center", "center"}, .size = {320 * px, 240 * px}},
+  crui::label({
+    .text  = "Wake up",
+    .style = {.text_font = crui::font_of<"text.title">},
+  }),
+  crui::label({
+    .text  = "06:45",
+    .style = {.text_font = crui::font_of<"text.numeral">},
+  }),
+  crui::label({
+    .text  = "Tomorrow, in 7 hours",
+    .style = {.text_font = crui::font_of<"text.label">},
+  })
+);
+```
+
+Checked by the compiler. The test `glyphs_named` pins the message.
+
+```text
+error: static assertion failed: crui: the label 'Piątek 5 €' cannot be drawn whole: the font text.title has no 'ą' (U+0105). Add it to the typography token text.title: "$extensions": {"io.github.cppreflectui": {"extra_characters": "\u0105"}}.
+```
+
+Guide: [Text that its font can draw](glyphs.md).
+
+### checked-15
+
+**State what a font holds beside it when the compiler cannot read it: `crui::font_holds(characters)`. Use `crui::glyphs_unchecked` only when nothing can be said.**
+
+The text is still checked against what the code states, and one constant can serve the file that draws the font and the one that shows it.
+
+<!-- snippet: examples/watch/screens/launcher.cpp tile_font -->
+```cpp
+      crui::icon<Icon>(
+        {.style = crui::style({.text_font = crui::bind(tile_icons, icon_side<At>)}) |
+                  crui::font_holds(tile_glyphs)}
+      ),
+```
+
+Checked by the compiler. The test `glyphs_device` pins the message.
+
+```text
+error: static assertion failed: crui: the compiler cannot tell whether the label 'Save' can be drawn whole: its font is drawn while the program runs, or follows a state. Say which characters the font holds: .style = ... | crui::font_holds("0123456789"). If nothing can be said, say why: crui::glyphs_unchecked<"the file holds every letter of Europe">.
+```
+
+Guide: [Text that its font can draw](glyphs.md).
 
 ## Expressive
 

@@ -15,7 +15,9 @@ include/crui/signal_type.hpp embeds it. It is a file of its own because every to
 compile time in the header that reads it, and crui/signal.hpp makes no font. `font` holds
 the two families, each as the first name of its stack. `text` holds a typography token
 for every style, with its line height as a multiple of the font size, as the format
-writes it.
+writes it. A style of the group of numerals also says which characters its font holds (READING): the
+fonts of the library cppreflectui::signal_type are drawn with them, and a file that names one knows
+what it can show.
 
 A colour whose name starts with `lamp-` (LAMP_PREFIX) is a tell-tale lamp colour. It is not in
 dark.json and day.json but in lamps.json, which include/crui/signal_lamps.hpp embeds: the file has
@@ -46,6 +48,9 @@ SOURCE = ROOT / "design" / "signal" / "tokens.design.json"
 OUT = ROOT / "include" / "crui" / "signal"
 LENGTHS = {"spacing": "space", "radius": "radius", "stroke": "stroke", "size": "size"}
 SCHEMA = "https://www.designtokens.org/schemas/2025.10/format.json"
+NUMERALS = "Numerals"
+READING = "0123456789.:-%\u00b0 "  # what a large reading shows: digits, a sign, a unit of degrees or percent
+VENDOR = "io.github.cppreflectui"
 LAMP_PREFIX = "lamp-"
 DURATION_PREFIX = "duration-"
 EASE_PREFIX = "ease-"
@@ -172,6 +177,8 @@ def styles(design: dict) -> dict:
                                              "fontWeight": style["fontWeight"],
                                              "letterSpacing": dtcg_fix.quantity_object(style.get("letterSpacing", "0px"), dtcg_fix.LENGTH_UNITS),
                                              "lineHeight": line_height(style)}}
+            if group["name"] == NUMERALS:
+                out[style["name"]]["$extensions"] = {VENDOR: {"characters": READING}}
     return out
 
 

@@ -60,7 +60,7 @@ constexpr auto price_type = crui::typeface({{"Montserrat", 400, barlow_ttf, crui
 constexpr auto price = price_type(tok.text.body);  // the default characters, and the euro sign and the middle dot
 ```
 
-- It goes where the characters go: the fourth value of a typeface entry, or `crui::font<ttf>(size, crui::ascii_plus<"€·">)`. The split form takes the same typeface.
+- It goes where the characters go: the fourth value of a typeface entry, or `crui::font<ttf>(size, crui::ascii_plus<"€·">)`. A font that is drawn in a file of its own takes them from its token ([below](#fonts-of-a-project-in-several-files)).
 - Each extra character costs what one of the 95 costs: about <!-- number: measured.derived.font_per_char_g|1 -->1.0<!-- /number --> G instructions of the compiler and about 120 bytes of flash at 16 px (measured with Barlow Medium). Two extra characters make a font <!-- number: measured.derived.font_two_extra_percent|1 -->3.5<!-- /number --> percent slower to build and 240 bytes larger.
 - The first character outside the range turns the character map into a list: 2 bytes for each character of the font, about 200 bytes once, and LVGL finds a glyph by a search in the list and not by its place. Characters up to U+FFFF, 255 in all.
 - `crui::latin1` is the default set and the accents of Latin-1 (U+00A0 to U+00FF), 191 characters, and `crui::latin1_plus<"€">` adds more: a text in French, German, Spanish, Italian or Portuguese. **It is the dear one**: 96 more glyphs than the default set cost about <!-- number: measured.derived.font_latin1_extra_g|0 -->86<!-- /number --> G instructions of the compiler (a build of <!-- number: measured.font_16_latin1.g|0 -->149<!-- /number --> G and <!-- number: measured.font_16_latin1.peak_gb|1 -->2.0<!-- /number --> GB for one font at 16 px, against <!-- number: measured.derived.font_16_g|0 -->63<!-- /number --> G and <!-- number: measured.font_16.peak_gb|1 -->0.9<!-- /number --> GB) and about 12 KB of flash for each font and size. Name the few accents that a text needs with `crui::ascii_plus<"éè">` when it needs a few.
@@ -133,6 +133,8 @@ const crui::drawn_font crui::font_object<"text.label"> = crui::draw<"text.label"
 ```
 
 - The design header (`design.hpp` in the example) names the token file and holds no font file: `crui::design_of<decltype(tok)>{.tokens = tok}`. Every file includes it.
+- **The token says which characters the font holds**, because the files that name it are checked for letters it cannot draw: `"$extensions": {"io.github.cppreflectui": {"extra_characters": "\u20ac\u00b7"}}` for the default ones and more, `"characters": "0123456789:"` for these alone, `"icons": "check gear"` for icons by name. A typeface that names other characters here is a compile error ([Text that its font can draw](glyphs.md)).
+- `type(token)` takes the characters of the token too, where the typeface names none.
 - Name a font before you define it in the same file, never after: a file that defines a font and names it earlier stops with "specialization after instantiation".
 - A font that is named and has no defining file stops the build, before the link, with the name of the file to add: `main.cpp:12: the font 'text.title' has no file that draws it. Add font_text_title.cpp with ...`. `CPPREFLECTUI_CHECK_FONTS=OFF` turns the check off. A library that draws fonts for its users lists their tokens in the property `CPPREFLECTUI_FONTS` of its target.
 - Both forms live together. A one-file program and the quick start keep `type(token)`. Switch to the split form when a second file asks for a font that the first draws.
@@ -174,11 +176,12 @@ A font made by the compiler has one size. Where the size is only known on the de
 constinit crui::scaled_font reading{barlow_ttf, tok.text.label};  // the size of the token: 16 px
 
 constexpr auto ui = crui::column(
-  {.size = {320 * px, 240 * px}}, crui::label({
-                                    .id    = "reading",
-                                    .text  = "21.5",
-                                    .style = {.text_font = crui::bind(reading)},
-                                  })
+  {.size = {320 * px, 240 * px}},
+  crui::label({
+    .id    = "reading",
+    .text  = "21.5",
+    .style = crui::style({.text_font = crui::bind(reading)}) | crui::font_holds("0123456789."),
+  })
 );
 ```
 
@@ -188,6 +191,7 @@ constexpr auto ui = crui::column(
   reading.resize(crui::raw(31 * px));  // a size that no token names
 ```
 
+- The compiler cannot look into the file for the device, so `crui::font_holds("0123456789.")` says which characters of it the text may count on ([Text that its font can draw](glyphs.md#say-what-an-unknown-font-holds)).
 - Its size comes from a typography token too. A size that no token names is `crui::raw(...)`.
 - It needs LVGL's TinyTTF, which is off by default. Turn it on before CppReflectUI is added: `set(CPPREFLECTUI_TTF ON)`.
 - The device pays for it: the whole font file in flash, TinyTTF's code, and heap for the glyphs it has drawn.

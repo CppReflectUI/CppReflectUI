@@ -37,6 +37,10 @@ struct typography_token {
   std::int32_t font_weight = 400;
   length letter_spacing;
   double line_height = 1;  // a multiple of the font size
+  // Which characters the font holds. All empty: the space to the tilde.
+  std::string_view characters;        // these and no others
+  std::string_view extra_characters;  // the space to the tilde and these
+  std::string_view icons;             // the icons of these names
 };
 
 /// "transition".

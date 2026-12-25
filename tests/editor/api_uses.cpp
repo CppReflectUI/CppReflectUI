@@ -227,6 +227,7 @@ constexpr auto on_scrim = card | crui::text_ground(tok.color.ink);
 constexpr auto on_photo = crui::text_ground(tok.color.ink, tok.color.accent) | crui::text_ground(crui::raw(crui::rgb(0x000000)));
 constexpr auto on_video = card | crui::contrast_unchecked<"the user picks the video">;
 constexpr auto small_key = card | crui::touch_unchecked<"sixteen keys share a small face">;
+constexpr auto drawn_by_the_device = card | crui::font_holds("0123456789") | crui::glyphs_unchecked<"the file holds every letter of Europe">;
 static_assert(crui::touch_target<> == crui::length::px(48));
 constexpr auto no_themes = crui::display_themes<crui::override>;
 
@@ -239,9 +240,9 @@ constexpr unsigned char picture_png[] = {
 #embed "dot.png"
 };
 
-constexpr auto type = crui::typeface({{"Barlow", 500, barlow_ttf, "0123456789"}});
+constexpr auto type = crui::typeface({{"Barlow", 500, barlow_ttf}});
 constexpr auto label_font = type(tok.text.label);
-constexpr auto odd_font = crui::font<barlow_ttf>(12 * px, "0123456789");
+constexpr auto odd_font = crui::font<barlow_ttf>(12 * px, "0123456789 km/h");
 constexpr auto priced_font = crui::font<barlow_ttf>(12 * px, crui::ascii_plus<"€·">);
 constexpr auto sized_digits = crui::font<barlow_ttf>.sizes(12 * px, 16 * px, "0123456789");
 constinit crui::state digit_size{12 * px};
@@ -425,7 +426,7 @@ constexpr auto ui = crui::column({.flex_align = {"center", "center", "start"}, .
     crui::label({.id = "title", .text = "Speed", .style = {.text_font = label_font}}),
     crui::label({.text = crui::bind(speed), .style = {.text_font = crui::raw(odd_font)}}),
     crui::label({.text = "Aside", .x = crui::bind(indent), .style = crui::style({.opa = crui::bind(dimmed)}) | crui::contrast_unchecked<"it fades on purpose">}),
-    crui::label({.text = crui::bind(clicks, "{} clicks"), .style = {.text_font = crui::bind(reading)}}),
+    crui::label({.text = crui::bind(clicks, "{} clicks"), .style = crui::style({.text_font = crui::bind(reading)}) | crui::font_holds("0123456789 clicks")}),
     crui::arc({.id = "speedo", .range = {0, 240}, .rotation = 90 * deg, .value = crui::bind(speed)}),
     crui::bar({.id = "level", .value = {10, false}, .width = 50 * pct}),
     crui::slider({.id = "volume", .ext_click_area = 24, .value = {3, false}, .style_knob = card}),

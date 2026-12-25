@@ -63,6 +63,20 @@ template <detail::fixed Why>
   requires(!Why.sv().empty())
 inline constexpr stub::style_t touch_unchecked{};
 
+/// Which characters the font of a widget holds, where the compiler cannot tell:
+///   .style = crui::style({.text_font = crui::bind(title)}) | crui::font_holds("0123456789")
+template <class D = void>
+constexpr stub::style_t font_holds(std::string_view) {
+  return {};
+}
+
+/// The texts of a widget, and of the widgets in it, are not checked for characters that their font cannot draw, for a
+/// reason:
+///   .style = crui::style({.text_font = crui::bind(title)}) | crui::glyphs_unchecked<"the file holds every letter of Europe">
+template <detail::fixed Why>
+  requires(!Why.sv().empty())
+inline constexpr stub::style_t glyphs_unchecked{};
+
 namespace stub {
 
 /// Two styles merge with |: what the right one sets wins.

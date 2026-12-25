@@ -75,9 +75,9 @@ inline constexpr auto type_tokens = crui::tokens<detail::type_json, detail::sign
 // Signal's typeface: the file of every family and weight that the tokens name.
 // `type(type_tokens.text.title)` is the font of that style.
 inline constexpr crui::typeface type{
-    {"Barlow Condensed", 700, barlow_condensed_bold_ttf},      // the numerals and `label`
-    {"Barlow Condensed", 600, barlow_condensed_semibold_ttf},  // `title`
-    {"Barlow", 500, barlow_medium_ttf},                        // `body` and `caption`
+    {"Barlow Condensed", 700, barlow_condensed_bold_ttf, crui::detail::ascii},  // the numerals and `label`
+    {"Barlow Condensed", 600, barlow_condensed_semibold_ttf},                   // `title`
+    {"Barlow", 500, barlow_medium_ttf},                                         // `body` and `caption`
 };
 
 // The numeral styles with only the characters of a reading: the digits, the point, the

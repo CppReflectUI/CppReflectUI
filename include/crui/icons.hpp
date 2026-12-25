@@ -12,6 +12,8 @@
 #include <crui/detail/api.hpp>
 #include <crui/detail/fixed_string.hpp>
 #include <crui/detail/nearest.hpp>
+#include <crui/detail/utf8.hpp>
+#include <crui/token_types.hpp>
 #include <crui/tree.hpp>
 
 #include <cstddef>
@@ -91,20 +93,6 @@ consteval std::vector<std::string_view> nearest_icons(std::string_view wanted) {
   return best;
 }
 
-// The UTF-8 bytes of a character in the private use area, as the font draws it.
-consteval std::string utf8_of(std::uint32_t code) {
-  std::string out;
-  if (code < 0x800) {
-    out += static_cast<char>(0xc0 | code >> 6);
-    out += static_cast<char>(0x80 | (code & 0x3f));
-  } else {
-    out += static_cast<char>(0xe0 | code >> 12);
-    out += static_cast<char>(0x80 | ((code >> 6) & 0x3f));
-    out += static_cast<char>(0x80 | (code & 0x3f));
-  }
-  return out;
-}
-
 // The text of the icon `name`; a name that is none stops the build and lists the nearest.
 consteval std::string glyph_text(std::string_view name) {
   const std::uint32_t code = code_of_icon(name);
@@ -120,6 +108,23 @@ consteval std::string glyph_text(std::string_view name) {
 consteval std::string glyphs_text(std::initializer_list<std::string_view> names) {
   std::string out;
   for (const std::string_view name : names) out += glyph_text(name);
+  return out;
+}
+
+// See crui/token_types.hpp.
+template <class D>
+struct icon_book {};
+
+// The characters of the icons that a text names, with spaces between the names.
+template <class D>
+consteval std::string text_of_icons(std::string_view names) {
+  std::string out;
+  for (std::size_t at = 0; at < names.size();) {
+    const std::size_t space = names.find(' ', at);
+    const std::size_t end = space == std::string_view::npos ? names.size() : space;
+    if (end > at) out += glyph_text(names.substr(at, end - at));
+    at = end + 1;
+  }
   return out;
 }
 

@@ -27,7 +27,9 @@
        {"key": "unreadable_text", "type": "boolean", "default": false,
         "description": "Text that cannot be read, or that the compiler cannot judge: a contrast under 4.5 to 1 (3 to 1 for an icon), in a theme that crui::display_themes names. true turns the check off."},
        {"key": "small_touch_targets", "type": "boolean", "default": false,
-        "description": "A widget that a finger presses and that is smaller than crui::touch_target (48 px by default), or whose least size the compiler cannot work out. true turns the check off, for a program without a touch panel."}
+        "description": "A widget that a finger presses and that is smaller than crui::touch_target (48 px by default), or whose least size the compiler cannot work out. true turns the check off, for a program without a touch panel."},
+       {"key": "undrawn_text", "type": "boolean", "default": false,
+        "description": "A fixed text with a character that its font cannot draw, or whose font the compiler does not know. true turns the check off."}
      ]},
     {"key": "limits",
      "description": "What the compiler may do.",
