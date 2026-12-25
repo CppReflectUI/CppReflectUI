@@ -11,7 +11,7 @@ restart of the chip and a crash (TROUBLE below, the lines ESP-IDF and a C++ run 
 tools/board_screen.py, whose lines a board's port obeys. `--least` names a number on the console by a
 pattern with one group (free memory, say) and reports the least and the last value seen, which shows a
 leak as a falling line. `--refuse` names by a pattern the lines that must not come at all, such as the
-errors of ESP-IDF (`"E \\(\\d+\\)"`): a driver that fails and goes on restarts nothing. `--restart` restarts the chip first, so that the count starts from a start.
+errors of a card's driver (`"sdmmc|diskio"`): a driver that fails and goes on restarts nothing. `--restart` restarts the chip first, so that the count starts from a start.
 Opening a port restarts some boards: a restart heard in the first seconds is that one, or the one asked
 for, and is not counted.
 
