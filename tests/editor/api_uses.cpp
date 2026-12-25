@@ -778,11 +778,16 @@ int use_application() {
   static_cast<void>(crui::sighting{}.hidden);
   static_cast<void>(crui::widget_at(plain, crui::point{}) == plain.screen());
   static_cast<void>(crui::widget_with_text(plain, "text") == plain.screen());
-  static_assert(crui::longest_scenario_line > 0);
+  static_assert(crui::longest_scenario_line > 0 && crui::most_watched > 0);
+  static_cast<void>(crui::undrawn_text(plain).label == plain.screen());
+  static_cast<void>(crui::undrawn{}.character);
+  told.throughout("Nothing is drawn as a box", [] { return true; });
+  told.look();
+  if (told.watching() != 1) return 19;
   seen.restart();
   told.measure("places", 1, "places");
   told.done();
-  if (!told.finished() || told.passed() + told.failed() != 1) return 18;
+  if (!told.finished() || told.passed() + told.failed() != 2) return 18;
   static_cast<void>(told.succeeded() && crui::play(app, told, crui::duration{10}, 1));
   return app.run();
 }

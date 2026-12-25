@@ -111,13 +111,28 @@ int check_the_list(std::span<const char* const> names) {
   return missing == 0 && names.size() == all.size() ? 0 : 1;
 }
 
+// The display of the scenario that runs.
+constinit const crui::display* seen = nullptr;
+
+// A character that a font lacks is drawn as an empty box. The line beside the report says which.
+bool every_text_is_drawn() {
+  const crui::undrawn found = crui::undrawn_text(*seen);
+  if (found)
+    std::printf(
+      "a text on the screen has no glyph for U+%04X\n", static_cast<unsigned>(found.character)
+    );
+  return !found;
+}
+
 int run(stage on, std::span<const char* const> names) {
+  seen           = &on.display;
   const auto all = every_scenario();
   int failed     = 0;
   for (const std::string_view name : names) {
     const auto one = std::ranges::find(all, name, &entry::name);
     if (one == all.end()) return 2;
     crui::scenario s{one->title, &say};
+    s.throughout("Every text on the way is drawn whole", &every_text_is_drawn);
     if (!crui::spawn(one->run(s, on))) return 3;  // belongs to the whole program: it ends itself
     crui::play(on.app, s, tick, most_steps);
     failed += s.succeeded() ? 0 : 1;

@@ -292,6 +292,93 @@ void finds_a_label_by_its_text(crui::application& app, crui::display& display) {
   lv_obj_delete(holder.raw());
 }
 
+// What must hold at every step is asked at each look, and one break is remembered to the end.
+int asked = 0;
+bool held = true;
+bool holds_now() {
+  ++asked;
+  return held;
+}
+bool always() { return true; }
+
+void watches_throughout() {
+  lines.clear();
+  asked = 0;
+  crui::scenario s{"watched", &keep};
+  s.throughout("The box stays whole", &holds_now);
+  s.throughout("Nothing else breaks", &always);
+  check(s.watching() == 2);
+  s.look();
+  check(asked == 1);
+  held = false;
+  s.look();
+  held = true;
+  s.look();  // it broke once: it is not asked again
+  check(asked == 2);
+  s.done();
+  check(lines.size() == 4 && lines[1] == "FAIL The box stays whole" && lines[2] == "PASS Nothing else breaks");
+  check(lines.back() == "RESULT watched 1 passed 1 failed");
+  check(!s.succeeded());
+}
+
+void the_end_looks_once_more() {
+  lines.clear();
+  asked = 0;
+  crui::scenario s{"late", &keep};
+  s.throughout("It holds at the end too", &holds_now);
+  held = false;
+  s.done();
+  held = true;
+  check(asked == 1 && lines[1] == "FAIL It holds at the end too");
+}
+
+void play_looks_after_each_step(crui::application& app) {
+  asked = 0;
+  crui::scenario s{"stepped", &keep};
+  s.throughout("It holds", &holds_now);
+  const int given = 3;
+  check(!crui::play(app, s, tick, given));
+  check(asked == given);
+  s.done();
+  check(s.succeeded());
+}
+
+// A text that LVGL cannot draw whole: its own font has the characters from the space to the tilde and no Polish
+// letter, no euro sign and no face.
+void finds_text_that_cannot_be_drawn(crui::application& app, crui::display& display) {
+  const auto draw = [&] { app.advance(a_while), app.step(); };
+  auto holder = crui::obj::create(display.screen());
+  auto plain = crui::obj{lv_label_create(holder.raw())};
+  lv_label_set_text(plain.raw(), "ROUTE\r\n2 km ~");
+  draw();
+  check(!crui::undrawn_text(display));
+  check(crui::undrawn_text(display).character == 0);
+  auto polish = crui::obj{lv_label_create(holder.raw())};
+  const auto first_undrawn = [&](const char* text) {
+    lv_label_set_text(polish.raw(), text);
+    const crui::undrawn found = crui::undrawn_text(display);
+    check(!found || found.label == polish);
+    return found.character;
+  };
+  check(first_undrawn("a\xc5\x82\xc3\xb3") == U'\u0142');          // the first one that is missing, not the first
+  check(first_undrawn("\xe2\x82\xac 5") == U'\u20ac');               // three bytes
+  check(first_undrawn("ok \xf0\x9f\x98\x80") == U'\U0001f600');      // four
+  check(first_undrawn("\xc5") == 0xc5 && first_undrawn("a\x82") == 0x82);  // no UTF-8: a byte is a character
+  check(first_undrawn("\xc5\xbb") == U'\u017b');
+  check(static_cast<bool>(crui::undrawn_text(display)));
+  lv_obj_set_hidden(polish.raw(), true);
+  check(!crui::undrawn_text(display));
+  lv_obj_set_hidden(polish.raw(), false);
+  lv_obj_set_hidden(holder.raw(), true);
+  check(!crui::undrawn_text(display));
+  auto above = crui::obj{lv_label_create(lv_display_get_layer_top(display.raw()))};
+  lv_label_set_text(above.raw(), "\xc3\xb3");
+  lv_obj_set_hidden(holder.raw(), false);
+  check(crui::undrawn_text(display).label == above);  // the layer above the screen first
+  lv_obj_delete(above.raw());
+  lv_obj_delete(holder.raw());
+}
+
 }  // namespace
 
 int main() {
@@ -315,5 +402,9 @@ int main() {
   lets_go(app, display);
   finds_what_is_under_a_finger(display, button, box);
   finds_a_label_by_its_text(app, display);
+  watches_throughout();
+  the_end_looks_once_more();
+  play_looks_after_each_step(app);
+  finds_text_that_cannot_be_drawn(app, display);
   return failures;
 }
