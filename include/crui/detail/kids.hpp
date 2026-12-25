@@ -16,6 +16,12 @@ namespace detail {
 template <class T>
 inline constexpr bool is_node = false;
 
+// T, but only where the template around it is used: a std::vector<T> written plainly is made in every file.
+template <class, class T>
+struct when_used {
+  using type = T;
+};
+
 template <class... Kids>
 struct kids_of {
   struct type;

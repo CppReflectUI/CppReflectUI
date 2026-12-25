@@ -104,6 +104,9 @@ struct rule_settings {
   [[=described{"A widget that a finger presses and that is smaller than crui::touch_target (48 px by default), or whose "
                "least size the compiler cannot work out. true turns the check off, for a program without a touch panel."}]]
   bool small_touch_targets = false;
+  [[=described{"A fixed text with a character that its font cannot draw, or whose font the compiler does not know. "
+               "true turns the check off."}]]
+  bool undrawn_text = false;
 };
 
 // What the compiler may do.

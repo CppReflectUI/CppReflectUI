@@ -3,7 +3,9 @@
 
 #include "widgets.hpp"
 
-// The large font of LVGL's examples/assets: Montserrat at 32 pixels. No token names it.
+#include <crui/font.hpp>
+
+// The large font of LVGL's examples/assets: Montserrat at 32 pixels, from the space to the tilde. No token names it.
 extern "C" {
 extern const lv_font_t font_example_large;  // C API
 }
@@ -39,7 +41,8 @@ constexpr auto cities = crui::roller({
   .selected          = {2, false},
   .visible_row_count = 5,
   .width             = 160 * px,
-  .style             = original_colors | card | crui::on("selected", band),
+  .style =
+    original_colors | card | crui::on("selected", band) | crui::font_holds(crui::ascii_plus<"">),
 });
 
 constexpr auto ui = crui::group(

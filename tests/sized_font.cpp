@@ -78,7 +78,7 @@ void a_computed_says_the_size(crui::display& display) {
 constinit crui::state shared_size{20 * px};
 
 constexpr auto shared_tree = crui::group(
-  crui::label({.id = "sized", .text = "12", .style = crui::style({.text_font = crui::bind(shared_digits, shared_size)})})
+  crui::label({.id = "sized", .text = "12", .style = crui::style({.text_font = crui::bind(shared_digits, shared_size)}) | crui::font_holds("0123456789")})
 );
 
 void a_font_of_another_file_follows_too(crui::display& display) {

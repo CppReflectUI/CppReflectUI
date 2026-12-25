@@ -192,13 +192,16 @@ struct style_layers {
   constexpr std::span<const style_layer> list() const { return {first, count}; }
 };
 
-// What crui::text_ground, crui::contrast_unchecked and crui::touch_unchecked put among the layers of a style: words for
-// the compiler, that no widget gets. No part of a widget has these bits.
+// What crui::text_ground, crui::contrast_unchecked, crui::touch_unchecked, crui::font_holds and crui::glyphs_unchecked
+// put among the layers of a style: words for the compiler, that no widget gets. No part of a widget has these bits.
 inline constexpr lv_style_selector_t text_ground_selector = 0xfff0000;
 inline constexpr lv_style_selector_t contrast_unchecked_selector = 0xffe0000;
 inline constexpr lv_style_selector_t touch_unchecked_selector = 0xffd0000;
+inline constexpr lv_style_selector_t font_holds_selector = 0xffc0000;
+inline constexpr lv_style_selector_t glyphs_unchecked_selector = 0xffb0000;
 constexpr bool states_contrast(lv_style_selector_t s) { return s >= contrast_unchecked_selector; }
-constexpr bool is_statement(lv_style_selector_t s) { return s >= touch_unchecked_selector; }
+constexpr bool states_glyphs(lv_style_selector_t s) { return s == font_holds_selector || s == glyphs_unchecked_selector; }
+constexpr bool is_statement(lv_style_selector_t s) { return s >= glyphs_unchecked_selector; }
 
 template <class D>
 consteval std::vector<std::meta::info> style_specs() {
@@ -865,6 +868,9 @@ consteval style_t<D> layer_of(lv_style_selector_t selector, const style_t<D>& s)
   if (s.layers.count != 0 && states_contrast(s.layers.first->selector))
     fail("crui: crui::text_ground and crui::contrast_unchecked say what the text of a widget lies on, in all its states. Put them "
          "beside crui::on, not in it: base | crui::on(\"pressed\", {...}) | crui::text_ground(tok.color.scrim).");
+  if (s.layers.count != 0 && states_glyphs(s.layers.first->selector))
+    fail("crui: crui::font_holds and crui::glyphs_unchecked speak of the font of a widget, in all its states. Put them beside crui::on, "
+         "not in it: base | crui::on(\"pressed\", {...}) | crui::font_holds(\"0123456789\").");
   if (s.layers.count != 0 && is_statement(s.layers.first->selector))
     fail("crui: crui::touch_unchecked says that a widget is small on purpose, in all its states. Put it beside crui::on, not in it: "
          "base | crui::on(\"pressed\", {...}) | crui::touch_unchecked<\"sixteen keys share a small face\">.");
@@ -1046,6 +1052,29 @@ inline constexpr auto touch_unchecked = [] {
   static_assert(!Why.sv().empty(), "crui: say why the widget may be small for a finger: crui::touch_unchecked<\"sixteen keys share a small face\">.");
   using later = std::void_t<decltype(detail::fixed{Why})>;
   return detail::statement<later>(detail::touch_unchecked_selector,
+                                  detail::words_of_ground<later>{.said = {{.prop = LV_STYLE_PROP_INV, .value = {}}}});
+}();
+
+// Which characters the font of a widget holds, where the compiler cannot tell: a font that the device draws, or one that
+// a file of C defines (docs/glyphs.md). It says so for the font that this style names, and draws nothing:
+//   .style = crui::style({.text_font = crui::bind(title)}) | crui::font_holds("0123456789")
+template <class D = void>
+consteval detail::style_t<D> font_holds(std::string_view characters) {
+  if (characters.empty()) detail::fail("crui: crui::font_holds names the characters that a font holds: crui::font_holds(\"0123456789:\").");
+  lv_style_value_t text{};
+  text.ptr = std::define_static_string(characters);
+  return detail::statement<D>(detail::font_holds_selector,
+                              detail::words_of_ground<D>{.said = {{.prop = LV_STYLE_TEXT_FONT, .value = text}, {.prop = LV_STYLE_PROP_INV, .value = {}}}});
+}
+
+// The texts of a widget, and of the widgets in it, are not checked for characters that their font cannot draw, for a
+// reason:
+//   .style = crui::style({.text_font = crui::bind(title)}) | crui::glyphs_unchecked<"the file holds every letter of Europe">
+template <detail::fixed Why>
+inline constexpr auto glyphs_unchecked = [] {
+  static_assert(!Why.sv().empty(), "crui: say why the characters need not be checked: crui::glyphs_unchecked<\"the file holds every letter of Europe\">.");
+  using later = std::void_t<decltype(detail::fixed{Why})>;
+  return detail::statement<later>(detail::glyphs_unchecked_selector,
                                   detail::words_of_ground<later>{.said = {{.prop = LV_STYLE_PROP_INV, .value = {}}}});
 }();
 

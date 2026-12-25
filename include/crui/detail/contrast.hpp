@@ -283,12 +283,6 @@ consteval void add_theme(cascade& out, const theme_styles& theme, unsigned part,
   }
 }
 
-// T, but only where the template around it is used: a std::vector<T> written plainly is made in every file.
-template <class, class T>
-struct when_used {
-  using type = T;
-};
-
 // What LVGL's look, and theme L over it, give part `Part` of the widgets of a kind.
 template <fixed W, unsigned Part, class L>
 consteval kind_look read_look() {

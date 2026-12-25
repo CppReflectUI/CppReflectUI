@@ -17,6 +17,7 @@
 // set end up in the program; the tree itself is not stored in it.
 
 #include <crui/detail/contrast.hpp>
+#include <crui/detail/glyphs.hpp>
 #include <crui/detail/kids.hpp>
 #include <crui/detail/touch_size.hpp>
 #include <crui/owned.hpp>
@@ -757,10 +758,11 @@ class mounted {
   // the tree is still being built.
   static void root_deleted(lv_event_t* e) { static_cast<mounted*>(lv_event_get_user_data(e))->end(); }
 
-  // Every text of the tree can be read, in the look of the display (docs/contrast.md), and what a finger presses is large
-  // enough (docs/touch-size.md).
+  // Every text of the tree can be read, in the look of the display (docs/contrast.md), its font can draw it
+  // (docs/glyphs.md), and what a finger presses is large enough (docs/touch-size.md).
   static void check_tree(obj parent) {
     static_assert(detail::touch::too_small<Tree>.empty(), detail::touch::too_small<Tree>);
+    static_assert(detail::glyphs::undrawn<Tree>.empty(), detail::glyphs::undrawn<Tree>);
     static_assert(detail::contrast::unreadable<Tree>.empty(), detail::contrast::unreadable<Tree>);
     contract_assert(detail::contrast::was_checked_with_the_look_of<Tree>(parent.raw()) &&
                     "the display has another theme than the one the text was checked with: name it in crui::display_themes");

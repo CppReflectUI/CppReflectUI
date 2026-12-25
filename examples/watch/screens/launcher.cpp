@@ -10,6 +10,7 @@
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
+#include "../design/tile_glyphs.hpp"
 #include "../state.hpp"
 
 #include <crui/crui.hpp>
@@ -176,9 +177,12 @@ constexpr auto tile_of(const char* name) {
         .width      = crui::bind(tile_side<At>),
         .style      = crui::look<"app">,
       },
+      //! [tile_font]
       crui::icon<Icon>(
-        {.style = crui::style({.text_font = crui::bind(tile_icons, icon_side<At>)})}
+        {.style = crui::style({.text_font = crui::bind(tile_icons, icon_side<At>)}) |
+                  crui::font_holds(tile_glyphs)}
       ),
+      //! [tile_font]
       crui::label({.hidden = crui::bind(is_aside<At>), .text = name, .style = label_text})
     )
   );

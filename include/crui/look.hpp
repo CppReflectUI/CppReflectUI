@@ -45,6 +45,7 @@
 #include <crui/detail/missing.hpp>
 #include <crui/config.hpp>
 #include <crui/detail/fixed_string.hpp>
+#include <crui/detail/glyphs.hpp>
 #include <crui/detail/nearest.hpp>
 #include <crui/font.hpp>
 #include <crui/repeat.hpp>
@@ -764,10 +765,38 @@ consteval const token<typography_token>& typography_named() {
   }
 }
 
+// What the check of crui/detail/glyphs.hpp reads of a font that another file draws: its name and the characters that
+// its token says.
+template <fixed Name, class D>
+struct font_by_name {
+  static constexpr const char* name = std::define_static_string(Name.sv());
+  static constexpr const token<typography_token>& type = typography_named<Name, D>();
+  // Whether this file can tell the characters: it needs crui/icons.hpp for the names of icons.
+  static constexpr bool is_known = type->icons.empty() || knows_icons<D>();
+  static consteval std::string_view characters() {
+    const std::string_view said = characters_said<D>(*type);
+    return said.empty() ? ascii : said;
+  }
+};
+
 template <fixed Name, class D>
 consteval token<const lv_font_t*> declared_font() {
   static_cast<void>(typography_named<Name, D>());
+  static_cast<void>(sizeof(glyphs::names_font<&font_object<Name, D>, font_by_name<Name, D>>));
   return {&font_object<Name, D>, from_design_tokens{}};
+}
+
+// The characters of the font that `type` draws for the token `Name`: what the token says, and nothing for the default
+// ones. A file that names the font reads the token alone, so a typeface that says another set stops the build.
+template <fixed Name, class D>
+consteval std::string_view characters_to_draw(const typeface& type, std::size_t file) {
+  const std::string_view said = characters_said<D>(*typography_named<Name, D>());
+  if (!type.characters_of(file).empty() && type.characters_of(file) != said && !project<typename when_used<D, override>::type>.rules.undrawn_text)
+    fail("crui: only this file knows which characters the font '" + str(Name.sv()) + "' holds, and the files that name it are checked for "
+         "characters it cannot draw. Say them on the typography token, not in the typeface: \"$extensions\": {\"" + str(vendor_key) +
+         "\": {\"characters\": \"0123456789:\"}}, or \"extra_characters\": \"\\u20ac\" on top of the space to the tilde, or "
+         "\"icons\": \"gear check\".");
+  return said;
 }
 
 }  // namespace detail
@@ -822,7 +851,8 @@ inline constexpr token<const lv_font_t*> font_of = detail::declared_font<Name, D
 template <detail::fixed Name, class D = override>
 consteval drawn_font draw(const typeface& type) {
   const token<typography_token>& t = detail::typography_named<Name, D>();
-  return *type.draw(type.file_of(t), t->font_size.raw(), detail::characters_said<D>(*t));
+  const std::size_t file = type.file_of(t);
+  return *type.draw(file, t->font_size.raw(), detail::characters_to_draw<Name, D>(type, file));
 }
 
 }  // namespace crui

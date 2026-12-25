@@ -58,7 +58,8 @@ static_assert(crui::detail::utf8_of(0xffff) == "\xef\xbf\xbf"sv);
 
 }  // namespace
 
-constexpr auto both = crui::row(crui::icon<"arrow-left">({.id = "back"}), crui::icon<"gear">({.id = "gear"}));
+constexpr auto both = crui::row(
+  {.style = crui::glyphs_unchecked<"this test reads the texts and draws none">}, crui::icon<"arrow-left">({.id = "back"}), crui::icon<"gear">({.id = "gear"}));
 
 int main() {
   check(std::strlen(crui::glyph<"gear">) == 3);

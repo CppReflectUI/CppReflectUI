@@ -62,6 +62,9 @@ struct rule_settings {
   /// A widget that a finger presses and that is too small for it, or whose size the compiler cannot tell. true turns
   /// the check off.
   bool small_touch_targets = false;
+  /// A fixed text with a character that its font cannot draw, or whose font the compiler does not know. true turns
+  /// the check off.
+  bool undrawn_text = false;
 };
 
 /// What the compiler may do.
