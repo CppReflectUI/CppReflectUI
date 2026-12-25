@@ -19,6 +19,7 @@
 #include "freertos/task.h"
 #include "nvs.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 

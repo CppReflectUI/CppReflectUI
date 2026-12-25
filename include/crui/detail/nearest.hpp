@@ -2,7 +2,6 @@
 
 // Names near a misspelled one, for the messages of compile errors: "Did you mean 'threads'?".
 
-#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -20,7 +19,7 @@ consteval std::size_t distance_between(std::string_view a, std::string_view b) {
     for (std::size_t j = 1; j <= b.size(); ++j) {
       const std::size_t above = row[j];
       const std::size_t change = diagonal + (a[i - 1] == b[j - 1] ? 0 : 1);
-      row[j] = std::min({above + 1, row[j - 1] + 1, change});
+      row[j] = std::min(above + 1, std::min(row[j - 1] + 1, change));
       diagonal = above;
     }
   }

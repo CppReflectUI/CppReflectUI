@@ -204,6 +204,7 @@ Every change must pass `host-v96` and `host-v10` locally. Run the tests side by 
   all zeros. A constructor to run there is paid for every unset member of every node.
 - `tests/large_tree.cpp` is compiled under a fixed `-fconstexpr-ops-limit`. It stops compiling
   when a node becomes expensive for the compiler again. Raise the limit only with a measurement.
+- No core header includes `<algorithm>`: parsing its range algorithms cost a file of the core alone about 2 percent. A core header that needs a minimum of two values takes `std::min` of two arguments, which `<array>` brings, and one that sorts uses `detail::sort_by_name`.
 - A header that every file includes pays for what it declares: measure `tests/large_tree.cpp` with
   `tools/compile_report.py`, at least five runs alternating with main, and compare the minimum and the median.
   A `constexpr` variable or a search that is evaluated where it is written is paid by every file.
