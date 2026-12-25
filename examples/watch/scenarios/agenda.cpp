@@ -5,6 +5,7 @@
 
 #include "../calendar.hpp"
 #include "../screens/pages.hpp"
+#include "../state.hpp"
 
 #include <algorithm>
 #include <array>
@@ -141,12 +142,63 @@ crui::task<> polish_letters(crui::scenario& s, stage on) {
   s.done();
 }
 
+// How far below the middle of the face the wearer sees the time, and whether it stands in the strip at
+// the right edge, beside the entries.
+constexpr char the_time[] = "10:00";
+int time_below_the_middle(stage on) {
+  const crui::area where =
+    crui::track<2>{crui::widget_with_text(on.display, the_time)}.first().where;
+  return where.y + where.height / 2 - across / 2;
+}
+bool time_is_beside_the_entries(stage on) {
+  const crui::area where =
+    crui::track<2>{crui::widget_with_text(on.display, the_time)}.first().where;
+  return where.x >= across - tok.layout.side->raw();
+}
+
+// The time of day shows where now stands among the entries, and brings the wearer back to it.
+crui::task<> the_time_marks_now(crui::scenario& s, stage on) {
+  constexpr int a_row      = tok.layout.pitch->raw();
+  constexpr int half_a_row = a_row / 2;
+  set_calendar(calendar_is::read, a_calendar);
+  set_wall_time(monday + 9h + 10min);
+  clock = the_time;
+  s.step("Open the agenda while the stand-up runs");
+  co_await open_the_agenda(s, on);
+  s.expect("The time stands at the right edge", time_is_beside_the_entries(on));
+  s.expect("It stands beside the entry that runs", time_below_the_middle(on) == 0);
+  s.step("Wait until the stand-up is over");
+  set_wall_time(monday + 10h);
+  co_await crui::sleep(settled);
+  s.expect("It stands at the gap before the next entry", time_below_the_middle(on) == half_a_row);
+  s.step("Turn the bezel one step");
+  co_await turn(on, 1);
+  co_await crui::sleep(settled);  // the list is still coming to rest
+  s.expect("It follows the gap up", time_below_the_middle(on) == half_a_row - a_row);
+  s.step("Turn the bezel two steps on");
+  co_await turn(on, 2);
+  s.expect("Now is out of view: the time waits at the middle", time_below_the_middle(on) == 0);
+  s.step("Tap the time");
+  co_await tap_on(s, on, the_time);
+  co_await crui::sleep(settled);
+  s.expect("The next entry is at the centre", agenda_entry() == 1);
+  s.expect("The time is at its gap again", time_below_the_middle(on) == -half_a_row);
+  s.step("Swipe to tomorrow, and tap the time");
+  co_await swipe(on, -1);
+  co_await tap_on(s, on, the_time);
+  co_await crui::sleep(settled);
+  s.expect("Tomorrow has no now: the time waits at the middle", time_below_the_middle(on) == 0);
+  s.expect("The tap moved nothing", agenda_entry() == 0 && shows(on, "08:00 Train"));
+  s.done();
+}
+
 constexpr entry all[]{
   {"agenda_passes", "The agenda follows the clock", &a_day_that_passes},
   {"agenda_lengths", "Days with many entries, one and none", &days_of_other_lengths},
   {"agenda_midnight", "The agenda at midnight", &midnight},
   {"agenda_empty", "An agenda with nothing to show says why", &nothing_to_show},
   {"agenda_polish", "A calendar in Polish shows its letters", &polish_letters},
+  {"agenda_now", "The time shows where now stands in the agenda", &the_time_marks_now},
 };
 
 }  // namespace
