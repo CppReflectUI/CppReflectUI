@@ -103,7 +103,7 @@ The network's name and password are typed once, over USB, with `python3 tools/bo
 
 The agenda reads a calendar through its link, which `python3 tools/board_calendar.py <port>` sends to the board once. The link is a secret and is kept as the password is: in the flash, not encrypted, and never shown on the console. The watch asks the link's own server for the calendar twice an hour, and sends it nothing.
 
-A board that must run for hours is left running and watched: `python3 tools/board_soak.py <port> --minutes 30 swipe:400,233,60,233,150 swipe:60,233,400,233,150 --least "own RAM: (\d+) free"` reads the console for that time, moves a finger across the screen every quarter of a minute, and fails when the chip restarted, the program crashed or the console fell silent. It follows one number of the console, here the free memory, and says the least it saw, so a leak shows as a falling number. It prints counts and never a line of the console.
+A board that must run for hours is left running and watched: `python3 tools/board_soak.py <port> --minutes 30 swipe:400,233,60,233,150 swipe:60,233,400,233,150 --least "own RAM: (\d+) free"` reads the console for that time, moves a finger across the screen every quarter of a minute, and fails when the chip restarted, the program crashed or the console fell silent. It follows one number of the console, here the free memory, and says the least it saw, so a leak shows as a falling number. The watch says that number once a minute. It prints counts and never a line of the console.
 
 Wi-Fi beside Bluetooth needs the chip's own RAM, so the display sends its pieces from two buffers of 20 lines each and Wi-Fi runs as a station with few buffers; `docs/research/watch-live-data.md` has the measurements.
 

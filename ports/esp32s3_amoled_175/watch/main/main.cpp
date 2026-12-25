@@ -34,6 +34,7 @@
 #include <steps.hpp>
 
 #include <chrono>
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -226,6 +227,18 @@ crui::task<> follow_the_steps() {
 
 void say(std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); }
 
+// Once a minute the watch says how much of the chip's own RAM is free: a soak (tools/board_soak.py --least)
+// follows the number, and a leak is a line that falls.
+constexpr auto ram_is_said_again = 60'000 * ms;
+crui::task<> say_the_ram() {
+  for (;;) {
+    co_await crui::sleep(ram_is_said_again);
+    std::array<char, 40> line{};
+    const int length = std::snprintf(line.data(), line.size(), "own RAM: %zu free", board::own_ram_free());
+    say({line.data(), static_cast<std::size_t>(length)});
+  }
+}
+
 // What the chip's own RAM must keep free once all has started. Wi-Fi may look for networks at that moment, which
 // takes about 6 KB: the watch then has 8,952 bytes free, and 14,376 otherwise (2026-12-24). A start that left
 // 2,308 had no Wi-Fi at all.
@@ -294,6 +307,7 @@ extern "C" void app_main() {
   if (power) crui::spawn(follow_the_battery());  // belongs to the whole program
   if (steps) crui::spawn(follow_the_steps());    // belongs to the whole program
   crui::spawn(follow_the_map_page());            // belongs to the whole program
+  crui::spawn(say_the_ram());                    // belongs to the whole program
   say_the_start({.phone = phone, .speaker = speaker, .net = net, .clock = clock, .place = place, .card = card, .power = power, .steps = steps});
   app.run();
 }
