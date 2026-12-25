@@ -2,7 +2,7 @@
 
 The compiler checks that every text of a screen can be read on what it lies on. A label that is too faint for its button stops the build, and the message names both colours.
 
-Header: `<crui/crui.hpp>`, the core. The examples below also use `<crui/look.hpp>`, `<crui/png.hpp>` and `<crui/shown.hpp>`.
+Header: `<crui/crui.hpp>`, the core. The examples below also use `<crui/look.hpp>`, `<crui/png.hpp>`, `<crui/shown.hpp>` and `<crui/icons.hpp>`.
 
 ## The smallest example
 
@@ -67,13 +67,15 @@ A tree that is mounted on a display with a theme the program did not name breaks
 <!-- snippet: examples/watch/screens/map.cpp credit -->
 ```cpp
   crui::widget<"arclabel">({
+    .alt                   = crui::bind(kept.map_dark),
     .angle_size            = credit_size,
     .angle_start           = credit_from,
     .dir                   = "counter_clockwise",
     .radius                = tok.size.map_credit_radius->raw(),
     .text                  = "© OpenStreetMap",
     .text_horizontal_align = "center",
-    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground),
+    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground) |
+             crui::on("alt", crui::text_ground(tok.color.map_ground_dark)),
   }),
 ```
 
@@ -81,7 +83,18 @@ Give it two colours for a ground that changes, the darkest and the lightest: `cr
 
 `crui::contrast_unchecked<"why">` says that nothing can be said, and why. The text is not checked, and the reason stays in the code for the next reader. An empty reason does not compile.
 
-Both are parts of a style, joined with `|`, and a theme cannot hold them. They hold in every state, so they stand beside `crui::on`, not in it, with one exception: the ground of one state. A look that changes with a state, such as a dark form under `.alt`, has another ground there, and a `crui::text_ground` alone in the `crui::on` of that state says it. The last one that holds in a state wins, as any style does, and a part of a widget has none of its own.
+Both are parts of a style, joined with `|`, and a theme cannot hold them. They hold in every state, so they stand beside `crui::on`, not in it, with one exception: the ground of one state. A look that changes with a state, such as the dark form of the watch's map (`.alt`), has another ground there, and a `crui::text_ground` alone in the `crui::on` of that state says it. The last one that holds in a state wins, as any style does, and a part of a widget has none of its own:
+
+<!-- snippet: examples/watch/screens/map.cpp aim -->
+```cpp
+  crui::label({
+    .alt    = crui::bind(kept.map_dark),
+    .hidden = crui::bind(aim_is_hidden),
+    .text   = crui::glyph<"plus">,
+    .style  = crui::look<"map-aim"> | control_icons | crui::text_ground(tok.color.map_ground) |
+             crui::on("alt", crui::text_ground(tok.color.map_ground_dark)),
+  }),
+```
 
 ## What the compiler checks
 

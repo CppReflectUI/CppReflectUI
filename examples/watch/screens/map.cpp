@@ -2,8 +2,12 @@
 // whose map it is. Beside the clock stand bars for the satellites the watch hears. The platform fetches the
 // tiles and writes their pixels. A finger moves the map, two fingers size and turn it, a double tap brings it
 // nearer, the bezel changes the zoom both ways, and a finger that stays still opens a menu: the place, north
-// up, the route and the size of the street names. While a tile of the view has not come the map says
+// up, the route, the size of the street names and dark. While a tile of the view has not come the map says
 // NO TILES YET under the time of day.
+//
+// DARK turns the lightness of every colour of the map round (crui::lightness_inverted): the tiles where they
+// are decoded, the ground, the route and the bars where they are drawn, and the plates, the keys and the
+// credit by the `alt` state, whose layers of the looks hold the dark colours.
 
 #include "menu.hpp"
 #include "now.hpp"
@@ -104,6 +108,7 @@ constexpr int furthest =
 struct written {
   tile which;
   bool any;
+  bool dark;  // the mode the pixels were written in: a tile of the other one is not shown
 };
 constinit written held[tile_count]{};
 // Where a tile has not come the map shows squares of two of its own colours, as maps do: one small
@@ -112,6 +117,19 @@ constexpr int check  = tok.size.map_check->raw();
 constexpr int checks = 2 * check;  // the picture: two squares by two
 constinit crui::pixel_room<checks, checks> ground_room;
 constinit crui::pixels<checks, checks> ground{ground_room};
+
+// A dark colour of the tokens is the rule's own: the plates then lie on the dark map as the light ones on
+// the light.
+constexpr bool is_dark_form(const auto& dark, const auto& light) {
+  const auto ruled = crui::lightness_inverted(*light);
+  return (*dark).red == ruled.red && (*dark).green == ruled.green && (*dark).blue == ruled.blue;
+}
+static_assert(is_dark_form(tok.color.map_ground_dark, tok.color.map_ground));
+static_assert(is_dark_form(tok.color.map_ink_dark, tok.color.map_ink));
+static_assert(is_dark_form(tok.color.map_ink_muted_dark, tok.color.map_ink_muted));
+
+// A colour of a token as the map draws it now.
+auto in_map_colours(const auto& colour) { return map_colours()(*colour); }
 
 // The collage of the map: the ground under all, then each tile that the platform has written and the view
 // wants, where it lies from the anchor.
@@ -123,6 +141,17 @@ constinit crui::collage_pictures<1 + tile_count> pictures;
 constexpr int way_zoom = 17;
 constinit crui::collage_line<most_route_points> way;
 constinit map_point way_starts{};
+constinit bool way_is_muted = false;  // while the route is paused
+
+// The line's colours, as the map's are now.
+void colour_the_way() {
+  way.draw_as({
+    .color      = in_map_colours(way_is_muted ? tok.color.map_ink_muted : tok.color.map_way),
+    .width      = tok.size.map_way,
+    .edge_color = in_map_colours(tok.color.map_ground),
+    .edge_width = tok.size.map_way_edge,
+  });
+}
 
 void lay_the_way() {
   const map_point start = at_zoom(way_starts, home.zoom);
@@ -135,11 +164,11 @@ void lay_the_way() {
 //! [way]
 
 void draw_the_ground() {
+  const auto plain   = in_map_colours(tok.color.map_ground);
+  const auto checked = in_map_colours(tok.color.map_check);
   for (int y = 0; y < checks; ++y)
     for (int x = 0; x < checks; ++x)
-      ground.put(
-        x, y, (x / check + y / check) % 2 == 0 ? tok.color.map_ground : tok.color.map_check
-      );
+      ground.put(x, y, (x / check + y / check) % 2 == 0 ? plain : checked);
   ground.changed();
 }
 
@@ -174,12 +203,14 @@ constexpr int bar_tallest  = bar_low + bar_rise * (static_cast<int>(std::size(ba
 constexpr int bars_wide =
   bar_step * static_cast<int>(std::size(bar_counts)) - tok.size.map_bar_gap->raw();
 
-void paint_the_bars(crui::painted_line& line, crui::counter count) {
+// It follows kept.map_dark too, so that the bars are drawn again in the other colours.
+void paint_the_bars(crui::painted_line& line, crui::counter count, bool) {
+  const auto lit = in_map_colours(tok.color.map_ink), unlit = in_map_colours(tok.color.map_ink_off);
   for (int x = line.left(); x < line.right(); ++x) {
     const auto bar = static_cast<std::size_t>(x / bar_step);
     if (bar >= std::size(bar_counts) || x % bar_step >= bar_wide) continue;
     if (line.y() < bar_tallest - bar_low - static_cast<int>(bar) * bar_rise) continue;
-    line.put(x, count.value >= bar_counts[bar] ? tok.color.map_ink : tok.color.map_ink_off);
+    line.put(x, count.value >= bar_counts[bar] ? lit : unlit);
   }
 }
 
@@ -225,7 +256,9 @@ int in_the_ground(std::int64_t at) { return static_cast<int>(((at % checks) + ch
 
 // Puts the tile of `slot` on the collage, if it has come. True when it did.
 bool lay(std::size_t slot, const placed_tile& wanted, map_point centre) {
-  if (!wanted.exists || !held[slot].any || held[slot].which != wanted.which) {
+  const bool there =
+    held[slot].any && held[slot].which == wanted.which && held[slot].dark == kept.map_dark.get();
+  if (!wanted.exists || !there) {
     pictures.hide(1 + slot);
     return false;
   }
@@ -340,6 +373,10 @@ void show_my_place() {
   size = crui::scale{};
   rest_on(home);
 }
+void turn_dark_or_light() {
+  close_the_menu();
+  kept.map_dark = !kept.map_dark.get();
+}
 void turn_north_up() {
   close_the_menu();
   heading = crui::decidegrees{0};
@@ -363,7 +400,7 @@ constinit crui::computed route_word{
 //! [menu]
 constexpr auto menu_key(crui::tree_node auto art, const char* name, crui::tree_handler auto then) {
   return crui::button(
-    {.style = crui::look<"map-key">, .on_clicked = then},
+    {.alt = crui::bind(kept.map_dark), .style = crui::look<"map-key">, .on_clicked = then},
     art,
     crui::label({.text = name, .style = label_text})
   );
@@ -371,7 +408,10 @@ constexpr auto menu_key(crui::tree_node auto art, const char* name, crui::tree_h
 template <auto& On>
 constexpr auto names_key(crui::tree_node auto art, const char* name, crui::tree_handler auto then) {
   return crui::button(
-    {.checked = crui::bind(On), .style = crui::look<"map-key">, .on_clicked = then},
+    {.alt        = crui::bind(kept.map_dark),
+     .checked    = crui::bind(On),
+     .style      = crui::look<"map-key">,
+     .on_clicked = then},
     art,
     crui::label({.text = name, .style = label_text})
   );
@@ -401,7 +441,9 @@ constexpr auto menu = crui::column(
     menu_key(crui::icon<"crosshair">({.style = control_icons}), "HERE", &show_my_place),
     menu_key(crui::icon<"navigation-arrow">({.style = control_icons}), "NORTH", &turn_north_up),
     crui::button(
-      {.style = crui::look<"map-key">, .on_clicked = &show_the_route},
+      {.alt        = crui::bind(kept.map_dark),
+       .style      = crui::look<"map-key">,
+       .on_clicked = &show_the_route},
       crui::icon<"signpost">({.style = control_icons}),
       crui::label({.text = crui::bind(route_word), .style = label_text})
     )
@@ -420,12 +462,29 @@ constexpr auto menu = crui::column(
     names_key<names_twice>(
       crui::label({.text = "Aa", .style = title_text}), "2X", &choose_names<map_names::twice>
     )
+  ),
+  crui::row(
+    {.clickable  = false,
+     .scrollable = false,
+     .size       = {crui::size_content, crui::size_content},
+     .style      = crui::look<"map-keys">},
+    names_key<kept.map_dark>(
+      crui::icon<"moon">({.style = control_icons}), "DARK", &turn_dark_or_light
+    )
   )
 );
 //! [menu]
 
 void moved(crui::length, crui::length, crui::scale, crui::decidegrees) { place(); }
 constinit crui::effect view_follows{&moved, at_x, at_y, size, heading};
+
+// What the page draws itself follows DARK; the tiles of the other mode hide until the platform writes them.
+void colour_the_map(bool) {
+  draw_the_ground();
+  colour_the_way();
+  place();
+}
+constinit crui::effect colours_follow{&colour_the_map, kept.map_dark};
 
 constexpr auto map = crui::group(
   {
@@ -469,13 +528,18 @@ constexpr auto map = crui::group(
     .y          = crui::bind(dot_y),
     .style      = crui::look<"map-place-kept">,
   }),
+  //! [aim]
   crui::label({
+    .alt    = crui::bind(kept.map_dark),
     .hidden = crui::bind(aim_is_hidden),
     .text   = crui::glyph<"plus">,
-    .style  = crui::look<"map-aim"> | control_icons | crui::text_ground(tok.color.map_ground),
+    .style  = crui::look<"map-aim"> | control_icons | crui::text_ground(tok.color.map_ground) |
+             crui::on("alt", crui::text_ground(tok.color.map_ground_dark)),
   }),
+  //! [aim]
   crui::row(
     {
+      .alt        = crui::bind(kept.map_dark),
       .clickable  = false,
       .hidden     = crui::bind(zoom_is_said),
       .scrollable = false,
@@ -490,16 +554,18 @@ constexpr auto map = crui::group(
         .size       = {bars_wide * px, bar_tallest * px},
         .style      = crui::look<"map-grid">,
       },
-      crui::painted(&paint_the_bars, heard)
+      crui::painted(&paint_the_bars, heard, kept.map_dark)
     ),
     crui::label({.text = crui::bind(heard, "{}"), .style = label_text})
   ),
   crui::label({
+    .alt    = crui::bind(kept.map_dark),
     .hidden = crui::bind(zoom_unsaid),
     .text   = crui::bind(zoom_said),
     .style  = crui::look<"map-zoom"> | label_text,
   }),
   crui::label({
+    .alt    = crui::bind(kept.map_dark),
     .hidden = crui::bind(tiles_are_there),
     .text   = "NO TILES YET",
     .style  = crui::look<"map-cue"> | label_text,
@@ -512,25 +578,34 @@ constexpr auto map = crui::group(
       .size       = {crui::size_content, crui::size_content},
       .style      = crui::look<"map-none">,
     },
-    crui::label({.text = "NO PLACE YET", .style = crui::look<"map-note"> | label_text}),
     crui::label(
-      {.text = "Looking for satellites", .style = crui::look<"map-note-muted"> | caption_text}
+      {.alt   = crui::bind(kept.map_dark),
+       .text  = "NO PLACE YET",
+       .style = crui::look<"map-note"> | label_text}
+    ),
+    crui::label(
+      {.alt   = crui::bind(kept.map_dark),
+       .text  = "Looking for satellites",
+       .style = crui::look<"map-note-muted"> | caption_text}
     )
   ),
   crui::arc({
+    .alt       = crui::bind(kept.map_dark),
     .bg_angles = {credit_from, credit_to},
     .clickable = false,
     .style     = crui::look<"map-rim"> | crui::style({.arc_rounded = false}),
   }),
   //! [credit]
   crui::widget<"arclabel">({
+    .alt                   = crui::bind(kept.map_dark),
     .angle_size            = credit_size,
     .angle_start           = credit_from,
     .dir                   = "counter_clockwise",
     .radius                = tok.size.map_credit_radius->raw(),
     .text                  = "© OpenStreetMap",
     .text_horizontal_align = "center",
-    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground),
+    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground) |
+             crui::on("alt", crui::text_ground(tok.color.map_ground_dark)),
   }),
   //! [credit]
   menu
@@ -575,7 +650,7 @@ crui::task<> follow_the_fingers(crui::obj page) {
 }
 
 void start(crui::held<map> page) {
-  draw_the_ground();
+  colours_follow.start();  // draws the ground in the mode kept
   view_follows.start();
   place();  // hides the tiles that hold nothing yet, a place or none
   const auto face = page->get<"map">();
@@ -594,13 +669,9 @@ constinit const crui::page map_page =
 void draw_on_the_map(const route& told_way, bool paused) {
   if (!told_way.held()) return way.hide();
   points_of_a_way on_the_map{way_zoom};
-  way_starts = on_the_map(told_way.line().front());
-  way.draw_as({
-    .color      = paused ? tok.color.map_ink_muted : tok.color.map_way,
-    .width      = tok.size.map_way,
-    .edge_color = tok.color.map_ground,
-    .edge_width = tok.size.map_way_edge,
-  });
+  way_starts   = on_the_map(told_way.line().front());
+  way_is_muted = paused;
+  colour_the_way();
   way.put(told_way.line() | std::views::transform([&](ground_place p) {
             const map_point at = on_the_map(p);
             return crui::point{
@@ -650,7 +721,7 @@ void set_map_signal(signal_told said) {
 map_point map_centre() { return centre_now(); }
 
 void map_holds(int slot, tile which) {
-  held[static_cast<std::size_t>(slot)] = {.which = which, .any = true};
+  held[static_cast<std::size_t>(slot)] = {.which = which, .any = true, .dark = kept.map_dark.get()};
   place();
 }
 

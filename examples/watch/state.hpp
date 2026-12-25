@@ -137,6 +137,7 @@ struct settings {
   crui::state_between<crui::counter, 0, last_day> glasses_day{crui::counter{0}};
   crui::state<map_names> street_names{map_names::as_drawn};
   crui::state<travel> goes{travel::on_foot};  // how the wearer goes on a route
+  crui::state<bool> map_dark{false};          // the map is drawn with its lightness inverted
 };
 inline constinit settings kept;
 

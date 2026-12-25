@@ -6,6 +6,7 @@
 #include "../state.hpp"
 #include "../tiles.hpp"
 
+#include <crui/color_rule.hpp>
 #include <crui/crui.hpp>
 #include <crui/pixels.hpp>
 #include <crui/shown.hpp>
@@ -124,6 +125,11 @@ music_wishes take_music_wishes();
 // nothing until it holds the tile the view wants there.
 using map_picture = crui::pixels<tile_pixels, tile_pixels>;
 map_picture& map_tile(int slot);
+// The rule for the colours of the map, light or dark as the wearer has it. A platform writes a tile's pixels
+// through it; after a change it writes the tiles of the view again, and the page shows none of the other kind.
+inline crui::color_rule map_colours() {
+  return kept.map_dark.get() ? crui::lightness_inverted : crui::color_kept;
+}
 void set_map_home(map_point where);
 // What the satellite receiver says: how many satellites it hears, which the page shows as bars and a
 // number, and whether it has a fix. Without one the place last told is one that was kept, and the page

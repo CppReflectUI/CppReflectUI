@@ -8,7 +8,7 @@ A watch on a round display of 466 px, built from the mock-up in [design/watch](.
 | Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the seven tiles, a press presses the focused one: the link to the phone, whether a notification shows at once, the mute of the speaker, the torch, the panel's brightness, the Wi-Fi, when the screen goes dark |
 | Volume | ![The volume ring](../../docs/media/watch-volume.png) | A turn is one step of the volume, 5 % |
 | Launcher | ![The launcher](../../docs/media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
-| Map menu | ![The menu of the map: HERE, NORTH and ROUTE, and the three sizes of the street names](../../docs/media/watch-map-menu.png) | Nothing |
+| Map menu | ![The menu of the map: HERE, NORTH and ROUTE, the three sizes of the street names, and DARK](../../docs/media/watch-map-menu.png) | Nothing |
 | Navigation | ![The navigation](../../docs/media/watch-navigation.png) | Nothing |
 | Navigation menu | ![The menu of the navigation: the key MAP](../../docs/media/watch-navigation-menu.png) | Nothing |
 | Route options | ![The options of the route](../../docs/media/watch-map-options.png) | A turn moves the focus, a press switches the focused choice |

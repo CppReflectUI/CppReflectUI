@@ -52,7 +52,7 @@ End-to-end tests drive the program as its user does:
 
 | What | How it is proved | Where it runs |
 |---|---|---|
-| [Scenarios](scenarios.md): a test moves a finger and a bezel, and says each step and expectation as a sentence | The watch runs <!-- number: count.watch_scenarios -->72<!-- /number --> of them from [examples/watch/scenarios](../examples/watch/scenarios), one test each, listed in [its CMakeLists.txt](../examples/watch/CMakeLists.txt). The clock is moved by the test, on a host | `ci.yml` job `host`; the report is on the page of the `host-v96` run |
+| [Scenarios](scenarios.md): a test moves a finger and a bezel, and says each step and expectation as a sentence | The watch runs <!-- number: count.watch_scenarios -->73<!-- /number --> of them from [examples/watch/scenarios](../examples/watch/scenarios), one test each, listed in [its CMakeLists.txt](../examples/watch/CMakeLists.txt). The clock is moved by the test, on a host | `ci.yml` job `host`; the report is on the page of the `host-v96` run |
 | What is drawn does not change unnoticed | <!-- number: count.reference_pictures -->35<!-- /number --> reference pictures in [tests/ref](../tests/ref), and pictures of the watch and of the documentation compared byte for byte with [docs/media](https://github.com/CppReflectUI/CppReflectUI/tree/main/docs/media). Some, the watch's among them, are compared on LVGL v9.6.1 only | `ci.yml` job `host` |
 | The logic of the watch and of its board port that needs no screen or no board, such as the route, the calendar reader and the MP3 reader | Tests built for the host by [the watch's CMakeLists.txt](../examples/watch/CMakeLists.txt) | `ci.yml` job `host` |
 

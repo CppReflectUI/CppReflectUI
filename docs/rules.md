@@ -1049,13 +1049,15 @@ A stated ground is still checked, and a text that is not checked keeps its reaso
 <!-- snippet: examples/watch/screens/map.cpp credit -->
 ```cpp
   crui::widget<"arclabel">({
+    .alt                   = crui::bind(kept.map_dark),
     .angle_size            = credit_size,
     .angle_start           = credit_from,
     .dir                   = "counter_clockwise",
     .radius                = tok.size.map_credit_radius->raw(),
     .text                  = "© OpenStreetMap",
     .text_horizontal_align = "center",
-    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground),
+    .style = crui::look<"map-credit"> | caption_text | crui::text_ground(tok.color.map_ground) |
+             crui::on("alt", crui::text_ground(tok.color.map_ground_dark)),
   }),
 ```
 
