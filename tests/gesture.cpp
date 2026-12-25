@@ -1,10 +1,13 @@
 // crui/gesture.hpp: a swipe gives its direction as a handler and as a wait, a hold gives its progress, and both
 // follow LVGL's rules for scrolling. The pointer is fed sample by sample, one read of LVGL for each.
 #include <crui/gesture.hpp>
+#include <crui/computed.hpp>
 #include <crui/crui.hpp>
 #include <crui/pointer.hpp>
+#include <crui/shown.hpp>
 
 #include "check.hpp"
+#include "full_heap.hpp"
 
 #include <cstdio>
 #include <type_traits>
@@ -414,6 +417,193 @@ void waits_in_first(crui::application& app, crui::pointer<>& mouse, crui::obj pa
   read(app);
 }
 
+// A hold that ends with its widget leaves the progress at nothing, as a released one does.
+void a_hold_whose_widget_is_deleted(crui::application& app, crui::pointer<>& mouse) {
+  reset();
+  auto button = crui::screen_active().add<"button">();
+  lv_obj_set_size(button.raw(), 100, 40);  // C API
+  read(app);
+  check(crui::spawn(hold_the_ring(button, 1000 * ms), button));
+  mouse.press(middle(button));
+  for (int i = 0; i < 10; ++i) read(app);
+  check(progress.get().value > 0);
+  lv_obj_delete(button.raw());
+  check(hold_result == -1 && progress.get().value == 0);
+  mouse.release();
+  read(app);
+}
+
+// A page of crui::shown that is switched away deletes the widget of the hold on it.
+constinit crui::state other_page{false};
+constexpr auto held_page = crui::button({.id = "key", .size = {100 * px, 48 * px}});
+constexpr auto empty_page = crui::group();
+constexpr auto pages = crui::group({.size = {320 * px, 240 * px}},
+                                 crui::shown(other_page, crui::is<false>(held_page), crui::is<true>(empty_page)));
+
+void a_hold_whose_page_is_left(crui::application& app, crui::pointer<>& mouse) {
+  reset();
+  auto tree = crui::mount<pages>(crui::screen_active());
+  check(tree.has_value());
+  read(app);
+  lv_obj_t* key = lv_obj_get_child(tree->root().raw(), 0);  // C API: the page is its button
+  check(crui::spawn(hold_the_ring(crui::obj{key}, 1000 * ms), crui::obj{key}));
+  mouse.press(middle(crui::obj{key}));
+  for (int i = 0; i < 10; ++i) read(app);
+  check(progress.get().value > 0);
+  other_page = true;
+  for (int i = 0; i < 2; ++i) read(app);
+  check(hold_result == -1 && progress.get().value == 0);
+  mouse.release();
+  read(app);
+}
+
+// A hold that loses in crui::first leaves the progress at nothing too.
+crui::task<> hold_or_give_up(crui::obj ring) {
+  first_result = co_await crui::first(crui::sleep(400 * ms).then([] { return 7; }),
+                                    crui::hold(ring, 1000 * ms, progress).then([] { return 8; }));
+}
+
+void a_hold_that_loses(crui::application& app, crui::pointer<>& mouse, crui::obj page, crui::obj ring) {
+  reset();
+  first_result = 0;
+  check(crui::spawn(hold_or_give_up(ring), page));
+  mouse.press(middle(ring));
+  for (int i = 0; i < 5; ++i) read(app);
+  check(progress.get().value > 0);
+  for (int i = 0; i < 10; ++i) read(app);
+  check(first_result == 7 && progress.get().value == 0);
+  mouse.release();
+  read(app);
+}
+
+// A watcher of the progress may delete the widget while the time runs: the reset then runs inside the step
+// that moved the progress.
+// What was freed is written over at once, so that code which goes on in it fails.
+lv_obj_t* to_delete = nullptr;
+void delete_and_write_over() {
+  if (to_delete == nullptr) return;
+  lv_obj_delete(std::exchange(to_delete, nullptr));
+  write_over_what_is_free();
+}
+void delete_past_a_third(crui::percent done) {
+  if (done.value > 30) delete_and_write_over();
+}
+constinit crui::effect deleter{&delete_past_a_third, progress};
+
+void a_watcher_of_the_progress_deletes_the_widget(crui::application& app, crui::pointer<>& mouse) {
+  reset();
+  auto button = crui::screen_active().add<"button">();
+  lv_obj_set_size(button.raw(), 100, 48);  // C API
+  read(app);
+  check(crui::spawn(hold_the_ring(button, 1000 * ms), button));
+  mouse.press(middle(button));
+  to_delete = button.raw();
+  deleter.start();
+  for (int i = 0; i < 30; ++i) read(app);
+  deleter.reset();
+  check(to_delete == nullptr && hold_result == -1 && progress.get().value == 0);
+  mouse.release();
+  read(app);
+}
+
+// The watcher may delete the held widget when the progress goes back to nothing, however the hold was ended:
+// by another wait of crui::first, or with the owner of its task.
+void delete_at_nothing(crui::percent done) {
+  if (done.value == 0) delete_and_write_over();
+}
+constinit crui::effect deleter_at_nothing{&delete_at_nothing, progress};
+
+crui::task<> hold_a_while_or_give_up(crui::obj ring) {
+  co_await crui::first(crui::sleep(400 * ms), crui::hold(ring, 1000 * ms, progress));
+  co_await crui::sleep(10000 * ms);  // the task lives on, unless its widget goes
+  ++waited;
+}
+
+void a_lost_hold_whose_watcher_deletes_the_widget(crui::application& app, crui::pointer<>& mouse) {
+  reset();
+  auto owner = crui::screen_active().add<"obj">();
+  auto button = crui::screen_active().add<"button">();
+  lv_obj_set_size(button.raw(), 100, 48);    // C API
+  lv_obj_set_pos(button.raw(), 200, 180);    // C API
+  read(app);
+  const auto before = app.heap().used;
+  check(crui::spawn(hold_a_while_or_give_up(button), owner));
+  mouse.press(middle(button));
+  for (int i = 0; i < 5; ++i) read(app);
+  check(progress.get().value > 0);
+  to_delete = button.raw();
+  deleter_at_nothing.start();  // the progress is above nothing: not yet
+  for (int i = 0; i < 10; ++i) read(app);
+  deleter_at_nothing.reset();
+  check(to_delete == nullptr && waited == 0 && progress.get().value == 0 && app.heap().used < before);
+  mouse.release();
+  read(app);
+  lv_obj_delete(owner.raw());
+}
+
+void an_ended_task_whose_watcher_deletes_the_widget(crui::application& app, crui::pointer<>& mouse) {
+  reset();
+  auto owner = crui::screen_active().add<"obj">();
+  auto button = crui::screen_active().add<"button">();
+  lv_obj_set_size(button.raw(), 100, 48);    // C API
+  lv_obj_set_pos(button.raw(), 200, 180);    // C API
+  read(app);
+  check(crui::spawn(hold_the_ring(button, 1000 * ms), owner));
+  mouse.press(middle(button));
+  for (int i = 0; i < 5; ++i) read(app);
+  check(progress.get().value > 0);
+  to_delete = button.raw();
+  deleter_at_nothing.start();
+  lv_obj_delete(owner.raw());
+  read(app);
+  deleter_at_nothing.reset();
+  check(to_delete == nullptr && hold_result == -1 && progress.get().value == 0);
+  mouse.release();
+  read(app);
+}
+
+// The same for a finger that is lifted: the widget goes, and its task with it, before it goes on.
+void a_lifted_hold_whose_watcher_deletes_the_widget(crui::application& app, crui::pointer<>& mouse) {
+  reset();
+  auto button = crui::screen_active().add<"button">();
+  lv_obj_set_size(button.raw(), 100, 48);    // C API
+  lv_obj_set_pos(button.raw(), 200, 180);    // C API
+  read(app);
+  check(crui::spawn(hold_the_ring(button, 1000 * ms), button));
+  mouse.press(middle(button));
+  for (int i = 0; i < 5; ++i) read(app);
+  to_delete = button.raw();
+  deleter_at_nothing.start();
+  mouse.release();
+  read(app);
+  deleter_at_nothing.reset();
+  check(to_delete == nullptr && hold_result == -1 && progress.get().value == 0);
+}
+
+// A progress that lives in the task itself goes with it: nothing is written to it afterwards.
+crui::task<> hold_with_its_own_progress(crui::obj ring) {
+  crui::state<crui::percent> own{crui::percent{0}};
+  co_await crui::hold(ring, 1000 * ms, own);
+}
+
+void a_hold_whose_progress_goes_with_its_task(crui::application& app, crui::pointer<>& mouse, crui::obj ring) {
+  reset();
+  const auto round = [&] {
+    auto owner = crui::screen_active().add<"obj">();
+    check(crui::spawn(hold_with_its_own_progress(ring), owner));
+    mouse.press(middle(ring));
+    for (int i = 0; i < 5; ++i) read(app);
+    lv_obj_delete(owner.raw());
+    mouse.release();
+    read(app);
+  };
+  round();  // the first rounds may allocate or free what LVGL keeps
+  round();
+  const auto before = app.heap().used;
+  round();
+  check(app.heap().used == before);
+}
+
 // A wait whose task ends with its owner leaves no handler and no animation on a widget that stays.
 void a_wait_that_ends_leaves_its_widget_alone(crui::application& app, crui::pointer<>& mouse, crui::obj ring) {
   reset();
@@ -426,9 +616,8 @@ void a_wait_that_ends_leaves_its_widget_alone(crui::application& app, crui::poin
   read(app);
   check(progress.get().value > 0 && lv_obj_get_event_count(ring.raw()) > handlers);
   lv_obj_delete(owner.raw());
-  const auto stopped = progress.get().value;
   for (int i = 0; i < 4; ++i) read(app);
-  check(progress.get().value == stopped && lv_obj_get_event_count(ring.raw()) == handlers);
+  check(progress.get().value == 0 && lv_obj_get_event_count(ring.raw()) == handlers);
   mouse.release();
   read(app);
 }
@@ -463,6 +652,14 @@ int main() {
   a_second_press_keeps_the_time(app, mouse, page, root->get<"ring">());
   waits_in_first(app, mouse, page, root->get<"ring">());
   a_wait_that_ends_leaves_its_widget_alone(app, mouse, root->get<"ring">());
+  a_hold_whose_widget_is_deleted(app, mouse);
+  a_hold_whose_page_is_left(app, mouse);
+  a_hold_that_loses(app, mouse, page, root->get<"ring">());
+  a_watcher_of_the_progress_deletes_the_widget(app, mouse);
+  a_lost_hold_whose_watcher_deletes_the_widget(app, mouse);
+  an_ended_task_whose_watcher_deletes_the_widget(app, mouse);
+  a_lifted_hold_whose_watcher_deletes_the_widget(app, mouse);
+  a_hold_whose_progress_goes_with_its_task(app, mouse, root->get<"ring">());
 
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;

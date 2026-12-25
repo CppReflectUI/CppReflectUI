@@ -36,6 +36,7 @@
 // A coroutine frame is allocated with lv_malloc. If that fails, the task is empty
 // and crui::spawn returns false; no exception is thrown.
 
+#include <crui/detail/deferred.hpp>
 #include <crui/detail/settings.hpp>
 #include <crui/events.hpp>
 #include <crui/state.hpp>
@@ -169,6 +170,19 @@ inline task_promise_base* root_of(task_promise_base* waiting)
   return waiting;
 }
 
+// What a source leaves to do once it is ended: work that runs watchers of the program, which may delete a
+// widget or end a task. It runs when no source that was ended with the work is touched again.
+inline deferred_queue& after_sources() {
+  static constinit deferred_queue queue;
+  return queue;
+}
+
+// Destroys the frame of a spawned task, and runs what its sources left.
+inline void end_task(task_promise_base* root) {
+  root->self.destroy();
+  after_sources().drain();
+}
+
 // Ends the spawned task that `waiting` belongs to, with everything it awaits: its
 // frame is destroyed, which destroys the frames of the tasks it holds.
 //
@@ -184,7 +198,7 @@ inline void cancel(task_promise_base* waiting) noexcept {
   if (root->running != nullptr)
     root->running->cancel_requested = true;
   else
-    root->self.destroy();
+    end_task(root);
 }
 
 // Whether the task that `waiting` belongs to is about to be ended. A task in this
@@ -200,10 +214,11 @@ inline void resume_task(task_promise_base* owner, std::coroutine_handle<> frame)
   task_promise_base* root = root_of(owner);
   resume_state state{};
   root->running = &state;
-  frame.resume();
+  after_sources().drain();  // what the losers of crui::first left, before the task goes on
+  if (!state.cancel_requested) frame.resume();
   if (state.frame_destroyed) return;  // the task finished: `root` is gone
   root->running = nullptr;
-  if (state.cancel_requested) root->self.destroy();
+  if (state.cancel_requested) end_task(root);
 }
 
 inline void widget_deleted(lv_event_t* e) {
@@ -722,7 +737,8 @@ struct first_of {
     if (cancel_pending(owner)) return true;  // just get suspended
     if (winner == none) return true;
     disarm_others();
-    return false;
+    after_sources().drain();
+    return cancel_pending(owner);  // true: just get suspended
   }
 
   auto await_resume() noexcept {
