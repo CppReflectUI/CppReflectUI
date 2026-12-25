@@ -26,6 +26,7 @@
 #include <crui/touch.hpp>
 #include <crui/signal.hpp>
 #include <crui/task.hpp>
+#include <esp_system.h>
 #include <net.hpp>
 #include <phone.hpp>
 #include <place.hpp>
@@ -45,6 +46,8 @@
 #include <utility>
 
 static_assert(watch::across == board::across, "the watch is drawn for the panel of this board");
+
+void say(std::string_view line);
 
 namespace {
 
@@ -205,6 +208,24 @@ void follow_the_switches(board::amoled_175& panel) {
   phone.start();
 }
 
+// The wearer asked for a restart: what is set is written first, since the power goes before the keeper's rest
+// is over.
+void follow_the_restart(crui::keeper<watch::settings>& keeps) {
+  static crui::keeper<watch::settings>* const store = &keeps;
+  static crui::effect restart{
+    [](crui::counter asked) {
+      if (asked.value == 0) return;
+      static_cast<void>(store->save());
+      say("restart: the power is taken off and given back");
+      if (board::restart_the_power()) return;
+      say("restart: the power chip did not take it, the processor restarts");
+      esp_restart();
+    },
+    watch::restarts_asked
+  };
+  restart.start();
+}
+
 // How full the battery is changes slowly, and a charger is seen after a few seconds.
 constexpr auto battery_looks_again = 5000 * ms;
 crui::task<> follow_the_battery() {
@@ -315,6 +336,7 @@ extern "C" void app_main() {
   static crui::keeper keeps{store, watch::kept};            // before the watch starts from them
   if (!watch::start(display->screen())) return;
   follow_the_switches(panel);
+  follow_the_restart(keeps);
   const bool phone   = board::start_phone();
   const bool speaker = board::start_sound();
   const bool net     = board::start_net();
