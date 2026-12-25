@@ -190,6 +190,21 @@ All of it from 2026-12-23.
 - SensorLib's example keeps the gyroscope on beside the accelerometer, as the vendor's code does. The board runs the accelerometer alone, at 125 samples a second and 4 g.
 - Measured on the board, 2026-12-23: the chip answers with its kind 0x05, takes the setting, and counts on while the board restarts. At rest it reads 1.16 g, a constant offset that is not corrected. Whether it counts a walk was not measured yet.
 
+## The wrist
+
+Measured on the board, 2026-12-25, with the watch held in each pose (the motion chip's pull along its three axes in thousandths of g, read once a second; the chip's own offset is not corrected):
+
+| Pose | x | y | z |
+|---|---|---|---|
+| Flat on a desk, glass up | -23 | -40 | -1158 |
+| On the wrist, looked at | 45 to 135 | 180 to 240 | -1066 to -1105 |
+| The arm hangs | 35 to 90 | -1092 to -1142 | -148 to -240 |
+| Glass towards the floor, tilted | -253 to -296 | -378 to -453 | 749 to 798 |
+
+- At rest an axis wanders by about 3 between two reads.
+- The rule taken from it: the wrist is looked at when z is under -700 and turned away when it is over -450, and stays what it was between the two; the watch lies still when no axis has moved by more than 30 for a second (`ports/esp32s3_amoled_175/board/wrist_seen.hpp`). How long a watch must lie still before its screen rests is the program's (a minute on the watch).
+- Driven over the console on the board, 2026-12-25: told that the arm is down, the screen was dim 0.2 s later and off 10.2 s after that; told that the wearer looks, it was lit 0.2 s later. The chip is read every 200 ms. Not measured yet: a real arm that is raised, and how much energy the rest saves.
+
 ## A route from a service, 2026-12-23
 
 What the watch would need: one route at a time, a few times a day, on foot or by bike, with the turns and the names of the streets. The pages were read by an agent on 2026-12-23 (`summary`), and no route was asked for. The usage policy of FOSSGIS, which runs two of the three services, refuses programs; it was read on 2026-12-24 (below).

@@ -28,6 +28,16 @@ class Decode(unittest.TestCase):
         self.assertEqual(board_screen.rgb_of(0x07E0), bytes((0, 255, 0)))
         self.assertEqual(board_screen.rgb_of(0x001F), bytes((0, 0, 255)))
 
+    def test_a_wrist_is_a_line_of_one_letter(self):
+        self.assertEqual(board_screen.wrist_line("looked"), b"a l\n")
+        self.assertEqual(board_screen.wrist_line("away"), b"a a\n")
+        self.assertEqual(board_screen.wrist_line("still"), b"a s\n")
+        self.assertEqual(board_screen.wrist_line("sensor"), b"a -\n")
+
+    def test_an_unknown_wrist_is_refused(self):
+        with self.assertRaisesRegex(board_screen.BadScreen, "a wrist is one of"):
+            board_screen.wrist_line("up")
+
     def test_a_cut_picture_is_refused(self):
         with self.assertRaisesRegex(board_screen.BadScreen, "cut"):
             board_screen.decode("SCREEN-BEGIN 2 2\n0003F800\n")

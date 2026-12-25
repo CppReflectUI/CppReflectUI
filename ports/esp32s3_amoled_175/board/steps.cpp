@@ -2,6 +2,8 @@
 // (docs/research/watch-live-data.md, "Steps").
 
 #include "steps.hpp"
+#include "wrist.hpp"
+#include "wrist_seen.hpp"
 
 #include "clock.hpp"
 #include "day_steps.hpp"
@@ -52,6 +54,7 @@ constexpr std::uint8_t reset          = 0xB0;
 constexpr std::uint8_t set_the_steps  = 0x0D;
 constexpr std::uint8_t seen           = 0x00;
 constexpr float of_one_g              = 8192;  // at the range of four g
+constexpr float thousandths           = 1000;
 
 // The setting of SensorLib for walking, at 125 samples a second, in two parts of eight bytes. First: 50 samples
 // are looked at together, a step moves by 100 thousandths of g and passes 116. Then: a step comes within 2 s and
@@ -167,7 +170,7 @@ void keep_now_and_then() {
 }
 
 // How hard the chip is pulled, in hundredths of g: at rest that is the weight, 100.
-int pull() {
+int weight() {
   std::array<std::uint8_t, 6> bytes{};
   if (!read(pulls_at, bytes)) return 0;
   float sum = 0;
@@ -179,7 +182,19 @@ int pull() {
   return static_cast<int>(std::sqrt(sum) * 100);
 }
 
+constinit wrist_seen of_the_wrist;
+
 }  // namespace
+
+std::optional<wrist> wrist_now() {
+  std::array<std::uint8_t, 6> bytes{};
+  if (chip == nullptr || !read(pulls_at, bytes)) return std::nullopt;
+  const auto along = [&](std::size_t axis) {
+    const auto raw = static_cast<std::int16_t>(bytes[2 * axis] | bytes[2 * axis + 1] << 8);
+    return static_cast<int>(static_cast<float>(raw) * thousandths / of_one_g);
+  };
+  return of_the_wrist.read({along(0), along(1), along(2)});
+}
 
 bool start_steps() {
   if (!find_the_chip()) {
@@ -197,7 +212,7 @@ bool start_steps() {
     vTaskDelay(pdMS_TO_TICKS(50));  // its first sample
   }
   ESP_LOGI(tag, "the motion chip %s, and is pulled with %d hundredths of g",
-           went_on ? "counted on" : "starts to count", pull());
+           went_on ? "counted on" : "starts to count", weight());
   return true;
 }
 
