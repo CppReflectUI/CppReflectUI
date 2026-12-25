@@ -18,7 +18,7 @@ constexpr auto ui = crui::column(
      .size = {320 * px, 240 * px}})[
     crui::label({.id = "title", .text = "Speed"}),
     crui::arc({.id = "speedo", .range = {0, 240}, .size = {110 * px, 110 * px}, .value = 120}),
-    crui::button({.id = "reset", .on_clicked = &reset})[crui::label({.text = "Reset"})]];
+    crui::button({.id = "reset", .ext_click_area = 24, .on_clicked = &reset})[crui::label({.text = "Reset"})]];
 
 // A setter that takes a va_list, or any number of values, is no property, whatever
 // type va_list is on the machine.

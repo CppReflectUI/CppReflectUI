@@ -38,7 +38,10 @@ The history of the program on this page, from the home screen up:
 ```cpp
 // What the menu opens takes the menu's place: the way back from the torch is the home screen.
 constexpr auto menu = crui::column(
-  crui::button({.on_clicked = [] { nav.replace(screen::torch); }}, crui::label({.text = "Torch"}))
+  crui::button(
+    {.size = {96 * px, 48 * px}, .on_clicked = [] { nav.replace(screen::torch); }},
+    crui::label({.align = "center", .text = "Torch"})
+  )
 );
 
 // A message comes over whatever screen is open, and the way back from it is that screen.

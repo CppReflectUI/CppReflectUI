@@ -19,7 +19,7 @@ constexpr auto home =
   crui::column({.size = {240 * px, 200 * px}}, crui::label({.id = "greeting", .text = "Home"}));
 constexpr auto settings = crui::column(
   {.size = {240 * px, 200 * px}}, crui::label({.text = "Settings"}),
-  crui::slider({.id = "brightness"})
+  crui::slider({.id = "brightness", .ext_click_area = 20})
 );
 constexpr auto about =
   crui::column({.size = {240 * px, 200 * px}}, crui::label({.text = "Version 1.0"}));
@@ -47,9 +47,18 @@ constexpr auto back_out  = crui::transition({.x = {0 * px, 240 * px}}, 250 * ms,
 // The buttons that choose the page.
 constexpr auto menu = crui::column(
   {.size = {80 * px, 240 * px}},
-  crui::button({.on_clicked = [] { current = page::home; }}, crui::label({.text = "Home"})),
-  crui::button({.on_clicked = [] { current = page::settings; }}, crui::label({.text = "Settings"})),
-  crui::button({.on_clicked = [] { current = page::about; }}, crui::label({.text = "About"}))
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::home; }},
+    crui::label({.align = "center", .text = "Home"})
+  ),
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::settings; }},
+    crui::label({.align = "center", .text = "Settings"})
+  ),
+  crui::button(
+    {.size = {80 * px, 48 * px}, .on_clicked = [] { current = page::about; }},
+    crui::label({.align = "center", .text = "About"})
+  )
 );
 
 // The page that follows `current`, and a banner above it while the device is offline.

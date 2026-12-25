@@ -197,6 +197,9 @@ consteval void add_theme_layers(std::vector<theme_entry>& out, const lv_obj_clas
     if (states_contrast(l.selector))
       fail("crui: a theme cannot say what the text of every widget of a kind lies on. Put crui::text_ground or "
            "crui::contrast_unchecked in the .style of the widget that holds the text.");
+    if (is_statement(l.selector))
+      fail("crui: a theme cannot say why every widget of a kind may be small for a finger. Put crui::touch_unchecked in the "
+           ".style of the widget.");
     out.push_back({widget, l.selector, l.style});
   }
 }

@@ -24,7 +24,7 @@ using namespace crui::units;
 constexpr auto network_row = crui::button(
   {
     .checked = crui::bind(&wifi_network::joined),
-    .size    = {100 * pct, crui::size_content},
+    .width   = 100 * pct,
     .style   = crui::look<"network-row">,
   },
   crui::group(

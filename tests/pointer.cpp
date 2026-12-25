@@ -20,7 +20,7 @@ void clicked() { ++clicks; }
 
 constexpr auto ui = crui::column({.size = {320 * px, 240 * px}})[
     crui::button({.id = "go", .size = {100 * px, 50 * px}, .on_clicked = &clicked})[crui::label({.text = "Go"})],
-    crui::slider({.id = "level", .range = {0, 100}, .size = {200 * px, 20 * px}})];
+    crui::slider({.id = "level", .ext_click_area = 14, .range = {0, 100}, .size = {200 * px, 20 * px}})];
 
 constinit crui::frame<320, 240> frame;
 

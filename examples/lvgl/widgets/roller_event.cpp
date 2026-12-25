@@ -33,6 +33,7 @@ constexpr auto ui = crui::group(
     .options           = {crui::options_of<day>, "normal"},
     .selected          = crui::bind(chosen),
     .visible_row_count = 3,
+    .style             = original_sizes,
   }),
   crui::label({.text = crui::bind(status)})
 );

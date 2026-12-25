@@ -105,15 +105,15 @@ struct place {
 constinit crui::state<place> where{place{1}};
 
 constexpr auto ui = crui::group({})[
-    crui::dropdown({.id = "size", .options = {"100%", "75%", "50%"}}),
-    crui::dropdown({.id = "quality", .options = crui::options_of<quality>, .selected = crui::bind(chosen)}),
-    crui::dropdown({.id = "reduced", .options = crui::options_of<quality, crui::but<quality::medium>>,
+    crui::dropdown({.id = "size", .ext_click_area = 24, .options = {"100%", "75%", "50%"}}),
+    crui::dropdown({.id = "quality", .ext_click_area = 24, .options = crui::options_of<quality>, .selected = crui::bind(chosen)}),
+    crui::dropdown({.id = "reduced", .ext_click_area = 24, .options = crui::options_of<quality, crui::but<quality::medium>>,
                   .selected = crui::bind(chosen)}),
-    crui::roller({.id = "level", .options = {crui::options_of<level>, "normal"}, .selected = crui::bind(grade)}),
-    crui::dropdown({.id = "where", .options = crui::options_of<quality>, .selected = crui::bind(where)}),
-    crui::roller({.id = "week", .options = {{"Mon", "Tue", "Wed"}, "infinite"}}),
-    crui::roller({.id = "days", .options = {"Mon\nTue", "normal"}}),
-    crui::dropdown({.id = "plain", .options = "x\ny"})];
+    crui::roller({.id = "level", .ext_click_area = 24, .options = {crui::options_of<level>, "normal"}, .selected = crui::bind(grade)}),
+    crui::dropdown({.id = "where", .ext_click_area = 24, .options = crui::options_of<quality>, .selected = crui::bind(where)}),
+    crui::roller({.id = "week", .ext_click_area = 24, .options = {{"Mon", "Tue", "Wed"}, "infinite"}}),
+    crui::roller({.id = "days", .ext_click_area = 24, .options = {"Mon\nTue", "normal"}}),
+    crui::dropdown({.id = "plain", .ext_click_area = 24, .options = "x\ny"})];
 
 constinit crui::frame<320, 240> frame;
 
@@ -250,15 +250,15 @@ std::size_t mount_cost(crui::display& display) {
   return cost;
 }
 
-constexpr auto long_list = crui::dropdown({.options = {"A rather long first option", "A rather long second option",
+constexpr auto long_list = crui::dropdown({.ext_click_area = 24, .options = {"A rather long first option", "A rather long second option",
                                                      "A rather long third option", "A rather long fourth option",
                                                      "A rather long fifth option"}});
-constexpr auto no_list = crui::dropdown({});
-constexpr auto long_roller = crui::roller({.options = {{"A rather long first option", "A rather long second option",
+constexpr auto no_list = crui::dropdown({.ext_click_area = 24});
+constexpr auto long_roller = crui::roller({.ext_click_area = 24, .options = {{"A rather long first option", "A rather long second option",
                                                       "A rather long third option", "A rather long fourth option",
                                                       "A rather long fifth option"},
                                                      "normal"}});
-constexpr auto no_roller_list = crui::roller({});
+constexpr auto no_roller_list = crui::roller({.ext_click_area = 24});
 
 // A dropdown with a list takes no heap for it; a roller copies it into its label.
 void a_static_list_adds_no_copy(crui::display& display) {

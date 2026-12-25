@@ -87,7 +87,7 @@ bool same(lv_color_t a, lv_color_t b) { return a.red == b.red && a.green == b.gr
 lv_color_t bg(lv_obj_t* o, lv_part_t part) { return lv_obj_get_style_bg_color(o, part); }
 
 // slider_styling: the knob while pressed.
-constexpr auto slider_ui = crui::box[crui::slider({.id = "slider", .style = styled_knob})];
+constexpr auto slider_ui = crui::box[crui::slider({.id = "slider", .ext_click_area = 24, .style = styled_knob})];
 
 void slider_knob_pressed(crui::display& display) {
   auto root = crui::mount<slider_ui>(display.screen());
@@ -103,8 +103,8 @@ void slider_knob_pressed(crui::display& display) {
 
 // switch_styling and checkbox_styling: the indicator while checked.
 constexpr auto indicator_checked = crui::on("indicator", "checked", {.bg_color = crui::raw(green)});
-constexpr auto check_ui = crui::box[crui::toggle({.id = "switch", .style = indicator_checked}),
-                                  crui::checkbox({.id = "box", .style = base | indicator_checked | crui::contrast_unchecked<"the colors only tell the parts apart">})];
+constexpr auto check_ui = crui::box[crui::toggle({.id = "switch", .ext_click_area = 24, .style = indicator_checked}),
+                                  crui::checkbox({.id = "box", .ext_click_area = 24, .style = base | indicator_checked | crui::contrast_unchecked<"the colors only tell the parts apart">})];
 
 void indicator_when_checked(crui::display& display) {
   auto root = crui::mount<check_ui>(display.screen());
@@ -121,7 +121,7 @@ void indicator_when_checked(crui::display& display) {
 // buttonmatrix_styling: the items while checked. textarea_cursor: the cursor while focused.
 constexpr auto items_ui = crui::box[
     crui::widget<"buttonmatrix">({.id = "matrix", .style = crui::on("items", "checked", {.bg_color = crui::raw(blue)})}),
-    crui::textarea({.id = "text", .style = crui::on("cursor", "focused", {.bg_color = crui::raw(red)})})];
+    crui::textarea({.id = "text", .ext_click_area = 24, .style = crui::on("cursor", "focused", {.bg_color = crui::raw(red)})})];
 
 void items_and_cursor(crui::display& display) {
   auto root = crui::mount<items_ui>(display.screen());
@@ -139,8 +139,8 @@ void items_and_cursor(crui::display& display) {
 
 // One name: crui::on("pressed", ...) is what .style_pressed does.
 constexpr auto pressed_ui = crui::box[
-    crui::button({.id = "on", .style = crui::on("pressed", {.radius = crui::raw(13 * px)})}),
-    crui::button({.id = "slot", .style_pressed = {.radius = crui::raw(13 * px)}})];
+    crui::button({.id = "on", .ext_click_area = 24, .style = crui::on("pressed", {.radius = crui::raw(13 * px)})}),
+    crui::button({.id = "slot", .ext_click_area = 24, .style_pressed = {.radius = crui::raw(13 * px)}})];
 
 void one_name_is_a_slot(crui::display& display) {
   auto root = crui::mount<pressed_ui>(display.screen());
@@ -169,10 +169,10 @@ std::size_t heap_of(crui::display& display) {
 }
 
 constexpr auto knob = crui::style({.bg_color = crui::raw(red)});
-constexpr auto plain_ui = crui::slider({.style = base});
-constexpr auto slot_ui = crui::slider({.style = base, .style_knob = knob});
-constexpr auto layer_ui = crui::slider({.style = base | crui::on("knob", knob)});
-constexpr auto two_layers_ui = crui::slider({.style = base | crui::on("knob", knob) | knob_pressed});
+constexpr auto plain_ui = crui::slider({.ext_click_area = 24, .style = base});
+constexpr auto slot_ui = crui::slider({.ext_click_area = 24, .style = base, .style_knob = knob});
+constexpr auto layer_ui = crui::slider({.ext_click_area = 24, .style = base | crui::on("knob", knob)});
+constexpr auto two_layers_ui = crui::slider({.ext_click_area = 24, .style = base | crui::on("knob", knob) | knob_pressed});
 
 // A layer costs what any added style costs: LVGL's entry in the widget's list of
 // styles. The style itself is a constant.
@@ -193,9 +193,9 @@ constexpr auto themed = crui::theme({
     .slider = {.style = crui::style({.bg_color = crui::raw(grey)}) | crui::on("knob", "pressed", {.bg_color = crui::raw(red)})},
 });
 
-constexpr auto theme_ui = crui::box[crui::slider({.id = "theme"}),
-                                  crui::slider({.id = "own", .style = crui::on("knob", "pressed", {.bg_color = crui::raw(blue)})}),
-                                  crui::slider({.id = "slot", .style_knob = {.bg_color = crui::raw(green)}})];
+constexpr auto theme_ui = crui::box[crui::slider({.id = "theme", .ext_click_area = 24}),
+                                  crui::slider({.id = "own", .ext_click_area = 24, .style = crui::on("knob", "pressed", {.bg_color = crui::raw(blue)})}),
+                                  crui::slider({.id = "slot", .ext_click_area = 24, .style_knob = {.bg_color = crui::raw(green)}})];
 
 void theme_with_a_layer(crui::application& app) {
   crui::display display{app, frame, themed};
@@ -218,7 +218,7 @@ void theme_with_a_layer(crui::application& app) {
 
 // ---- at run time ------------------------------------------------------------------
 
-constexpr auto runtime_ui = crui::slider({.id = "slider"});
+constexpr auto runtime_ui = crui::slider({.id = "slider", .ext_click_area = 24});
 
 // A view sets a layered style again and again; the widget keeps one entry for it.
 void set_at_run_time(crui::display& display) {

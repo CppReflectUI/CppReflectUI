@@ -25,7 +25,7 @@ constexpr auto ui = crui::column(
     },
     crui::label({.align = "center", .text = "72 %"})
   ),
-  crui::button(crui::label({.text = "Charge"}))
+  crui::button({.size = {96 * px, 48 * px}}, crui::label({.align = "center", .text = "Charge"}))
 );
 ```
 
@@ -361,6 +361,7 @@ constexpr auto service = crui::column(
     crui::label({.text = "Display"}), crui::dropdown({
                                         .options  = crui::options_of<crui::signal::mode>,
                                         .selected = crui::bind(mode),
+                                        .size     = {130 * px, 48 * px},
                                       })
   ),
   crui::button({.id = "start"}, crui::label({.text = "Start"})),

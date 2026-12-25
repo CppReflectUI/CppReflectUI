@@ -20,12 +20,14 @@ constexpr auto ui = crui::group(
     .y     = -50 * px,
   }),
   crui::button(
-    {.align = "center", .on_clicked = &show_idle}, crui::label({.align = "center", .text = "Idle"})
+    {.align = "center", .style = widgets::original_sizes, .on_clicked = &show_idle},
+    crui::label({.align = "center", .text = "Idle"})
   ),
   crui::button(
     {
       .align      = "center",
       .y          = 50 * px,
+      .style      = widgets::original_sizes,
       .on_clicked = &show_running,
     },
     crui::label({.align = "center", .text = "Running"})

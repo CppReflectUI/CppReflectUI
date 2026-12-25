@@ -19,6 +19,7 @@ constexpr auto ui = crui::group(
       .min_value = 0,
       .size      = {90 * pct, 20 * px},
       .value     = {30, false},
+      .style     = original_sizes,
     },
     crui::label({
       .align = "center",
@@ -32,6 +33,7 @@ constexpr auto ui = crui::group(
       .min_value = 100,
       .size      = {90 * pct, 20 * px},
       .value     = {30, false},
+      .style     = original_sizes,
     },
     crui::label({
       .align = "center",

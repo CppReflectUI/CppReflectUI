@@ -1,4 +1,4 @@
-# Design rules the compiler enforces in a program: text contrast
+# Design rules the compiler enforces in a program: text contrast and touch size
 
 Status: built, in `include/crui/detail/contrast.hpp`; the page for users is [Text that can be read](../contrast.md). Written 2026-12-23. Marks: `measured` is a run on a Mac with GCC 16.2, `summary` is a web page read through a search, `source` is read in this repository, LVGL or a standard, `reasoned` has no run behind it. "The prototype" is the walk of the first measurement, before the feature was built.
 
@@ -12,7 +12,7 @@ Status: built, in `include/crui/detail/contrast.hpp`; the page for users is [Tex
 6. Text placed over a sibling needs a statement. As built, a sibling with a known plain ground is judged on that ground, and only one whose ground is not known needs the statement.
 7. Checked and pressed at once is judged.
 
-Touch size, text that fits and navigation come later as further functions over the same walk.
+Touch size is built too ([below](#touch-size)). Text that fits and navigation come later.
 
 ## What a user writes
 
@@ -150,3 +150,46 @@ The first probe of the rule cost +8 percent on a watch page and +117 percent on 
 ## What it does not prove
 
 The page for users lists it: [What it does not check](../contrast.md#what-it-does-not-check). Two points are the ones to come back to. A stated ground is believed, not checked. And `view.set`, tables, keyboards and transitions are out of the walk's sight, so a scenario that measures drawn pixels stays the check for them.
+
+## Touch size
+
+Built 2026-12-24, in `include/crui/detail/touch_size.hpp`; the page for users is [Large enough for a finger](../touch-size.md). The owner decided for every rule of this kind: on for every program, an error until stated where the compiler cannot tell, a settings key that turns it off (`rules.small_touch_targets`). The rest is a decision of the design, with its reason:
+
+- **The target is 48 px, and the program names its own.** Material's 48 dp is about 9 mm, and Signal's rule is 48 px and 9 mm ([device-ui.md](device-ui.md#touch-targets)). The compiler knows no millimetres, so `crui::touch_target` is specialized with a token where the panel is denser: 94 px on the watch. WCAG's 24 px (2.5.8) is the floor of a web page used with a mouse too, and was not taken.
+- **What takes a press** is the ten kinds that a press moves, and any widget with `.checkable` or a handler of a press. Keyboards, button matrices, calendars, tables, lists and tab views are pressed in parts that no property sizes, so they are on the page's list of what is not checked.
+- **`.ext_click_area` counts**, because LVGL gives the press to the widget there (`source`, `lv_obj_get_click_area`). It is the one fix that moves no pixel.
+- **A bound may be too low and never too high.** The least length of a side is worked out from the numbers that LVGL would read, in its order: the class, the theme, the look, the style, the widget's own properties. A padding or a border that is not known counts as the largest that LVGL's own theme gives. `tests/touch_size.cpp` mounts each case on a running LVGL and compares the area with the bound, on a small and on a large display.
+- **The statement is `crui::touch_unchecked<"why">`**, a layer of the style with a selector that no widget has, as the statements of the contrast are. It holds for the widget and for all in it.
+- **A walk of its own.** The contrast walks down with a ground and skips a subtree without text; this one walks down with the room that a parent leaves and skips a subtree without a widget that is pressed. One walk with both would visit what each may skip, once for each state and ground, for a size that has neither. The two share the list of children, the themes and the way a widget is named.
+
+### What it found
+
+Each tree of the files that hold a widget that takes a press, before anything was fixed (`measured` 2026-12-24). "Undecided" is what needs a size or a statement.
+
+| | Files | With a finding | Too small | Undecided |
+|---|---|---|---|---|
+| Watch, at 94 px, but for the keys and the face, which were changed first | 33 | 3 | 0 | 3 |
+| `examples/`, without the ports | 95 | 21 | 7 | 46 |
+| Ports of LVGL's examples | 85 | 42 | 23 | 41 |
+| Ports of Slint's and Qt's examples | 13 | 10 | 28 | 1 |
+
+- **The watch is large enough but for its keys.** The keys of the calculator and of the password are 70 px, 6.7 mm, below its own 94 px, and carry a stated reason. The weather on the face and the time of the alarm took their width from what they hold and got a least one, with no pixel changed. The rows of the messages and of the networks were 79 px high (`measured`), below the 94 px that the design asks for, and are 94 px now.
+- **LVGL's stock widgets are lower than 48 px**: a slider is 13 px high and takes a finger 7 px around it, a switch is 30 px high. A button is as large as its text, so it is always undecided. The ports are compared with their originals and say so, with one constant for all of them.
+- Signal's button is 48 px high and wide enough by its padding, so a program in Signal needs a word only for a slider and for a dropdown.
+
+### What touch size costs
+
+Instructions of one compile in G, `main` against this branch, measured as in [What it costs](#what-it-costs) (`measured` 2026-12-24).
+
+| File | `main` | With the rule | Change |
+|---|---|---|---|
+| `tests/include_only.cpp` | 8.37 | 8.40 | +0.32 % |
+| `tests/large_tree.cpp` | 69.54 | 69.83 | +0.41 % |
+| `examples/quick_start/main.cpp` | 105.89 | 106.11 | +0.21 % |
+| `examples/watch/screens/sums.cpp` | 156.15 | 156.14 | -0.01 % |
+| `examples/coffee/7-service/screens/service.cpp` | 195.62 | 197.26 | +0.84 % |
+| `examples/coffee/5-design/main.cpp` | 338.72 | 340.57 | +0.55 % |
+
+A file that mounts nothing pays for the reading of about 570 lines, 0.03 G.
+
+The walk of the rule in `tests/large_tree.cpp`, 18 buttons among 112 widgets, is 0.11 G, +0.16 percent; the rest is the least size that its buttons now have in their style. Written as a property, `.ext_click_area`, the same fix cost +1.2 percent there: each property of a node of the tree makes a setter of its own, and a style is one constant. So a least size belongs in a look.

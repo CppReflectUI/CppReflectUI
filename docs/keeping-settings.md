@@ -25,10 +25,11 @@ The members are ordinary states: a widget follows them, a handler assigns them, 
 <!-- snippet: examples/keep/main.cpp tree -->
 ```cpp
 constexpr auto ui = crui::column(
-  crui::slider({.value = crui::bind(kept.volume)}),
+  crui::slider({.ext_click_area = 20, .value = crui::bind(kept.volume)}),
   crui::label({.hidden = crui::bind(kept.muted), .text = crui::bind(kept.volume, "{} %")}),
   crui::button(
-    {.on_clicked = [] { kept.muted = !kept.muted.get(); }}, crui::label({.text = "Mute"})
+    {.size = {96 * px, 48 * px}, .on_clicked = [] { kept.muted = !kept.muted.get(); }},
+    crui::label({.align = "center", .text = "Mute"})
   )
 );
 ```

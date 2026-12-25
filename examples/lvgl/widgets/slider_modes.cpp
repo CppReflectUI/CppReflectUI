@@ -20,6 +20,7 @@ constexpr auto ui = crui::group(
       .mode      = "normal",
       .size      = {90 * pct, 20 * px},
       .value     = {70, false},
+      .style     = original_sizes,
     },
     crui::label({
       .align = "center",
@@ -34,6 +35,7 @@ constexpr auto ui = crui::group(
       .mode      = "symmetrical",
       .size      = {90 * pct, 20 * px},
       .value     = {45, false},
+      .style     = original_sizes,
     },
     crui::label({
       .align = "center",
@@ -49,6 +51,7 @@ constexpr auto ui = crui::group(
       .size        = {90 * pct, 20 * px},
       .start_value = {25, false},
       .value       = {80, false},
+      .style       = original_sizes,
     },
     crui::label({
       .align = "center",

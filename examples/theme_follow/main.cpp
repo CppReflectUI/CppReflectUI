@@ -29,6 +29,7 @@ constexpr auto service = crui::column(
     crui::label({.text = "Display"}), crui::dropdown({
                                         .options  = crui::options_of<crui::signal::mode>,
                                         .selected = crui::bind(mode),
+                                        .size     = {130 * px, 48 * px},
                                       })
   ),
   crui::button({.id = "start"}, crui::label({.text = "Start"})),

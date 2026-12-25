@@ -20,6 +20,9 @@ constexpr auto no_shadow = crui::raw(0 * px);
 // Some texts of the original are fainter than crui asks for. The port keeps their colors.
 constexpr auto original_colors = crui::contrast_unchecked<"the colors are the original's">;
 
+// Its small buttons are lower than what a finger hits with ease. The port keeps their sizes.
+constexpr auto original_sizes = crui::touch_unchecked<"the sizes are the original's">;
+
 // A button in one color: rounded and flat.
 constexpr auto flat_look(const auto& fill) {
   return crui::style({
@@ -102,7 +105,7 @@ constexpr auto icon_button(int size, const auto& fill, const auto& tint, void (*
   return crui::button(
     {
       .size       = {size * px, size * px},
-      .style      = flat_look(fill),
+      .style      = flat_look(fill) | original_sizes,
       .on_clicked = clicked,
     },
     picture<Icon>(tint)
@@ -208,7 +211,7 @@ constexpr auto wide_button(
   return crui::button(
     {
       .size       = {width * px, height * px},
-      .style      = across_look(from, to) | original_colors,
+      .style      = across_look(from, to) | original_colors | original_sizes,
       .on_clicked = clicked,
     },
     crui::label({
@@ -226,8 +229,9 @@ constexpr auto color_button(
 ) {
   return crui::button(
     {
-      .size       = {width * px, height * px},
-      .style      = across_look(tok.button.color.from, tok.button.color.to) | original_colors,
+      .size = {width * px, height * px},
+      .style =
+        across_look(tok.button.color.from, tok.button.color.to) | original_colors | original_sizes,
       .on_clicked = clicked,
     },
     crui::label({
@@ -247,7 +251,7 @@ constexpr auto icon_text_button(
     {
       .id         = id,
       .size       = {110 * px, control_height * px},
-      .style      = flat_look(fill) | original_colors,
+      .style      = flat_look(fill) | original_colors | original_sizes,
       .on_clicked = clicked,
     },
     crui::group(

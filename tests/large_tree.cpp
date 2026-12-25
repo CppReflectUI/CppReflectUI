@@ -26,6 +26,7 @@ void tapped() { ++taps; }
 // A button with its text: 2 widgets.
 constexpr auto action(const char* text) {
   return crui::button({.style = {.bg_color = tok.color.outline, .bg_opa = tok.opacity.opaque,
+                               .min_height = crui::raw(48 * px), .min_width = crui::raw(48 * px),
                                .radius = tok.card.radius},
                      .style_pressed = {.bg_color = tok.color.surface},
                      .on_clicked = &tapped})[

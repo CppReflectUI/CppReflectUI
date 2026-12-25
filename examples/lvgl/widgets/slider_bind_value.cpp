@@ -12,7 +12,7 @@ constinit crui::state level{50 * mp_units::percent};
 
 constexpr auto ui = crui::group(
   {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
-  crui::slider({.value = crui::bind(level), .width = 90 * pct}),
+  crui::slider({.value = crui::bind(level), .width = 90 * pct, .style = original_sizes}),
   crui::label({.text = crui::bind(level, "Value: {}/100")})
 );
 

@@ -23,7 +23,10 @@ constexpr auto ui = crui::group(
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
-  crui::button({.on_clicked = &count_click}, crui::label({.align = "center", .text = "Click me"})),
+  crui::button(
+    {.style = original_sizes, .on_clicked = &count_click},
+    crui::label({.align = "center", .text = "Click me"})
+  ),
   crui::label({.text = crui::bind(clicks, "Clicks: {}")})
 );
 ```

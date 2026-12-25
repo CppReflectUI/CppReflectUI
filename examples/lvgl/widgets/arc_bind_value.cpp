@@ -25,7 +25,7 @@ constexpr auto ui = crui::group(
     },
     crui::label({.align = "center", .text = crui::bind(level)})
   ),  // "50 %"
-  crui::slider({.value = crui::bind(level), .width = 220 * px})
+  crui::slider({.value = crui::bind(level), .width = 220 * px, .style = original_sizes})
 );
 
 }  // namespace

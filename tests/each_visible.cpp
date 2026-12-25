@@ -237,7 +237,7 @@ constexpr int jump_to = 9 * row_height;
 // A window whose rows have no handler: the same list at the same place.
 constexpr auto quiet_row = crui::group(
     {.size = {100 * pct, row_height * px}},
-    crui::textarea({.text = crui::bind(&entry::title)}),
+    crui::textarea({.ext_click_area = 24, .text = crui::bind(&entry::title)}),
     crui::label({.text = crui::bind(&entry::hour, "{}")}));
 
 constexpr auto quiet = crui::group(
@@ -264,7 +264,7 @@ void meddle() {
 
 constexpr auto meddling_row = crui::group(
     {.size = {100 * pct, row_height * px}},
-    crui::textarea({.text = crui::bind(&entry::title), .on_value_changed = &meddle}),
+    crui::textarea({.ext_click_area = 24, .text = crui::bind(&entry::title), .on_value_changed = &meddle}),
     crui::label({.text = crui::bind(&entry::hour, "{}")}));  // set after the text area: a second field
 
 constexpr auto meddled = crui::group(
@@ -409,7 +409,7 @@ void a_row_of_each_may_end_its_list(crui::obj screen) {
 // that passes its events on tells the row of its text, and more of the row is set afterwards.
 constexpr auto building_row = crui::group(
     {.size = {100 * pct, row_height * px}, .on_value_changed = &meddle},
-    crui::textarea({.event_bubble = true, .text = "fixed", .x = 4 * px, .y = 4 * px}),
+    crui::textarea({.event_bubble = true, .ext_click_area = 24, .text = "fixed", .x = 4 * px, .y = 4 * px}),
     crui::label({.text = crui::bind(&entry::title)}));
 
 constexpr auto built_listed =

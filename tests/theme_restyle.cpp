@@ -30,8 +30,8 @@ constexpr auto night = crui::theme({
     .screen = {.style = {.bg_color = crui::raw(night_ground)}},
 });
 
-constexpr auto ui = crui::column[crui::button({.id = "plain"}), crui::button({.id = "own", .style = {.bg_color = crui::raw(own_color)}}),
-                               crui::group[crui::button({.id = "inner"})], crui::arc({.id = "ring"})];
+constexpr auto ui = crui::column[crui::button({.id = "plain", .ext_click_area = 24}), crui::button({.id = "own", .ext_click_area = 24, .style = {.bg_color = crui::raw(own_color)}}),
+                               crui::group[crui::button({.id = "inner", .ext_click_area = 24})], crui::arc({.id = "ring"})];
 
 constinit crui::frame<64, 48> frame;
 

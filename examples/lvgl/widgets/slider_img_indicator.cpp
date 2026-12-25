@@ -42,7 +42,7 @@ constexpr auto ui = crui::group(
     .min_value       = 0,
     .size            = {280 * px, 30 * px},
     .value           = crui::bind(lit),
-    .style           = dark_strip,
+    .style           = dark_strip | original_sizes,
     .style_indicator = lit_strip,
     .style_knob      = plate,
   }),

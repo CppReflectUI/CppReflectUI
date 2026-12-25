@@ -101,6 +101,9 @@ struct rule_settings {
   [[=described{"Text that cannot be read, or that the compiler cannot judge: a contrast under 4.5 to 1 (3 to 1 for an "
                "icon), in a theme that crui::display_themes names. true turns the check off."}]]
   bool unreadable_text = false;
+  [[=described{"A widget that a finger presses and that is smaller than crui::touch_target (48 px by default), or whose "
+               "least size the compiler cannot work out. true turns the check off, for a program without a touch panel."}]]
+  bool small_touch_targets = false;
 };
 
 // What the compiler may do.

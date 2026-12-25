@@ -89,7 +89,7 @@ void clear() {
 
 constexpr auto key(const char* name, crui::tree_handler auto pressed) {
   return crui::button(
-    {.style = crui::look<"key">, .on_clicked = pressed},
+    {.style = crui::look<"key"> | small_key, .on_clicked = pressed},
     crui::label({.align = "center", .text = name, .style = title_text})
   );
 }

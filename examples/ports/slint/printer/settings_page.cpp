@@ -35,6 +35,14 @@ constexpr auto title_font = type(tok.text.title);
 constexpr auto label_font = type(tok.text.label);
 constexpr auto body_font  = type(tok.text.body);
 
+constexpr auto box_look = crui::style({
+  .bg_color     = tok.control.background,
+  .bg_opa       = tok.solid,
+  .border_color = tok.control.border,
+  .border_width = tok.control.line,
+  .radius       = tok.queue.dot,
+});
+
 // A check box: a square that is checked while its state is on, with a tick, and its name.
 // The tick follows the state itself: a state that is set before the children exist does not trickle.
 template <class On>
@@ -47,15 +55,9 @@ constexpr auto check_box(const char* name, const On& on, void (*toggle)(), int x
     },
     crui::group(
       {
-        .checked = crui::bind(on),
-        .size    = {box_size * px, box_size * px},
-        .style = {
-          .bg_color     = tok.control.background,
-          .bg_opa       = tok.solid,
-          .border_color = tok.control.border,
-          .border_width = tok.control.line,
-          .radius       = tok.queue.dot,
-        },
+        .checked    = crui::bind(on),
+        .size       = {box_size * px, box_size * px},
+        .style      = box_look | original_sizes,
         .on_clicked = toggle,
       },
       crui::image({

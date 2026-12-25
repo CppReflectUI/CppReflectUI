@@ -23,7 +23,9 @@ constexpr auto ui = crui::group(
   },
   //! [list]
   crui::dropdown(
-    {.options = {"Berlin", "Paris", "Tokyo", "Sydney"}, .on_value_changed = &show_choice}
+    {.options          = {"Berlin", "Paris", "Tokyo", "Sydney"},
+     .style            = original_sizes,
+     .on_value_changed = &show_choice}
   ),
   //! [list]
   crui::label({.text = crui::bind(status)})

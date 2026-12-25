@@ -16,7 +16,7 @@ constexpr auto ui = crui::group(
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
-  crui::toggle({.checked = crui::bind(on)}),  // follows, and writes back when toggled
+  crui::toggle({.checked = crui::bind(on), .style = original_sizes}),  // follows, and writes back
   crui::label({.text = crui::bind(status)})
 );
 

@@ -12,7 +12,7 @@ constexpr auto ui = crui::group(
     .flex_flow = "column",
     .style     = {.flex_cross_place = "center", .pad_row = tok.gap.md},
   },
-  crui::slider({.id = "slider", .width = 200 * px}),
+  crui::slider({.id = "slider", .width = 200 * px, .style = original_sizes}),
   crui::label({.id = "status", .text = "Drag the slider"})
 );
 

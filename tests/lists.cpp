@@ -387,7 +387,7 @@ void done(crui::event e) {
 constexpr auto chores_ui = crui::column[crui::each(chores, &track::id)[
     crui::row({.size = {100 * pct, crui::size_content}})[
         crui::label({.text = crui::bind(&track::title)}),
-        crui::button({.on_clicked = &done})[crui::label({.text = "Done"})]]]];
+        crui::button({.ext_click_area = 24, .on_clicked = &done})[crui::label({.text = "Done"})]]]];
 
 void a_row_erases_itself(crui::obj screen) {
   check(chores.push_back({{1}, "wash", {}}).has_value());

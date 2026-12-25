@@ -223,7 +223,8 @@ constinit crui::state zoom_of{crui::counter{256 + At}};
 template <int At>
 constexpr auto zoomed = crui::button({
   .id    = "tile",
-  .style = crui::style({.transform_scale = crui::bind(zoom_of<At>), .translate_x = crui::raw(At * px)}),
+  .style = crui::style({.transform_scale = crui::bind(zoom_of<At>), .translate_x = crui::raw(At * px)}) |
+           crui::touch_unchecked<"a test of its style">,
 });
 
 void a_style_value_follows_a_state_of_a_variable_template(crui::display& display) {

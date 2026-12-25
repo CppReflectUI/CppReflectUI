@@ -183,7 +183,7 @@ struct choice {
 };
 constinit crui::state<choice> weekday{choice{1}};
 
-constexpr auto week = crui::roller({.id = "week", .options = {"Mon\nTue\nWed", "normal"},
+constexpr auto week = crui::roller({.id = "week", .ext_click_area = 24, .options = {"Mon\nTue\nWed", "normal"},
                                   .selected = crui::bind(weekday)});
 
 // A roller and a dropdown follow a state, and write the user's choice back to it.

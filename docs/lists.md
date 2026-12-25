@@ -101,11 +101,13 @@ A row template is a constant tree like any other, so all rows share its styles f
 // state to the labels, which style themselves for it.
 constexpr auto track_row = crui::button(
   {
+    .flex_align    = {"start", "center", "center"},
     .flex_flow     = "row",
-    .size          = {100 * pct, crui::size_content},
     .state_trickle = true,
+    .width         = 100 * pct,
     .style = {
       .bg_color = tok.color.row,
+      .height   = tok.size.target,
       .pad_all  = tok.space.edge,
       .radius   = tok.radius.row,
     },

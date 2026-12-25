@@ -6,7 +6,7 @@ Header: `<crui/crui.hpp>`, the core.
 
 ## The file
 
-The file has four sections. `allow` says what the program may use: everything is allowed by default. `rules` relaxes the library's own strictness: everything is strict by default. One of its keys, `unreadable_text`, turns off the check that every text can be read ([Text that can be read](contrast.md#turn-it-off)). `limits` bounds what the compiler does. `hardware` states facts of the chip, so that the library can choose how to work on it; it changes speed and never what is drawn. Its one key is `data_cache`, the data cache that memory outside the chip is read through, as an amount in `B`, `KiB` or `MiB` (`"hardware": {"data_cache": {"value": 64, "unit": "KiB"}}` on an ESP32-S3). `crui::collage` reads large pictures in pieces that fit it ([Images](images.md#pictures-in-one-collage)). The default, 0, says there is none.
+The file has four sections. `allow` says what the program may use: everything is allowed by default. `rules` relaxes the library's own strictness: everything is strict by default. Two of its keys turn off a check of the screens: `unreadable_text`, that every text can be read ([Text that can be read](contrast.md#turn-it-off)), and `small_touch_targets`, that a finger can hit what it presses ([Large enough for a finger](touch-size.md#turn-it-off)). `limits` bounds what the compiler does. `hardware` states facts of the chip, so that the library can choose how to work on it; it changes speed and never what is drawn. Its one key is `data_cache`, the data cache that memory outside the chip is read through, as an amount in `B`, `KiB` or `MiB` (`"hardware": {"data_cache": {"value": 64, "unit": "KiB"}}` on an ESP32-S3). `crui::collage` reads large pictures in pieces that fit it ([Images](images.md#pictures-in-one-collage)). The default, 0, says there is none.
 
 This is the preset for a microcontroller:
 
@@ -49,7 +49,10 @@ void tapped() { ++taps; }
 
 constexpr auto ui = crui::column(
   crui::label({.text = crui::bind(taps, "{} taps")}),
-  crui::button({.on_clicked = &tapped}, crui::label({.text = "Tap"}))
+  crui::button(
+    {.size = {96 * crui::px, 48 * crui::px}, .on_clicked = &tapped},
+    crui::label({.align = "center", .text = "Tap"})
+  )
 );
 
 constinit crui::frame<320, 240> frame;  // the display's memory

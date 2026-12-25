@@ -79,11 +79,11 @@ static_assert(crui::detail::setter_phase_of<"arc">("map") == crui::detail::sette
               crui::detail::setter_phase_of<"buttonmatrix">("cursor_pos") == crui::detail::setter_normal);
 
 constexpr auto matrix = crui::widget<"buttonmatrix">({.id = "keys", .ctrl_map = controls, .map = keys, .one_checked = true});
-constexpr auto area = crui::textarea({.id = "area", .cursor_pos = 2, .one_line = true, .text = "Block"});
+constexpr auto area = crui::textarea({.id = "area", .cursor_pos = 2, .ext_click_area = 24, .one_line = true, .text = "Block"});
 constexpr auto one_button = crui::widget<"buttonmatrix">({.id = "keys", .button_ctrl = {1, "checked"}, .map = keys, .one_checked = true});
 constexpr auto all_buttons = crui::widget<"buttonmatrix">({.id = "keys", .button_ctrl_all = "checked", .map = keys, .one_checked = true});
 constexpr auto empty_matrix = crui::widget<"buttonmatrix">({.id = "keys"});
-constexpr auto empty_area = crui::textarea({.id = "area", .one_line = true});
+constexpr auto empty_area = crui::textarea({.id = "area", .ext_click_area = 24, .one_line = true});
 
 bool checked(lv_obj_t* obj, std::uint32_t button) {
   return lv_buttonmatrix_has_button_ctrl(obj, button, LV_BUTTONMATRIX_CTRL_CHECKED);

@@ -40,7 +40,7 @@ constexpr auto side_icon(const Current& current, void (*go_to)()) {
     {
       .checked       = crui::bind(current),
       .size          = {icon_size * px, icon_size * px},
-      .style         = {.radius = tok.sidebar.icon_radius},
+      .style         = crui::style({.radius = tok.sidebar.icon_radius}) | original_sizes,
       .style_checked = {.bg_color = tok.sidebar.active, .bg_opa = tok.solid},
       .on_clicked    = go_to,
     },

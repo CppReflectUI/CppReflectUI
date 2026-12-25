@@ -17,8 +17,8 @@ constexpr const char* const long_text = "A text that is cut with dots";
 constexpr auto ui = crui::column()[
     crui::label({.id = "plain", .text = greeting}),
     crui::label({.id = "dots", .long_mode = "dots", .text = long_text}),
-    crui::checkbox({.id = "box", .text = "Allow"}),
-    crui::textarea({.id = "area", .text = "Notes"})];
+    crui::checkbox({.id = "box", .ext_click_area = 24, .text = "Allow"}),
+    crui::textarea({.id = "area", .ext_click_area = 24, .text = "Notes"})];
 
 std::size_t used_bytes() {
   lv_mem_monitor_t m;

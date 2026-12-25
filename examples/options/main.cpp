@@ -44,7 +44,7 @@ constexpr auto ui = crui::dropdown({
   .id       = "paper",
   .options  = tray,
   .selected = crui::bind(paper),
-  .width    = 120 * px,
+  .size     = {120 * px, 48 * px},
 });
 
 constinit crui::frame<320, 240> frame;

@@ -23,10 +23,12 @@ constexpr auto ui = crui::group(
     .options  = crui::options_of<fruit>,
     .selected = crui::bind(chosen),
     .width    = 160 * px,
+    .style    = original_sizes,
   }),
   //! [bound]
   crui::button(
-    {.on_clicked = &pick_cherry}, crui::label({.align = "center", .text = "Pick Cherry"})
+    {.style = original_sizes, .on_clicked = &pick_cherry},
+    crui::label({.align = "center", .text = "Pick Cherry"})
   )
 );
 

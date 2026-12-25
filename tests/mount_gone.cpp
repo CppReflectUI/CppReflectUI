@@ -53,9 +53,9 @@ constinit crui::list<item, 4> items;
 constexpr auto ui = crui::group(
     {.id = "root", .size = {200 * px, 200 * px}, .on_value_changed = &delete_it},
     crui::label({.text = "first"}),
-    crui::textarea({.event_bubble = true, .text = "second", .x = 10 * px, .y = 10 * px}),
+    crui::textarea({.event_bubble = true, .ext_click_area = 24, .text = "second", .x = 10 * px, .y = 10 * px}),
     crui::group(crui::each(items, &item::id, crui::label({.text = crui::bind(&item::name)}))),
-    crui::group({.event_bubble = true}, crui::textarea({.event_bubble = true, .text = "inner", .x = 10 * px})),
+    crui::group({.event_bubble = true}, crui::textarea({.event_bubble = true, .ext_click_area = 24, .text = "inner", .x = 10 * px})),
     crui::label({.id = "last", .text = "last"}));
 
 std::size_t free_bytes() {

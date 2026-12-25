@@ -121,7 +121,7 @@ int clicks = 0;
 void clicked() { ++clicks; }
 
 constexpr auto ui = crui::column({.size = {160 * px, 120 * px}})[
-    crui::button({.id = "go", .size = {80 * px, 40 * px}, .on_clicked = &clicked})[crui::label({.id = "text", .text = "Go"})]];
+    crui::button({.id = "go", .ext_click_area = 4, .size = {80 * px, 40 * px}, .on_clicked = &clicked})[crui::label({.id = "text", .text = "Go"})]];
 
 crui::point middle(crui::obj widget) {
   lv_area_t at;

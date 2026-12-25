@@ -39,9 +39,9 @@ crui::task<> wait_for_a_turn(crui::obj dial) {
 
 constexpr auto ui = crui::column(
     {.size = {320 * px, 240 * px}},
-    crui::button({.id = "first", .size = {100 * px, 40 * px}, .on_clicked = &clicked}, crui::label({.text = "First"})),
-    crui::button({.id = "second", .size = {100 * px, 40 * px}}, crui::label({.text = "Second"})),
-    crui::slider({.id = "level", .range = {0, 100}, .size = {200 * px, 20 * px}}),
+    crui::button({.id = "first", .ext_click_area = 4, .size = {100 * px, 40 * px}, .on_clicked = &clicked}, crui::label({.text = "First"})),
+    crui::button({.id = "second", .ext_click_area = 4, .size = {100 * px, 40 * px}}, crui::label({.text = "Second"})),
+    crui::slider({.id = "level", .ext_click_area = 14, .range = {0, 100}, .size = {200 * px, 20 * px}}),
     crui::box({.id = "ring", .size = {40 * px, 40 * px}, .on_turned = &ring_turned}),
     crui::box({.id = "dial", .size = {40 * px, 40 * px}}));
 
@@ -52,7 +52,7 @@ int dial_turns = 0;
 void dial_turned(crui::counter steps) { dial_turns += steps.value; }
 constexpr auto dial_page = crui::group({.on_turned = &dial_turned});
 constexpr auto list_page = crui::column(
-    crui::button({.id = "one", .size = {100 * px, 40 * px}}), crui::button({.id = "two", .size = {100 * px, 40 * px}}));
+    crui::button({.id = "one", .ext_click_area = 4, .size = {100 * px, 40 * px}}), crui::button({.id = "two", .ext_click_area = 4, .size = {100 * px, 40 * px}}));
 constexpr crui::duration slide = 200 * ms;
 constexpr auto pages = crui::group(
     {.size = {320 * px, 240 * px}},
@@ -290,8 +290,8 @@ int presses_of_first = 0, presses_of_second = 0;
 constinit crui::state first_hidden{false};
 constinit crui::state second_hidden{false};
 constexpr auto two_buttons = crui::column(
-    crui::button({.hidden = crui::bind(first_hidden), .on_clicked = [] { ++presses_of_first; }}),
-    crui::group({.hidden = crui::bind(second_hidden)}, crui::button({.on_clicked = [] { ++presses_of_second; }})));
+    crui::button({.ext_click_area = 24, .hidden = crui::bind(first_hidden), .on_clicked = [] { ++presses_of_first; }}),
+    crui::group({.hidden = crui::bind(second_hidden)}, crui::button({.ext_click_area = 24, .on_clicked = [] { ++presses_of_second; }})));
 
 void a_press_goes_to_what_is_seen(crui::application& app, crui::encoder<>& knob, crui::display& display) {
   const auto press = [&] {

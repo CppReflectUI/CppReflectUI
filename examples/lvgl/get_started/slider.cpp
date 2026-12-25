@@ -20,6 +20,7 @@ constexpr auto ui = crui::group(
     .value = crui::bind(level),
     .width = 90 * pct,
     .y     = 20 * px,
+    .style = get_started::original_sizes,
   })
 );
 

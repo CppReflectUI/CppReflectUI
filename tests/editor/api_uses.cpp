@@ -225,6 +225,8 @@ static_assert(!look.empty() && crui::theme_styles{}.empty());
 constexpr auto on_scrim = card | crui::text_ground(tok.color.ink);
 constexpr auto on_photo = crui::text_ground(tok.color.ink, tok.color.accent) | crui::text_ground(crui::raw(crui::rgb(0x000000)));
 constexpr auto on_video = card | crui::contrast_unchecked<"the user picks the video">;
+constexpr auto small_key = card | crui::touch_unchecked<"sixteen keys share a small face">;
+static_assert(crui::touch_target<> == crui::length::px(48));
 constexpr auto no_themes = crui::display_themes<crui::override>;
 
 // ---- fonts and pictures -----------------------------------------------------------
@@ -414,21 +416,21 @@ constexpr auto ui = crui::column({.flex_align = {"center", "center", "start"}, .
     crui::label({.text = crui::bind(clicks, "{} clicks"), .style = {.text_font = crui::bind(reading)}}),
     crui::arc({.id = "speedo", .range = {0, 240}, .rotation = 90 * deg, .value = crui::bind(speed)}),
     crui::bar({.id = "level", .value = {10, false}, .width = 50 * pct}),
-    crui::slider({.id = "volume", .value = {3, false}, .style_knob = card}),
-    crui::toggle({.id = "power", .checked = true}),
-    crui::checkbox({.id = "agree", .text = "Yes"}),
+    crui::slider({.id = "volume", .ext_click_area = 24, .value = {3, false}, .style_knob = card}),
+    crui::toggle({.id = "power", .checked = true, .ext_click_area = 24}),
+    crui::checkbox({.id = "agree", .ext_click_area = 24, .text = "Yes"}),
     crui::image({.id = "picture", .align = "center", .rotation = 22.5 * deg, .src = dot}),
     crui::image({.src = kept_dot}),
-    crui::textarea({.id = "note", .one_line = true}),
-    crui::dropdown({.id = "choice", .options = "a\nb"}),
-    crui::dropdown({.id = "sizes", .options = {"100%", "75%", "50%"}}),
-    crui::dropdown({.id = "grade", .options = crui::options_of<quality, crui::but<quality::draft>>,
+    crui::textarea({.id = "note", .ext_click_area = 24, .one_line = true}),
+    crui::dropdown({.id = "choice", .ext_click_area = 24, .options = "a\nb"}),
+    crui::dropdown({.id = "sizes", .ext_click_area = 24, .options = {"100%", "75%", "50%"}}),
+    crui::dropdown({.id = "grade", .ext_click_area = 24, .options = crui::options_of<quality, crui::but<quality::draft>>,
                   .selected = crui::bind(chosen_quality)}),
-    crui::roller({.id = "wheel", .options = {{"Mon", "Tue", "Wed"}, "infinite"}}),
+    crui::roller({.id = "wheel", .ext_click_area = 24, .options = {{"Mon", "Tue", "Wed"}, "infinite"}}),
     crui::spinner({.id = "busy"}),
-    crui::widget<"spinbox">({.id = "count", .range = {0, 9}}),
+    crui::widget<"spinbox">({.id = "count", .ext_click_area = 24, .range = {0, 9}}),
     crui::row[crui::box({.id = "card", .hidden = crui::bind(over_limit), .style = loud})],
-    crui::group[crui::button({.id = "reset", .style_pressed = {.bg_color = tok.color.ink}, .on_clicked = &reset, .on_pressed = &seen})[
+    crui::group[crui::button({.id = "reset", .ext_click_area = 24, .style_pressed = {.bg_color = tok.color.ink}, .on_clicked = &reset, .on_pressed = &seen})[
         crui::label({.text = "Reset"})]]];
 
 static_assert(ui.id().empty());
@@ -1085,6 +1087,11 @@ inline constexpr crui::design_of<decltype(api_uses::tok)> crui::design<crui::ove
 struct plain_design {};
 template <>
 inline constexpr crui::design_of<decltype(api_uses::tok)> crui::design<plain_design>{.tokens = api_uses::tok};
+
+// What a finger presses on a dense panel.
+struct dense_panel;
+template <>
+inline constexpr auto crui::touch_target<dense_panel> = 94 * crui::px;
 
 // The designs of the two modes, in the order of the enumerators of the state a display follows.
 struct night_panel;

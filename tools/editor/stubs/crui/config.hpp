@@ -59,6 +59,9 @@ struct rule_settings {
   bool tokens_legacy_values = false;
   /// Text that cannot be read, or that the compiler cannot judge. true turns the check off.
   bool unreadable_text = false;
+  /// A widget that a finger presses and that is too small for it, or whose size the compiler cannot tell. true turns
+  /// the check off.
+  bool small_touch_targets = false;
 };
 
 /// What the compiler may do.

@@ -7,7 +7,7 @@ constexpr auto spin = crui::widget<"spinbocks">({.value = 1});  // expected-erro
 
 crui::view<"sliderr"> not_a_view;  // expected-error {{constraints not satisfied}}
 
-constexpr auto ui = crui::column[crui::arc({.id = "speedo"}), crui::widget<"spinbox">({.id = "count"})];
+constexpr auto ui = crui::column[crui::arc({.id = "speedo"}), crui::widget<"spinbox">({.id = "count", .ext_click_area = 24})];
 
 void use(crui::obj screen) {
   auto root = crui::mount<ui>(screen);

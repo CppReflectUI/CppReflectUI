@@ -14,7 +14,7 @@ constexpr auto ui = crui::group(
     .placeholder_text = "Type here...",
     .width            = 90 * pct,
     .y                = 10 * px,
-    .style            = original_colors,
+    .style            = original_colors | original_sizes,
   }),
   crui::widget<"keyboard">({
     .align = "bottom_mid",

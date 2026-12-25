@@ -21,6 +21,10 @@ inline constexpr auto tok = crui::tokens<tokens_json>;
 // compared with its original pixel for pixel.
 inline constexpr auto original_colors = crui::contrast_unchecked<"the colors are the original's">;
 
+// LVGL's stock widgets are lower than what a finger hits with ease. These keep the original's sizes, for the
+// same reason.
+inline constexpr auto original_sizes = crui::touch_unchecked<"the sizes are the original's">;
+
 void hello_world(crui::obj screen);  // lv_example_get_started_hello_world
 void slider(crui::obj screen);       // lv_example_get_started_slider
 void styles(crui::obj screen);       // lv_example_get_started_styles

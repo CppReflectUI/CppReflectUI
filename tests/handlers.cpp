@@ -18,13 +18,13 @@ constinit crui::state<crui::counter> taps_counted{crui::counter{}};
 
 // A part that takes any handler of an event, as the page docs/concepts.md shows.
 constexpr auto tap_button(crui::tree_handler auto clicked) {
-  return crui::button({.id = "tap", .on_clicked = clicked})[crui::label({.text = "Tap"})];
+  return crui::button({.id = "tap", .ext_click_area = 24, .on_clicked = clicked})[crui::label({.text = "Tap"})];
 }
 
 // A part whose state is a template argument: its handlers need no capture.
 template <crui::dependency auto& Count>
 constexpr auto counting_button() {
-  return crui::button({.id = "count", .on_clicked = [] { Count.update([](crui::counter c) { return ++c; }); }})[
+  return crui::button({.id = "count", .ext_click_area = 24, .on_clicked = [] { Count.update([](crui::counter c) { return ++c; }); }})[
       crui::label({.text = crui::bind(Count, "{}")})];
 }
 
@@ -32,13 +32,13 @@ constexpr auto counting_button() {
 constinit crui::state<crui::counter> copies{crui::counter{5}};
 constexpr auto spin_box(const char* name, const crui::dependency auto& count, crui::tree_handler auto fewer,
                         crui::tree_handler auto more) {
-  return crui::row[crui::label({.text = name}), crui::button({.id = "fewer", .on_clicked = fewer}),
-                 crui::label({.text = crui::bind(count, "{}")}), crui::button({.id = "more", .on_clicked = more})];
+  return crui::row[crui::label({.text = name}), crui::button({.id = "fewer", .ext_click_area = 24, .on_clicked = fewer}),
+                 crui::label({.text = crui::bind(count, "{}")}), crui::button({.id = "more", .ext_click_area = 24, .on_clicked = more})];
 }
 constexpr auto spun = spin_box("Copies", copies, [] { --copies; }, [] { ++copies; });
 
-constexpr auto in_the_tree = crui::button({.id = "direct", .on_clicked = [] { ++taps; }});
-constexpr auto with_the_event = crui::button({.id = "event", .on_pressed = [](crui::event e) { seen_code = e.code(); }});
+constexpr auto in_the_tree = crui::button({.id = "direct", .ext_click_area = 24, .on_clicked = [] { ++taps; }});
+constexpr auto with_the_event = crui::button({.id = "event", .ext_click_area = 24, .on_pressed = [](crui::event e) { seen_code = e.code(); }});
 constexpr auto through_a_part = tap_button([] { ++taps; });
 constexpr auto function_pointer = tap_button(+[] { ++taps; });
 constexpr auto by_a_state = counting_button<taps_counted>();

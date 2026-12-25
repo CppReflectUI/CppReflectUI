@@ -17,10 +17,11 @@ constinit crui::state<bool> too_high{false};
 // `disabled` follows that.
 constexpr auto ui = crui::group(
   {.flex_flow = "column", .style = centered | crui::style({.pad_row = tok.gap.lg})},
-  crui::slider({.value = crui::bind(level), .width = 90 * pct}),
+  crui::slider({.value = crui::bind(level), .width = 90 * pct, .style = original_sizes}),
   crui::label({.text = crui::bind(level, "Current: {} (disabled above 80)")}),
   crui::button(
-    {.disabled = crui::bind(too_high)}, crui::label({.align = "center", .text = "Submit"})
+    {.disabled = crui::bind(too_high), .style = original_sizes},
+    crui::label({.align = "center", .text = "Submit"})
   )
 );
 

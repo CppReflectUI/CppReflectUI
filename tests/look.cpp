@@ -91,7 +91,7 @@ constexpr auto tile_ui = crui::button({.id = "tile", .style = crui::look<"tile">
 constexpr auto status_ui = crui::label({.id = "status", .checked = true, .text = "PRINTING", .style = crui::look<"status"> | crui::contrast_unchecked<"a test of what a look sets">});
 constexpr auto later_wins_ui = crui::label({.id = "status", .checked = true, .text = "X", .style = crui::look<"status status-loud"> | crui::contrast_unchecked<"a test of what a look sets">});
 constexpr auto padded_ui = crui::box({.id = "padded", .checked = true, .style = crui::look<"padded">});
-constexpr auto gauge_ui = crui::slider({.id = "gauge", .style = crui::look<"gauge">});
+constexpr auto gauge_ui = crui::slider({.id = "gauge", .ext_click_area = 18, .style = crui::look<"gauge">});
 constexpr auto card_ui = crui::box({.id = "card", .style = crui::look<"card">});
 constexpr auto inherit_ui = crui::group({.id = "parent", .style = crui::look<"plain">})[crui::label({.id = "child", .text = "text", .style = crui::contrast_unchecked<"a test of what a look sets">})];
 

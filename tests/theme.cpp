@@ -60,7 +60,7 @@ consteval bool every_shorthand_is_known() {
 static_assert(every_shorthand_is_known());
 
 // A node of a tree still has the last word.
-constexpr auto ui = crui::box[crui::button({.id = "plain"}), crui::button({.id = "own", .style = {.radius = crui::raw(9 * px)}})];
+constexpr auto ui = crui::box[crui::button({.id = "plain", .ext_click_area = 24}), crui::button({.id = "own", .ext_click_area = 24, .style = {.radius = crui::raw(9 * px)}})];
 
 constinit crui::frame<64, 48> frame;
 constinit crui::band<64, 48, 8> band;

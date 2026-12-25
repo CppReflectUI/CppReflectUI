@@ -19,7 +19,7 @@ constexpr auto tree = crui::column(
      .size = {320 * px, 240 * px}})[
     crui::label({.id = "title", .text = "Speed"}),
     crui::arc({.id = "speedo", .range = {0, 240}, .size = {110 * px, 110 * px}, .value = 120}),
-    crui::button({.id = "reset"})[crui::label({.text = "Reset"})]];
+    crui::button({.id = "reset", .ext_click_area = 24})[crui::label({.text = "Reset"})]];
 
 constexpr std::string_view document = R"({
   "type": "column",
