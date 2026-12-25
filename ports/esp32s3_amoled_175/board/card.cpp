@@ -69,6 +69,16 @@ constexpr std::uint32_t rests_ms  = 100;
 
 constinit sdmmc_card_t* mounted = nullptr;
 
+// What the card is read and written through when the bytes go to memory the bus cannot reach, such as the
+// extra RAM: one sector, which is what the driver moves at a time then. The driver would take such a piece for
+// each read, and a connection over Wi-Fi leaves none.
+constinit void* through = nullptr;
+
+void* held_piece() {
+  if (through == nullptr) through = heap_caps_malloc(sector_bytes, MALLOC_CAP_DMA);
+  return through;
+}
+
 struct freed {
   void operator()(void* room) const { heap_caps_free(room); }
 };
@@ -183,8 +193,9 @@ void say(const checked& found) {
 
 // Asks the card until it answers, and says so when it was not at once.
 esp_err_t mount() {
-  const sdmmc_host_t host = SDMMC_HOST_DEFAULT();
-  esp_err_t result        = ESP_ERR_TIMEOUT;
+  sdmmc_host_t host         = SDMMC_HOST_DEFAULT();
+  host.dma_aligned_buffer   = held_piece();
+  esp_err_t result          = ESP_ERR_TIMEOUT;
   for (int asked = 1; asked <= tries && result == ESP_ERR_TIMEOUT; ++asked) {
     if (asked > 1) vTaskDelay(pdMS_TO_TICKS(rests_ms));
     result = esp_vfs_fat_sdmmc_mount(card_path, &host, &slot, &how_it_mounts, &mounted);
