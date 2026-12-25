@@ -6,7 +6,7 @@ namespace {
 constexpr unsigned char condensed_ttf[] = {
 #embed "fonts/BarlowCondensed-SemiBold.ttf"
 };
-constexpr auto type = crui::typeface({{"Barlow Condensed", 600, condensed_ttf, "0123456789:"}});
+constexpr auto type = crui::typeface({{"Barlow Condensed", 600, condensed_ttf}});
 
 }  // namespace
 
