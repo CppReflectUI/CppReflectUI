@@ -290,6 +290,10 @@
       "tests": "^handlers$|^l1_views$",
       "targets": "handlers l1_views"
     },
+    "include/crui/detail/utf8.hpp": {
+      "tests": "^font$|^font_extra$|^icons$|^tokens$",
+      "targets": "font font_extra icons tokens"
+    },
     "include/crui/font.hpp": {
       "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$|^sized_font$|^fail_font_sizes_backwards$",
       "targets": "concepts font font_bytes look font_extra icons_font sized_font"

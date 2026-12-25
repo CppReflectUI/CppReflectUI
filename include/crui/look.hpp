@@ -262,24 +262,27 @@ consteval std::meta::info enum_of_property(std::meta::info scope, std::string_vi
   return {};
 }
 
-// A font that a look draws is named by what the drawing depends on: the file of the typeface and
-// the size. The same file and size are drawn once for the whole program, however many looks and
+// A font that a look draws is named by what the drawing depends on: the file of the typeface, the size and the
+// characters that the token says. The same three are drawn once for the whole program, however many looks and
 // tokens ask for them. A look cannot rely on the compiler remembering the call: GCC caches the
 // result of a call only down to -fconstexpr-cache-depth levels of nesting (8), and a look is
 // deeper than that, so each look drew its fonts again (6.5 G instructions each).
 struct font_key {
   std::size_t file;
   std::int32_t px;
+  const char* characters;  // null: those of the file
+  std::size_t characters_size;
   friend constexpr bool operator==(const font_key&, const font_key&) = default;
 };
 
 template <class D, font_key K>
-inline constexpr const lv_font_t* drawn_font = design<D>.type.draw(K.file, K.px);
+inline constexpr const lv_font_t* drawn_font = design<D>.type.draw(K.file, K.px, {K.characters, K.characters_size});
 
 // The font of the typography token T, from the typeface of the design D.
 template <class D, const auto& T>
 consteval const lv_font_t* font_of() {
-  constexpr font_key key{design<D>.type.file_of(T), T->font_size.raw()};
+  constexpr std::string_view said = characters_said<D>(*T);
+  constexpr font_key key{design<D>.type.file_of(T), T->font_size.raw(), said.data(), said.size()};
   return drawn_font<D, key>;
 }
 
@@ -763,7 +766,7 @@ consteval const token<typography_token>& typography_named() {
 
 template <fixed Name, class D>
 consteval token<const lv_font_t*> declared_font() {
-  (void)typography_named<Name, D>();
+  static_cast<void>(typography_named<Name, D>());
   return {&font_object<Name, D>, from_design_tokens{}};
 }
 
@@ -819,7 +822,7 @@ inline constexpr token<const lv_font_t*> font_of = detail::declared_font<Name, D
 template <detail::fixed Name, class D = override>
 consteval drawn_font draw(const typeface& type) {
   const token<typography_token>& t = detail::typography_named<Name, D>();
-  return *type.draw(type.file_of(t), t->font_size.raw());
+  return *type.draw(type.file_of(t), t->font_size.raw(), detail::characters_said<D>(*t));
 }
 
 }  // namespace crui

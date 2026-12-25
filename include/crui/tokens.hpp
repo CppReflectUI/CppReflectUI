@@ -21,6 +21,7 @@
 #include <crui/detail/api.hpp>
 #include <crui/detail/fixed_string.hpp>
 #include <crui/detail/settings.hpp>
+#include <crui/detail/utf8.hpp>
 #include <crui/json.hpp>
 #include <crui/token_types.hpp>
 #include <crui/units.hpp>
@@ -399,14 +400,6 @@ struct token_group {
 
 // ---- reading values ---------------------------------------------------------
 
-// The value of a hex digit, or -1 for another character.
-consteval int hex_digit(char c) {
-  if (c >= '0' && c <= '9') return c - '0';
-  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-  return -1;
-}
-
 // Stops at the first character of `s` after the # that is not a hex digit.
 consteval void check_hex_digits(const token_scope& root, std::string_view s) {
   for (std::size_t i = 1; i < s.size(); ++i)
@@ -697,11 +690,45 @@ consteval bool is_named(std::meta::info member, std::string_view name) {
   return std::meta::identifier_of(member) == name;
 }
 
+// The vendor data of a typography token, or of the token that its alias names.
+consteval json::value font_words(const token_scope& root, json::value token) {
+  const auto mine = vendor_object(token);
+  const auto v = token["$value"];
+  if (mine || !v.is(json::kind::string)) return mine;
+  return font_words(root, find_token(root, v.string()).at);
+}
+
+// Reads which characters the font of a typography token holds.
+consteval void put_font_words(const token_scope& root, json::value words, typography_token& out) {
+  struct word {
+    std::string_view key;
+    std::string_view typography_token::*to;
+  };
+  for (const json::member m : words.members()) {
+    const json::value said{m.text};
+    if (!said.is(json::kind::string)) token_fail_in(root, m.text, {"'", m.key, "' of the font is not a string."});
+    bool known = false;
+    for (const word& w : {word{"characters", &typography_token::characters}, word{"extra_characters", &typography_token::extra_characters},
+                          word{"icons", &typography_token::icons}})
+      if (w.key == m.key) out.*w.to = said.string(), known = true;
+    if (!known)
+      token_fail_in(root, m.text, {"a typography token has no '", m.key, "' in $extensions '", vendor_key,
+                                   "'. It says which characters the font holds: \"characters\", \"extra_characters\" or \"icons\"."});
+  }
+}
+
 // One token: its value is checked for a form from before the standard (unless the settings allow it) and read.
 template <class M, bool Legacy>
-consteval M fill_leaf(const token_scope& root, const resolved_token& resolved) {
+consteval M fill_leaf(const token_scope& root, json::value token, const resolved_token& resolved) {
   if constexpr (!Legacy) check_forms(root, resolved.type, resolved.value);
-  return M{read_token(read_as<typename token_payload<M>::type>{}, root, resolved.value), from_design_tokens{}};
+  using value = typename token_payload<M>::type;
+  if constexpr (std::same_as<value, typography_token>) {
+    typography_token type = read_token(read_as<value>{}, root, resolved.value);
+    put_font_words(root, font_words(root, token), type);
+    return M{type, from_design_tokens{}};
+  } else {
+    return M{read_token(read_as<value>{}, root, resolved.value), from_design_tokens{}};
+  }
 }
 
 // Fills the generated struct G from its group. Struct members and used JSON
@@ -727,7 +754,7 @@ consteval G fill_tokens(json::value group, token_type inherited) {
       const json::value child{member.text};
       ++walk;
       if constexpr (is_token_leaf<M>) {
-        out.[:m:] = fill_leaf<M, Legacy>(root, resolve_token(root, child, inherited));
+        out.[:m:] = fill_leaf<M, Legacy>(root, child, resolve_token(root, child, inherited));
       } else {
         out.[:m:] = fill_tokens<M, Src, Legacy>(child, inherited);
       }

@@ -7,9 +7,25 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <meta>
+#include <string>
 #include <string_view>
 
 namespace crui {
+
+namespace detail {
+// The characters of the icons that a typography token lists by name. crui/icons.hpp defines both, so that only a file
+// that shows icons reads the names. Whether it did is asked where a token is read, not by a concept: a concept keeps its
+// first answer, and a header may ask before crui/icons.hpp is included.
+template <class D>
+struct icon_book;
+template <class D>
+consteval std::string text_of_icons(std::string_view names);
+template <class D>
+consteval bool knows_icons() {
+  return std::meta::is_complete_type(std::meta::substitute(^^icon_book, {^^D}));
+}
+}  // namespace detail
 
 // "color" written #rrggbbaa: a color with its alpha, 0 to 255. A look turns the alpha into the
 // opacity property that goes with the color (bg_color: bg_opa). Any other use of the token is
@@ -45,6 +61,12 @@ struct typography_token {
   std::int32_t font_weight = 400;
   length letter_spacing;
   double line_height = 1;  // a multiple of the font size
+
+  // Which characters the font holds, from the token's "$extensions" (docs/fonts.md), as they are written there. All
+  // empty: the space to the tilde.
+  std::string_view characters{};        // these and no others
+  std::string_view extra_characters{};  // the space to the tilde and these
+  std::string_view icons{};             // the icons of these names (crui/icons.hpp)
 };
 
 // "transition".
