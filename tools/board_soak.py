@@ -6,7 +6,9 @@
         swipe:400,233,60,233,150 swipe:60,233,400,233,150 --least "own RAM: (\\d+) free"
 
 It reads the board's console for the whole time and counts what means that the program did not hold: a
-restart of the chip and a crash (TROUBLE below, the lines ESP-IDF and a C++ run time print). Every
+restart of the chip and a crash (TROUBLE below, the lines ESP-IDF and a C++ run time print). A restart is
+also a log line whose time since the start is earlier than the line before it: a console over USB loses
+what the chip prints as it starts. Every
 `--every` seconds it sends the next of the given steps, in a ring; a step is a swipe or a pinch of
 tools/board_screen.py, whose lines a board's port obeys. `--least` names a number on the console by a
 pattern with one group (free memory, say) and reports the least and the last value seen, which shows a
@@ -34,6 +36,9 @@ TROUBLE = {
     "restart": re.compile(r"rst:0x[0-9a-fA-F]+"),
     "crash": re.compile(r"Guru Meditation|abort\(\) was called|stack overflow|Stack canary|terminate called"),
 }
+# The time since the start that ESP-IDF writes before each line of its log, in milliseconds. A restart may
+# print nothing a console over USB keeps, because the port goes away for a moment: a time that falls is one.
+UPTIME = re.compile(r"\b[EWIDV] \((\d+)\) ")
 SECONDS_A_MINUTE = 60
 DEFAULT_MINUTES = 30.0
 DEFAULT_EVERY_S = 15.0
@@ -51,6 +56,7 @@ class Soak:
         self.counts = {kind: 0 for kind in TROUBLE}
         self.refuse = re.compile(refuse) if refuse else None
         self.refused = 0
+        self.uptime = None
         self.began_at = None
         self.least = re.compile(least) if least else None
         self.lowest = self.latest = None
@@ -82,8 +88,18 @@ class Soak:
         if self.refuse and self.refuse.search(line):
             self.refused += 1
 
+    def fell_back(self, line):
+        """Whether the line's time since the start is earlier than the one before it: the chip started again."""
+        found = UPTIME.search(line)
+        if not found:
+            return False
+        before, self.uptime = self.uptime, int(found[1])
+        return before is not None and self.uptime < before
+
     def read(self, line, opening):
         self.trouble(line, opening)
+        if self.fell_back(line) and not opening:
+            self.counts["restart"] += 1
         found = self.least.search(line) if self.least else None
         if found:
             self.latest = int(found[1])

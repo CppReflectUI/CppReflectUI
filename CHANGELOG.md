@@ -8,6 +8,7 @@
 - `examples/watch`: while a tile of the view has not come, the map says NO TILES YET under the time of day
 - `examples/watch`: the title of an entry of the agenda shows its small Polish letters, which were empty boxes. Every font for text now draws one list of letters, `examples/watch/letters.hpp`
 - `examples/watch`: the map draws the route, and it can be paused and stopped from the menus of the map and of the navigation. A pause keeps the goal and the way and asks the service for nothing
+- `tools/board_soak.py` counts a restart when the time since the start in ESP-IDF's log falls: a console over USB loses the lines a chip prints as it starts, so a restart on the ESP32-S3 board was not counted
 - The free-RAM line and the start check of `examples/watch` on the ESP32-S3 board count only the part of the chip's own RAM that the radios and the card can use: about 8 KB of what they counted before is a part neither can take
 - The ESP32-S3 port keeps the one sector its card is read and written through: while a connection over Wi-Fi lasted the card's driver found no memory for it, so a tile was neither read from the card nor stored on it
 - `tools/board_soak.py --refuse <pattern>` fails a soak on a console line with that pattern, such as an error of a driver that goes on running

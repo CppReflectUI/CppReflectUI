@@ -28,6 +28,25 @@ class Heard(unittest.TestCase):
         self.assertEqual((soaked.restarts(), soaked.counts["crash"]), (1, 1))
         self.assertFalse(soaked.held(LIMIT))
 
+    def test_a_time_since_the_start_that_falls_is_a_restart(self):
+        soaked = board_soak.Soak()
+        soaked.hear(0.0, "I (900) app: started\n")
+        soaked.hear(60.0, "I (61000) app: fine\n\x1b[0;32mI (2400) app: started\x1b[0m\nW (2500) app: again\n")
+        self.assertEqual(soaked.restarts(), 1)
+        self.assertFalse(soaked.held(LIMIT))
+
+    def test_a_time_that_only_rises_is_no_restart(self):
+        soaked = board_soak.Soak()
+        soaked.hear(0.0, "I (900) app: started\nown RAM: 100 free\nE (901) app: x\nI (901) app: same\n")
+        self.assertEqual(soaked.restarts(), 0)
+
+    def test_the_fall_of_opening_the_port_is_none(self):
+        soaked = board_soak.Soak()
+        soaked.hear(0.0, "I (500000) app: long up\n")
+        soaked.hear(1.0, "I (300) app: started\n")
+        soaked.hear(60.0, "I (59000) app: fine\n")
+        self.assertEqual(soaked.restarts(), 0)
+
     def test_each_kind_of_crash_line_is_one(self):
         for line in ("abort() was called at PC 0x4200", "***ERROR*** A stack overflow in task main", "Stack canary watchpoint triggered", "terminate called without an active exception"):
             soaked = board_soak.Soak()
