@@ -318,6 +318,44 @@ void a_press_goes_to_what_is_seen(crui::application& app, crui::encoder<>& knob,
   check(presses_of_first == 2 && presses_of_second == 1);
 }
 
+// A button built inside a hidden widget, the first of the focus order, leaves the order with no focus. A turn
+// gives one, at the start or at the end of what can be seen, and counts it as its first step. A turn while the
+// button of the encoder is down is dropped, as LVGL drops it, and gives none.
+constexpr auto hidden_first = crui::column(
+    crui::group({.hidden = true}, crui::button({.size = {100 * px, 48 * px}})),
+    crui::button({.id = "one", .size = {100 * px, 48 * px}}), crui::button({.id = "two", .size = {100 * px, 48 * px}}),
+    crui::button({.id = "three", .size = {100 * px, 48 * px}}));
+
+void a_turn_finds_the_focus(crui::application& app, crui::encoder<>& knob, crui::display& display) {
+  const auto turned_to = [&](int steps) {
+    auto root = crui::mount<hidden_first>(display.screen());
+    check(root.has_value());
+    check(knob.turn(crui::counter{steps}));
+    app.step();
+    const lv_obj_t* now = focused();
+    if (now == root->get<"one">().raw()) return 1;
+    if (now == root->get<"two">().raw()) return 2;
+    return now == root->get<"three">().raw() ? 3 : 0;
+  };
+  check(turned_to(1) == 1);
+  check(turned_to(2) == 2);
+  check(turned_to(-1) == 3);
+  check(turned_to(-2) == 2);
+
+  auto before = crui::mount<two_buttons>(display.screen());
+  check(before.has_value());
+  check(knob.press());
+  app.advance(40 * ms), app.step();
+  before.unmount();
+  auto root = crui::mount<hidden_first>(display.screen());
+  check(root.has_value());
+  check(knob.turn(crui::counter{1}));
+  app.step();
+  check(focused() == nullptr);
+  check(knob.release());
+  app.advance(40 * ms), app.step();
+}
+
 // LVGL keeps the device, its read timer and the focus order on its heap; CppReflectUI nothing.
 void costs_what_lvgl_takes(crui::application& app, crui::display& display) {
   const auto before = app.heap();
@@ -357,6 +395,7 @@ int main() {
   root.unmount();
   a_leaving_page_takes_no_turn(app, knob, display);
   a_press_goes_to_what_is_seen(app, knob, display);
+  a_turn_finds_the_focus(app, knob, display);
 
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;
