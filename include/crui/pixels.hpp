@@ -11,17 +11,22 @@
 //   tile.put(x, y, crui::rgb(0xff8000));   // or write whole rows: tile.row(y)
 //   tile.changed();                         // every image that follows it draws again
 //
+// A decoder writes whole rows with a crui::pixel_writer, which takes colours as a file has them and a rule for
+// them (crui/color_rule.hpp).
+//
 // Nothing is allocated: the bytes are the room, which holds nothing but zeros at the start and so lies where
 // the program puts it (on a device, in the memory for zeroed data). Every pixel is opaque. The room and the
 // picture must outlive the widgets that follow the picture. The pixels are written, and changed() is called,
 // where the widgets are used: LVGL may draw the bytes at any step.
 
 #include <crui/detail/missing.hpp>
+#include <crui/color_rule.hpp>
 #include <crui/state.hpp>
 #include <crui/units.hpp>
 
 #include <lvgl/lvgl.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -64,6 +69,17 @@ constexpr void write_pixel(std::uint8_t* to, lv_color_t colour) {
     to[0] = colour.blue, to[1] = colour.green, to[2] = colour.red, to[3] = 0xff;
   }
 }
+
+// The bytes of a colour in a file: red, green, blue, and alpha where there is one.
+inline constexpr std::size_t rgb_bytes  = 3;
+inline constexpr std::size_t rgba_bytes = 4;
+
+// Whether a row in the display's form holds as many whole pixels as `from` has, of `step` bytes each.
+constexpr bool as_many_pixels(std::span<const std::uint8_t> row, std::span<const std::uint8_t> from, std::size_t step) {
+  return row.size() % bytes_of_a_pixel == 0 && from.size() == row.size() / bytes_of_a_pixel * step;
+}
+
+constexpr lv_color_t color_at(const std::uint8_t* rgb) { return {.blue = rgb[2], .green = rgb[1], .red = rgb[0]}; }
 
 // The largest side of a picture that is copied: its places in 16.16 then stay within 32 bits.
 inline constexpr int most_copied_pixels = 32767;
@@ -140,6 +156,62 @@ class pixels<Width, Height> {
 
 template <int Width, int Height>
 pixels(pixel_room<Width, Height>&) -> pixels<Width, Height>;
+
+// Writes the rows of a picture that a program decodes, with each colour as a rule has it:
+//
+//   crui::pixel_writer writer{dark ? crui::lightness_inverted : crui::color_kept};
+//   writer.palette(colours);                    // once, before the rows
+//   writer.put_indexed(tile.row(y), line);      // a line of the file: a place in the palette for each pixel
+//   writer.put_rgb(tile.row(y), line);          // or three bytes for each pixel
+//
+// Another rule for a picture that is shown means that it is decoded again: the pixels of a display of sixteen
+// bits are rounded, so they are not what the file has. The palette is part of the object, two bytes for each of its 256
+// colours on such a display and four otherwise; nothing is allocated.
+class pixel_writer {
+ public:
+  explicit pixel_writer(color_rule rule = &color_kept) pre(rule != nullptr) : rule_(rule) {}
+
+  static constexpr std::size_t most_colors = 256;
+
+  // The colours of a palette, as a file has them: red, green and blue of each. Colours past the 256th, and the
+  // bytes of one that is cut off, are not read. A colour that no palette gave has bytes of zero, which is black.
+  void palette(std::span<const std::uint8_t> colors) {
+    const std::size_t count = std::min(colors.size() / detail::rgb_bytes, most_colors);
+    for (std::size_t i = 0; i < count; ++i) write(palette_[i], detail::color_at(&colors[i * detail::rgb_bytes]));
+  }
+
+  // One row, from the place of each pixel's colour in the palette.
+  void put_indexed(std::span<std::uint8_t> to, std::span<const std::uint8_t> places) const
+    pre(detail::as_many_pixels(to, places, 1))
+  {
+    std::uint8_t* at = to.data();
+    for (const std::uint8_t place : places) at = std::copy_n(palette_[place], detail::bytes_of_a_pixel, at);
+  }
+
+  // One row, from red, green and blue of each pixel.
+  void put_rgb(std::span<std::uint8_t> to, std::span<const std::uint8_t> colors) const
+    pre(detail::as_many_pixels(to, colors, detail::rgb_bytes))
+  {
+    put(to, colors.data(), detail::rgb_bytes);
+  }
+
+  // One row, from red, green, blue and alpha of each pixel. The alpha is not read: the pixels are opaque.
+  void put_rgba(std::span<std::uint8_t> to, std::span<const std::uint8_t> colors) const
+    pre(detail::as_many_pixels(to, colors, detail::rgba_bytes))
+  {
+    put(to, colors.data(), detail::rgba_bytes);
+  }
+
+ private:
+  void write(std::uint8_t* to, lv_color_t colour) const { detail::write_pixel(to, rule_(colour)); }
+
+  void put(std::span<std::uint8_t> to, const std::uint8_t* from, std::size_t step) const {
+    for (std::size_t at = 0; at < to.size(); at += detail::bytes_of_a_pixel, from += step) write(&to[at], detail::color_at(from));
+  }
+
+  color_rule rule_;
+  std::uint8_t palette_[most_colors][detail::bytes_of_a_pixel]{};
+};
 
 // Binds an image's source to a picture: .src = crui::bind(tile).
 template <int Width, int Height>

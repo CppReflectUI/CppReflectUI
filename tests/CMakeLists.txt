@@ -638,6 +638,17 @@ foreach(place put:-1:0 put:16:0 put:17:0 put:0:-1 put:0:16 put:0:17 row:0:-1 row
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:pixels> "-DCASE=${call};${x};${y}"
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 endforeach()
+cppreflectui_test(color_rule)
+target_link_libraries(color_rule PRIVATE cppreflectui_test_data)
+# A row of a picture and a line of its file that differ in length end the program, and so does a null rule.
+# The sizes are bytes: a pixel of the row has four, or two, and one of the line one, three or four.
+foreach(sizes null:0:0 indexed:8:5 indexed:8:1 indexed:9:2 indexed:9:4 rgb:8:7 rgb:8:3 rgba:8:12 rgba:8:4)
+  string(REPLACE ":" ";" arguments "${sizes}")
+  string(REPLACE ":" "_" case "${sizes}")
+  add_test(NAME color_rule_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:color_rule> "-DCASE=${arguments}"
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 cppreflectui_test(painted)
 # A column outside the line being painted ends the program.
 foreach(column before after further)
@@ -878,6 +889,7 @@ cppreflectui_compile_fail(image_not_a_png "this is not a PNG file. Embed one")
 cppreflectui_compile_fail(mask_not_a_png "this is not a PNG file. Embed one")
 cppreflectui_compile_fail(image_too_large "this picture is 200 x 100 pixels, and the compiler decodes at most 16384 .*raise limits.compile_time_image in the settings")
 cppreflectui_compile_fail(image_row_too_long "this picture is 16384 x 1 pixels, with rows of 65536 bytes. LVGL holds a picture of at most 65535")
+cppreflectui_compile_fail(image_two_rules "at_most_one_color_rule")
 cppreflectui_compile_fail(image_too_wide "this picture is 70000 x 1 pixels, with rows of [0-9]+ bytes. LVGL holds a picture of at most 65535")
 cppreflectui_compile_fail(image_deep "this PNG file has 16 bits or fewer than 8 bits for each channel, or is interlaced")
 cppreflectui_compile_fail(image_interlaced "this PNG file has 16 bits or fewer than 8 bits for each channel, or is interlaced")
@@ -1325,6 +1337,21 @@ if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
            COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_pixels_out/pixels.png
                    ${PROJECT_SOURCE_DIR}/docs/media/pixels.png)
   set_tests_properties(example_pixels_picture PROPERTIES FIXTURES_REQUIRED example_pixels_picture)
+endif()
+
+# The example of a rule for the colours of a picture, in docs/images.md.
+add_executable(example_color_rule ${PROJECT_SOURCE_DIR}/examples/color_rule/main.cpp)
+target_compile_options(example_color_rule PRIVATE --embed-dir=${PROJECT_SOURCE_DIR}/examples/color_rule)
+target_link_libraries(example_color_rule PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_color_rule_out)
+add_test(NAME example_color_rule COMMAND example_color_rule
+         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example_color_rule_out)
+set_tests_properties(example_color_rule PROPERTIES FIXTURES_SETUP example_color_rule_picture)
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")  # LVGL v10 may draw other pixels
+  add_test(NAME example_color_rule_picture
+           COMMAND ${CMAKE_COMMAND} -E compare_files ${CMAKE_CURRENT_BINARY_DIR}/example_color_rule_out/color_rule.png
+                   ${PROJECT_SOURCE_DIR}/docs/media/color_rule.png)
+  set_tests_properties(example_color_rule_picture PROPERTIES FIXTURES_REQUIRED example_color_rule_picture)
 endif()
 
 # The example of a sheet the program paints, in docs/images.md.

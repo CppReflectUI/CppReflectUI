@@ -6,6 +6,7 @@
 // When you add a public name to include/crui, use it here and declare it in the stubs.
 // tools/editor/inventory.py fails until both are done.
 
+#include <crui/color_rule.hpp>
 #include <crui/encoded_image.hpp>
 #include <crui/painted.hpp>
 #include <crui/collage.hpp>
@@ -284,11 +285,22 @@ static_assert(std::same_as<decltype(gear_text), const char* const>);
 constexpr auto dot = crui::image_file<picture_png>;
 constexpr auto kept_dot = crui::encoded_image<picture_png>;
 constexpr auto dot_mask = crui::mask_file<picture_png>;
+constexpr auto dark_dot = crui::image_file<picture_png, crui::lightness_inverted>;
+constexpr crui::color_rule chosen_rule(bool dark) { return dark ? crui::lightness_inverted : crui::color_kept; }
 
 constinit crui::pixel_room<8, 4> chart_room;
 constinit crui::pixels chart{chart_room};
 constexpr auto chart_image = crui::image({.id = "chart", .src = crui::bind(chart)});
 static_assert(std::same_as<decltype(chart), crui::pixels<8, 4>> && chart.width() == 8 && chart.height() == 4);
+
+void write_the_chart(std::span<const std::uint8_t> palette, std::span<const std::uint8_t> pixels, bool dark) {
+  crui::pixel_writer writer{chosen_rule(dark)};
+  writer.palette(palette.first(3 * crui::pixel_writer::most_colors));
+  writer.put_indexed(chart.row(0), pixels);
+  writer.put_rgb(chart.row(1), pixels);
+  writer.put_rgba(chart.row(2), pixels);
+  chart.changed();
+}
 
 constinit crui::state<crui::angle> chart_turn{crui::angle{0}};
 void paint_the_chart(crui::painted_line& piece, crui::angle turn) {

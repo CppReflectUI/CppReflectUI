@@ -9,6 +9,7 @@
 //   tile.changed();
 
 #include <crui/detail/missing.hpp>
+#include <crui/color_rule.hpp>
 #include <crui/state.hpp>
 #include <crui/units.hpp>
 #include <lvgl/lvgl.h>
@@ -62,6 +63,24 @@ class pixels<Width, Height> {
 
 template <int Width, int Height>
 pixels(pixel_room<Width, Height>&) -> pixels<Width, Height>;
+
+/// Writes the rows of a picture that a program decodes, with each colour as a rule has it:
+/// writer.palette(colours), then writer.put_indexed(tile.row(y), line) for each row.
+class pixel_writer {
+ public:
+  explicit pixel_writer(color_rule = &color_kept) {}
+
+  static constexpr std::size_t most_colors = 256;
+
+  /// The colours of a palette, as a file has them: red, green and blue of each.
+  void palette(std::span<const std::uint8_t>) {}
+  /// One row, from the place of each pixel's colour in the palette.
+  void put_indexed(std::span<std::uint8_t>, std::span<const std::uint8_t>) const {}
+  /// One row, from red, green and blue of each pixel.
+  void put_rgb(std::span<std::uint8_t>, std::span<const std::uint8_t>) const {}
+  /// One row, from red, green, blue and alpha of each pixel; the alpha is not read.
+  void put_rgba(std::span<std::uint8_t>, std::span<const std::uint8_t>) const {}
+};
 
 /// Binds an image's source to a picture: .src = crui::bind(tile).
 template <int Width, int Height>

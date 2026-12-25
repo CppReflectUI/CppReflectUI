@@ -17,6 +17,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | Header | Names |
 |---|---|
 | `<crui/collage.hpp>` | `crui::collage`, `crui::collage_line`, `crui::collage_options`, `crui::collage_pictures`, `crui::collage_stroke` |
+| `<crui/color_rule.hpp>` | `crui::color_kept`, `crui::color_rule`, `crui::lightness_inverted` |
 | `<crui/encoded_image.hpp>` | `crui::encoded_image` |
 | `<crui/encoder.hpp>` | `crui::encoder`, `crui::encoder_feed`, `crui::encoder_feeder`, `crui::most_encoder_samples`, `crui::turned` |
 | `<crui/font.hpp>` | `crui::ascii_plus`, `crui::face_file`, `crui::font`, `crui::latin1`, `crui::latin1_plus`, `crui::sized_font`, `crui::typeface` |
@@ -30,7 +31,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<crui/navigator.hpp>` | `crui::navigator`, `crui::swipe_from` |
 | `<crui/one_of.hpp>` | `crui::held`, `crui::not_mounted`, `crui::one_of` |
 | `<crui/painted.hpp>` | `crui::copy_turned`, `crui::painted`, `crui::painted_line`, `crui::placement` |
-| `<crui/pixels.hpp>` | `crui::pixel_room`, `crui::pixels` |
+| `<crui/pixels.hpp>` | `crui::pixel_room`, `crui::pixel_writer`, `crui::pixels` |
 | `<crui/pointer.hpp>` | `crui::contact`, `crui::gesture_limits`, `crui::gesture_settings`, `crui::most_pointer_samples`, `crui::pointer`, `crui::pointer_feed`, `crui::pointer_feeder`, `crui::pointer_sample`, `crui::pressed`, `crui::released` |
 | `<crui/repeat.hpp>` | `crui::caption`, `crui::field`, `crui::for_each`, `crui::for_each_field`, `crui::like`, `crui::name_of`, `crui::repeat_part` |
 | `<crui/resolver.hpp>` | `crui::resolved_tokens` |
@@ -63,7 +64,7 @@ error: static assertion failed: crui::list is in <crui/list.hpp>: add #include <
 
 `crui::list`, `crui::each`, `crui::for_each`, `crui::for_each_field`, `crui::look`, `crui::mode_look`, `crui::image_file`, `crui::image_of`, `crui::mask_file`, `crui::encoded_image`, `crui::runtime`, `crui::resolved_tokens`, `crui::one_of`, `crui::shown`, `crui::when`, `crui::swiped`, `crui::hold` and `crui::pointer` say so on the error line. For `crui::theme({...})` GCC says `no matching function for call to 'theme(<brace-enclosed initializer list>)'`, and the note below it quotes the line `crui::theme is in <crui/theme.hpp>`.
 
-A class that is no template (`crui::scaled_font`, `crui::typeface`, `crui::pointer_feed`) cannot be declared without its header, so for it the compiler says only that the name does not exist. These are the messages, and what to add:
+A class that is no template (`crui::scaled_font`, `crui::typeface`, `crui::pointer_feed`, `crui::pixel_writer`) cannot be declared without its header, and a rule for colours (`crui::lightness_inverted`, `crui::color_kept`) is one plain function, so for them the compiler says only that the name does not exist. These are the messages, and what to add:
 
 | The message | Add |
 |---|---|
