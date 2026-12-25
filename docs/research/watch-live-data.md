@@ -68,6 +68,14 @@ From the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles
 - LVGL's own PNG decoder was not measured: it makes the whole picture with four bytes a pixel (262,144 bytes) in LVGL's heap, which is 110,592 bytes on this board.
 - So nine tiles decode in about 0.14 s, the network is the slow part, and a decoder that writes whole rows is the caller the picture's `row(y)` is for.
 
+## A dark map from the same tiles
+
+- The owner's decision, 2026-12-21: the dark map is made on the watch from the same tiles, with the lightness turned round and the hue kept. No other tile provider is asked.
+- State on 2026-12-25 (`source`): nothing of it is wired. The menu of the map has no DARK key, `watch::settings` has no value for it, and `png_rows` of the port turns the palette into RGB565 itself.
+- Turning the lightness of HSL round adds `255 - largest - smallest` to each channel, so the rule is whole numbers, and applied twice it gives the first colour again (`measured` over 636,056 colours, `tests/color_rule.cpp`). In a lightness that follows the eye, such as Oklab's, the result can leave sRGB and would have to be cut, so the way back is not exact. That form was not built.
+- The tokens `map-ground` #f2efe9 and `map-check` #d9d0c9, the colours of the land and the buildings, become #16130d and #362d26, and the water #aad3df of our invented town #204955 (`measured`). White roads become black, darker than the land around them.
+- The time the rule takes on the board was not measured. A tile has a palette (64 colours in the test file above), so the rule runs once for each of those and not for each of the 65,536 pixels.
+
 ## The first real tiles
 
 `measured` 2026-12-20 on the board, indoors with no fix, so the place was the observatory of Greenwich and not the wearer's.

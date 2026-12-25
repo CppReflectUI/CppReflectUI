@@ -174,6 +174,7 @@ GCC 16.2.0, macOS arm64, 2026-11-16. Work of `cc1plus` in instructions (`/usr/bi
 | The fix: the pixels are a `std::array` in a variable template named by the file, filled from rows that another variable template holds. The longest symbol of that object is 256 characters. It costs 207 billion instructions against 225, and 1.5 GB against 1.8 GB. | `splash_page.cpp` at XRGB8888 | `measured` 2026-11-19 |
 | Decoding inside a lambda in a variable template ran twice, and copying the rows into a vector for each step took as much again: 307 billion for the same file. Taking the arguments as function parameters and reading the rows where they are gave back the 207. | The first forms of the fix | `measured` 2026-11-19 |
 | In the library: a 32 x 32 picture adds 1.3 billion to a file that includes `crui/crui.hpp` (33 billion), a 128 x 128 picture 13 to 14 billion. | `crui::image_file` | `measured` |
+| A rule for the colours adds 6.1 billion to a file that shows a 120 x 120 picture of a palette with and without it (58.2 to 64.3 billion, 2026-12-25, Mac): the file is decoded once, and a second set of pixels is made. | `examples/color_rule` | `measured` |
 
 ## Not confirmed
 
