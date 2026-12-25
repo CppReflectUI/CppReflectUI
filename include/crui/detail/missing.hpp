@@ -187,8 +187,15 @@ inline constexpr auto mode_look = [] {
 }();
 
 // crui/image.hpp
-template <const auto& File>
-  requires detail::embedded_bytes<decltype(File)>
+namespace detail {
+// What crui/color_rule.hpp names crui::color_rule.
+using color_function = lv_color_t (*)(lv_color_t);
+template <color_function... Rules>
+concept at_most_one_color_rule = sizeof...(Rules) <= 1;
+}  // namespace detail
+
+template <const auto& File, detail::color_function... Rules>
+  requires detail::embedded_bytes<decltype(File)> && detail::at_most_one_color_rule<Rules...>
 inline constexpr const lv_image_dsc_t* image_file = [] {
   static_assert(detail::header_missing<decltype(File)>, "crui::image_file is in <crui/image.hpp>: add #include <crui/image.hpp>");
   return static_cast<const lv_image_dsc_t*>(nullptr);

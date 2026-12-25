@@ -7,6 +7,7 @@
 // red is the column, green is twice the row, blue is 128. Its 131,072 bytes would give a name of 790,000
 // characters.
 
+#include <crui/color_rule.hpp>
 #include <crui/image.hpp>
 #include <crui/crui.hpp>
 
@@ -20,7 +21,11 @@ constexpr auto picture = crui::detail::make_image(large_png, 32, 256 * 128);
 // Its mask: one byte for each pixel, named by the file as well.
 constexpr auto mask = crui::detail::make_image(large_png, crui::detail::mask_depth, 256 * 128);
 
+// The same with a rule for its colours: named by the file and the rule.
+constexpr auto ruled = crui::detail::make_image_by(large_png, &crui::lightness_inverted, 32, 256 * 128);
+
 }  // namespace
 
 const lv_image_dsc_t* large_picture() { return picture; }
 const lv_image_dsc_t* large_mask() { return mask; }
+const lv_image_dsc_t* large_ruled() { return ruled; }

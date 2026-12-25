@@ -2,6 +2,7 @@
 
 // Editor stub of crui/all.hpp: the core and every opt-in header, as the real one.
 
+#include <crui/color_rule.hpp>
 #include <crui/encoded_image.hpp>
 #include <crui/font.hpp>
 #include <crui/encoder.hpp>

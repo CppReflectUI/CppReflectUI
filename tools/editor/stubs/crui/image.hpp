@@ -5,6 +5,7 @@
 #include <crui/detail/missing.hpp>
 #include <lvgl/lvgl.h>
 
+#include <crui/color_rule.hpp>
 #include <crui/config.hpp>
 #include <crui/detail/embedded.hpp>
 
@@ -25,6 +26,11 @@ inline constexpr lv_image_dsc_t stub_image{};
 template <const auto& File>
   requires detail::embedded_bytes<decltype(File)> && detail::included<"crui/image.hpp">
 inline constexpr const lv_image_dsc_t* image_file<File> = &detail::stub_image;
+
+/// The same with each colour as a rule has it: crui::image_file<town_png, crui::lightness_inverted>.
+template <const auto& File, color_rule Rule>
+  requires detail::embedded_bytes<decltype(File)> && detail::included<"crui/image.hpp">
+inline constexpr const lv_image_dsc_t* image_file<File, Rule> = &detail::stub_image;
 
 /// The alpha-only picture of an embedded PNG file, for a style to tint with image_recolor:
 /// the alpha of the file when some pixel is see-through, otherwise the grey value of each pixel.

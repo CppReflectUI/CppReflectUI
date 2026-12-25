@@ -8,6 +8,7 @@
 // (crui/host.hpp), threads (crui/ui_scheduler.hpp), the agent kit (crui/mcp.hpp) and PNG output
 // (crui/png.hpp) are included one by one.
 
+#include <crui/color_rule.hpp>
 #include <crui/encoded_image.hpp>
 #include <crui/font.hpp>
 #include <crui/encoder.hpp>

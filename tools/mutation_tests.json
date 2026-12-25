@@ -75,7 +75,7 @@
     },
     "include/crui/detail/missing.hpp": {
       "tests": "fail_missing_header|^pixels$|^painted$|^touch$|fail_painted_|fail_pixel|fail_touch_|^lists$|^look$|^one_of$|^theme$|^headers_data$|^pointer$|fail_pointer|^gesture$|^shown$|^for_each$|^resolved_tokens|fail_resolver",
-      "targets": "pixels painted touch lists look one_of theme lv_headers_reference pointer gesture shown for_each resolved_tokens resolved_tokens_values",
+      "targets": "color_rule pixels painted touch lists look one_of theme lv_headers_reference pointer gesture shown for_each resolved_tokens resolved_tokens_values",
       "parts": 3
     },
     "include/crui/one_of.hpp": {
@@ -170,13 +170,17 @@
       "tests": "^collage$|^collage_cache$|missing_header_collage|^fail_collage_",
       "targets": "collage collage_cache"
     },
+    "include/crui/color_rule.hpp": {
+      "tests": "^color_rule$|^example_color_rule",
+      "targets": "color_rule example_color_rule"
+    },
     "include/crui/pixels.hpp": {
-      "tests": "^pixels_violation_|^pixels$|^painted$|^collage$|^collage_cache$|missing_header_pixel|fail_pixel|^fail_collage_image_|^example_pixels",
+      "tests": "^color_rule$|^color_rule_violation_|^pixels_violation_|^pixels$|^painted$|^collage$|^collage_cache$|missing_header_pixel|fail_pixel|^fail_collage_image_|^example_pixels",
       "targets": "pixels painted collage collage_cache example_pixels"
     },
     "include/crui/image.hpp": {
-      "tests": "^painted$|^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
-      "targets": "painted image image_alone image_144 example_images_split"
+      "tests": "^color_rule$|^painted$|^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
+      "targets": "color_rule painted image image_alone image_144 example_images_split"
     },
     "include/crui/detail/png_reader.hpp": {
       "tests": "^image$|^image_alone$|fail_image",
