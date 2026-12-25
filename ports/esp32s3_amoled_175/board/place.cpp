@@ -3,6 +3,8 @@
 
 #include "place.hpp"
 
+#include "asked_again.hpp"
+
 #include "driver/i2c_master.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -44,11 +46,30 @@ constinit i2c_master_dev_handle_t answers = nullptr;
 constinit i2c_master_dev_handle_t written = nullptr;
 constinit i2c_master_bus_handle_t bus     = nullptr;
 
+// The receiver does not acknowledge a transfer while it is busy or asleep. Its maker's sample waits 10 ms before
+// every transfer and asks again up to 20 times (Quectel's I2C application note for the LC76G).
+constexpr int asks_at_most = 20;
+
+// Each says which try the receiver took, or 0 when it took none.
+int sent(i2c_master_dev_handle_t to, std::span<const std::uint8_t> bytes) {
+  return tries_until(asks_at_most, [&] {
+    vTaskDelay(between_commands);
+    return i2c_master_transmit(to, bytes.data(), bytes.size(), bus_wait_ms) == ESP_OK;
+  });
+}
+
+int got(i2c_master_dev_handle_t from, std::span<std::uint8_t> bytes) {
+  return tries_until(asks_at_most, [&] {
+    vTaskDelay(between_commands);
+    return i2c_master_receive(from, bytes.data(), bytes.size(), bus_wait_ms) == ESP_OK;
+  });
+}
+
 std::size_t waiting() {
   std::array<std::uint8_t, length_bytes> length{};
-  if (i2c_master_transmit(asked, how_much_waits, sizeof how_much_waits, bus_wait_ms) != ESP_OK) return 0;
+  if (sent(asked, how_much_waits) == 0) return 0;
   vTaskDelay(settles);
-  if (i2c_master_receive(answers, length.data(), length.size(), bus_wait_ms) != ESP_OK) return 0;
+  if (got(answers, length) == 0) return 0;
   std::size_t all = 0;
   for (std::size_t i = length.size(); i-- > 0;) all = all << 8 | length[i];
   return std::min(all, most_text);
@@ -62,10 +83,12 @@ constexpr std::uint8_t take_a_sentence[] = {0x00, 0x10, 0x53, 0xAA, wake_length,
 constexpr int silent_looks               = 3;  // with no text, before it is woken again
 
 void wake() {
-  vTaskDelay(between_commands);
-  if (i2c_master_transmit(asked, take_a_sentence, sizeof take_a_sentence, bus_wait_ms) != ESP_OK) return;
-  vTaskDelay(between_commands);
-  i2c_master_transmit(written, reinterpret_cast<const std::uint8_t*>(wake_sentence), wake_length, bus_wait_ms);
+  const int announced = sent(asked, take_a_sentence);
+  if (announced == 0) return;
+  const int taken = sent(written, std::span{reinterpret_cast<const std::uint8_t*>(wake_sentence), wake_length});
+  if (announced != 1 || taken != 1)
+    ESP_LOGI(tag, "the receiver was woken: it took the announcement at try %d and the sentence at try %d", announced,
+             taken);
 }
 
 // What the receiver hears, said on the console every few looks while there is no fix: "no fix" alone does not
@@ -149,11 +172,9 @@ void read_text(std::size_t bytes) {
   std::copy(std::begin(give_the_text), std::end(give_the_text), command.begin());
   for (std::size_t i = 0; i < length_bytes; ++i)
     command[sizeof give_the_text + i] = static_cast<std::uint8_t>(bytes >> (8 * i));
-  // The receiver takes no command right after it gave the length: asked at once, it gave no text at all.
-  vTaskDelay(between_commands);
-  if (i2c_master_transmit(asked, command.data(), command.size(), bus_wait_ms) != ESP_OK) return;
+  if (sent(asked, command) == 0) return;
   vTaskDelay(settles);
-  if (i2c_master_receive(answers, text.data(), bytes, bus_wait_ms) != ESP_OK) return;
+  if (got(answers, std::span{text}.first(bytes)) == 0) return;
   split_into_lines(std::span{text}.first(bytes));
 }
 
