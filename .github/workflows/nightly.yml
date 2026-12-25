@@ -92,7 +92,8 @@ jobs:
           TSAN_OPTIONS: halt_on_error=1
         run: ctest --preset ${{ matrix.preset }} -LE compile-fail -j "$(nproc)"
 
-  # Half an hour of libFuzzer on the JSON reader. An input that crashes it is kept as
+  # libFuzzer: half an hour on the JSON reader, then five minutes on each of the watch's readers (an MP3
+  # file, a calendar, a route answer). An input that crashes one is kept as
   # an artifact, to be added to fuzz/corpus/json with the fix.
   fuzz-json:
     if: ${{ !inputs.web_only && !inputs.arm_only && !inputs.cost_only }}
@@ -114,7 +115,7 @@ jobs:
           clang++ -std=c++23 -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
             -Iinclude -Iexamples/watch -Iports/esp32s3_amoled_175/watch/main \
             fuzz/route_answer.cpp ports/esp32s3_amoled_175/watch/main/route_answer.cpp examples/watch/route.cpp -o route_answer
-      - name: Fuzz for half an hour
+      - name: Fuzz for three quarters of an hour
         run: |
           mkdir -p new_corpus
           ./json_reader new_corpus fuzz/corpus/json -max_total_time=1800 -max_len=4096
