@@ -154,6 +154,14 @@ Why no compiler counter guards it, `measured` the same day:
 
 An open optimisation, not built: `detail/api.hpp` builds `api` (every `lv_*` function) at namespace scope, 9.0 G in every file (13.18 G with the header, 4.18 G with its includes). Every file that names a widget needs the scan, so only files without widgets would gain. Making it lazy turns `find`, `names_after`, `resolve*` and the loops over `api` in `props.hpp` and `style.hpp` into templates on D, about 30 call sites. With it lazy, the largest evaluation of an include-only file would fall under 1 M operations, and an operation limit on such a file would become a real guard. `tools/eager_allowed.json` lists `api` with this reason.
 
+## The core's parse cost (2026-12-25)
+
+The nightly probe `include_lv` stood 2.03 percent above its baseline of 2026-12-24 at 2f7b28c1. `measured` on a Mac with `cc1plus`, instructions retired, on a machine busy with other builds (one build scatters by about 1 percent, so the minimum of several runs is compared):
+
+- The largest single step was the merge of [#490](https://github.com/CppReflectUI/CppReflectUI/pull/490), about 1 percent. Without the include of `detail/glyphs.hpp` the step is gone: it is the parsing of an always-on check, not an evaluation where the header is read. Parsing is 85 percent of this file (`-ftime-report`), preprocessing included, and constant evaluation 3 percent.
+- The check stays. Its cost was paid back elsewhere: three core headers included `<algorithm>`, for `std::min`. Its range algorithms were about 190,000 of the 2.67 million non-blank characters that the preprocessor hands the compiler, and nothing in the core used them.
+- How found: the size of each header's text in the output of `-E`, and the tree of `-H` for who includes it. The count of characters is the same on every run, unlike the instructions.
+
 ## Peak memory of fonts drawn in place (2026-11-28)
 
 Measured on a Mac with `/usr/bin/time -l`, `-fsyntax-only`, the flags of coffee step 4 (`examples/coffee/4-time`, on main with the step-4 branch). The probe is the step's includes and token file, plus N text fonts drawn in place with `type(tok.text...)` (13 to 24 px, ASCII and a few more characters). Instructions are `instructions retired` of `cc1plus`. `measured`
