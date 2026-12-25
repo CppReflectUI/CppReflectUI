@@ -184,7 +184,9 @@ inline constinit crui::screen_rest rest{{
 // How bright the panel is, in percent: the level of the wearer, all it has while the torch is lit, the
 // dimmest level while the screen begins to rest, and nothing once it is off.
 inline constexpr crui::percent light_of_level[] = {
-  crui::percent{15}, crui::percent{45}, crui::percent{100}
+  crui::percent{static_cast<int>(*tok.brightness.low)},
+  crui::percent{static_cast<int>(*tok.brightness.middle)},
+  crui::percent{static_cast<int>(*tok.brightness.full)}
 };
 static_assert(std::size(light_of_level) == brightest.value, "each level has its light");
 inline constinit crui::computed panel_light{
