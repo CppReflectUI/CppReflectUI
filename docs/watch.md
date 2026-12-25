@@ -1102,9 +1102,7 @@ A song, the timer and the stopwatch go on when the wearer leaves their screens. 
 // The song: whether it plays, how far it is, and whether the face shows it. A song that is paused stays there
 // for a while.
 inline constinit crui::state song_plays{false};
-// sample: begin
-inline constinit crui::state<const char*> song_played{"1:44"};
-// sample: end
+inline constinit crui::state<const char*> song_played{"0:00"};
 inline constinit crui::state song_on_the_face{false};
 
 // The timer: whether it runs down, and the time left.
@@ -1170,13 +1168,13 @@ The screens write the states and the face follows them, so neither knows the oth
 
 ## The music
 
-The player shows the track, its artist, how far it has played and how long it is. A press pauses and plays. A swipe to the left is the next track and one to the right the track before. The ring is the volume, and a turn of the bezel changes it. The page knows no board: a platform tells it what plays and takes what the wearer asked for, and without one the page shows tracks of its own.
+The player shows the track, its artist, how far it has played and how long it is. A press pauses and plays. A swipe to the left is the next track and one to the right the track before. The ring is the volume, and a turn of the bezel changes it. The page knows no board: a platform tells it what plays and takes what the wearer asked for, and until one tells it a track the page says NO MUSIC.
 
 <!-- snippet: examples/watch/screens/pages.hpp player-told -->
 ```cpp
 // What a platform that plays music tells the player's page: what plays, how far it has played and how long it
 // is (nothing when that is not known), and whether it plays. The page copies the texts. Until a platform tells
-// it something, the page shows tracks of its own.
+// it something, the page says that there is no music.
 struct music_told {
   const char* title;
   const char* artist;  // "" when the track names none

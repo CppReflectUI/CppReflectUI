@@ -122,7 +122,7 @@ class Watch(unittest.TestCase):
     def test_its_samples_are_listed_and_the_known_hits_are_among_them(self):
         only, _ = tool.sample_texts([REPOSITORY / "examples" / "watch"], [PORT / "watch" / "main", PORT / "board"],
                                     ["main.cpp", "scenarios", "tests", "platform"], ["tests"])
-        for text in ("KING STREET", "NIGHT DRIVE", "home", "Neighbour 5", "STAND-UP", "10:09"):
+        for text in ("KING STREET", "home", "Neighbour 5", "STAND-UP", "10:09"):
             self.assertIn(text, only)
         known = check_no_text.read_list(PORT / "watch" / "known_sample_texts.txt")
         self.assertEqual([text for text in known if text not in only], [])

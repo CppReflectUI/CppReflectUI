@@ -318,12 +318,21 @@ constexpr int a_second = 100;  // steps of 10 ms
 // The seconds a paused song stays on the face.
 constexpr int paused_song_stays = 300;
 
+// The desk has no card: the checks are the platform, with two invented tracks.
+constexpr music_told a_song{
+  "SLOW RIVER", "An Invented Band", std::chrono::seconds{104}, std::chrono::seconds{221}, false
+};
+constexpr music_told the_next_song{
+  "SECOND SONG", "Another Invented Band", std::chrono::seconds{0}, std::chrono::seconds{180}, true
+};
+
 // The player's one button is the lowest of its column, in the middle: it plays, and pauses. A swipe to
 // the left is the next track and one to the right the first again.
 int play_the_music(
   crui::application& app, crui::encoder<>& knob, crui::pointer<>& finger, crui::obj screen
 ) {
   using namespace std::string_view_literals;
+  set_music(a_song);
   knob.turn(crui::counter{music - alerts});
   steps(app, settled);
   tap(app, finger, centre);
@@ -332,9 +341,11 @@ int play_the_music(
   tap(app, finger, {across / 2, button_row});
   if (!crui::write_png(screen, "watch_media.png")) return 3;
   swipe(app, finger, -1);
-  if (track_title() != "PAPER BOATS"sv) return 32;
+  if (take_music_wishes().steps != 1) return 32;
+  set_music(the_next_song);
+  if (track_title() != "SECOND SONG"sv) return 32;
   swipe(app, finger, 1);
-  if (track_title() != "NIGHT DRIVE"sv || !music_plays()) return 33;
+  if (take_music_wishes().steps != -1 || !music_plays()) return 33;
   tap(app, finger, {across / 2, button_row});
   if (music_plays()) return 34;
   const bool left = leave_it(app, finger);
@@ -505,6 +516,7 @@ int run_the_stopwatch(
 
 // The song, the timer and the stopwatch on the face at once.
 int picture_what_runs(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  set_music(a_song);
   for (const auto& [which, start] :
        {std::pair{watch::screen::stopwatch, louder},
         std::pair{watch::screen::timer, middle},

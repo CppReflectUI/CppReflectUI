@@ -1,8 +1,8 @@
 // The player: the track, how far it has played, and one control. A press pauses and plays, and a swipe
 // to the side is the next or the previous track, so no button is spent on it. The ring is the volume,
 // which takes the turns of the bezel. A platform that plays
-// music tells the page what plays and takes the wearer's wishes; without one the page shows tracks of
-// its own, which stand still.
+// music tells the page what plays and takes the wearer's wishes; until one does, the page says that there
+// is no music.
 
 #include "now.hpp"
 #include "pages.hpp"
@@ -39,34 +39,24 @@ constexpr auto one_title   = title_text | centred;
 constexpr auto one_caption = crui::look<"muted"> | caption_text | centred;
 
 //! [player]
-// sample: begin
-// The tracks of a watch with no platform.
-constexpr std::array tracks{
-  music_told{"NIGHT DRIVE", "The Low Tides", 104s, 221s, true},
-  music_told{"PAPER BOATS", "Mara Linn", 0s, 242s, true},
-  music_told{"NORTH LIGHT", "Hollow Pines", 0s, 178s, true},
-};
 constexpr crui::counter whole_track{100};
 
 // The page's own copy of the texts, which it shows: a platform's are its own to write again.
 constexpr std::size_t text_bytes = 128;
 constexpr std::size_t time_bytes = 24;
-constinit std::array<char, text_bytes> title_text_shown{"NIGHT DRIVE"};
-constinit std::array<char, text_bytes> artist_text_shown{"The Low Tides"};
-constinit std::array<char, time_bytes> played_shown{"1:44"};
-constinit std::array<char, time_bytes> length_shown{"3:41"};
-// sample: end
+constinit std::array<char, text_bytes> title_text_shown{"NO MUSIC"};
+constinit std::array<char, text_bytes> artist_text_shown{};
+constinit std::array<char, time_bytes> played_shown{"0:00"};
+constinit std::array<char, time_bytes> length_shown{"-:--"};
 
 constinit crui::state<const char*> title{title_text_shown.data()};
 constinit crui::state<const char*> artist{artist_text_shown.data()};
 constinit crui::state<const char*> length{length_shown.data()};
-constinit crui::state part{crui::counter{47}};  // played, in percent of the length
-constinit crui::state silent{false};            // the platform found no music
-constinit crui::state heard{true};  // and the other way round, for what only a track has
+constinit crui::state part{crui::counter{0}};  // played, in percent of the length
+constinit crui::state silent{true};            // there is no music, until a platform tells a track
+constinit crui::state heard{false};            // and the other way round, for what only a track has
 constinit crui::computed paused{[](bool p) { return !p; }, song_plays};
 
-constinit std::size_t chosen    = 0;  // of the page's own tracks
-constinit bool told_by_platform = false;
 constinit music_wishes wished{};
 
 // Writes `text` into the copy and tells the label, only when it changed. A text that does not fit is cut at
@@ -134,17 +124,7 @@ void show(const music_told& track) {
 }
 
 // `by` tracks on, or back when it is negative; after the last comes the first.
-void skip(int by) {
-  if (told_by_platform) {
-    wished.steps += by;
-    return;
-  }
-  const int count = static_cast<int>(tracks.size());
-  chosen = static_cast<std::size_t>(((static_cast<int>(chosen) + by) % count + count) % count);
-  music_told next = tracks[chosen];
-  next.playing    = song_plays.get();
-  show(next);
-}
+void skip(int by) { wished.steps += by; }
 
 // A swipe to the left is the next track, one to the right the track before.
 void swiped_aside(crui::swipe way) {
@@ -155,7 +135,7 @@ void swiped_aside(crui::swipe way) {
 
 void press_play() {
   play_or_pause(!song_plays.get());
-  if (told_by_platform) wished.play = song_plays.get();
+  wished.play = song_plays.get();
 }
 
 constexpr auto player = crui::group(
@@ -232,7 +212,6 @@ bool music_plays() { return song_plays.get(); }
 const char* track_title() { return title.get(); }
 
 void set_music(const music_told& told) {
-  told_by_platform = true;
   // A press that the platform has not taken yet stands.
   music_told shown = told;
   shown.playing    = wished.play.value_or(told.playing);
@@ -240,10 +219,9 @@ void set_music(const music_told& told) {
 }
 
 void set_no_music() {
-  told_by_platform = true;
-  wished           = {};
-  silent           = true;
-  heard            = false;
+  wished = {};
+  silent = true;
+  heard  = false;
   play_or_pause(false);
   song_on_the_face = false;
   show_text(title, title_text_shown, "NO MUSIC");

@@ -1,11 +1,2 @@
-# Sample texts that the board's image still holds (tools/check_no_text.py): the player's own tracks, shown
-# until the card has told a song, and the time of the face's song tile. A line leaves when its text leaves
-# the image; the build fails for a line whose text is gone, and for a sample text that is not here.
-NIGHT DRIVE
-PAPER BOATS
-NORTH LIGHT
-The Low Tides
-Mara Linn
-Hollow Pines
-1:44
-3:41
+# Sample texts that the board's image still holds (tools/check_no_text.py). A line leaves when its text
+# leaves the image; the build fails for a line whose text is gone, and for a sample text that is not here.
