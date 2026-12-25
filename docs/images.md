@@ -2,7 +2,7 @@
 
 The compiler decodes a PNG file and stores its pixels in read-only memory, in the form the display draws fastest. The device needs no decoder and no heap.
 
-Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>`, `<crui/painted.hpp>` for a picture the program writes, `<crui/collage.hpp>` for several of them in one collage.
+Header: `<crui/image.hpp>`; `<crui/encoded_image.hpp>` for files that the device decodes; `<crui/pixels.hpp>`, `<crui/painted.hpp>` for a picture the program writes, `<crui/collage.hpp>` for several of them in one collage, `<crui/color_rule.hpp>` for a rule that changes the colours where a picture is decoded.
 
 A picture decoded by the compiler is in `#include <crui/image.hpp>`, and one decoded on the device in `#include <crui/encoded_image.hpp>` (see [Which header](which-header.md)).
 
@@ -70,6 +70,33 @@ constexpr auto steam = crui::mask_file<steam_png>;
 - The form is A8 at 8 bits for each pixel, on a display of any colour depth. A picture of 200 x 200 pixels is 40 KB in flash.
 - A mask is always decoded by the compiler. `crui::encoded_image` has none, because LVGL's decoders make coloured pixels.
 - The colour comes from a token: `.image_recolor` with `.image_recolor_opa` of 255.
+
+## Other colours from the same file
+
+A light picture often needs a dark form, and a second file for it is twice the art to draw. A colour rule makes the dark form from the same file: a function that says what each colour becomes, asked where the picture is decoded. It is in `#include <crui/color_rule.hpp>`.
+
+![The map of a small town twice: pale with blue water, and dark with the same blue water](media/color_rule.png)
+
+<!-- snippet: examples/color_rule/main.cpp rule -->
+```cpp
+// An invented town, with a palette of seven colours.
+constexpr unsigned char town_png[] = {
+#embed "town.png"
+};
+
+constexpr auto by_day   = crui::image_file<town_png>;
+constexpr auto by_night = crui::image_file<town_png, crui::lightness_inverted>;
+```
+
+- `crui::lightness_inverted` turns the lightness round and keeps the hue and the saturation, as HSL defines them: white becomes black, a pale blue a deep one. Applied to its own result it gives the first colour again, exactly.
+- A full yellow, red or blue is halfway between black and white in HSL, so it stays as it is, and a bright line stays bright.
+- A rule is a `crui::color_rule`, a function that takes one colour and gives one. Your own may be a lambda, whose colour has the channels `red`, `green` and `blue`: `crui::image_file<town_png, [](auto c) { c.blue = 0; return c; }>`.
+- The compiler asks the rule, so the device does nothing. The picture with a rule is a second picture in flash, and costs compile time of its own; a file that shows both decodes them once.
+- The rule gets the colour of the file, before a display of 16 bits rounds it, and never the transparency, which stays.
+- A mask has no colours, and LVGL decodes a `crui::encoded_image` each time it is drawn: neither takes a rule.
+- This is not the style `image_recolor`, which mixes one colour into a picture each time it is drawn.
+
+A picture that the program decodes while it runs takes the same rules: see [A decoder and its colours](#a-decoder-and-its-colours).
 
 ## What a picture costs
 
@@ -230,6 +257,36 @@ void draw() {
 - The picture is opaque. It has no alpha plane and no palette.
 - CppReflectUI allocates nothing for it.
 - It is written for LVGL's image cache turned off, which is LVGL's default. With the cache on, LVGL may keep drawing the pixels it remembered.
+
+### A decoder and its colours
+
+A decoder reads the colours of a file: a palette and a place in it for each pixel, or three or four bytes for each pixel. `crui::pixel_writer` writes such rows into a `crui::pixels`, in the display's form and with each colour as a rule has it ([Other colours from the same file](#other-colours-from-the-same-file)):
+
+<!-- snippet: tests/color_rule.cpp writer -->
+```cpp
+constexpr int side = 4;
+constinit crui::pixel_room<side, side> room;
+constinit crui::pixels tile{room};
+
+// What a decoder hands over: the colours of a palette, and for each pixel its place among them.
+struct decoded {
+  std::span<const std::uint8_t> palette;  // red, green and blue of each colour
+  std::span<const std::uint8_t> places;
+};
+
+void show(const decoded& file, bool dark) {
+  crui::pixel_writer writer{dark ? crui::lightness_inverted : crui::color_kept};
+  writer.palette(file.palette);
+  for (int y = 0; y < tile.height(); ++y)
+    writer.put_indexed(tile.row(y), file.places.subspan(static_cast<std::size_t>(y * side), side));
+  tile.changed();
+}
+```
+
+- The rule is chosen while the program runs. `crui::color_kept` is the one that changes nothing.
+- A palette is asked about once for each of its colours, whatever the size of the picture. `put_rgb` and `put_rgba` ask once for each pixel; `put_rgba` does not read the alpha, because a `crui::pixels` is opaque.
+- For another rule, decode the picture again: the pixels of a 16-bit display are rounded, so they are no longer the colours of the file.
+- The writer holds the palette, 512 bytes on a 16-bit display and 1024 otherwise. Nothing is allocated.
 
 ## A sheet the program paints
 
