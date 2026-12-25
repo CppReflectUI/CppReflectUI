@@ -5,6 +5,8 @@
 
 #include "../messages.hpp"
 #include "../screens/apps.hpp"
+#include "../screens/pages.hpp"
+#include "../screens/running.hpp"
 
 namespace watch::scenarios {
 
@@ -186,12 +188,124 @@ crui::task<> each_level_of_the_setting(crui::scenario& s, stage on) {
   s.done();
 }
 
+// The switch of the alarm and of the timer lies in the row of buttons, half and a quarter of a target below the
+// middle of the face.
+constexpr crui::point answer{across / 2, across / 2 + tok.size.target->raw() * 3 / 4};
+
+constexpr crui::counter seven{7 * 60};  // in minutes, as the alarm counts
+
+// The runner takes a long sleep for a scenario that hangs, so a minute passes a second at a time.
+crui::task<> minutes(int count) {
+  constexpr int seconds_a_minute = 60;
+  for (int i = 0; i < count * seconds_a_minute; ++i) co_await crui::sleep(1 * sec);
+}
+
+crui::task<> it_stays_lit_until_the_answer(crui::scenario& s, const char* what, bool (*calls)()) {
+  s.expect(what, calls());
+  s.expect("The screen is lit", lit());
+  s.step("Let it wait for two minutes");
+  co_await minutes(2);
+  s.expect("It is still lit", calls() && lit());
+}
+
+crui::task<> it_rests_again(crui::scenario& s, stage on) {
+  co_await crui::sleep(until_dim);
+  s.expect("The screen is dim", dim());
+  co_await crui::sleep(until_off);
+  s.expect("Then it is off", off(on));
+  the_wrist_turns_up();
+}
+
+crui::task<> an_alarm_wakes(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  s.step("Set the alarm for seven, a minute from now");
+  const crui::counter alarm_before = kept.alarm.get();
+  const char* const clock_before   = clock.get();
+  clock                            = "06:59";
+  kept.alarm                       = seven;
+  kept.alarm_on                    = true;
+  co_await lower_the_arm(s);
+  s.expect("The screen is off", off(on));
+  s.step("It is seven");
+  clock = "07:00";
+  co_await crui::sleep(settled);
+  s.expect("The alarm is on the screen", shows(on, "WAKE UP"));
+  co_await it_stays_lit_until_the_answer(s, "The alarm rings", &alarm_rings);
+  s.step("Tap the switch");
+  co_await tap(on, answer);
+  s.expect("The first tap ends it", !alarm_rings() && lit());
+  co_await it_rests_again(s, on);
+  kept.alarm_on = false;
+  kept.alarm    = alarm_before;
+  clock         = clock_before;
+  s.done();
+}
+
+crui::task<> a_timer_wakes(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  const crui::rest_when rests_before = kept.rests.get();
+  const crui::counter timer_before   = kept.timer.get();
+  kept.rests                         = crui::rest_when::away_or_still;
+  s.step("Start a timer of one minute, and go back to the face");
+  nav.go(screen::timer);
+  co_await crui::sleep(settled);
+  co_await turn(on, 1 - longest_timer.value);
+  co_await tap(on, answer);
+  show_the_face();
+  co_await crui::sleep(settled);
+  s.expect("It runs, and the face is shown", timer_runs.get() && nav.current() == screen::home);
+  s.step("Lower the arm, and lay the watch down when the screen is off");
+  the_arm_goes_down();
+  co_await crui::sleep(until_off);
+  the_watch_lies_still();
+  s.expect("The screen is off", off(on) && timer_runs.get());
+  s.step("Wait until the minute is over");
+  co_await minutes(1);
+  s.expect("The timer is on the screen", shows(on, "TIME IS UP"));
+  co_await it_stays_lit_until_the_answer(s, "The time is up", &timer_is_up);
+  s.step("Tap the button, and lower the arm");
+  co_await tap(on, answer);
+  s.expect("The first tap ends it", !timer_is_up() && lit());
+  the_arm_goes_down();
+  s.expect("The screen is dim", dim());
+  co_await crui::sleep(until_off);
+  s.expect("Then it is off", off(on));
+  the_wrist_turns_up();
+  kept.rests = rests_before;
+  kept.timer = timer_before;
+  s.done();
+}
+
+bool a_code_is_asked() { return *pairing_code.get() != 0; }
+
+crui::task<> a_phone_that_pairs_wakes(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  co_await lower_the_arm(s);
+  s.expect("The screen is off", off(on));
+  s.step("A phone asks to pair");
+  pairing_code = "123456";
+  co_await crui::sleep(settled);
+  s.expect("The code is on the screen", shows(on, "123456"));
+  co_await it_stays_lit_until_the_answer(s, "The code waits", &a_code_is_asked);
+  s.step("The phone has the code");
+  pairing_code = "";
+  co_await crui::sleep(settled);
+  s.expect("The code is gone, and the screen is lit", !shows(on, "123456") && lit());
+  co_await it_rests_again(s, on);
+  s.done();
+}
+
 constexpr entry all[]{
   {"rest_arm", "The arm goes down and comes up", &the_arm_goes_down_and_up},
   {"rest_touch", "A touch on a dark screen only lights it", &a_touch_only_wakes},
   {"rest_bezel", "The bezel lights a dark screen and does nothing else", &the_bezel_only_wakes},
   {"rest_message", "An arriving mail lights the screen for a while", &a_message_wakes},
   {"rest_torch", "The torch keeps its light", &the_torch_stays_lit},
+  {"rest_alarm", "An alarm lights the screen until it is switched off", &an_alarm_wakes},
+  {"rest_timer", "A timer whose time is up lights the screen until it is answered", &a_timer_wakes},
+  {"rest_pairing",
+   "The code of a phone lights the screen until it is typed",
+   &a_phone_that_pairs_wakes},
   {"rest_levels", "Each level of the setting", &each_level_of_the_setting},
 };
 

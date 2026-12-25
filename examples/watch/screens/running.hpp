@@ -1,7 +1,8 @@
 #pragma once
 
 // What goes on while its own screen is away: a song, the timer, the stopwatch. Each screen writes its part,
-// and the face shows it as a tile that opens the screen.
+// and the face shows it as a tile that opens the screen. An alarm and a timer
+// that call light the screen (shell.cpp).
 
 #include <crui/crui.hpp>
 
@@ -17,6 +18,10 @@ inline constinit crui::state song_on_the_face{false};
 // The timer: whether it runs down, and the time left.
 inline constinit crui::state timer_runs{false};
 inline constinit crui::state<const char*> timer_left{"05:00"};
+
+// What calls the wearer until it is answered: the timer whose time is up, and the alarm.
+inline constinit crui::state timer_calls{false};
+inline constinit crui::state alarm_calls{false};
 
 // The stopwatch: whether it runs, and the minutes and seconds so far.
 inline constinit crui::state stopwatch_on{false};

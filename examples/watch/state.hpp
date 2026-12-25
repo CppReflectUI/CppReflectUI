@@ -160,7 +160,8 @@ inline void next_rest() {
 }
 
 // The screen rests while nobody looks at the watch. The platform tells it what its motion sensor sees:
-// rest.set_attention(crui::attention::away). Only the torch keeps its light.
+// rest.set_attention(crui::attention::away). Only the torch and a
+// call that waits for the wearer (light_the_calls in shell.cpp) keep the light.
 inline constinit crui::screen_rest rest{{
   .when      = kept.rests,
   .lit_while = torch_on,
