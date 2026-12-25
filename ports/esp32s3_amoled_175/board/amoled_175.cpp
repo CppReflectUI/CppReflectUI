@@ -6,6 +6,7 @@
 #include "calendar_link.hpp"
 #include "card.hpp"
 #include "net.hpp"
+#include "panel_parts.hpp"
 #include "power.hpp"
 #include "songs_in.hpp"
 #include "sound.hpp"
@@ -62,6 +63,10 @@ constexpr int bytes_a_pixel           = bits_a_pixel / 8;
 constexpr int memory_columns = 480;
 constexpr int first_column   = 6;
 constexpr int first_line     = memory_columns - across - first_column;
+// Turned, the controller counts the lines of a piece up to line 465 of its memory and then goes on at the piece's
+// first line, although it takes a piece that begins past that line: a piece ends there or begins there.
+constexpr int memory_lines     = 466;
+constexpr int counter_turns_at = memory_lines - first_line;
 constexpr std::size_t cache_line      = 64;  // CONFIG_ESP32S3_DATA_CACHE_LINE_64B
 constexpr std::uint32_t look_every_ms = 10;
 // The most lines of one piece sent to the panel. A larger piece goes in parts.
@@ -413,8 +418,10 @@ void send_frames(void*) {
     wait_for_a_scan();
     const std::size_t line = sending_now.stride;
     const int lines_a_part = std::max<int>(2, static_cast<int>(most_bytes / line) & ~1);
-    for (int done = 0; done < sending_now.count; done += lines_a_part) {
-      const int lines   = std::min<int>(lines_a_part, sending_now.count - done);
+    for (int done = 0, lines = 0; done < sending_now.count; done += lines) {
+      lines = lines_of_a_part(
+        sending_now.first + done, std::min<int>(lines_a_part, sending_now.count - done), counter_turns_at
+      );
       std::byte* buffer = free_buffer();
       std::memcpy(
         buffer,
@@ -668,8 +675,8 @@ void amoled_175::operator()(crui::area piece, std::span<const std::byte> pixels)
   // A piece may have more lines than a buffer: it goes in parts.
   const std::size_t line = static_cast<std::size_t>(piece.width) * bytes_a_pixel;
   const int lines_a_part = std::max<int>(2, static_cast<int>(most_bytes / line) & ~1);
-  for (int done = 0; done < piece.height; done += lines_a_part) {
-    const int lines   = std::min<int>(lines_a_part, piece.height - done);
+  for (int done = 0, lines = 0; done < piece.height; done += lines) {
+    lines = lines_of_a_part(piece.y + done, std::min<int>(lines_a_part, piece.height - done), counter_turns_at);
     std::byte* buffer = free_buffer();
     std::memcpy(
       buffer,
@@ -690,8 +697,8 @@ void amoled_175::operator()(crui::drawn_lines lines) {
 void amoled_175::operator()(crui::area changed) {
   if (!started_ || frame_.empty()) return;
   const std::size_t line = static_cast<std::size_t>(changed.width) * bytes_a_pixel;
-  for (int y = changed.y; y < changed.y + changed.height; y += most_lines) {
-    const int lines   = std::min<int>(most_lines, changed.y + changed.height - y);
+  for (int y = changed.y, lines = 0; y < changed.y + changed.height; y += lines) {
+    lines = lines_of_a_part(y, std::min<int>(most_lines, changed.y + changed.height - y), counter_turns_at);
     std::byte* buffer = free_buffer();
     for (int row = 0; row < lines; ++row)
       std::memcpy(
@@ -709,8 +716,8 @@ void amoled_175::operator()(std::span<const crui::placed_picture> pictures) {
   if (sender_rests != nullptr) wait_for_the_sender();
   wait_for_a_scan();
   const std::size_t line = static_cast<std::size_t>(across) * bytes_a_pixel;
-  for (int y = 0; y < across; y += most_lines) {
-    const int lines   = std::min<int>(most_lines, across - y);
+  for (int y = 0, lines = 0; y < across; y += lines) {
+    lines = lines_of_a_part(y, std::min<int>(most_lines, across - y), counter_turns_at);
     std::byte* buffer = free_buffer();
     for (int row = 0; row < lines; ++row)
       compose_row(buffer + static_cast<std::size_t>(row) * line, y + row, pictures);
