@@ -5,6 +5,7 @@
 - `examples/watch`: when Wi-Fi did not start, its page says so and what helps, in place of LOOKING... for ever
 - `cppreflectui_forbid_text(target list)` fails a build whose program holds a forbidden text, and `tools/list_sample_texts.py` writes the list of a program's sample texts from its sources. The build of the watch for the ESP32-S3 board uses both; its image still holds the player's own tracks, which are listed as known
 - `examples/watch` on the ESP32-S3 board is worn with USB-C at 6 o'clock and the buttons at 12: the panel turns the picture by a quarter, and the touch follows
+- `crui::screen_rest` (`<crui/screen_rest.hpp>`): a screen that dims while nobody looks at it, goes off a while later, and comes back when somebody does. The platform says what its sensor sees (`rest.set_attention(crui::attention::away)`) and shows `rest.level()`; the times, the setting and what keeps the light are the library's. A press or a turn on a dark screen only lights it. `rest.wake(time)` and `rest.hold()` light it for a message or a task
 - `examples/watch`: while a tile of the view has not come, the map says NO TILES YET under the time of day
 - `examples/watch`: the title of an entry of the agenda shows its small Polish letters, which were empty boxes. Every font for text now draws one list of letters, `examples/watch/letters.hpp`
 - `examples/watch`: the map draws the route, and it can be paused and stopped from the menus of the map and of the navigation. A pause keeps the goal and the way and asks the service for nothing

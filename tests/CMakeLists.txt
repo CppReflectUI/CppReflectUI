@@ -216,6 +216,13 @@ cppreflectui_test(keep)
 add_test(NAME keep_violation_outside
          COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:keep> -DCASE=outside
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+# A screen that dims and goes off while nobody looks at it: crui::screen_rest, and the inputs that only wake it.
+cppreflectui_test(screen_rest)
+foreach(case twice two no_time)
+  add_test(NAME screen_rest_violation_${case}
+           COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:screen_rest> -DCASE=${case}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
+endforeach()
 # A screen with a history: crui::navigator, its pages and the gesture that goes back.
 cppreflectui_test(navigator)
 foreach(case close_home close_no_screen go_no_screen replace_no_screen home_no_screen state_page_on_left)
@@ -2033,6 +2040,10 @@ cppreflectui_compile_fail_message(state_between_bool static_assert "crui::state_
 cppreflectui_compile_fail_message(state_between_reversed static_assert "crui::state_between<T, Least, Most>: Least is more than Most, so no number is in between.")
 cppreflectui_compile_fail(state_between_start "contract predicate is false in constant expression")
 cppreflectui_compile_fail_message(missing_header_keeper static_assert "crui::keeper is in <crui/keep.hpp>: add #include <crui/keep.hpp>")
+# A screen that rests (crui/screen_rest.hpp).
+cppreflectui_compile_fail(screen_rest_temporary_state "the screen follows the state: give it one that lives as long")
+cppreflectui_compile_fail(screen_rest_temporary_switch "the screen follows the state: give it one that lives as long")
+cppreflectui_compile_fail_message(missing_header_screen_rest static_assert "crui::screen_rest is in <crui/screen_rest.hpp>: add #include <crui/screen_rest.hpp>")
 cppreflectui_compile_fail_message(missing_header_navigator static_assert "crui::navigator is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>")
 cppreflectui_compile_fail_message(missing_header_swipe_from deleted "crui::swipe_from is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>")
 cppreflectui_compile_fail(page_of_wrong_front "the function of .on_front takes the crui::held of another tree than the page.s")

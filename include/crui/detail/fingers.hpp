@@ -13,6 +13,7 @@
 // A drag that names a scale or a turn finds the fingers of its pointer with touch_of().
 
 #include <crui/detail/click.hpp>
+#include <crui/detail/input_guard.hpp>
 #include <crui/display.hpp>
 
 #include <lvgl/lvgl.h>
@@ -134,6 +135,7 @@ struct touch_core {
   lv_obj_t* pressed = nullptr;                           // the widget of the press, while LVGL holds one
   lv_event_dsc_t* on_pressed = nullptr;
   bool two_told = false;                                 // this press has been told of its second finger
+  guarded_press press{};                                 // a press that only wakes a resting screen is not shown to LVGL
 
   // The pointer in whole pixels: the half below, also left of and above the display.
   lv_point_t whole() const noexcept {
@@ -189,9 +191,11 @@ struct touch_core {
     auto& self = *static_cast<touch_core*>(lv_indev_get_driver_data(device));
     fingers now = self.seen;
     data->continue_reading = self.next(self.queue, now);
-    self.show(now);
+    const bool passes = self.press.pass(device, now.any());
+    if (passes) self.show(now);
+    self.seen = now;
     data->point = self.shown();
-    data->state = now.any() ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    data->state = passes && now.any() ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
   }
 
   // The widget of the press is followed no further.

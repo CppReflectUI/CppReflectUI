@@ -28,7 +28,8 @@
 // draws its whole screen once when it is visible again. display.hide() and display.show()
 // ask the panel to hide or show itself when it can (a window); a panel that cannot, such
 // as a function, only changes the display's own state. crui::display_of(widget) is the
-// display a widget is on.
+// display a widget is on. A display that a crui::screen_rest has put out (crui/screen_rest.hpp)
+// is not visible either, whatever the platform says meanwhile.
 
 #include <crui/application.hpp>
 #include <crui/detail/deferred.hpp>
@@ -311,6 +312,7 @@ concept hideable_panel = requires(P& p) {
 
 namespace detail {
 struct display_access;
+struct input_guard;  // crui/detail/input_guard.hpp
 
 }  // namespace detail
 
@@ -392,10 +394,8 @@ class display {
   // What the platform says: its window was hidden or minimised (false), shown or restored
   // (true). Becoming visible draws the whole screen once.
   void set_visible(bool now) {
-    if (now == visible_) return;
-    visible_ = now;
-    draw_while(now);
-    visible_watchers_.tell();
+    shown_ = now;
+    see_who_can_see();
   }
 
   // Gives the display memory for pictures. The pages of a crui::shown that fills the screen then slide as
@@ -470,6 +470,20 @@ class display {
 
  private:
   friend struct detail::display_access;
+
+  // The screen is out, or lit again: a reason of its own beside what the platform says.
+  void put_out(bool now) {
+    out_ = now;
+    see_who_can_see();
+  }
+
+  void see_who_can_see() {
+    const bool now = shown_ && !out_;
+    if (now == visible_) return;
+    visible_ = now;
+    draw_while(now);
+    visible_watchers_.tell();
+  }
 
   // How a hidden display stops drawing, and starts again when shown: the one place that
   // chooses the method, so that a setting can select another later (hiding the screen
@@ -648,6 +662,9 @@ class display {
   void (*show_)(void*) = nullptr;
   void (*detach_)(void*, display&) = nullptr;
   bool visible_ = true;
+  bool shown_ = true;  // what the platform says
+  bool out_ = false;   // the screen rests and is out
+  detail::input_guard* guard_ = nullptr;
   detail::picture_room room_{};
   detail::frame_keeper keeper_{};
   detail::watch_list visible_watchers_;  // told when visible() changes; nothing is allocated
@@ -659,6 +676,9 @@ namespace detail {
 struct display_access {
   static watch_list& visible_watchers(display& d) noexcept { return d.visible_watchers_; }
   static picture_room& room(display& d) noexcept { return d.room_; }
+  static input_guard* guard(const display& d) noexcept { return d.guard_; }
+  static void set_guard(display& d, input_guard* guard) noexcept { d.guard_ = guard; }
+  static void put_out(display& d, bool now) { d.put_out(now); }
 };
 
 // The CppReflectUI display that `raw` belongs to, or null for a display made through the C API.
