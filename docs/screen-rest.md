@@ -129,4 +129,4 @@ It is no setting, and nothing of it is kept. A [scenario](scenarios.md) reads `r
 
 Starting it twice, starting a second one on the same display and `wake()` for no time are violated preconditions, which stop the program.
 
-The [watch](watch.md) rests this way: a tile of its quick settings chooses among the three levels.
+The [watch](watch.md) rests this way: a tile of its quick settings chooses among the three levels. A call of the watch holds the light with `rest.hold()`, also while its panel blinks.

@@ -53,7 +53,7 @@ void obey_the_wearer() {
   const watch::music_wishes wished = watch::take_music_wishes();
   if (wished.play) board::play_music(*wished.play);
   if (wished.steps != 0) board::skip_songs(wished.steps);
-  board::set_song_loudness({static_cast<std::uint8_t>(watch::kept.volume.get().value)}, watch::kept.muted.get());
+  board::set_song_loudness({static_cast<std::uint8_t>(watch::kept.volume.get().value)}, watch::speaker_silent());
 }
 
 }  // namespace

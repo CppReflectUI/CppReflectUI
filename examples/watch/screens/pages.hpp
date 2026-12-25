@@ -180,8 +180,11 @@ void set_the_timer();
 
 // What the platform's speaker is asked for. The ring goes on while the alarm rings or the timer
 // is up; a chime is asked for once, by a notification that is shown at once. Neither while the
-// watch is muted.
+// wearer's choice of a call has no sound.
 bool rings_now();
+// The motor's part: true while an alarm rings or the timer is up and the wearer's choice has vibration,
+// which is never without a motor (has_motor).
+bool vibrates_now();
 bool take_a_chime();
 int breaths_taken();
 int glasses_drunk();

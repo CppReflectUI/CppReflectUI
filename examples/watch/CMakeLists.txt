@@ -26,21 +26,23 @@ add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/
                scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
                scenarios/messages.cpp scenarios/buttons.cpp
                scenarios/music.cpp scenarios/running.cpp scenarios/agenda.cpp scenarios/wifi.cpp scenarios/rest.cpp
-               scenarios/settings.cpp scenarios/restart.cpp)
+               scenarios/settings.cpp scenarios/restart.cpp scenarios/calls.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
 set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_battery face_steps face_unknown face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
     launcher_finger_way launcher_tap launcher_memory map_place map_tiles map_drag map_here map_zoom map_menu map_names map_dark
     map_edges map_pinch map_twist map_route route_on_the_map route_and_back route_followed route_missing route_choices message_dismiss message_arrives message_list
-    message_mute button_readable message_way_back message_over_torch message_long
+    message_silent button_readable message_way_back message_over_torch message_long
     music_pause_and_next music_previous music_volume music_goes_on music_none
     running_song running_paused running_all
     agenda_passes agenda_lengths agenda_midnight agenda_empty agenda_polish agenda_now
     wifi_join wifi_refused wifi_wrong_group wifi_open_and_forget wifi_off
     rest_arm rest_touch rest_bezel rest_message rest_torch rest_alarm rest_timer rest_pairing
     rest_levels
-    restart_tap restart_short_hold restart_hold restart_interrupted restart_bezel)
-add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios} settings_set settings_kept)
+    restart_tap restart_short_hold restart_hold restart_interrupted restart_bezel
+    call_tile call_motor call_alarm_blink call_alarm_sound call_timer_both)
+add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios} settings_set settings_kept
+                                              settings_was_muted settings_was_loud)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   set(runs ${CMAKE_CURRENT_BINARY_DIR}/scenario_runs)
@@ -62,6 +64,24 @@ if(Python3_FOUND)
   endforeach()
   set_tests_properties(watch_scenario_settings_set PROPERTIES FIXTURES_REQUIRED no_settings FIXTURES_SETUP settings_set)
   set_tests_properties(watch_scenario_settings_kept PROPERTIES FIXTURES_REQUIRED settings_set)
+  # The store of an earlier watch, which had a mute: muted, and then what the wearer chose after; and not muted.
+  foreach(was muted loud)
+    set(old ${runs}/settings_was_${was}.txt)
+    add_test(NAME watch_settings_old_${was}
+             COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/stored_${was}.txt ${old})
+    set_tests_properties(watch_settings_old_${was} PROPERTIES FIXTURES_SETUP old_${was})
+    add_test(NAME watch_scenario_settings_was_${was}
+             COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
+                     --log ${runs}/settings_was_${was}.log
+                     --run $<TARGET_FILE:watch_scenarios> --kept ${old} settings_was_${was})
+    set_tests_properties(watch_scenario_settings_was_${was} PROPERTIES FIXTURES_REQUIRED old_${was})
+  endforeach()
+  add_test(NAME watch_scenario_settings_mute_put_off
+           COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
+                   --log ${runs}/settings_mute_put_off.log
+                   --run $<TARGET_FILE:watch_scenarios> --kept ${runs}/settings_was_muted.txt settings_was_loud)
+  set_tests_properties(watch_scenario_settings_was_muted PROPERTIES FIXTURES_SETUP chose_again)
+  set_tests_properties(watch_scenario_settings_mute_put_off PROPERTIES FIXTURES_REQUIRED "old_muted;chose_again")
 endif()
 # The list of sample texts that a board's build refuses is written from the sources: this fails for sample
 # code that is not marked as such (sample_texts.cmake).

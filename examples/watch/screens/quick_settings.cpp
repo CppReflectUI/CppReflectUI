@@ -18,7 +18,9 @@
 #include <crui/shown.hpp>
 #include <crui/task.hpp>
 
+#include <iterator>
 #include <type_traits>
+#include <utility>
 
 namespace watch {
 namespace {
@@ -62,6 +64,22 @@ constinit crui::computed rests_when{
   kept.rests
 };
 
+// How an alarm and a timer call: a speaker that is crossed out while the choice has no sound.
+constinit crui::computed call_sounds{
+  [](call_by way) { return calls_by(way, call_by::sound); }, call_way
+};
+constinit crui::computed call_silent{[](bool sounds) { return !sounds; }, call_sounds};
+// The words in the order of the numbers of call_by.
+constexpr const char* call_words[] = {
+  "SOUND", "BLINK", "BOTH", "BUZZ", "S + BUZZ", "B + BUZZ", "ALL"
+};
+static_assert(
+  std::size(call_words) == std::to_underlying(call_by::everything), "each way has its word"
+);
+constinit crui::computed call_said{
+  [](call_by way) { return call_words[std::to_underlying(way) - 1]; }, call_way
+};
+
 // How long the finger has stayed on RESTART, and the ring that shows it: there is none while nobody
 // holds the tile.
 constexpr crui::counter whole_ring{100};
@@ -82,7 +100,12 @@ constexpr auto tiles = crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
     tile<kept.phone>(crui::icon<"bluetooth">({.style = control_icons}), "PHONE"),
     tile<kept.popups>(crui::icon<"bell">({.style = control_icons}), "POP-UPS"),
-    tile<kept.muted>(crui::icon<"speaker-slash">({.style = control_icons}), "MUTE")
+    crui::button(
+      {.style = crui::look<"tile">, .on_clicked = &next_call},
+      crui::icon<"speaker-high">({.hidden = crui::bind(call_silent), .style = control_icons}),
+      crui::icon<"speaker-slash">({.hidden = crui::bind(call_sounds), .style = control_icons}),
+      crui::label({.text = crui::bind(call_said), .style = label_text})
+    )
   ),
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
