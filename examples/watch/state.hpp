@@ -115,6 +115,16 @@ inline constexpr crui::counter longest_timer{60};  // minutes
 inline constexpr crui::counter most_glasses{12};
 inline constexpr int last_day = 100'000;  // in days since 1970: past the year 2200
 
+// How many times the wearer has asked for the watch to start anew: the platform follows it and restarts
+// what it runs on. The settings stay, so a platform with a store saves them first.
+inline constinit crui::state restarts_asked{crui::counter{0}};
+
+// Asks for the restart, and shows the face, as a watch that has just started does.
+inline void ask_for_a_restart() {
+  restarts_asked.update([](crui::counter n) { return crui::counter{n.value + 1}; });
+  show_the_face();
+}
+
 // How large the map writes the names of its streets, as a multiple of how the tiles have them.
 enum class map_names { as_drawn, half_again, twice };
 
