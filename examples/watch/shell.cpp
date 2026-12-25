@@ -126,11 +126,51 @@ crui::task<> light_the_calls() {
   }
 }
 
+// Whether the wearer chose to see the call that waits now: an alarm, or a timer whose time is up.
+bool a_call_blinks() {
+  return calls_by(kept.call.get(), call_by::blink) && (alarm_calls.get() || timer_calls.get());
+}
+auto a_blink_changes() {
+  return crui::first(
+    crui::changed(alarm_calls), crui::changed(timer_calls), crui::changed(kept.call)
+  );
+}
+
+// The panel turns over between its two lights until the call is answered. The light stays on all that
+// time, because light_the_calls holds it.
+crui::task<> blink_the_calls() {
+  for (;;) {
+    while (!a_call_blinks()) co_await a_blink_changes();
+    blink = blink_light::full;
+    while (a_call_blinks()) {
+      const auto woke = co_await crui::first(
+        crui::sleep(*tok.duration.blink),
+        crui::changed(alarm_calls),
+        crui::changed(timer_calls),
+        crui::changed(kept.call)
+      );
+      // Only the time turns the light over: a change that leaves the call blinking does not.
+      if (woke == 0)
+        blink = blink.get() == blink_light::full ? blink_light::low : blink_light::full;
+    }
+    blink = blink_light::none;
+  }
+}
+
+// An earlier watch had a mute in place of a way to call. A watch that was muted stays silent: it calls with
+// a blink. The old switch is then put off, so that the wearer's later choice holds.
+void keep_the_mute() {
+  if (!kept.muted.get()) return;
+  kept.call  = call_by::blink;
+  kept.muted = false;
+}
+
 }  // namespace
 
 // The frame lives as long as the program. Its pages come from LVGL's heap: one block for two of
 // them, since the shell cannot see their size.
 bool start(crui::obj screen) {
+  keep_the_mute();
   set_map_names(kept.street_names.get());
   set_the_timer();
   watch_for_the_alarm();
@@ -140,11 +180,17 @@ bool start(crui::obj screen) {
   static auto over   = crui::mount<pairing>(screen);   // and the code over both
   rest.start(crui::display_of(screen));
   const bool lights = crui::spawn(light_the_calls(), screen);
-  return static_cast<bool>(frame) && static_cast<bool>(swipes) && static_cast<bool>(over) && lights;
+  const bool blinks = crui::spawn(blink_the_calls(), screen);
+  return static_cast<bool>(frame) && static_cast<bool>(swipes) && static_cast<bool>(over) &&
+         lights && blinks;
 }
 
-bool rings_now() { return !kept.muted.get() && (alarm_rings() || timer_is_up()); }
+bool rings_now() { return !speaker_silent() && (alarm_rings() || timer_is_up()); }
 
-bool take_a_chime() { return std::exchange(chime_waits, false) && !kept.muted.get(); }
+bool vibrates_now() {
+  return calls_by(call_way.get(), call_by::vibration) && (alarm_rings() || timer_is_up());
+}
+
+bool take_a_chime() { return std::exchange(chime_waits, false) && !speaker_silent(); }
 
 }  // namespace watch

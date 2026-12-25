@@ -6,6 +6,7 @@
 #include "design/design.hpp"
 #include "guidance.hpp"
 
+#include <crui/computed.hpp>
 #include <crui/crui.hpp>
 #include <crui/keep.hpp>
 #include <crui/navigator.hpp>
@@ -128,14 +129,41 @@ inline void ask_for_a_restart() {
 // How large the map writes the names of its streets, as a multiple of how the tiles have them.
 enum class map_names { as_drawn, half_again, twice };
 
+// How an alarm, or a timer whose time is up, calls the wearer. The numbers are bits (sound 1, blink 2,
+// vibration 4), and what a store keeps. The ways with vibration are offered only on a platform with a motor.
+enum class call_by {
+  sound               = 1,
+  blink               = 2,
+  sound_and_blink     = 3,
+  vibration           = 4,
+  sound_and_vibration = 5,
+  blink_and_vibration = 6,
+  everything          = 7
+};
+
+inline constexpr bool calls_by(call_by way, call_by part) {
+  return (std::to_underlying(way) & std::to_underlying(part)) != 0;
+}
+
+// What the wearer's choice means on a platform: without a motor its vibration is left out, and a choice
+// that was vibration alone is sound.
+inline constexpr call_by offered(call_by chosen, bool motor) {
+  if (motor) return chosen;
+  const int left = std::to_underlying(chosen) & std::to_underlying(call_by::sound_and_blink);
+  return left == 0 ? call_by::sound : static_cast<call_by>(left);
+}
+
+// Whether the platform has a motor that vibrates: it says so before the watch starts.
+inline constinit crui::state has_motor{false};
+
 // What the wearer has set, and what outlives a restart: a platform with a store gives it to a crui::keeper
 // before the watch starts. A value that starts anew each time (the torch, a stopwatch that runs, the breaths)
 // is a state elsewhere. The platform follows some of them: the link to the phone, how bright the panel is, and
-// the speaker, which is silent while `muted` is on.
+// the speaker, which speaker_silent() says to keep quiet.
 struct settings {
   crui::state_between<crui::counter, 0, loudest.value> volume{crui::counter{40}};
-  crui::state<bool> muted{false};
-  crui::state<bool> popups{true};  // a new notification shows at once
+  crui::state<call_by> call{call_by::sound};  // how an alarm and a timer call
+  crui::state<bool> popups{true};             // a new notification shows at once
   crui::state<bool> phone{true};
   crui::state_between<crui::counter, 1, brightest.value> brightness{brightest};
   crui::state<crui::rest_when> rests{crui::rest_when::away};  // when the screen goes dark
@@ -147,9 +175,23 @@ struct settings {
   crui::state_between<crui::counter, 0, last_day> glasses_day{crui::counter{0}};
   crui::state<map_names> street_names{map_names::as_drawn};
   crui::state<travel> goes{travel::on_foot};  // how the wearer goes on a route
+  crui::state<bool> muted{false};             // of an earlier watch: read once, see keep_the_mute()
   crui::state<bool> map_dark{false};          // the map is drawn with its lightness inverted
 };
 inline constinit settings kept;
+
+// How the watch calls now: the wearer's choice, as far as the platform can do it.
+inline constinit crui::computed call_way{&offered, kept.call, has_motor};
+
+// A watch that calls without sound keeps its speaker quiet: no chime either, and no song.
+inline bool speaker_silent() { return !calls_by(call_way.get(), call_by::sound); }
+
+// The next way the platform can do, round.
+inline void next_call() {
+  const call_by last = has_motor.get() ? call_by::everything : call_by::sound_and_blink;
+  const call_by now  = call_way.get();
+  kept.call = now == last ? call_by::sound : static_cast<call_by>(std::to_underlying(now) + 1);
+}
 
 // A notification that is shown at once asks for a chime, which the platform takes.
 inline constinit bool chime_waits = false;
@@ -181,8 +223,13 @@ inline constinit crui::screen_rest rest{{
   .off_after = *tok.duration.rest_off,
 }};
 
+// What the panel does for a call that blinks: nothing, or one of its two lights.
+enum class blink_light { none, full, low };
+inline constinit crui::state blink{blink_light::none};
+
 // How bright the panel is, in percent: the level of the wearer, all it has while the torch is lit, the
-// dimmest level while the screen begins to rest, and nothing once it is off.
+// dimmest level while the screen begins to rest, and nothing once it is off. While a call blinks it is all
+// it has and the dimmest in turn.
 inline constexpr crui::percent light_of_level[] = {
   crui::percent{static_cast<int>(*tok.brightness.low)},
   crui::percent{static_cast<int>(*tok.brightness.middle)},
@@ -190,14 +237,16 @@ inline constexpr crui::percent light_of_level[] = {
 };
 static_assert(std::size(light_of_level) == brightest.value, "each level has its light");
 inline constinit crui::computed panel_light{
-  [](crui::counter level, bool torch, crui::screen_light light) {
+  [](crui::counter level, bool torch, crui::screen_light light, blink_light flashes) {
     if (light == crui::screen_light::off) return crui::percent{0};
-    if (light == crui::screen_light::dim) return light_of_level[0];
-    return torch ? light_of_level[brightest.value - 1] : light_of_level[level.value - 1];
+    if (light == crui::screen_light::dim || flashes == blink_light::low) return light_of_level[0];
+    const bool all = torch || flashes == blink_light::full;
+    return all ? light_of_level[brightest.value - 1] : light_of_level[level.value - 1];
   },
   kept.brightness,
   torch_on,
-  rest.level()
+  rest.level(),
+  blink
 };
 
 // Louder by `steps` steps, or quieter when it is negative, between silence and the loudest.

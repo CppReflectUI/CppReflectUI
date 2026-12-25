@@ -93,7 +93,8 @@ std::vector<entry> every_scenario() {
         wifi_scenarios(),
         rest_scenarios(),
         settings_scenarios(),
-        restart_scenarios()})
+        restart_scenarios(),
+        call_scenarios()})
     all.insert(all.end(), journey.begin(), journey.end());
   return all;
 }

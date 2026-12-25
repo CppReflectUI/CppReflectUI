@@ -1,5 +1,5 @@
 // A message: the list the phone keeps, one that arrives over the open screen, the list's end and the
-// mute. The phone's part, a message that arrives or is cleared, is played by the scenario.
+// silent watch. The phone's part, a message that arrives or is cleared, is played by the scenario.
 
 #include "scenarios.hpp"
 
@@ -114,26 +114,26 @@ crui::task<> the_list_keeps_the_newest(crui::scenario& s, stage on) {
   s.done();
 }
 
-crui::task<> the_mute_keeps_it_silent(crui::scenario& s, stage on) {
+crui::task<> a_silent_watch_takes_no_chime(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   take_a_chime();
   s.step("A message arrives");
   receive({message_id{200}, "NEWS", "A CHIME", ""}, true);
   s.expect("It asks for one chime", take_a_chime() && !take_a_chime());
-  s.step("Put it away, swipe down and tap MUTE");
+  s.step("Put it away, swipe down and tap SOUND");
   put_message_away();
   co_await crui::sleep(settled);
   co_await pull_down(on);
-  co_await tap_on(s, on, "MUTE");
-  s.expect("The watch is muted", kept.muted.get());
+  co_await tap_on(s, on, "SOUND");
+  s.expect("Calls blink, with no sound", kept.call.get() == call_by::blink);
   s.step("Another message arrives");
   receive({message_id{201}, "NEWS", "NO CHIME", ""}, true);
   s.expect("It asks for no chime", !take_a_chime());
   s.expect("And nothing rings", !rings_now());
   put_message_away();
   co_await crui::sleep(settled);
-  s.step("Switch the mute off");
-  kept.muted = false;
+  s.step("Give calls their sound back");
+  kept.call = call_by::sound;
   s.expect("Nothing rings", !rings_now());
   s.done();
 }
@@ -240,7 +240,9 @@ constexpr entry journeys[] = {
   {"message_dismiss", "The wearer dismisses a message", &a_message_is_dismissed},
   {"message_arrives", "A message arrives over the open screen", &a_message_arrives},
   {"message_list", "The list keeps the newest eight", &the_list_keeps_the_newest},
-  {"message_mute", "The mute keeps the watch silent", &the_mute_keeps_it_silent},
+  {"message_silent",
+   "A watch that blinks without sound takes no chime",
+   &a_silent_watch_takes_no_chime},
   {"message_way_back", "The way back past a message", &the_way_back_past_a_message},
   {"message_long", "A message longer than the screen", &a_long_message_is_read},
   {"message_over_torch", "A message over the torch", &the_torch_under_a_message},
