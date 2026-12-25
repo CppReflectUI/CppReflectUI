@@ -35,6 +35,7 @@
 - `examples/watch` on the ESP32-S3 board says how it started as the scenario `start`, and `tools/esp32s3-install.sh` installs it and fails when a part did not start or the chip's own RAM is short
 - `tools/section_budget.py`: fails when sections of a program take more memory than a budget
 - `tools/scenario_report.py --port <serial port>` reads the scenarios of a device from its console, with `--restart`, `--seconds` and `--until <scenario>`; only the lines of scenarios are taken from it
+- `examples/watch` on the ESP32-S3 board: with the picture turned, a dark line some twenty lines above the lower edge and a coloured line at the edge are gone. A strip of a frame crossed the last line of the panel's memory, and the controller went on at the strip's first line
 - `examples/watch`: the agenda shows a real calendar. The platform tells its entries and the time (`watch::set_calendar`, `watch::set_wall_time`), a row says how long the running entry still takes and when the next one begins, and a watch with no calendar says so. On the ESP32-S3 board the entries come from a calendar link (iCalendar over HTTPS), which `tools/board_calendar.py` sends to the watch
 - `crui::bind(&row::field)`: a field of a row may be a `crui::length`, as the value of a state may, so a row says how wide a part of it is
 - `tools/board_soak.py`: leaves a board running for a time, moves a finger over it through its console, and fails when it restarted, crashed or fell silent; it follows one number of the console, such as free memory, and prints counts only
