@@ -5,7 +5,7 @@ A watch on a round display of 466 px, built from the mock-up in [design/watch](.
 | Screen | Picture | What the bezel does |
 |---|---|---|
 | Watch face | ![The watch face](../../docs/media/watch-face.png) | A turn is the volume at once, and shows its ring. While a song, the timer or the stopwatch runs, a tile for each takes the place of the numbers, and a press opens its screen |
-| Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the seven tiles, a press presses the focused one: the link to the phone, whether a notification shows at once, the mute of the speaker, the torch, the panel's brightness, the Wi-Fi, when the screen goes dark |
+| Quick settings | ![The quick settings](../../docs/media/watch-quick-settings.png) | A turn moves the focus among the eight tiles, a press presses the focused one: the link to the phone, whether a notification shows at once, the mute of the speaker, the torch, the panel's brightness, the Wi-Fi, when the screen goes dark, RESTART (a hold of 1.5 s) |
 | Volume | ![The volume ring](../../docs/media/watch-volume.png) | A turn is one step of the volume, 5 % |
 | Launcher | ![The launcher](../../docs/media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Map menu | ![The menu of the map: HERE, NORTH and ROUTE, the three sizes of the street names, and DARK](../../docs/media/watch-map-menu.png) | Nothing |

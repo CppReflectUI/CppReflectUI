@@ -17,7 +17,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Screen | Picture | What the bezel does |
 |---|---|---|
 | Watch face | ![The watch face](media/watch-face.png) | A turn is the volume at once, and shows its ring |
-| Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one |
+| Quick settings | ![The quick settings](media/watch-quick-settings.png) | A turn moves the focus among the tiles, a press presses the focused one; RESTART takes a hold |
 | Volume | ![The volume ring](media/watch-volume.png) | A turn is one step of the volume |
 | Launcher | ![The launcher](media/watch-applications.png) | A turn brings the next application to the centre, a press opens it |
 | Map | ![A map of a town, a dot at its centre](media/watch-map.png) | Nothing; a finger moves the map, two fingers size and turn it, a double tap brings it nearer, the bezel changes the zoom, and a finger that stays still opens the map's menu |
@@ -48,7 +48,9 @@ A rotary encoder is the bezel, and a pointer is the finger.
 The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next.
 A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge goes back from every screen.
 On the face that swipe brings the launcher, which a swipe down from the top edge sends back too. An application takes the launcher's place, so the way back from it is the face; a message comes over the open screen, so the way back from it is that screen.
-The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, how bright the panel is, the Wi-Fi, and when the screen goes dark.
+The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, how bright the panel is, the Wi-Fi, when the screen goes dark, and RESTART.
+
+RESTART does nothing on a tap. A finger, or the button of the bezel, stays on it for 1.5 s while the ring of the face fills (`crui::hold`), and lifting it earlier empties the ring. The pages then count the request in `watch::restarts_asked` and show the face; the platform follows the state. The ESP32-S3 board writes the changed settings and takes the power off the whole board and gives it back, or restarts the processor alone when the power chip does not take it. On the desk nothing restarts: the state and the face are what shows it.
 While the arm is down the screen rests: it dims to the lowest brightness at once, and ten seconds later it is off. It comes back when the wrist turns up, on a touch, a turn or a press of the bezel, which do nothing else on a dark screen, and for a notification that pops up. An alarm, a timer whose time is up and the code of a phone that pairs bring it back too, and it stays lit until the wearer has answered. The tile says RAISE for that, + STILL when the screen also rests after a minute in which the watch lay still, and REST OFF when it never does. The open page stays, and besides these three only the torch keeps its light. [A screen that rests](screen-rest.md) says how. On the desk's window the keys A, S and L stand for the sensor: the arm is down, the watch lies still, the wearer looks. On the board the motion chip says it, read five times a second, and a tool that drives the board says it over the console (`wrist:looked` of `tools/board_screen.py`)
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source. The face shows the temperature and the sky's name too, and a press there opens the page. Until a platform calls it, both say that no weather is known; on the desk `set_sample_weather` tells an invented one.
@@ -307,6 +309,16 @@ inline constexpr int minutes_a_day = 24 * 60;
 inline constexpr crui::counter longest_timer{60};  // minutes
 inline constexpr crui::counter most_glasses{12};
 inline constexpr int last_day = 100'000;  // in days since 1970: past the year 2200
+
+// How many times the wearer has asked for the watch to start anew: the platform follows it and restarts
+// what it runs on. The settings stay, so a platform with a store saves them first.
+inline constinit crui::state restarts_asked{crui::counter{0}};
+
+// Asks for the restart, and shows the face, as a watch that has just started does.
+inline void ask_for_a_restart() {
+  restarts_asked.update([](crui::counter n) { return crui::counter{n.value + 1}; });
+  show_the_face();
+}
 
 // How large the map writes the names of its streets, as a multiple of how the tiles have them.
 enum class map_names { as_drawn, half_again, twice };
