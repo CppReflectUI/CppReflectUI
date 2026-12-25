@@ -15,7 +15,6 @@
 #include <crui/options.hpp>
 #include <crui/units.hpp>
 
-#include <algorithm>
 #include <array>
 #include <span>
 #include <concepts>

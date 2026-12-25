@@ -5,7 +5,6 @@
 
 #include <crui/detail/api.hpp>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <meta>
