@@ -91,6 +91,14 @@
       "tests": "^keep$|^keep_violation|^example_keep|fail_keep_|fail_state_between_|fail_missing_header_keeper$",
       "targets": "keep example_keep"
     },
+    "include/crui/screen_rest.hpp": {
+      "tests": "^screen_rest$|screen_rest_violation|fail_screen_rest_|fail_missing_header_screen_rest$",
+      "targets": "screen_rest"
+    },
+    "include/crui/detail/input_guard.hpp": {
+      "tests": "^screen_rest$|^pointer$|^touch$|^encoder",
+      "targets": "screen_rest pointer touch encoder encoder_internals"
+    },
     "include/crui/navigator.hpp": {
       "tests": "^navigator$|^example_navigation$|navigator_violation|fail_navigator_|fail_missing_header_navigator$|fail_missing_header_swipe_from$|^contrast$",
       "targets": "navigator example_navigation contrast"
@@ -160,12 +168,12 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/crui/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^dragged_two$|^touch$|^signal_gesture$|^pointer_parts|^scenario$|^navigator$|^watch_page_memory$",
-      "targets": "pointer window_app app_loop concepts gesture dragged dragged_two touch signal_gesture pointer_parts scenario navigator"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^dragged_two$|^touch$|^signal_gesture$|^pointer_parts|^scenario$|^navigator$|^watch_page_memory$|^screen_rest$",
+      "targets": "pointer window_app app_loop concepts gesture dragged dragged_two touch signal_gesture pointer_parts scenario navigator screen_rest"
     },
     "include/crui/encoder.hpp": {
-      "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$|^watch_page_memory$",
-      "targets": "encoder encoder_internals"
+      "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$|^watch_page_memory$|^screen_rest$",
+      "targets": "encoder encoder_internals screen_rest"
     },
     "include/crui/detail/input_queue.hpp": {
       "tests": "^input_queue$|input_queue_violation|^pointer$|^encoder$|^window_app$",
@@ -276,8 +284,8 @@
       "targets": "watchers app_loop"
     },
     "include/crui/display.hpp": {
-      "tests": "^app_loop$|^app_loop_violation_|^application$|^theme_follow$|^theme_follow_violation_|^theme_restyle$|^shown_pictures$|^whole_frames$|^fail_pictures_|^fail_kept_frames_|^fail_display_band_panel_without_pixels$|^fail_display_frame_temporary_panel$|^fail_pointer_temporary_display$",
-      "targets": "app_loop application theme_follow theme_restyle shown_pictures whole_frames"
+      "tests": "^app_loop$|^app_loop_violation_|^application$|^theme_follow$|^theme_follow_violation_|^theme_restyle$|^shown_pictures$|^whole_frames$|^fail_pictures_|^fail_kept_frames_|^fail_display_band_panel_without_pixels$|^fail_display_frame_temporary_panel$|^fail_pointer_temporary_display$|^screen_rest$",
+      "targets": "app_loop application theme_follow theme_restyle shown_pictures whole_frames screen_rest"
     },
     "include/crui/dump.hpp": {
       "tests": "^agent_kit$|^runtime_ui$|^fail_dump_loaded_not_a_sink$|^fail_dump_not_a_sink$",
@@ -408,12 +416,12 @@
       "targets": "gesture gesture_internals dragged dragged_internals dragged_two touch signal_gesture"
     },
     "include/crui/touch.hpp": {
-      "tests": "^touch_violation_|^touch$|^dragged_two$|fail_touch_|fail_missing_header_touch$",
-      "targets": "touch dragged_two"
+      "tests": "^touch_violation_|^touch$|^dragged_two$|fail_touch_|fail_missing_header_touch$|^screen_rest$",
+      "targets": "touch dragged_two screen_rest"
     },
     "include/crui/detail/fingers.hpp": {
-      "tests": "^touch$|^dragged_two$|^dragged_two_violation_",
-      "targets": "touch dragged_two"
+      "tests": "^touch$|^dragged_two$|^dragged_two_violation_|^screen_rest$",
+      "targets": "touch dragged_two screen_rest"
     },
     "include/crui/detail/pinch.hpp": {
       "tests": "^pinch$|^dragged_two$",

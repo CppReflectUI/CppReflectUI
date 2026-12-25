@@ -25,7 +25,8 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
                scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
                scenarios/messages.cpp scenarios/buttons.cpp
-               scenarios/music.cpp scenarios/running.cpp scenarios/agenda.cpp scenarios/wifi.cpp scenarios/settings.cpp)
+               scenarios/music.cpp scenarios/running.cpp scenarios/agenda.cpp scenarios/wifi.cpp scenarios/rest.cpp
+               scenarios/settings.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
 set(scenarios face_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_battery face_steps face_unknown face_swipe_back
     launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
@@ -35,7 +36,8 @@ set(scenarios face_quick_settings face_torch face_volume face_volume_buttons fac
     music_pause_and_next music_previous music_volume music_goes_on music_none
     running_song running_paused running_all
     agenda_passes agenda_lengths agenda_midnight agenda_empty agenda_polish agenda_now
-    wifi_join wifi_refused wifi_wrong_group wifi_open_and_forget wifi_off)
+    wifi_join wifi_refused wifi_wrong_group wifi_open_and_forget wifi_off
+    rest_arm rest_touch rest_bezel rest_message rest_torch rest_levels)
 add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios} settings_set settings_kept)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)

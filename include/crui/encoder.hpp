@@ -32,6 +32,7 @@
 
 #include <crui/detail/missing.hpp>
 #include <crui/detail/focus.hpp>
+#include <crui/detail/input_guard.hpp>
 #include <crui/detail/input_queue.hpp>
 #include <crui/display.hpp>
 #include <crui/props.hpp>
@@ -218,7 +219,8 @@ class encoder<Capacity> {
   lv_indev_t* raw_;
   detail::input_queue<detail::encoder_sample, Capacity, detail::merge_turns> queue_{};
   bool down_ = false;  // the button, as the newest sample LVGL took has it
-  bool lost_ = false;  // this press began with nothing in sight to press
+  bool lost_ = false;  // this press reaches no widget: it woke a resting screen, or nothing was in sight to press
+  detail::guarded_press press_{};
 
   void* feeder_ = nullptr;
   void (*detach_)(void* feeder, encoder_feed) = nullptr;
@@ -232,18 +234,24 @@ class encoder<Capacity> {
     auto& self = *static_cast<encoder*>(lv_indev_get_driver_data(raw));
     detail::encoder_sample now{0, self.down_};
     if (auto next = self.queue_.pop()) now = *next;
-    if (now.down && !self.down_) self.lost_ = !detail::focus_in_sight(lv_indev_get_group(raw));
-    self.down_ = now.down;
+    self.see_the_button(now.down);
     data->state = now.down && !self.lost_ ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
     data->key = LV_KEY_ENTER;
     data->continue_reading = !self.queue_.empty();
-    if (now.steps == 0) return;
+    if (now.steps == 0 || !detail::turn_passes(raw)) return;
     if (lv_obj_t* taker = detail::turn_taker(lv_indev_get_display(raw))) {
       std::int32_t steps = now.steps;
       lv_obj_send_event(taker, LV_EVENT_ROTARY, &steps);  // may delete widgets: nothing of them after this line
     } else {
       data->enc_diff = detail::whole_steps(now.steps);
     }
+  }
+
+  void see_the_button(bool down) {
+    const bool begins = down && !down_;
+    const bool passes = press_.pass(raw_, down);
+    if (begins) lost_ = !passes || !detail::focus_in_sight(lv_indev_get_group(raw_));
+    down_ = down;
   }
 
   static bool feed_of(void* self, std::int32_t steps, bool down) { return static_cast<encoder*>(self)->feed(steps, down); }
@@ -281,6 +289,7 @@ class encoder<Capacity> {
 
   ~encoder() {
     if (detach_ != nullptr) detach_(feeder_, handle());
+    press_.let_go();
     lv_indev_delete(raw_);
   }
 

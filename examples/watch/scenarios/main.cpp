@@ -91,6 +91,7 @@ std::vector<entry> every_scenario() {
         running_scenarios(),
         agenda_scenarios(),
         wifi_scenarios(),
+        rest_scenarios(),
         settings_scenarios()})
     all.insert(all.end(), journey.begin(), journey.end());
   return all;

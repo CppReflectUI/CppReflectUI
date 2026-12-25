@@ -28,6 +28,7 @@
 
 #include <crui/detail/missing.hpp>
 #include <crui/display.hpp>
+#include <crui/detail/input_guard.hpp>
 #include <crui/detail/input_queue.hpp>
 
 #include <lvgl/lvgl.h>
@@ -181,6 +182,8 @@ template <std::size_t Capacity>
 class pointer<Capacity> : public detail::pointer_device {
   detail::input_queue<pointer_sample, Capacity, detail::merge_pointer_moves> queue_{};
   pointer_sample last_{};
+  pointer_sample told_{};  // what LVGL was told last: a press that only wakes a resting screen is not
+  detail::guarded_press press_{};
 
   void* feeder_ = nullptr;
   void (*detach_)(void* feeder, pointer_feed) = nullptr;
@@ -188,7 +191,8 @@ class pointer<Capacity> : public detail::pointer_device {
   static void read(lv_indev_t* raw, lv_indev_data_t* data) {
     auto& self = self_of<pointer>(raw);
     if (auto next = self.queue_.pop()) self.last_ = *next;
-    report(*data, self.last_);
+    if (self.press_.pass(raw, self.last_.state == contact::pressed)) self.told_ = self.last_;
+    report(*data, self.told_);
     data->continue_reading = !self.queue_.empty();
   }
 
@@ -253,8 +257,15 @@ class pointer<Capacity> : public detail::pointer_device {
 template <>
 class pointer<0> : public detail::pointer_device {
   pointer_sample (*ask_)();
+  pointer_sample told_{};
+  detail::guarded_press press_{};
 
-  static void read(lv_indev_t* raw, lv_indev_data_t* data) { report(*data, self_of<pointer>(raw).ask_()); }
+  static void read(lv_indev_t* raw, lv_indev_data_t* data) {
+    auto& self = self_of<pointer>(raw);
+    const pointer_sample now = self.ask_();
+    if (self.press_.pass(raw, now.state == contact::pressed)) self.told_ = now;
+    report(*data, self.told_);
+  }
 
  public:
   pointer(display& screen, pointer_sample (*ask)())

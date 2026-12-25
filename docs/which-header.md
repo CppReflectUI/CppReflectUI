@@ -37,6 +37,7 @@ The table is written from what each header declares, read by reflection (`docs/r
 | `<crui/resolver.hpp>` | `crui::resolved_tokens` |
 | `<crui/runtime.hpp>` | `crui::load_error`, `crui::load_failure`, `crui::runtime` |
 | `<crui/scaled_font.hpp>` | `crui::scaled_font` |
+| `<crui/screen_rest.hpp>` | `crui::attention`, `crui::rest_options`, `crui::rest_when`, `crui::screen_hold`, `crui::screen_light`, `crui::screen_rest` |
 | `<crui/shown.hpp>` | `crui::page`, `crui::page_of`, `crui::shown`, `crui::transition`, `crui::when` |
 | `<crui/theme.hpp>` | `crui::theme` |
 | `<crui/touch.hpp>` | `crui::touch`, `crui::touch_feed`, `crui::touch_feeder` |

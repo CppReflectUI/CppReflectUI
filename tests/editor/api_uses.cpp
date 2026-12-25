@@ -33,6 +33,7 @@
 #include <crui/shown.hpp>
 #include <crui/keep.hpp>
 #include <crui/navigator.hpp>
+#include <crui/screen_rest.hpp>
 #include <crui/signal.hpp>
 #include <crui/signal_lamps.hpp>
 #include <crui/signal_gesture.hpp>
@@ -544,6 +545,29 @@ void keep_settings() {
   all_kept.volume = crui::counter{50};
   all_kept.volume.update([](crui::counter v) { return v; });
   static_cast<void>(keeps.save() && keeps_soon.save());
+}
+
+// crui::screen_rest: a screen that dims and goes off while nobody looks at it.
+constinit crui::state<crui::rest_when> rests_when{crui::rest_when::away};
+constinit crui::state<bool> a_torch{false};
+constinit crui::screen_rest rest{{.when = rests_when, .lit_while = a_torch, .lit_for = 10 * crui::sec, .still_for = 60 * crui::sec,
+                                   .off_after = 10 * crui::sec, .goes_off = true}};
+constinit crui::screen_rest rests_as_it_comes;
+static_assert(std::same_as<decltype(rest), crui::screen_rest<>>);
+constinit crui::computed panel_share{
+    [](crui::screen_light now) { return now == crui::screen_light::lit ? 100 * pct : now == crui::screen_light::dim ? 15 * pct : 0 * pct; },
+    rest.level()};
+void let_it_rest(crui::display& screen) {
+  constexpr crui::rest_options only_dims{.when = crui::rest_when::away_or_still, .goes_off = false};
+  crui::screen_rest dims{only_dims};
+  rest.start(screen);
+  rest.set_attention(crui::attention::away);
+  rest.pretend(crui::attention::looked_at);
+  rest.stop_pretending();
+  rest.wake();
+  rest.wake(5 * crui::sec);
+  const crui::screen_hold lit = rest.hold();
+  static_cast<void>(rest.started() && dims.level().get() == crui::screen_light::lit && rests_as_it_comes.started());
 }
 
 // crui::navigator: the screens with a history.

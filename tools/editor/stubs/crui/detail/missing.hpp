@@ -285,6 +285,12 @@ class keeper {
   keeper(Store&, S&) {};
 };
 
+// crui/screen_rest.hpp
+template <class O = override>
+class screen_rest {
+  static_assert(detail::header_missing<O>, "crui::screen_rest is in <crui/screen_rest.hpp>: add #include <crui/screen_rest.hpp>");
+};
+
 // crui/navigator.hpp
 template <class E>
 class navigator {

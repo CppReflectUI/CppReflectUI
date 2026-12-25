@@ -31,5 +31,6 @@
 #include <crui/resolver.hpp>
 #include <crui/runtime.hpp>
 #include <crui/scaled_font.hpp>
+#include <crui/screen_rest.hpp>
 #include <crui/theme.hpp>
 #include <crui/touch.hpp>

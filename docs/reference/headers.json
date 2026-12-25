@@ -34,6 +34,7 @@
   "crui/resolver.hpp": ["resolved_tokens"],
   "crui/runtime.hpp": ["runtime", "load_error", "load_failure"],
   "crui/scaled_font.hpp": ["scaled_font", "bind"],
+  "crui/screen_rest.hpp": ["screen_rest", "attention", "screen_light", "rest_when", "rest_options", "screen_hold"],
   "crui/shown.hpp": ["shown", "when", "page", "page_of", "transition"],
   "crui/state.hpp": ["state_value", "bind"],
   "crui/style.hpp": ["style_value", "style", "on", "text_ground", "contrast_unchecked", "touch_unchecked", "font_holds", "glyphs_unchecked"],

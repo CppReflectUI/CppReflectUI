@@ -81,6 +81,7 @@ inline constexpr fallback fallbacks[] = {
     {"shown"sv, "crui/shown.hpp"sv},         {"when"sv, "crui/shown.hpp"sv},
     {"keeper"sv, "crui/keep.hpp"sv},
     {"navigator"sv, "crui/navigator.hpp"sv}, {"swipe_from"sv, "crui/navigator.hpp"sv},
+    {"screen_rest"sv, "crui/screen_rest.hpp"sv},
     {"swiped"sv, "crui/gesture.hpp"sv},      {"hold"sv, "crui/gesture.hpp"sv},
     {"dragged"sv, "crui/gesture.hpp"sv},
     {"encoder"sv, "crui/encoder.hpp"sv},     {"turned"sv, "crui/encoder.hpp"sv},
@@ -276,6 +277,12 @@ class navigator {
 template <class... A>
   requires detail::not_read<"crui/navigator.hpp", A...>
 void swipe_from(A&&...) = delete("crui::swipe_from is in <crui/navigator.hpp>: add #include <crui/navigator.hpp>");
+
+// crui/screen_rest.hpp
+template <class O = override>
+class screen_rest {
+  static_assert(detail::header_missing<O>, "crui::screen_rest is in <crui/screen_rest.hpp>: add #include <crui/screen_rest.hpp>");
+};
 
 // crui/pointer.hpp
 inline constexpr std::size_t most_pointer_samples = 256;

@@ -3,11 +3,13 @@
 // What several screens share: which screen the watch shows, and what the wearer has set.
 // A value that one screen alone uses lives in that screen's file.
 
+#include "design/design.hpp"
 #include "guidance.hpp"
 
 #include <crui/crui.hpp>
 #include <crui/keep.hpp>
 #include <crui/navigator.hpp>
+#include <crui/screen_rest.hpp>
 
 #include <iterator>
 #include <utility>
@@ -126,6 +128,7 @@ struct settings {
   crui::state<bool> popups{true};  // a new notification shows at once
   crui::state<bool> phone{true};
   crui::state_between<crui::counter, 1, brightest.value> brightness{brightest};
+  crui::state<crui::rest_when> rests{crui::rest_when::away};  // when the screen goes dark
   crui::state_between<crui::counter, 0, minutes_a_day - 1> alarm{crui::counter{7 * 60}};
   crui::state<bool> alarm_on{false};
   crui::state_between<crui::counter, 1, longest_timer.value> timer{crui::counter{5}};
@@ -147,17 +150,40 @@ inline void next_brightness() {
   });
 }
 
-// How bright the panel is, in percent: the level of the wearer, and all it has while the torch is lit.
+// Never, while the arm is down, and also while the watch lies still: one tap goes on to the next.
+inline void next_rest() {
+  kept.rests.update([](crui::rest_when now) {
+    if (now == crui::rest_when::never) return crui::rest_when::away;
+    if (now == crui::rest_when::away) return crui::rest_when::away_or_still;
+    return crui::rest_when::never;
+  });
+}
+
+// The screen rests while nobody looks at the watch. The platform tells it what its motion sensor sees:
+// rest.set_attention(crui::attention::away). Only the torch keeps its light.
+inline constinit crui::screen_rest rest{{
+  .when      = kept.rests,
+  .lit_while = torch_on,
+  .lit_for   = *tok.duration.rest_lit,
+  .still_for = *tok.duration.rest_still,
+  .off_after = *tok.duration.rest_off,
+}};
+
+// How bright the panel is, in percent: the level of the wearer, all it has while the torch is lit, the
+// dimmest level while the screen begins to rest, and nothing once it is off.
 inline constexpr crui::percent light_of_level[] = {
   crui::percent{15}, crui::percent{45}, crui::percent{100}
 };
 static_assert(std::size(light_of_level) == brightest.value, "each level has its light");
 inline constinit crui::computed panel_light{
-  [](crui::counter level, bool torch) {
+  [](crui::counter level, bool torch, crui::screen_light light) {
+    if (light == crui::screen_light::off) return crui::percent{0};
+    if (light == crui::screen_light::dim) return light_of_level[0];
     return torch ? light_of_level[brightest.value - 1] : light_of_level[level.value - 1];
   },
   kept.brightness,
-  torch_on
+  torch_on,
+  rest.level()
 };
 
 // Louder by `steps` steps, or quieter when it is negative, between silence and the loudest.
