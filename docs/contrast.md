@@ -81,7 +81,7 @@ Give it two colours for a ground that changes, the darkest and the lightest: `cr
 
 `crui::contrast_unchecked<"why">` says that nothing can be said, and why. The text is not checked, and the reason stays in the code for the next reader. An empty reason does not compile.
 
-Both are parts of a style, joined with `|`. They hold in every state, so they stand beside `crui::on`, not in it, and a theme cannot hold them.
+Both are parts of a style, joined with `|`, and a theme cannot hold them. They hold in every state, so they stand beside `crui::on`, not in it, with one exception: the ground of one state. A look that changes with a state, such as a dark form under `.alt`, has another ground there, and a `crui::text_ground` alone in the `crui::on` of that state says it. The last one that holds in a state wins, as any style does, and a part of a widget has none of its own.
 
 ## What the compiler checks
 

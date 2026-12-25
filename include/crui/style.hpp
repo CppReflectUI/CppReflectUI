@@ -862,12 +862,31 @@ struct part_or_state {
   consteval part_or_state(const char (&text)[N]) : value(part_or_state_named<>(text)) {}
 };
 
+// Whether `s` is a crui::text_ground alone and `selector` a state of the main part: the ground of that state.
+template <class D>
+consteval bool is_ground_of_a_state(lv_style_selector_t selector, const style_t<D>& s) {
+  const bool a_state = (selector & 0xff0000) == 0 && (selector & 0xffff) != 0;
+  return a_state && s.layers.count == 1 && s.layers.first->selector == text_ground_selector && !sets_a_value<style_t<D>, D>(s);
+}
+
+// A statement about contrast in a crui::on: the same words said for one state, of a text_ground alone, and
+// otherwise a message.
+template <class D>
+consteval style_t<D> contrast_in_state(lv_style_selector_t state, const style_t<D>& s) {
+  if (!is_ground_of_a_state<D>(state, s))
+    fail("crui: crui::text_ground and crui::contrast_unchecked say what the text of a widget lies on. Alone, a crui::on of one "
+         "state of the widget may hold a text_ground: crui::on(\"alt\", crui::text_ground(tok.color.night)). Otherwise put them "
+         "beside crui::on, not in it: base | crui::on(\"pressed\", {...}) | crui::text_ground(tok.color.scrim).");
+  const std::array one{style_layer{text_ground_selector | state, s.layers.first->style}};
+  style_t<D> out{};
+  out.layers = style_layers(std::define_static_array(one));
+  return out;
+}
+
 // A style that holds nothing but one layer: `s` for `selector`.
 template <class D>
 consteval style_t<D> layer_of(lv_style_selector_t selector, const style_t<D>& s) {
-  if (s.layers.count != 0 && states_contrast(s.layers.first->selector))
-    fail("crui: crui::text_ground and crui::contrast_unchecked say what the text of a widget lies on, in all its states. Put them "
-         "beside crui::on, not in it: base | crui::on(\"pressed\", {...}) | crui::text_ground(tok.color.scrim).");
+  if (s.layers.count != 0 && states_contrast(s.layers.first->selector)) return contrast_in_state<D>(selector, s);
   if (s.layers.count != 0 && states_glyphs(s.layers.first->selector))
     fail("crui: crui::font_holds and crui::glyphs_unchecked speak of the font of a widget, in all its states. Put them beside crui::on, "
          "not in it: base | crui::on(\"pressed\", {...}) | crui::font_holds(\"0123456789\").");
@@ -1021,6 +1040,8 @@ consteval style_t<D> statement(lv_style_selector_t selector, const Said& said) {
 // ground that a state gives. The compiler then checks the text against it, and nothing is drawn (docs/contrast.md):
 //   .style = tok.text.caption | crui::text_ground(tok.color.scrim)
 // With two colours, the darkest and the lightest of the ground: the text must be readable on all between them.
+// The ground of one state of the widget, where it differs from the rest, is this alone in a crui::on:
+//   .style = tok.text.caption | crui::text_ground(tok.color.paper) | crui::on("alt", crui::text_ground(tok.color.night))
 template <class D = void>
 consteval detail::style_t<D> text_ground(styled<lv_color_t> darkest, styled<lv_color_t> lightest) {
   return detail::statement<D>(
