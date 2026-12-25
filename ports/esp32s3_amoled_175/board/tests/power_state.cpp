@@ -17,6 +17,8 @@ void the_other_bits_stay() {
   check(with_bits(0b1110'0101, board::charge_current_bits, board::charge_at_300_ma) == 0b1110'1001,
         "a limit takes the place of the old one, and the other bits stay");
   check(with_bits(0, board::charge_voltage_bits, 0xFF) == board::charge_voltage_bits, "no value reaches the other bits");
+  check(with_bits(0b0010'0000, board::restarts_the_power, board::restarts_the_power) == 0b0010'0010,
+        "a restart of the power sets its bit and leaves the chip's other switches");
 }
 
 }  // namespace

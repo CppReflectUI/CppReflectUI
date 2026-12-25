@@ -6,6 +6,7 @@
 #include "calendar_link.hpp"
 #include "card.hpp"
 #include "net.hpp"
+#include "power.hpp"
 #include "songs_in.hpp"
 #include "sound.hpp"
 #include "wrist.hpp"
@@ -299,12 +300,21 @@ bool told_the_wrist(const char* line) {
   return true;
 }
 
+// "r": the power goes off and on again, as with a pulled plug. The console says so first, because nothing can
+// say it after.
+constexpr char power_restart_asked = 'r';
+void restart_as_told() {
+  ESP_LOGW(tag, "the power is taken off and given back");
+  if (!restart_the_power()) ESP_LOGE(tag, "the power chip did not take the restart");
+}
+
 // A line of one letter.
 bool told_a_letter(const char* line) {
   if (line[0] == 0 || line[1] != 0) return false;
   switch (line[0]) {
     case screen_asked: ask_for_the_screen(); return true;
     case card_asked: static_cast<void>(try_card()); return true;
+    case power_restart_asked: restart_as_told(); return true;
     default: return false;
   }
 }

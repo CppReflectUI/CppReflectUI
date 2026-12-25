@@ -16,6 +16,7 @@ constexpr std::uint8_t status_at  = 0x00;  // two registers, one after the other
 constexpr std::uint8_t kind_at    = 0x03;
 constexpr std::uint8_t kind       = 0x4A;  // an AXP2101
 constexpr std::uint8_t percent_at = 0xA4;
+constexpr std::uint8_t switches_at = 0x10;
 constexpr std::uint8_t charge_current_at = 0x62;
 constexpr std::uint8_t charge_voltage_at = 0x64;
 
@@ -75,6 +76,14 @@ std::optional<battery_state> battery_now() {
   const auto percent = read(percent_at);
   if (!first || !second || !percent) return std::nullopt;
   return battery_in(*first, *second, *percent);
+}
+
+bool restart_the_power() {
+  if (chip == nullptr) return false;
+  const auto before = read(switches_at);
+  if (!before) return false;
+  const std::uint8_t line[]{switches_at, with_bits(*before, restarts_the_power, restarts_the_power)};
+  return i2c_master_transmit(chip, line, sizeof line, bus_wait_ms) == ESP_OK;
 }
 
 }  // namespace board
