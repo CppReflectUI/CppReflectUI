@@ -22,6 +22,8 @@ function(board_add_cppreflectui)
   add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../../.. cppreflectui EXCLUDE_FROM_ALL)
 endfunction()
 board_add_cppreflectui()
+# The build fails for an allocation that known_allocations.txt does not list (cmake/check_allocations.cmake).
+cppreflectui_allocation_sites(${COMPONENT_LIB} KNOWN known_allocations.txt)
 target_link_libraries(${COMPONENT_LIB} PUBLIC cppreflectui::cppreflectui)
 # Contracts stop the program at once, with no text kept for each check (cmake/arm/toolchain.cmake says why).
 target_compile_options(${COMPONENT_LIB} PUBLIC -fcontract-evaluation-semantic=quick_enforce)

@@ -5,3 +5,5 @@ idf_component_register(SRCS main.cpp forecast.cpp ical.cpp follow_calendar.cpp f
                        PRIV_REQUIRES board esp_rom LDFRAGMENTS linker.lf)
 # The settings of the watch: the facts of this chip.
 cppreflectui_settings(${COMPONENT_LIB} ../cppreflectui.json)
+# The build fails for an allocation that known_allocations.txt does not list (cmake/check_allocations.cmake).
+cppreflectui_allocation_sites(${COMPONENT_LIB} KNOWN known_allocations.txt)

@@ -1,0 +1,16 @@
+# Where the board component allocates (cmake/check_allocations.cmake, docs/allocation-sites.md).
+amoled_175.cpp heap_caps_aligned_alloc: extra_memory and own_memory give what the caller asks for; the board takes its drawing pools and its band with them once at start, of a constant size (to become static)
+amoled_175.cpp heap_caps_calloc: the copy of the screen that a console asks for, taken at the first such request and kept; only a console that asks pays for it
+amoled_175.cpp xQueueCreateCountingSemaphore: the count of the panel's free buffers, made once at start (to become static)
+amoled_175.cpp xQueueGenericCreate: the binary semaphores of the frame sender and of the scan pulse, made once at start (to become static)
+amoled_175.cpp xTaskCreatePinnedToCore: the task that sends frames, made once at start with a constant stack (to become static)
+calendar_link.cpp xQueueCreateMutex: the guard of the calendar link, made once at start (to become static)
+card.cpp heap_caps_malloc: the sector the card is read through, taken at its first use and kept, and buffers of one check or read, freed after it
+music.cpp heap_caps_malloc: the song names, the sample ring and the decoder's buffers, of constant sizes, taken once at start (to become static)
+music.cpp xQueueCreateMutex: the guard of what is played, made once at start (to become static)
+music.cpp xTaskCreatePinnedToCoreWithCaps: the music task, made once at start with its constant stack in the extra RAM (to become static)
+net.cpp xQueueCreateWithCaps: the queue that hands the list of networks from the Wi-Fi events to the program, made once when the radio starts, of a constant size (to become static)
+place.cpp xTaskCreatePinnedToCore: the task that reads the receiver, made once at start with a constant stack (to become static)
+songs_in.cpp operator new[]: the room for one part of a song while it arrives over the console, freed after the song
+sound.cpp xQueueGenericCreate: the queue of waiting tunes, made once at start, of a constant size (to become static)
+sound.cpp xTaskCreatePinnedToCore: the speaker's task, made once at start with a constant stack (to become static)

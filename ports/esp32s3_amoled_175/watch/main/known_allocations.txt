@@ -1,0 +1,11 @@
+# Where the watch's main component allocates (cmake/check_allocations.cmake, docs/allocation-sites.md).
+* lv_malloc: CppReflectUI's templates take coroutine frames and watcher nodes from LVGL's heap
+follow_calendar.cpp xTaskCreatePinnedToCoreWithCaps: the task that fetches the calendar, made once at start with its constant stack in the extra RAM (to become static)
+follow_map.cpp heap_caps_malloc: a kept tile file is as large as what arrived; the tile index, the room for an arriving file and the opened tiles are constant sizes taken once at start (to become static)
+follow_map.cpp xQueueCreateMutex: the guard of the map's tiles, made once at start (to become static)
+follow_map.cpp xTaskCreatePinnedToCoreWithCaps: the task that fetches tiles, made once at start with its constant stack in the extra RAM (to become static)
+follow_route.cpp heap_caps_malloc: the room for the route service's answer, of a constant size, for the length of one fetch
+follow_route.cpp xTaskCreatePinnedToCoreWithCaps: the task that fetches routes, made once at start with its constant stack in the extra RAM (to become static)
+follow_weather.cpp xQueueGenericCreate: the queue that hands the forecast to the screen, made once at start (to become static)
+follow_weather.cpp xTaskCreatePinnedToCoreWithCaps: the task that fetches the weather, made once at start with its constant stack in the extra RAM (to become static)
+png_inflate.cpp heap_caps_calloc: the decoder's state and window and two lines of the picture, for the length of one picture
