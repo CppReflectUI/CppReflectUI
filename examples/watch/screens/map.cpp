@@ -2,7 +2,8 @@
 // whose map it is. Beside the clock stand bars for the satellites the watch hears. The platform fetches the
 // tiles and writes their pixels. A finger moves the map, two fingers size and turn it, a double tap brings it
 // nearer, the bezel changes the zoom both ways, and a finger that stays still opens a menu: the place, north
-// up, the route and the size of the street names.
+// up, the route and the size of the street names. While a tile of the view has not come the map says
+// NO TILES YET under the time of day.
 
 #include "menu.hpp"
 #include "now.hpp"
@@ -153,6 +154,8 @@ constinit crui::state live_is_hidden{true};
 constinit crui::state kept_is_hidden{true};
 constinit crui::state heard{crui::counter{}};
 constinit crui::state aim_is_hidden{true};
+// Whether no tile of the view is missing: where one is, the ground shows in its place.
+constinit crui::state tiles_are_there{true};
 
 void mark_the_place() {
   place_is_told  = placed;
@@ -241,8 +244,13 @@ void place() {
   const map_point centre = centre_now();
   const tile_view view   = tiles_at(centre, across);
   int laid               = 0;
-  for (std::size_t slot = 0; slot < view.size(); ++slot)
-    laid += lay(slot, view[slot], centre) ? 1 : 0;
+  bool missing           = false;
+  for (std::size_t slot = 0; slot < view.size(); ++slot) {
+    const bool there = lay(slot, view[slot], centre);
+    laid += there ? 1 : 0;
+    missing |= view[slot].exists && !there;  // beyond the world's edge no tile ever comes
+  }
+  tiles_are_there = !placed || !missing;  // with no place told the page says that instead
   // No ground where the tiles cover the face: all there and not drawn smaller, they reach beyond the round
   // face however it is turned.
   if (drawn_size.get().count < own_size || laid < tile_count)
@@ -286,7 +294,6 @@ constexpr auto credit_size = (2 * credit_half) * crui::deg;
 constinit crui::state zoom_unsaid{true};
 constinit crui::state zoom_is_said{false};
 constinit int zooms_said = 0;
-
 crui::task<> say_the_zoom() {
   const int mine = ++zooms_said;
   std::snprintf(zoom_reading, sizeof zoom_reading, "ZOOM %d", home.zoom + coarser());
@@ -491,6 +498,11 @@ constexpr auto map = crui::group(
     .hidden = crui::bind(zoom_unsaid),
     .text   = crui::bind(zoom_said),
     .style  = crui::look<"map-zoom"> | label_text,
+  }),
+  crui::label({
+    .hidden = crui::bind(tiles_are_there),
+    .text   = "NO TILES YET",
+    .style  = crui::look<"map-cue"> | label_text,
   }),
   crui::column(
     {

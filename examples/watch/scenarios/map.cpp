@@ -49,6 +49,41 @@ crui::task<> the_map_shows_the_place(crui::scenario& s, stage on) {
   s.done();
 }
 
+crui::task<> missing_tiles_are_said(crui::scenario& s, stage on) {
+  co_await open_the_launcher(s, on, 1);
+  s.step("Press the bezel on the map's tile, with a place told and no tile yet");
+  co_await press_the_bezel(on);
+  set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
+  set_map_signal({.heard = 9, .fix = true});
+  co_await crui::sleep(at_rest);
+  s.expect("The map says that there are no tiles yet", shows(on, "NO TILES YET"));
+  s.expect("With the time of day", shows(on, clock.get()));
+  s.step("The tiles arrive");
+  on.write_the_tiles();
+  co_await crui::sleep(settled);
+  s.expect("It no longer says so", !shows(on, "NO TILES YET"));
+  s.expect("The time of day stays", shows(on, clock.get()));
+  s.step("Drag the map to a place with no tiles");
+  co_await move_it(on, -1);
+  co_await move_it(on, -1);
+  s.expect("It says so again", shows(on, "NO TILES YET") && shows(on, clock.get()));
+  s.step("Those tiles arrive");
+  on.write_the_tiles();
+  co_await crui::sleep(settled);
+  s.expect("It no longer says so", !shows(on, "NO TILES YET"));
+  s.step("Turn the bezel a step back");
+  co_await turn(on, -1);
+  s.expect("The zoom takes the place of the time", shows(on, "ZOOM 14") && !shows(on, clock.get()));
+  s.expect("Under it, that its tiles have not come", shows(on, "NO TILES YET"));
+  co_await crui::sleep(at_rest);
+  s.expect("Then the time of day is over it", shows(on, clock.get()) && shows(on, "NO TILES YET"));
+  s.step("The tiles of that zoom arrive");
+  on.write_the_tiles();
+  co_await crui::sleep(settled);
+  s.expect("Only the time of day is left", shows(on, clock.get()) && !shows(on, "NO TILES YET"));
+  s.done();
+}
+
 crui::task<> a_finger_moves_the_map(crui::scenario& s, stage on) {
   co_await open_the_map(s, on);
   const map_point home = map_centre();
@@ -189,6 +224,7 @@ crui::task<> an_edge_swipe_moves_no_map(crui::scenario& s, stage on) {
 
 constexpr entry journeys[] = {
   {"map_place", "The map shows the place", &the_map_shows_the_place},
+  {"map_tiles", "The map says that tiles have not come", &missing_tiles_are_said},
   {"map_drag", "A finger moves the map", &a_finger_moves_the_map},
   {"map_here", "The menu brings the place back", &the_menu_brings_the_place_back},
   {"map_zoom", "The bezel zooms the map", &the_bezel_zooms},

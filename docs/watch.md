@@ -54,7 +54,7 @@ The steps and the battery work the same way: a platform that measures them calls
 
 ![The face before anything is known: no time, no steps, no weather, no battery](media/watch-face-unknown.png)
 
-The map page shows what it is told too: nine tiles of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. Beside the clock stand four bars and the number of satellites the watch hears (`set_map_signal`). Without a fix the map stays at the last place the board kept and its dot is hollow; before any place was ever kept the page says NO PLACE YET. A finger moves the map, two fingers size and turn it (on release it glides to the nearest zoom), a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), and a finger that stays still for half a second opens a menu, while one tap does nothing. The menu's HERE brings the map back to the wearer's place, NORTH turns north up, and GO HERE asks for a route to the middle of the map, where a mark stands once the map was moved. While a route is held the map draws it, the key says ROUTE and opens the navigation, where the same hold shows the key MAP that leads back. Both menus then have PAUSE and STOP too. PAUSE keeps the goal and the way, which the map draws grey, and asks the service for nothing; the key then says GO ON, and the guidance goes on from where the wearer stands. STOP ends the route. Its second row chooses how large the street names are: as the tiles draw them, half as large again (where the watch starts) or twice as large, from tiles one or more zooms further out. The board keeps the choice in flash.
+The map page shows what it is told too: nine tiles of 256 px that a platform fills with the tiles around the centre of the view (`map_centre`, `map_tile`, `map_holds`), a dot at the wearer's place, and the credit of the map's source. Beside the clock stand four bars and the number of satellites the watch hears (`set_map_signal`). Without a fix the map stays at the last place the board kept and its dot is hollow; before any place was ever kept the page says NO PLACE YET. While a tile of the view has not come the page says NO TILES YET on a line of its own under the time of day, or under the zoom while that is said. A finger moves the map, two fingers size and turn it (on release it glides to the nearest zoom), a double tap brings it a zoom nearer, the bezel changes the zoom both ways (the map says its zoom for a moment after each change), and a finger that stays still for half a second opens a menu, while one tap does nothing. The menu's HERE brings the map back to the wearer's place, NORTH turns north up, and GO HERE asks for a route to the middle of the map, where a mark stands once the map was moved. While a route is held the map draws it, the key says ROUTE and opens the navigation, where the same hold shows the key MAP that leads back. Both menus then have PAUSE and STOP too. PAUSE keeps the goal and the way, which the map draws grey, and asks the service for nothing; the key then says GO ON, and the guidance goes on from where the wearer stands. STOP ends the route. Its second row chooses how large the street names are: as the tiles draw them, half as large again (where the watch starts) or twice as large, from tiles one or more zooms further out. The board keeps the choice in flash.
 The navigation says how far the next turn is, which way it goes and into which street, when the wearer arrives and how far that is, and the ring fills with the way done. It knows no service and no receiver: a platform tells it where the wearer stands (`set_the_place`), takes its requests (`take_a_route_request`) and gives each its answer (`set_the_route`, `set_no_route`). The guidance decides the rest without them: when to ask, how long to wait after an answer that did not come, and that a wearer who has been off the route for 15 seconds needs another one. Without a route the page says why: no route, no place, asking, no connection, or no way there. A tap opens the options: on foot or by bike, which asks anew, and STOP ROUTE. A route does not survive a restart.
 
 Every application of the launcher opens a screen that works.
@@ -717,6 +717,8 @@ constinit crui::state live_is_hidden{true};
 constinit crui::state kept_is_hidden{true};
 constinit crui::state heard{crui::counter{}};
 constinit crui::state aim_is_hidden{true};
+// Whether no tile of the view is missing: where one is, the ground shows in its place.
+constinit crui::state tiles_are_there{true};
 
 void mark_the_place() {
   place_is_told  = placed;
@@ -805,8 +807,13 @@ void place() {
   const map_point centre = centre_now();
   const tile_view view   = tiles_at(centre, across);
   int laid               = 0;
-  for (std::size_t slot = 0; slot < view.size(); ++slot)
-    laid += lay(slot, view[slot], centre) ? 1 : 0;
+  bool missing           = false;
+  for (std::size_t slot = 0; slot < view.size(); ++slot) {
+    const bool there = lay(slot, view[slot], centre);
+    laid += there ? 1 : 0;
+    missing |= view[slot].exists && !there;  // beyond the world's edge no tile ever comes
+  }
+  tiles_are_there = !placed || !missing;  // with no place told the page says that instead
   // No ground where the tiles cover the face: all there and not drawn smaller, they reach beyond the round
   // face however it is turned.
   if (drawn_size.get().count < own_size || laid < tile_count)
@@ -850,7 +857,6 @@ constexpr auto credit_size = (2 * credit_half) * crui::deg;
 constinit crui::state zoom_unsaid{true};
 constinit crui::state zoom_is_said{false};
 constinit int zooms_said = 0;
-
 crui::task<> say_the_zoom() {
   const int mine = ++zooms_said;
   std::snprintf(zoom_reading, sizeof zoom_reading, "ZOOM %d", home.zoom + coarser());
@@ -1053,6 +1059,11 @@ constexpr auto map = crui::group(
     .hidden = crui::bind(zoom_unsaid),
     .text   = crui::bind(zoom_said),
     .style  = crui::look<"map-zoom"> | label_text,
+  }),
+  crui::label({
+    .hidden = crui::bind(tiles_are_there),
+    .text   = "NO TILES YET",
+    .style  = crui::look<"map-cue"> | label_text,
   }),
   crui::column(
     {
