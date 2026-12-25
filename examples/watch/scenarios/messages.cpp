@@ -22,9 +22,6 @@ constexpr message letter{
   "Seven walks for the winter, a new map of the hills, and the hut that opens again. "
   "Read on for the trains, the last places on the bus and the photographs of last month."
 };
-// The mute's tile, the right one of the row above the middle of the face.
-constexpr int to_a_tile = (sig.space._3->raw() + tok.size.target->raw()) / 2;
-constexpr crui::point mute_tile{across / 2 + 2 * to_a_tile, across / 2 - to_a_tile};
 // A drag over the face that goes on past the end of a message's page: three reads' way each read.
 constexpr int long_way = 3;
 
@@ -127,7 +124,7 @@ crui::task<> the_mute_keeps_it_silent(crui::scenario& s, stage on) {
   put_message_away();
   co_await crui::sleep(settled);
   co_await pull_down(on);
-  co_await tap(on, mute_tile);
+  co_await tap_on(s, on, "MUTE");
   s.expect("The watch is muted", kept.muted.get());
   s.step("Another message arrives");
   receive({message_id{201}, "NEWS", "NO CHIME", ""}, true);

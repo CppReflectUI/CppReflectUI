@@ -58,6 +58,7 @@ std::span<const entry> music_scenarios();
 std::span<const entry> running_scenarios();
 std::span<const entry> agenda_scenarios();
 std::span<const entry> wifi_scenarios();
+std::span<const entry> rest_scenarios();
 std::span<const entry> settings_scenarios();
 
 // The time between two reads of a finger, past a slide of a page and past the theme's transition of a

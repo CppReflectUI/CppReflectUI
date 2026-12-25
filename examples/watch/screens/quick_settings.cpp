@@ -1,4 +1,4 @@
-// The quick settings: six tiles that act for the whole watch, each a full touch target. The
+// The quick settings: seven tiles that act for the whole watch, each a full touch target. The
 // bezel moves the focus and a press presses the focused one; a finger presses the one it taps.
 
 #include "now.hpp"
@@ -9,6 +9,7 @@
 #include "../state.hpp"
 #include "../wifi.hpp"
 
+#include <crui/computed.hpp>
 #include <crui/crui.hpp>
 #include <crui/icons.hpp>
 #include <crui/look.hpp>
@@ -45,16 +46,29 @@ void open_the_torch() { nav.replace(screen::torch); }
 // Nor does the one of the Wi-Fi: it is filled while the watch is on a network, and opens the list.
 void open_the_wifi() { nav.replace(screen::wifi); }
 
+// When the screen goes dark: never, while the arm is down ("raise" it and it is lit), and also while the
+// watch lies still.
+constinit crui::computed rests{
+  [](crui::rest_when when) { return when != crui::rest_when::never; }, kept.rests
+};
+constinit crui::computed rests_when{
+  [](crui::rest_when when) {
+    if (when == crui::rest_when::never) return "REST OFF";
+    return when == crui::rest_when::away ? "RAISE" : "+ STILL";
+  },
+  kept.rests
+};
+
 constexpr auto tiles = crui::group(
   {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tiles">},
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
     tile<kept.phone>(crui::icon<"bluetooth">({.style = control_icons}), "PHONE"),
-    tile<kept.popups>(crui::icon<"bell">({.style = control_icons}), "POP-UPS"),
-    tile<kept.muted>(crui::icon<"speaker-slash">({.style = control_icons}), "MUTE")
+    tile<kept.popups>(crui::icon<"bell">({.style = control_icons}), "POP-UPS")
   ),
   crui::group(
     {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
+    tile<kept.muted>(crui::icon<"speaker-slash">({.style = control_icons}), "MUTE"),
     crui::button(
       {.style = crui::look<"tile">, .on_clicked = &open_the_torch},
       crui::icon<"flashlight">({.style = control_icons}),
@@ -64,7 +78,10 @@ constexpr auto tiles = crui::group(
       {.style = crui::look<"tile">, .on_clicked = &next_brightness},
       crui::icon<"sun">({.style = control_icons}),
       crui::label({.text = crui::bind(kept.brightness, "LIGHT {}"), .style = label_text})
-    ),
+    )
+  ),
+  crui::group(
+    {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-row">},
     crui::button(
       {
         .checked    = crui::bind(wifi_joined),
@@ -73,6 +90,15 @@ constexpr auto tiles = crui::group(
       },
       crui::icon<"wifi-high">({.style = control_icons}),
       crui::label({.text = "WI-FI", .style = label_text})
+    ),
+    crui::button(
+      {
+        .checked    = crui::bind(rests),
+        .style      = crui::look<"tile">,
+        .on_clicked = &next_rest,
+      },
+      crui::icon<"moon">({.style = control_icons}),
+      crui::label({.text = crui::bind(rests_when), .style = label_text})
     )
   )
 );
@@ -80,9 +106,8 @@ constexpr auto tiles = crui::group(
 constexpr auto quick_settings = crui::group(
   {.scroll_dir = "none", .style = crui::look<"page">, .on_swiped = &not_a_tap}, now,
   crui::group(
-    {.style = crui::look<"safe">},
-    crui::label({.text = "QUICK SETTINGS", .style = crui::look<"muted"> | label_text}), tiles,
-    crui::label({.text = "Turn, then press.", .style = crui::look<"muted"> | caption_text})
+    {.size = {crui::size_content, crui::size_content}, .style = crui::look<"safe">},
+    crui::label({.text = "QUICK SETTINGS", .style = crui::look<"muted"> | label_text}), tiles
   )
 );
 

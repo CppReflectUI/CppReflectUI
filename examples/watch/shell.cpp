@@ -11,10 +11,11 @@
 #include <crui/computed.hpp>
 #include <crui/crui.hpp>
 
-#include <utility>
 #include <crui/look.hpp>
 #include <crui/navigator.hpp>
 #include <crui/shown.hpp>
+
+#include <utility>
 
 namespace watch {
 namespace {
@@ -118,6 +119,7 @@ bool start(crui::obj screen) {
   static auto frame  = crui::mount<ui>(screen);
   static auto swipes = crui::mount<top_edge>(screen);  // after the frame: it lies over it
   static auto over   = crui::mount<pairing>(screen);   // and the code over both
+  rest.start(crui::display_of(screen));
   return static_cast<bool>(frame) && static_cast<bool>(swipes) && static_cast<bool>(over);
 }
 

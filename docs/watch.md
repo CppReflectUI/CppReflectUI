@@ -3,7 +3,7 @@
 A whole application to read before you start your own: a watch on a round display, turned by a bezel and moved by a finger.
 It lives in [examples/watch](../examples/watch/README.md), and every picture on this page is written by its test.
 
-Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/keep.hpp>`, `<crui/look.hpp>`, `<crui/navigator.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>`, `<crui/collage.hpp>`, `<crui/painted.hpp>` and `<crui/pixels.hpp>` in the code of this page.
+Header: none of its own. It uses `<crui/crui.hpp>`, `<crui/keep.hpp>`, `<crui/look.hpp>`, `<crui/navigator.hpp>`, `<crui/screen_rest.hpp>`, `<crui/shown.hpp>`, `<crui/list.hpp>`, `<crui/icons.hpp>`, `<crui/gesture.hpp>`, `<crui/collage.hpp>`, `<crui/painted.hpp>` and `<crui/pixels.hpp>` in the code of this page.
 
 ![The watch face: the time, the date and three complications](media/watch-face.png)
 
@@ -47,7 +47,8 @@ A rotary encoder is the bezel, and a pointer is the finger.
 The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next.
 A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge goes back from every screen.
 On the face that swipe brings the launcher, which a swipe down from the top edge sends back too. An application takes the launcher's place, so the way back from it is the face; a message comes over the open screen, so the way back from it is that screen.
-The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, how bright the panel is, and the Wi-Fi.
+The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, the mute of the speaker, the torch, how bright the panel is, the Wi-Fi, and when the screen goes dark.
+While the arm is down the screen rests: it dims to the lowest brightness at once, and ten seconds later it is off. It comes back when the wrist turns up, on a touch, a turn or a press of the bezel, which do nothing else on a dark screen, and for a notification that pops up. The tile says RAISE for that, + STILL when the screen also rests after a minute in which the watch lay still, and REST OFF when it never does. The open page stays, and only the torch keeps its light. [A screen that rests](screen-rest.md) says how. On the desk's window the keys A, S and L stand for the sensor: the arm is down, the watch lies still, the wearer looks.
 The pages make no sound themselves: they say that the alarm rings, that the timer is up, or that a notification wants a chime, and a platform with a speaker plays it, unless MUTE is on.
 The weather page shows what it is told: a platform that fetched the weather calls `set_weather` with the sky's code, the temperatures and the name of the source, and the page names the sky, draws its picture and says the source. The face shows the temperature and the sky's name too, and a press there opens the page. Until a platform calls it, both say that no weather is known; on the desk `set_sample_weather` tells an invented one.
 The steps and the battery work the same way: a platform that measures them calls `set_steps` and `set_battery`, and the face shows `--` for what no platform has told, or for a battery that is not there. The ring is the steps against a goal of 10,000 a day. Until a platform writes the time the face says NO TIME YET. `set_sample_day` tells an invented day on the desk.
@@ -319,6 +320,7 @@ struct settings {
   crui::state<bool> popups{true};  // a new notification shows at once
   crui::state<bool> phone{true};
   crui::state_between<crui::counter, 1, brightest.value> brightness{brightest};
+  crui::state<crui::rest_when> rests{crui::rest_when::away};  // when the screen goes dark
   crui::state_between<crui::counter, 0, minutes_a_day - 1> alarm{crui::counter{7 * 60}};
   crui::state<bool> alarm_on{false};
   crui::state_between<crui::counter, 1, longest_timer.value> timer{crui::counter{5}};
@@ -340,17 +342,40 @@ inline void next_brightness() {
   });
 }
 
-// How bright the panel is, in percent: the level of the wearer, and all it has while the torch is lit.
+// Never, while the arm is down, and also while the watch lies still: one tap goes on to the next.
+inline void next_rest() {
+  kept.rests.update([](crui::rest_when now) {
+    if (now == crui::rest_when::never) return crui::rest_when::away;
+    if (now == crui::rest_when::away) return crui::rest_when::away_or_still;
+    return crui::rest_when::never;
+  });
+}
+
+// The screen rests while nobody looks at the watch. The platform tells it what its motion sensor sees:
+// rest.set_attention(crui::attention::away). Only the torch keeps its light.
+inline constinit crui::screen_rest rest{{
+  .when      = kept.rests,
+  .lit_while = torch_on,
+  .lit_for   = *tok.duration.rest_lit,
+  .still_for = *tok.duration.rest_still,
+  .off_after = *tok.duration.rest_off,
+}};
+
+// How bright the panel is, in percent: the level of the wearer, all it has while the torch is lit, the
+// dimmest level while the screen begins to rest, and nothing once it is off.
 inline constexpr crui::percent light_of_level[] = {
   crui::percent{15}, crui::percent{45}, crui::percent{100}
 };
 static_assert(std::size(light_of_level) == brightest.value, "each level has its light");
 inline constinit crui::computed panel_light{
-  [](crui::counter level, bool torch) {
+  [](crui::counter level, bool torch, crui::screen_light light) {
+    if (light == crui::screen_light::off) return crui::percent{0};
+    if (light == crui::screen_light::dim) return light_of_level[0];
     return torch ? light_of_level[brightest.value - 1] : light_of_level[level.value - 1];
   },
   kept.brightness,
-  torch_on
+  torch_on,
+  rest.level()
 };
 
 // Louder by `steps` steps, or quieter when it is negative, between silence and the loudest.
@@ -1445,6 +1470,7 @@ What the board fills in needs something beside it:
 - The time of day comes from a time server over Wi-Fi or from an iPhone, whichever answers first. A server knows no time zone: the watch takes it from the iPhone or from the weather's answer for the wearer's place, and keeps it for the next start. Until it knows both, the clock stands still.
 - What the wearer sets is kept in the chip's flash by one `crui::keeper` over the struct of settings above: it comes back after a restart. [Settings that outlive a restart](keeping-settings.md) says how. The player goes on with its song where it was, paused. The glasses of water belong to their day and start from 0 on the next.
 - LIGHT sets the brightness of the panel, in three levels; a lit torch takes all of it. PHONE ends the link to the iPhone and allows it again, and the pairing stays.
+- The screen does not rest on the board yet: its motion sensor does not tell the watch where the arm is.
 - The button BOOT is the press of the bezel, since the rim of the glass can be turned by a finger but not pressed.
 - The notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows.
 - The agenda needs the link of a calendar: `python3 tools/board_calendar.py <port>` asks for it and sends it to the watch.

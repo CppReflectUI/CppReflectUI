@@ -43,6 +43,7 @@ void receive(const message& m, bool at_once) {
   if (!at_once || !kept.popups.get()) return;
   chime_waits = true;
   show(m);
+  rest.wake(*tok.duration.rest_message);
 }
 
 void clear_message(message_id id) {
