@@ -28,9 +28,10 @@ constexpr unsigned minutes_shown    = 100;  // two digits of minutes
 constexpr crui::counter shortest{1};
 
 constinit crui::state left{crui::counter{0}};  // seconds
-constinit crui::state up{false};               // the time is up, until the wearer says so
 constinit crui::computed stopped{[](bool runs) { return !runs; }, timer_runs};
-constinit crui::computed heading{[](bool is_up) { return is_up ? "TIME IS UP" : "TIMER"; }, up};
+constinit crui::computed heading{
+  [](bool is_up) { return is_up ? "TIME IS UP" : "TIMER"; }, timer_calls
+};
 
 char reading[sizeof "00:00"];
 
@@ -48,8 +49,8 @@ void show(crui::counter seconds) {
 constinit crui::effect reading_follows{&show, left};
 
 void wind_up() {
-  up   = false;
-  left = crui::counter{kept.timer.get().value * static_cast<int>(seconds_a_minute)};
+  timer_calls = false;
+  left        = crui::counter{kept.timer.get().value * static_cast<int>(seconds_a_minute)};
 }
 
 // A step of the bezel is a minute more or less, while the timer stands.
@@ -77,13 +78,13 @@ crui::task<> run() {
     );
   }
   if (!timer_runs.get()) co_return;
-  timer_runs = false;
-  up         = true;
+  timer_runs  = false;
+  timer_calls = true;
   nav.replace(screen::timer);
 }
 
 void start_or_stop() {
-  if (up.get()) return wind_up();
+  if (timer_calls.get()) return wind_up();
   timer_runs = !timer_runs.get();
   if (timer_runs.get()) crui::spawn(run());
 }
@@ -130,6 +131,6 @@ void set_the_timer() {
 }
 
 int timer_seconds() { return left.get().value; }
-bool timer_is_up() { return up.get(); }
+bool timer_is_up() { return timer_calls.get(); }
 
 }  // namespace watch

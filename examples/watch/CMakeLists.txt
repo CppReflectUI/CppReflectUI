@@ -37,7 +37,8 @@ set(scenarios face_quick_settings face_torch face_volume face_volume_buttons fac
     running_song running_paused running_all
     agenda_passes agenda_lengths agenda_midnight agenda_empty agenda_polish agenda_now
     wifi_join wifi_refused wifi_wrong_group wifi_open_and_forget wifi_off
-    rest_arm rest_touch rest_bezel rest_message rest_torch rest_levels)
+    rest_arm rest_touch rest_bezel rest_message rest_torch rest_alarm rest_timer rest_pairing
+    rest_levels)
 add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios} settings_set settings_kept)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)

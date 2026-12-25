@@ -3,6 +3,7 @@
 // screen comes to the front, and a tap on the switch ends it.
 #include "now.hpp"
 #include "pages.hpp"
+#include "running.hpp"
 
 #include "../design/design.hpp"
 #include "../design/fonts.hpp"
@@ -26,9 +27,10 @@ constexpr int minutes_an_hour = 60;
 constexpr int hours_a_day     = minutes_a_day / minutes_an_hour;
 constexpr int minute_step     = 5;
 
-constinit crui::state rings{false};
 constinit crui::state sets_hours{true};
-constinit crui::computed heading{[](bool ringing) { return ringing ? "WAKE UP" : "ALARM"; }, rings};
+constinit crui::computed heading{
+  [](bool ringing) { return ringing ? "WAKE UP" : "ALARM"; }, alarm_calls
+};
 constinit crui::computed part{
   [](bool hours) { return hours ? "TAP FOR MINUTES" : "TAP FOR HOURS"; }, sets_hours
 };
@@ -58,7 +60,7 @@ constinit bool rang = false;
 void look_at_the_clock(const char* time) {
   const bool now_is_the_time = std::string_view{time} == shown.get();
   if (now_is_the_time && kept.alarm_on.get() && !rang) {
-    rings = true;
+    alarm_calls = true;
     nav.replace(screen::alarm);
   }
   rang = now_is_the_time;
@@ -67,8 +69,8 @@ constinit crui::effect clock_is_watched{&look_at_the_clock, clock};
 
 // The switch ends an alarm that rings, and otherwise sets the alarm or takes it off.
 void switched() {
-  if (rings.get())
-    rings = false;
+  if (alarm_calls.get())
+    alarm_calls = false;
   else
     kept.alarm_on = !kept.alarm_on.get();
 }
@@ -122,6 +124,6 @@ void watch_for_the_alarm() {
 
 int alarm_minutes() { return kept.alarm.get().value; }
 bool alarm_is_set() { return kept.alarm_on.get(); }
-bool alarm_rings() { return rings.get(); }
+bool alarm_rings() { return alarm_calls.get(); }
 
 }  // namespace watch

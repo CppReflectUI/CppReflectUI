@@ -6,6 +6,7 @@
 #include "design/design.hpp"
 #include "design/fonts.hpp"
 #include "screens/pages.hpp"
+#include "screens/running.hpp"
 #include "state.hpp"
 
 #include <crui/computed.hpp>
@@ -14,6 +15,7 @@
 #include <crui/look.hpp>
 #include <crui/navigator.hpp>
 #include <crui/shown.hpp>
+#include <crui/task.hpp>
 
 #include <utility>
 
@@ -107,6 +109,23 @@ constexpr auto pairing = crui::group(
   )
 );
 
+// What asks for the wearer until it is answered: an alarm, a timer whose time is up, a phone that pairs.
+bool the_watch_calls() { return alarm_calls.get() || timer_calls.get() || !not_pairing.get(); }
+auto a_call_changes() {
+  return crui::first(
+    crui::changed(alarm_calls), crui::changed(timer_calls), crui::changed(pairing_code)
+  );
+}
+
+// The screen comes back for a call, and stays lit until the last one is answered.
+crui::task<> light_the_calls() {
+  for (;;) {
+    while (!the_watch_calls()) co_await a_call_changes();
+    const auto lit = rest.hold();
+    while (the_watch_calls()) co_await a_call_changes();
+  }
+}
+
 }  // namespace
 
 // The frame lives as long as the program. Its pages come from LVGL's heap: one block for two of
@@ -120,7 +139,8 @@ bool start(crui::obj screen) {
   static auto swipes = crui::mount<top_edge>(screen);  // after the frame: it lies over it
   static auto over   = crui::mount<pairing>(screen);   // and the code over both
   rest.start(crui::display_of(screen));
-  return static_cast<bool>(frame) && static_cast<bool>(swipes) && static_cast<bool>(over);
+  const bool lights = crui::spawn(light_the_calls(), screen);
+  return static_cast<bool>(frame) && static_cast<bool>(swipes) && static_cast<bool>(over) && lights;
 }
 
 bool rings_now() { return !kept.muted.get() && (alarm_rings() || timer_is_up()); }
