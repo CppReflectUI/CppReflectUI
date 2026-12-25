@@ -91,6 +91,18 @@ static_assert(tells<on_a_slider>("the indicator of a slider, a bar or a switch m
 static_assert(told<card_on_a_slider>.empty());
 static_assert(told<stated_slider>.empty());
 
+// The ground of one state: a text over a picture that another state shows darker, and the text bright with it.
+constexpr auto by_state(const auto& style) {
+  return crui::group({.size = {100 * px, 60 * px}}, crui::label({.alt = true, .text = "Berlin", .style = style}));
+}
+constexpr auto day_and_night = crui::style({.text_color = black}) | crui::on("alt", {.text_color = white}) |
+                               crui::text_ground(white);
+constexpr auto a_ground_each   = by_state(day_and_night | crui::on("alt", crui::text_ground(night)));
+constexpr auto one_ground_only = by_state(day_and_night);
+static_assert(told<a_ground_each>.empty());
+static_assert(tells<one_ground_only>("#ffffff on #ffffff"));
+static_assert(tells<one_ground_only>("in the state alt"));
+
 // Between a dark and a light end lies a grey that the text is, whatever its colour.
 constexpr auto stated_all = over_picture(crui::style({.text_color = grey}) | crui::text_ground(black, white));
 static_assert(tells<stated_all>("is a contrast of 1.0"));

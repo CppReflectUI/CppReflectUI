@@ -1,7 +1,7 @@
 #pragma once
 
 // The keys that a menu over the map and one over the guidance have in common: the route rests or goes on, and
-// it stops.
+// it stops. They turn dark with the map (their `alt` state), which only a look with an `alt` layer shows.
 
 #include "pages.hpp"
 
@@ -28,6 +28,7 @@ template <void (*Close)()>
 constexpr auto pause_key(crui::style_value auto look) {
   return crui::button(
     {
+      .alt        = crui::bind(kept.map_dark),
       .hidden     = crui::bind(no_route),
       .style      = look,
       .on_clicked = [] { Close(), pause_the_route(!route_paused.get()); },
@@ -40,6 +41,7 @@ template <void (*Close)()>
 constexpr auto stop_key(crui::style_value auto look) {
   return crui::button(
     {
+      .alt        = crui::bind(kept.map_dark),
       .hidden     = crui::bind(no_route),
       .style      = look,
       .on_clicked = [] { Close(), end_the_route(); },

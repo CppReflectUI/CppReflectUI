@@ -175,14 +175,14 @@ consteval void lay_over(P& p, const P& over) {
 }
 
 // What the code states: the layer that crui::text_ground or crui::contrast_unchecked made.
-consteval void put_statement(paint& p, const style_layer& l) {
+consteval paint statement_of(const style_layer& l) {
   paint over;
   over.skip = l.selector == contrast_unchecked_selector;
   if (!over.skip) {
     over.stated = true;
     put(over, l.style);
   }
-  lay_over(p, over);
+  return over;
 }
 
 // ---- states ----------------------------------------------------------------------------------
@@ -589,10 +589,16 @@ struct part_styles {
     put(p, style);
     all.add(selector, p);
   }
+  // A ground may be stated for one state (crui::on("alt", crui::text_ground(...))); the rest holds in every state.
+  consteval void state(const style_layer& l) const {
+    const unsigned in = l.selector & state_bits;
+    if (in == 0) return lay_over(all.rest, statement_of(l));
+    all.add(in, statement_of(l));
+  }
   consteval void layers(style_layers list) const {
     for (const style_layer& l : list.list()) {
       if (!is_statement(l.selector)) constant(l.style, l.selector);
-      else if (Part == LV_PART_MAIN && states_contrast(l.selector)) put_statement(all.rest, l);
+      else if (Part == LV_PART_MAIN && states_contrast(l.selector)) state(l);
     }
   }
   // What the properties of a widget give it.

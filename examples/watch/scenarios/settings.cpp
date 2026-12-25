@@ -52,6 +52,10 @@ crui::task<> everything_is_set(crui::scenario& s, stage on) {
   co_await turn(on, 3);
   s.step("Choose the largest street names");
   set_map_names(map_names::twice);
+  s.step("Hold a finger on the map and tap DARK");
+  co_await open(screen::map);
+  co_await press_long(on, centre);
+  co_await tap_on(s, on, "DARK");
   s.step("Light the torch, and wait");
   co_await open(screen::torch);
   s.expect("The torch is lit", torch_is_on());
@@ -89,6 +93,7 @@ crui::task<> everything_is_back(crui::scenario& s, stage on) {
     "A day no calendar has is not taken", kept.glasses_day.get().value == day_number(the_next_day)
   );
   s.expect("The street names are twice as large", map_names_chosen() == map_names::twice);
+  s.expect("The map is still dark", kept.map_dark.get());
   show_the_face();
   co_await crui::sleep(settled);
   s.step("Wait for nine, with the alarm's page never opened");

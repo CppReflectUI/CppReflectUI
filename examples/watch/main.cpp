@@ -204,15 +204,16 @@ void press_long(crui::application& app, crui::pointer<>& finger, crui::point at)
   steps(app, settled);
 }
 
-// A long press opens the map's menu: two rows of three keys in the middle of the face.
+// A long press opens the map's menu: two rows of three keys and DARK under them, in the middle of the face.
 constexpr int key_step = tok.size.target->raw() + sig.space._3->raw();
 constexpr crui::point menu_key(int column, int row) {
-  return {across / 2 + (column - 1) * key_step, across / 2 + (2 * row - 1) * key_step / 2};
+  return {across / 2 + (column - 1) * key_step, across / 2 + (row - 1) * key_step};
 }
 constexpr crui::point here_key  = menu_key(0, 0);
 constexpr crui::point north_key = menu_key(1, 0);
 constexpr crui::point route_key = menu_key(2, 0);
-// While a route is held its own keys stand above, and the six keys half a step further down.
+constexpr crui::point dark_key  = menu_key(1, 2);
+// While a route is held its own keys stand above, and the other rows half a step further down.
 constexpr crui::point held_route_key{route_key.x, route_key.y + key_step / 2};
 void press_in_the_menu(crui::application& app, crui::pointer<>& finger, crui::point key) {
   press_long(app, finger, centre);
@@ -242,6 +243,17 @@ int show_the_map_its_place(crui::application& app, crui::obj screen) {
   set_map_signal({.heard = 9, .fix = true});
   steps(app, settled);
   return crui::write_png(screen, "watch_map.png") ? 0 : 3;
+}
+
+// DARK turns the map dark, and the same key light again. The platform writes the tiles again each time.
+int picture_the_dark_map(crui::application& app, crui::pointer<>& finger, crui::obj screen) {
+  press_in_the_menu(app, finger, dark_key);
+  draw_the_town();
+  steps(app, at_rest);
+  if (!crui::write_png(screen, "watch_map_dark.png")) return 3;
+  press_in_the_menu(app, finger, dark_key);
+  draw_the_town();
+  return kept.map_dark.get() ? 38 : 0;
 }
 
 // The map's menu, the navigation that its ROUTE leads to, and the navigation's own menu with the way
@@ -276,6 +288,7 @@ int open_the_navigation(
 ) {
   press_the_bezel(app, knob);
   if (const int wrong = show_the_map_its_place(app, screen)) return wrong;
+  if (const int wrong = picture_the_dark_map(app, finger, screen)) return wrong;
   if (const int wrong = picture_the_route(app, finger, screen)) return wrong;
   return leave_it(app, finger) ? 0 : 39;
 }

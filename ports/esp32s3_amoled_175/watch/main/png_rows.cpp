@@ -23,10 +23,6 @@ std::uint32_t big32(const std::uint8_t* p) {
          static_cast<std::uint32_t>(p[2]) << 8 | p[3];
 }
 
-std::uint16_t packed(std::uint8_t red, std::uint8_t green, std::uint8_t blue) {
-  return static_cast<std::uint16_t>((red >> 3) << 11 | (green >> 2) << 5 | blue >> 3);
-}
-
 std::uint8_t paeth(int a, int b, int c) {
   const int p = a + b - c, pa = std::abs(p - a), pb = std::abs(p - b), pc = std::abs(p - c);
   return static_cast<std::uint8_t>(pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
@@ -89,23 +85,22 @@ form form_of(bytes file) {
   return {.width = stated.width, .height = stated.height, .kind = stated.kind, .readable = plain && known(stated.kind)};
 }
 
-rows::rows(const form& of, std::span<std::uint8_t> lines, std::span<std::uint8_t> out)
-    : form_(of), step_(of.step()), line_(of.line()), now_(lines.data()), above_(lines.data() + of.line()),
-      out_(out.data()) {}
+static_assert(LV_COLOR_DEPTH == 16, "the rows are written as RGB565 with no padding");
 
-void rows::palette(bytes colours) {
-  for (std::size_t i = 0; i < std::min(colours.size() / 3, most_colours); ++i)
-    colours_[i] = packed(colours[i * 3], colours[i * 3 + 1], colours[i * 3 + 2]);
-}
+rows::rows(const form& of, std::span<std::uint8_t> lines, std::span<std::uint8_t> out, crui::color_rule rule)
+    : form_(of), step_(of.step()), line_(of.line()), now_(lines.data()), above_(lines.data() + of.line()),
+      out_(out.data()), writer_(rule) {}
+
+void rows::palette(bytes colours) { writer_.palette(colours); }
 
 void rows::emit() {
   unfilter(now_[0], now_ + 1, above_ + 1, line_ - 1, step_);
-  std::uint8_t* to = out_ + static_cast<std::size_t>(done_) * static_cast<std::size_t>(form_.width) * 2;
-  const std::uint8_t* from = now_ + 1;
-  for (int x = 0; x < form_.width; ++x, from += step_, to += 2) {
-    const std::uint16_t p = step_ == 1 ? colours_[from[0]] : packed(from[0], from[1], from[2]);
-    to[0] = static_cast<std::uint8_t>(p & 0xff), to[1] = static_cast<std::uint8_t>(p >> 8);
-  }
+  const std::size_t wide = static_cast<std::size_t>(form_.width) * 2;
+  const std::span<std::uint8_t> to{out_ + static_cast<std::size_t>(done_) * wide, wide};
+  const bytes from{now_ + 1, line_ - 1};
+  if (form_.kind == palette_kind) writer_.put_indexed(to, from);
+  if (form_.kind == rgb_kind) writer_.put_rgb(to, from);
+  if (form_.kind == rgba_kind) writer_.put_rgba(to, from);
   std::swap(now_, above_);
   filled_ = 0, ++done_;
 }

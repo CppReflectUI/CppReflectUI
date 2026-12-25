@@ -304,6 +304,7 @@ struct opened {
 constinit std::array<opened, opened_tiles> open_tiles{};
 constinit std::uint32_t uses = 0;
 constinit bool may_decode    = false;  // a pass of the loop decodes one file: a decode takes the time of frames
+constinit crui::color_rule decoded_as = &crui::color_kept;  // the rule that the pixels held here went through
 
 bool make_room() {
   auto* index = static_cast<tile_store::entry*>(extra(stored_tiles * sizeof(tile_store::entry)));
@@ -337,7 +338,7 @@ void say_it_shows(std::size_t slot, const watch::tile& which, bool sharp) {
 // Decodes a kept file over the opened tile used longest ago.
 const opened* open_it(const kept& held, const watch::tile& which) {
   opened& into = *std::ranges::min_element(open_tiles, {}, [](const opened& o) { return o.any ? o.used : 0; });
-  into.any     = png_rows::decode({held.file, held.bytes}, {reinterpret_cast<std::uint8_t*>(into.pixels), tile_bytes});
+  into.any     = png_rows::decode({held.file, held.bytes}, {reinterpret_cast<std::uint8_t*>(into.pixels), tile_bytes}, decoded_as);
   into.which = which, into.used = ++uses;
   may_decode = false;
   return into.any ? &into : nullptr;
@@ -355,7 +356,7 @@ const opened* pixels_of(const watch::tile& which) {
 bool bring_sharp(std::size_t slot, const watch::tile& which) {
   const kept* held = kept_of(which);
   if (held == nullptr || !may_decode) return held != nullptr;
-  if (!png_rows::decode({held->file, held->bytes}, watch::map_tile(static_cast<int>(slot)).rows()))
+  if (!png_rows::decode({held->file, held->bytes}, watch::map_tile(static_cast<int>(slot)).rows(), decoded_as))
     ESP_LOGW(tag, "a tile was not read");
   may_decode = false;
   say_it_shows(slot, which, true);
@@ -408,6 +409,15 @@ void bring(std::size_t slot, const watch::placed_tile& placed) {
   if (!bring_from_further_out(slot, placed.which)) bring_from_nearer(slot, placed.which);
 }
 
+// The wearer turned the map dark, or light again: every pixel held was made the other way, so the slots and the
+// opened tiles are decoded anew from the files. Until then the page shows its ground in their places.
+void follow_the_colours() {
+  if (watch::map_colours() == decoded_as) return;
+  decoded_as = watch::map_colours();
+  shows      = {};
+  for (opened& o : open_tiles) o.any = false;
+}
+
 // Under `guard`: gives the page its home, takes the centre it shows, and draws what is kept for the view
 // as it is now: a tile that is kept shows while the finger still moves, with no wait for the map to rest.
 void hand_over() {
@@ -416,6 +426,7 @@ void hand_over() {
   wanted                      = watch::map_centre();
   const watch::tile_view view = watch::tiles_at(wanted, watch::across);
   may_decode                  = true;
+  follow_the_colours();
   for (std::size_t slot = 0; slot < view.size(); ++slot) bring(slot, view[slot]);
 }
 

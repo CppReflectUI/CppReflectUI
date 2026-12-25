@@ -15,7 +15,7 @@ constexpr int map_reads = 12;  // of one drag; two drags are more than a tile
 constexpr crui::duration menu_closes = 3400 * ms;
 constexpr int too_many_turns         = 40;
 
-// The menu's keys that have no text of their own to tap stand in two rows of three around the middle, while no route is held.
+// The menu's keys that have no text of their own to tap stand in two rows of three above DARK, while no route is held.
 crui::task<> move_it(stage on, int way) {
   co_await drag(on, {.from = centre, .across_by = way, .pace = slow, .moves = map_reads});
 }
@@ -222,6 +222,99 @@ crui::task<> an_edge_swipe_moves_no_map(crui::scenario& s, stage on) {
   s.done();
 }
 
+// A pixel as the display of the watch packs it: five, six and five bits.
+constexpr int packed(const auto& colour) {
+  constexpr int red_low = 3, green_low = 2, blue_low = 3, red_at = 11, green_at = 5;
+  return (colour.red >> red_low) << red_at | (colour.green >> green_low) << green_at |
+         colour.blue >> blue_low;
+}
+
+// A point of the face that no plate, mark or dot covers, to the right of the place.
+constexpr crui::point on_a_tile{across * 3 / 4, across * 5 / 8};
+
+// The colour that the town's tile under a point of the face has there, as `rule` shows it.
+int town_under(crui::point at, crui::color_rule rule) {
+  const map_point middle = map_centre();
+  const std::int64_t x = middle.x + at.x - across / 2, y = middle.y + at.y - across / 2;
+  const tile which{
+    .zoom = middle.zoom,
+    .x    = static_cast<std::int32_t>(x / tile_pixels),
+    .y    = static_cast<std::int32_t>(y / tile_pixels),
+  };
+  return packed(
+    rule(town_at(which, static_cast<int>(x % tile_pixels), static_cast<int>(y % tile_pixels)))
+  );
+}
+
+// Half of the padding of a plate at its left: the ground there, beside the letters.
+constexpr int in_the_padding = sig.space._2->raw() / 2;
+
+// The colour of the screen at the left of the text, `over` pixels from where it starts.
+int beside(crui::scenario& s, stage on, std::string_view text, int over) {
+  const crui::obj label = crui::widget_with_text(on.display, text);
+  if (!label) {
+    s.expect("The plate is on the screen", false);
+    return 0;
+  }
+  const crui::area where = crui::track<2>{label}.first().where;
+  return on.pixel({where.x + over, where.y + where.height / 2});
+}
+
+// The piece of rim under the credit, outside its letters.
+constexpr crui::point on_the_rim{across / 2, across - 2};
+
+struct plates {
+  int time;
+  int rim;
+  friend bool operator==(const plates&, const plates&) = default;
+};
+plates plates_now(crui::scenario& s, stage on) {
+  // The time of day stands in a row, whose padding is left of it.
+  return {.time = beside(s, on, clock.get(), -in_the_padding), .rim = on.pixel(on_the_rim)};
+}
+
+crui::task<> dark_turns_the_map_and_back(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  co_await crui::sleep(at_rest);
+  const int light_ground = packed(*tok.color.map_ground);
+  const int dark_ground  = packed(*tok.color.map_ground_dark);
+  s.expect("A tile shows the town", on.pixel(on_a_tile) == town_under(on_a_tile, crui::color_kept));
+  s.expect("The plates are light", plates_now(s, on) == plates{light_ground, light_ground});
+  s.step("Hold a finger on the map and tap DARK");
+  co_await in_the_menu(s, on, "DARK");
+  s.expect("DARK is chosen and the menu is closed", kept.map_dark.get() && !shows(on, "DARK"));
+  s.expect(
+    "No tile of the light map is left, and the map says that its tiles have not come",
+    on.pixel(on_a_tile) != town_under(on_a_tile, crui::color_kept) && shows(on, "NO TILES YET")
+  );
+  s.expect("That plate is dark", beside(s, on, "NO TILES YET", in_the_padding) == dark_ground);
+  s.step("The platform writes the tiles again");
+  on.write_the_tiles();
+  co_await crui::sleep(at_rest);
+  s.expect(
+    "The same pixel of the town, with its lightness turned round",
+    on.pixel(on_a_tile) == town_under(on_a_tile, crui::lightness_inverted)
+  );
+  s.expect(
+    "The plates and the rim are dark", plates_now(s, on) == plates{dark_ground, dark_ground}
+  );
+  s.step("Turn the bezel a step, for the plate of the zoom");
+  co_await turn(on, -1);
+  s.expect("It is dark too", beside(s, on, "ZOOM 14", in_the_padding) == dark_ground);
+  co_await turn(on, 1);
+  co_await crui::sleep(at_rest);
+  s.step("Tap DARK again, and the platform writes the tiles");
+  co_await in_the_menu(s, on, "DARK");
+  on.write_the_tiles();
+  co_await crui::sleep(at_rest);
+  s.expect("DARK is no longer chosen", !kept.map_dark.get());
+  s.expect(
+    "The tile is light again", on.pixel(on_a_tile) == town_under(on_a_tile, crui::color_kept)
+  );
+  s.expect("So are the plates", plates_now(s, on) == plates{light_ground, light_ground});
+  s.done();
+}
+
 constexpr entry journeys[] = {
   {"map_place", "The map shows the place", &the_map_shows_the_place},
   {"map_tiles", "The map says that tiles have not come", &missing_tiles_are_said},
@@ -230,6 +323,7 @@ constexpr entry journeys[] = {
   {"map_zoom", "The bezel zooms the map", &the_bezel_zooms},
   {"map_menu", "The menu of the map opens and closes", &the_menu_opens_and_closes},
   {"map_names", "The wearer chooses the size of the street names", &the_names_are_sized},
+  {"map_dark", "DARK turns the map and all on it dark", &dark_turns_the_map_and_back},
   {"map_edges", "A swipe from an edge moves no map", &an_edge_swipe_moves_no_map},
 };
 

@@ -29,7 +29,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 
 The first three are the first cut of the example. The others are built after it, each once the framework has the feature it waits for.
 
-The example also has a map, which the mock-up does not draw: nine tiles under the face, with the time of day and the satellites at the top. That place says the zoom for a moment after it changed. While a tile of the view has not come, NO TILES YET stands on a line of its own under it (`layout.map-cue-top`).
+The example also has a map, which the mock-up does not draw: nine tiles under the face, with the time of day and the satellites at the top. That place says the zoom for a moment after it changed. While a tile of the view has not come, NO TILES YET stands on a line of its own under it (`layout.map-cue-top`). The menu a long press opens has DARK alone in a third row. It turns the lightness of every colour of the map round and keeps the hue, so blue water stays blue: the tiles where they are decoded, the ground of missing tiles, the route and the bars of the signal where they are drawn, and the plates, the keys, the centre mark and the credit through the `alt` layers of their looks (`color.map-ground-dark`, `map-ink-dark`, `map-ink-muted-dark`). DARK is filled while it is on, and it is kept over a restart.
 
 ## The rules
 

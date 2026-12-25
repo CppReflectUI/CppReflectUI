@@ -31,8 +31,9 @@ inline auto town_at(tile which, int x, int y) {
 }
 
 inline void draw_a_tile(map_picture& picture, tile which) {
+  const crui::color_rule rule = map_colours();
   for (int y = 0; y < tile_pixels; ++y)
-    for (int x = 0; x < tile_pixels; ++x) picture.put(x, y, town_at(which, x, y));
+    for (int x = 0; x < tile_pixels; ++x) picture.put(x, y, rule(town_at(which, x, y)));
   picture.changed();
 }
 
