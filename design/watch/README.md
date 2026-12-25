@@ -29,6 +29,8 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 
 The first three are the first cut of the example. The others are built after it, each once the framework has the feature it waits for.
 
+The example also has a map, which the mock-up does not draw: nine tiles under the face, with the time of day and the satellites at the top. That place says the zoom for a moment after it changed. While a tile of the view has not come, NO TILES YET stands on a line of its own under it (`layout.map-cue-top`).
+
 ## The rules
 
 **Tokens for everything.** Every size, space, colour, font and stroke of a face is a token of Signal or a formula of tokens. The block `.face` of the page holds them.

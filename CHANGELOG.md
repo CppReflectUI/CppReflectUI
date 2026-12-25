@@ -5,6 +5,7 @@
 - `examples/watch`: when Wi-Fi did not start, its page says so and what helps, in place of LOOKING... for ever
 - `cppreflectui_forbid_text(target list)` fails a build whose program holds a forbidden text, and `tools/list_sample_texts.py` writes the list of a program's sample texts from its sources. The build of the watch for the ESP32-S3 board uses both; its image still holds the player's own tracks, which are listed as known
 - `examples/watch` on the ESP32-S3 board is worn with USB-C at 6 o'clock and the buttons at 12: the panel turns the picture by a quarter, and the touch follows
+- `examples/watch`: while a tile of the view has not come, the map says NO TILES YET under the time of day
 - `examples/watch`: the title of an entry of the agenda shows its small Polish letters, which were empty boxes. Every font for text now draws one list of letters, `examples/watch/letters.hpp`
 - `examples/watch`: the map draws the route, and it can be paused and stopped from the menus of the map and of the navigation. A pause keeps the goal and the way and asks the service for nothing
 - `crui::collage_line` (`<crui/collage.hpp>`): a line through up to N points over the pictures of a collage, such as a route on a map. `crui::collage({...}, pictures, line)` draws it; `put`, `place`, `draw_as` and `hide` say its points, its place and size in the collage and its look. Its width is of the screen, whatever the size of the collage. See [A line over the pictures](docs/images.md#a-line-over-the-pictures)
