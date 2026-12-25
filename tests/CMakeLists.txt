@@ -270,6 +270,8 @@ add_test(NAME check_fonts_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR
 # A program can forbid texts in what it ships (cmake/forbid_text.cmake).
 add_test(NAME check_no_text_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_no_text.py)
 add_test(NAME list_sample_texts_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_list_sample_texts.py)
+# A build fails for an allocation that nobody listed (cmake/check_allocations.cmake).
+add_test(NAME check_allocations_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_allocations.py)
 add_test(NAME check_fonts_program
          COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_fonts.py ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_main.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_label.cpp ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_small.cpp)
