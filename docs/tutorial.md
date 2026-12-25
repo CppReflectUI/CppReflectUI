@@ -196,10 +196,10 @@ A node names its look, and the token file says how it looks. The project names i
   },
   "text": {
     "$type": "typography",
-    "title": {"$value": {"fontFamily": "{font.text}", "fontSize": {"value": 24, "unit": "px"}, "fontWeight": 600, "letterSpacing": {"value": 2, "unit": "px"}, "lineHeight": 1.1667}},
+    "title": {"$value": {"fontFamily": "{font.text}", "fontSize": {"value": 24, "unit": "px"}, "fontWeight": 600, "letterSpacing": {"value": 2, "unit": "px"}, "lineHeight": 1.1667}, "$extensions": {"io.github.cppreflectui": {"extra_characters": "\u20ac"}}},
     "label": {"$value": {"fontFamily": "{font.text}", "fontSize": {"value": 16, "unit": "px"}, "fontWeight": 700, "letterSpacing": {"value": 1, "unit": "px"}, "lineHeight": 1.25}},
     "price": {"$value": {"fontFamily": "{font.display}", "fontSize": {"value": 24, "unit": "px"}, "fontWeight": 700, "letterSpacing": {"value": 0, "unit": "px"}, "lineHeight": 1.1667}},
-    "currency": {"$value": {"fontFamily": "{font.text}", "fontSize": {"value": 13, "unit": "px"}, "fontWeight": 600, "letterSpacing": {"value": 0, "unit": "px"}, "lineHeight": 1.3846}},
+    "currency": {"$value": {"fontFamily": "{font.text}", "fontSize": {"value": 13, "unit": "px"}, "fontWeight": 600, "letterSpacing": {"value": 0, "unit": "px"}, "lineHeight": 1.3846}, "$extensions": {"io.github.cppreflectui": {"extra_characters": "\u20ac"}}},
     "caption": {"$value": {"fontFamily": "{font.text}", "fontSize": {"value": 13, "unit": "px"}, "fontWeight": 500, "letterSpacing": {"value": 0, "unit": "px"}, "lineHeight": 1.3846}}
   },
   "page": {
@@ -383,7 +383,7 @@ constexpr auto caption_text  = crui::style({.text_font = crui::font_of<"text.cap
 constexpr auto currency_text = crui::style({.text_font = crui::font_of<"text.currency">});
 ```
 
-Fonts live in files of their own. The compiler draws each font from its TrueType file, once, in `font_text_<name>.cpp`: drawn in place, every font would hold its memory in the compiler until the end of `main.cpp`. The build stops before the link when a file names a font that no file draws.
+Fonts live in files of their own. The compiler draws each font from its TrueType file, once, in `font_text_<name>.cpp`: drawn in place, every font would hold its memory in the compiler until the end of `main.cpp`. The build stops before the link when a file names a font that no file draws. Which characters the font holds is said on its token in `tokens.json`, `"extra_characters": "\u20ac"`, the euro sign: the file that draws the font reads it there, and the files that name the font are checked against it ([Text that its font can draw](glyphs.md)).
 
 <!-- snippet: examples/coffee/1-screen/font_text_title.cpp font -->
 ```cpp
@@ -397,7 +397,7 @@ namespace {
 constexpr unsigned char face_ttf[] = {
 #embed "fonts/Barlow-SemiBold.ttf"
 };
-constexpr auto type = crui::typeface({{"Barlow", 600, face_ttf, crui::ascii_plus<"€">}});
+constexpr auto type = crui::typeface({{"Barlow", 600, face_ttf}});
 
 }  // namespace
 

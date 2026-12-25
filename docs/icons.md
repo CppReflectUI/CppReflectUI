@@ -62,7 +62,7 @@ constexpr auto icon_font  = type(tok.icon.md);
 ```
 
 - `crui::icons::phosphor_bold_ttf`, from `<crui/icons_font.hpp>`, is the file of Phosphor Bold, which the library carries. It is under the MIT licence (`include/crui/icons/LICENSE-Phosphor.txt`).
-- `crui::glyphs<"arrow-left", "gear">` is the list of characters for the typeface's fourth value. Four icons make a font of four glyphs.
+- `crui::glyphs<"arrow-left", "gear">` is the list of characters for the typeface's fourth value. Four icons make a font of four glyphs. A font of icons that is drawn in a file of its own names them on its token instead, `"icons": "arrow-left gear"` ([Text that its font can draw](glyphs.md#say-on-the-token-what-the-font-holds)).
 - The size, the family and the weight of the icons are a typography token, `icon.md`: the token file decides how large the icons are, as it does for text.
 
 ## What you can do

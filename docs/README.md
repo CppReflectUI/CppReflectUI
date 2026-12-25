@@ -65,6 +65,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [Looks](looks.md) | A named group of design tokens used as a style, with parts, states and variants |
 | [Text that can be read](contrast.md) | The compiler checks the contrast of every text with what it lies on, in every state, and what to say where it cannot tell |
 | [Large enough for a finger](touch-size.md) | The compiler checks the size of everything a finger presses, and what to say where it cannot tell |
+| [Text that its font can draw](glyphs.md) | The compiler looks up every character of a fixed text in its font, and what to say where it does not know the font |
 | [Fonts](fonts.md) | A TrueType file becomes a font in read-only memory, made by the compiler and chosen by a typography token |
 | [Icons](icons.md) | Phosphor's icons by name, checked by the compiler, in a font of only the icons you use |
 | [Images](images.md) | A PNG file becomes pixels in read-only memory, decoded by the compiler into the display's own format |

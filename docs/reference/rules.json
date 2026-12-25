@@ -433,6 +433,26 @@
       "evidence": null
     },
     {
+      "id": "checked-14",
+      "quality": "checked",
+      "rule": "Say which characters a font holds on its typography token, not in the file that draws it: `extra_characters`, `characters` or `icons`.",
+      "why": "Every file that names the font reads the token, so the compiler finds a letter that the font cannot draw in the file that writes it.",
+      "example": "examples/fonts_split/main.cpp tree",
+      "check": {"by": "compiler", "test": "glyphs_named", "message": "error: static assertion failed: crui: the label 'Piątek 5 €' cannot be drawn whole: the font text.title has no 'ą' (U+0105). Add it to the typography token text.title: \"$extensions\": {\"io.github.cppreflectui\": {\"extra_characters\": \"\\u0105\"}}."},
+      "guide": "glyphs.md",
+      "evidence": null
+    },
+    {
+      "id": "checked-15",
+      "quality": "checked",
+      "rule": "State what a font holds beside it when the compiler cannot read it: `crui::font_holds(characters)`. Use `crui::glyphs_unchecked` only when nothing can be said.",
+      "why": "The text is still checked against what the code states, and one constant can serve the file that draws the font and the one that shows it.",
+      "example": "examples/watch/screens/launcher.cpp tile_font",
+      "check": {"by": "compiler", "test": "glyphs_device", "message": "error: static assertion failed: crui: the compiler cannot tell whether the label 'Save' can be drawn whole: its font is drawn while the program runs, or follows a state. Say which characters the font holds: .style = ... | crui::font_holds(\"0123456789\"). If nothing can be said, say why: crui::glyphs_unchecked<\"the file holds every letter of Europe\">."},
+      "guide": "glyphs.md",
+      "evidence": null
+    },
+    {
       "id": "expressive-1",
       "quality": "expressive",
       "rule": "Write a choice as an enum, and let the compiler derive from it: `crui::options_of<E>` for its options, `crui::match` for one arm per value.",
