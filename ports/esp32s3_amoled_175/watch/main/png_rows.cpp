@@ -14,6 +14,9 @@ constexpr std::size_t chunk_check     = 4;   // the CRC after the data
 constexpr std::size_t header_bytes    = 13;  // of IHDR
 constexpr int palette_kind = 3, rgb_kind = 2, rgba_kind = 6;
 constexpr int eight_bits = 8;
+// The longest side of a picture that is read. A file states its own size, and the bytes of its pixels are
+// counted in 32 bits on the chip: two sides of this length, four bytes a pixel, stay far below that.
+constexpr int longest_side = 4096;
 
 std::uint32_t big32(const std::uint8_t* p) {
   return static_cast<std::uint32_t>(p[0]) << 24 | static_cast<std::uint32_t>(p[1]) << 16 |
@@ -55,6 +58,8 @@ void unfilter(int filter, std::uint8_t* row, const std::uint8_t* above, std::siz
 
 bool known(int kind) { return kind == palette_kind || kind == rgb_kind || kind == rgba_kind; }
 
+bool is_a_side(int pixels) { return pixels > 0 && pixels <= longest_side; }
+
 }  // namespace
 
 std::size_t form::step() const { return kind == palette_kind ? 1 : kind == rgb_kind ? 3 : 4; }
@@ -80,7 +85,7 @@ form form_of(bytes file) {
   if (first.type != named("IHDR") || first.data.size() != header_bytes) return {};
   const std::uint8_t* d = first.data.data();
   const form stated{.width = static_cast<int>(big32(d)), .height = static_cast<int>(big32(d + 4)), .kind = d[9]};
-  const bool plain = d[8] == eight_bits && d[12] == 0 && stated.width > 0 && stated.height > 0;
+  const bool plain = d[8] == eight_bits && d[12] == 0 && is_a_side(stated.width) && is_a_side(stated.height);
   return {.width = stated.width, .height = stated.height, .kind = stated.kind, .readable = plain && known(stated.kind)};
 }
 
