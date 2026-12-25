@@ -3,6 +3,8 @@
 // from the chip's inflate routine.
 #include "png_rows.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -82,6 +84,21 @@ bool refuses_what_it_cannot_read() {
   return !png_rows::form_of(other).readable;
 }
 
+// A file that states a size whose bytes do not fit in 32 bits, or a side of nothing: the room for its pixels
+// is counted from what it states, so it is refused before anything is counted.
+bool refuses_a_size_it_cannot_count() {
+  constexpr std::size_t width_at = 16, height_at = 20;  // the signature, a chunk's length and name
+  constexpr std::array<std::uint8_t, 4> huge{0x00, 0x01, 0x00, 0x00}, over{0x80, 0x00, 0x00, 0x00}, none{};
+  const png_rows::bytes file{palette_png};
+  for (const auto& stated : {huge, over, none})
+    for (const std::size_t at : {width_at, height_at}) {
+      std::vector<std::uint8_t> other(file.begin(), file.end());
+      std::ranges::copy(stated, other.begin() + static_cast<std::ptrdiff_t>(at));
+      if (png_rows::form_of(other).readable) return false;
+    }
+  return true;
+}
+
 }  // namespace
 
 int main() {
@@ -89,6 +106,7 @@ int main() {
   if (!reads_in_every_piece(rgb_png, rgb_inflated)) return 2;
   if (!reads_in_every_piece(rgba_png, rgba_inflated)) return 3;
   if (!refuses_what_it_cannot_read()) return 4;
+  if (!refuses_a_size_it_cannot_count()) return 5;
   std::puts("ok");
   return 0;
 }
