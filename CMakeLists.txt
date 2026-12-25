@@ -31,6 +31,7 @@ include(cmake/settings.cmake)
 include(cmake/check_includes.cmake)
 include(cmake/check_fonts.cmake)
 include(cmake/forbid_text.cmake)
+include(cmake/check_allocations.cmake)
 
 add_library(cppreflectui INTERFACE)
 add_library(cppreflectui::cppreflectui ALIAS cppreflectui)

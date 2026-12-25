@@ -1,0 +1,3 @@
+# Where examples/parts allocates (cmake/check_allocations.cmake, docs/allocation-sites.md). It calls no
+# allocator itself: the line is the library's templates, instantiated in its object.
+main.cpp lv_malloc: a node for each bound property, and the room checked before a style is added (CppReflectUI's templates)
