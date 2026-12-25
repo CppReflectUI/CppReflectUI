@@ -5,6 +5,7 @@
 
 #include "../calendar.hpp"
 #include "../messages.hpp"
+#include "../screens/pages.hpp"
 #include "../shell.hpp"
 #include "../wifi.hpp"
 
