@@ -95,7 +95,7 @@ void set_sample_weather();
 //! [player-told]
 // What a platform that plays music tells the player's page: what plays, how far it has played and how long it
 // is (nothing when that is not known), and whether it plays. The page copies the texts. Until a platform tells
-// it something, the page shows tracks of its own.
+// it something, the page says that there is no music.
 struct music_told {
   const char* title;
   const char* artist;  // "" when the track names none
