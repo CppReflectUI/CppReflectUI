@@ -7,6 +7,7 @@
 - `examples/watch` on the ESP32-S3 board is worn with USB-C at 6 o'clock and the buttons at 12: the panel turns the picture by a quarter, and the touch follows
 - `examples/watch`: the title of an entry of the agenda shows its small Polish letters, which were empty boxes. Every font for text now draws one list of letters, `examples/watch/letters.hpp`
 - `examples/watch`: the map draws the route, and it can be paused and stopped from the menus of the map and of the navigation. A pause keeps the goal and the way and asks the service for nothing
+- `examples/watch` on the ESP32-S3 board says once a minute how much of the chip's own RAM is free, so a soak (`tools/board_soak.py --least`) shows a leak as a falling number
 - `crui::collage_line` (`<crui/collage.hpp>`): a line through up to N points over the pictures of a collage, such as a route on a map. `crui::collage({...}, pictures, line)` draws it; `put`, `place`, `draw_as` and `hide` say its points, its place and size in the collage and its look. Its width is of the screen, whatever the size of the collage. See [A line over the pictures](docs/images.md#a-line-over-the-pictures)
 - `crui::undrawn_text(display)` (`<crui/scenario.hpp>`): the label on the screen whose text holds a character that its font cannot draw, which LVGL shows as an empty box
 - `crui::scenario::throughout(sentence, &check)`: what must hold at every step of a scenario; `crui::play` looks after each step, and the scenario says at its end whether it held all the way. `crui::play` takes the scenario by a reference that is not const
