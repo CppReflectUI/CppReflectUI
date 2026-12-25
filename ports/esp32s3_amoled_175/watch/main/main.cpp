@@ -32,6 +32,7 @@
 #include <power.hpp>
 #include <sound.hpp>
 #include <steps.hpp>
+#include <wrist.hpp>
 
 #include <chrono>
 #include <array>
@@ -239,6 +240,32 @@ crui::task<> say_the_ram() {
   }
 }
 
+// The wrist is read five times a second: a raised wrist lights the screen within a blink, and the chip is asked
+// for six bytes. A line of the console (board::wrist_told) stands in for the chip while a tool drives the watch.
+constexpr auto wrist_looks_again = 200 * ms;
+constexpr crui::attention attention_of(board::wrist seen) {
+  if (seen == board::wrist::away) return crui::attention::away;
+  return seen == board::wrist::still ? crui::attention::still : crui::attention::looked_at;
+}
+void take_what_is_told(std::optional<board::wrist> told) {
+  if (told) watch::rest.pretend(attention_of(*told));
+  else watch::rest.stop_pretending();
+}
+constexpr std::string_view light_said(crui::screen_light level) {
+  if (level == crui::screen_light::lit) return "screen: lit";
+  return level == crui::screen_light::dim ? "screen: dim" : "screen: off";
+}
+crui::task<> follow_the_wrist() {
+  std::optional<board::wrist> told;
+  std::optional<crui::screen_light> said;
+  for (;;) {
+    if (const auto now = board::wrist_told(); now != told) take_what_is_told(told = now);
+    if (const auto seen = board::wrist_now()) watch::rest.set_attention(attention_of(*seen));
+    if (const auto level = watch::rest.level().get(); level != said) say(light_said(*(said = level)));
+    co_await crui::sleep(wrist_looks_again);
+  }
+}
+
 // What the chip's own RAM must keep free once all has started, of the part the radios and the card can use:
 // 5,164 bytes were free then (2026-12-25), and half of it is the limit. A connection over Wi-Fi takes all but
 // about 50 bytes of it while it lasts, so the number is read before the first one.
@@ -306,6 +333,7 @@ extern "C" void app_main() {
   const bool steps = board::start_steps();
   if (power) crui::spawn(follow_the_battery());  // belongs to the whole program
   if (steps) crui::spawn(follow_the_steps());    // belongs to the whole program
+  crui::spawn(follow_the_wrist());               // belongs to the whole program
   crui::spawn(follow_the_map_page());            // belongs to the whole program
   crui::spawn(say_the_ram());                    // belongs to the whole program
   say_the_start({.phone = phone, .speaker = speaker, .net = net, .clock = clock, .place = place, .card = card, .power = power, .steps = steps});

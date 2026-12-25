@@ -8,6 +8,7 @@
 #include "net.hpp"
 #include "songs_in.hpp"
 #include "sound.hpp"
+#include "wrist.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -289,6 +290,17 @@ bool told_two_fingers(const char* line) {
 
 bool is_the_letter(const char* line, char letter) { return line[0] == letter && line[1] == 0; }
 
+// "a l", "a a", "a s": the wrist is taken as looked at, away or still, until "a -".
+constinit std::optional<wrist> wrist_is_told;
+bool told_the_wrist(const char* line) {
+  if (line[0] != 'a' || line[1] != ' ' || line[3] != 0) return false;
+  if (line[2] == 'l') wrist_is_told = wrist::looked_at;
+  if (line[2] == 'a') wrist_is_told = wrist::away;
+  if (line[2] == 's') wrist_is_told = wrist::still;
+  if (line[2] == '-') wrist_is_told.reset();
+  return true;
+}
+
 void obey(char* line) {
   if (told_a_network(line) || told_a_link(line) || take_a_song(line)) return;
   int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
@@ -298,7 +310,7 @@ void obey(char* line) {
     const note one{static_cast<std::uint16_t>(x0), std::chrono::milliseconds{std::min(ms, longest_tone_ms)}};
     return play({&one, 1}, {static_cast<std::uint8_t>(std::clamp(y0, 0, full_percent))});
   }
-  if (told_two_fingers(line)) return;
+  if (told_two_fingers(line) || told_the_wrist(line)) return;
   if (std::sscanf(line, "w %d %d %d %d %d", &x0, &y0, &x1, &y1, &ms) != swipe_numbers || ms <= 0) return;
   told = {
     .from     = {std::clamp(x0, 0, across - 1), std::clamp(y0, 0, across - 1)},
@@ -564,6 +576,8 @@ void to_pairs(lv_event_t* event) {
 }
 
 }  // namespace
+
+std::optional<wrist> wrist_told() { return wrist_is_told; }
 
 void* extra_memory(std::size_t bytes, std::size_t alignment) {
   // A line of the data cache at least, so that two objects share none.
