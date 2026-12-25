@@ -52,7 +52,9 @@ T* in_own_memory() {
 // The time since the chip started, for crui::application's clock.
 crui::duration since_start();
 
-// The bytes of the chip's own RAM that nothing holds now. The radios and the drivers of the bus take theirs from it.
+// The bytes of the chip's own RAM that nothing holds now, of the part the radios and the drivers of a bus can
+// take theirs from (what DMA reaches). The chip has about 8 KB more that only plain data can lie in, so a count
+// of all its free RAM hides that this part is gone.
 std::size_t own_ram_free();
 
 // A number from the chip's source of noise. It is chance once Bluetooth or Wi-Fi runs.
