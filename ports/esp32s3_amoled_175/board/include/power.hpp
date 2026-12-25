@@ -20,4 +20,9 @@ bool start_power();
 // Asks the chip. Nothing without a battery, or when the chip does not answer.
 std::optional<battery_state> battery_now();
 
+// Takes the power off everything the chip feeds and gives it back, as pulling the plug does: the watch starts anew,
+// and so do the panel, the receiver and the other chips, which a restart of the processor alone leaves as they are.
+// False when the power chip did not take it; when it did, the power may go before the call returns.
+bool restart_the_power();
+
 }  // namespace board

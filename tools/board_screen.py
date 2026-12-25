@@ -143,6 +143,16 @@ class Board:
         self.until(TOUCH_END, ANSWER_WITHIN_S)
         return f"pinched {numbers}"
 
+    def restart(self):
+        self.link.write(RESTART_LINE)
+        return "asked for the power to go off and on again"
+
+
+# The power of the board goes off and on again: what a restart of the chip leaves as it is (the panel, the
+# satellite receiver) starts anew. The port is gone for a moment, so it is the last step of a run.
+RESTART = "restart:power"
+RESTART_LINE = b"r\n"
+
 
 def pinch_line(numbers):
     """The line that moves two fingers at once: each from a point to a point, in milliseconds."""
@@ -184,7 +194,12 @@ def run(board, step):
     if kind == "wait":
         time.sleep(float(what))
         return f"waited {what} s"
-    raise BadScreen(f"a step is screen:<file>, swipe:x0,y0,x1,y1,ms, pinch:x0,...,y3,ms, wrist:<what> or wait:<seconds>: {step!r}")
+    if step == RESTART:
+        return board.restart()
+    raise BadScreen(
+        "a step is screen:<file>, swipe:x0,y0,x1,y1,ms, pinch:x0,...,y3,ms, wrist:<what>, wait:<seconds> "
+        f"or {RESTART}: {step!r}"
+    )
 
 
 def main(argv):

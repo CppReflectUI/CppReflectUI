@@ -123,6 +123,16 @@ class Steps(unittest.TestCase):
         with self.assertRaises(board_screen.BadScreen):
             board_screen.pinch_line("150,233,60,233,316,233,406,233")
 
+    def test_a_restart_of_the_power_is_one_letter_and_waits_for_no_answer(self):
+        link = Link([""])
+        self.assertIn("off and on", board_screen.run(board_screen.Board("", link), board_screen.RESTART))
+        self.assertEqual(link.asked, 1)
+        self.assertEqual(board_screen.RESTART_LINE, b"r\n")
+
+    def test_a_step_that_is_none_is_refused_with_the_steps_there_are(self):
+        with self.assertRaisesRegex(board_screen.BadScreen, "restart:power"):
+            board_screen.run(board_screen.Board("", Link([])), "restart:now")
+
     def test_a_swipe_with_no_time_is_refused(self):
         with self.assertRaisesRegex(board_screen.BadScreen, "x0,y0,x1,y1,ms"):
             board_screen.swipe_line("400,233,60,233")

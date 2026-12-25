@@ -6,6 +6,7 @@
 #include "calendar_link.hpp"
 #include "card.hpp"
 #include "net.hpp"
+#include "power.hpp"
 #include "songs_in.hpp"
 #include "sound.hpp"
 #include "wrist.hpp"
@@ -288,8 +289,6 @@ bool told_two_fingers(const char* line) {
   return true;
 }
 
-bool is_the_letter(const char* line, char letter) { return line[0] == letter && line[1] == 0; }
-
 // "a l", "a a", "a s": the wrist is taken as looked at, away or still, until "a -".
 constinit std::optional<wrist> wrist_is_told;
 bool told_the_wrist(const char* line) {
@@ -301,17 +300,38 @@ bool told_the_wrist(const char* line) {
   return true;
 }
 
-void obey(char* line) {
-  if (told_a_network(line) || told_a_link(line) || take_a_song(line)) return;
-  int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
-  if (is_the_letter(line, screen_asked)) return ask_for_the_screen();
-  if (is_the_letter(line, card_asked)) return static_cast<void>(try_card());
-  if (std::sscanf(line, "t %d %d %d", &x0, &ms, &y0) == tone_numbers && x0 > 0 && ms > 0) {
-    const note one{static_cast<std::uint16_t>(x0), std::chrono::milliseconds{std::min(ms, longest_tone_ms)}};
-    return play({&one, 1}, {static_cast<std::uint8_t>(std::clamp(y0, 0, full_percent))});
+// "r": the power goes off and on again, as with a pulled plug. The console says so first, because nothing can
+// say it after.
+constexpr char power_restart_asked = 'r';
+void restart_as_told() {
+  ESP_LOGW(tag, "the power is taken off and given back");
+  if (!restart_the_power()) ESP_LOGE(tag, "the power chip did not take the restart");
+}
+
+// A line of one letter.
+bool told_a_letter(const char* line) {
+  if (line[0] == 0 || line[1] != 0) return false;
+  switch (line[0]) {
+    case screen_asked: ask_for_the_screen(); return true;
+    case card_asked: static_cast<void>(try_card()); return true;
+    case power_restart_asked: restart_as_told(); return true;
+    default: return false;
   }
-  if (told_two_fingers(line) || told_the_wrist(line)) return;
-  if (std::sscanf(line, "w %d %d %d %d %d", &x0, &y0, &x1, &y1, &ms) != swipe_numbers || ms <= 0) return;
+}
+
+// "t hertz ms percent": a tone.
+bool told_a_tone(const char* line) {
+  int hertz = 0, ms = 0, percent = 0;
+  if (std::sscanf(line, "t %d %d %d", &hertz, &ms, &percent) != tone_numbers || hertz <= 0 || ms <= 0) return false;
+  const note one{static_cast<std::uint16_t>(hertz), std::chrono::milliseconds{std::min(ms, longest_tone_ms)}};
+  play({&one, 1}, {static_cast<std::uint8_t>(std::clamp(percent, 0, full_percent))});
+  return true;
+}
+
+// "w x0 y0 x1 y1 ms": one finger from (x0, y0) to (x1, y1) in ms milliseconds.
+bool told_a_swipe(const char* line) {
+  int x0 = 0, y0 = 0, x1 = 0, y1 = 0, ms = 0;
+  if (std::sscanf(line, "w %d %d %d %d %d", &x0, &y0, &x1, &y1, &ms) != swipe_numbers || ms <= 0) return false;
   told = {
     .from     = {std::clamp(x0, 0, across - 1), std::clamp(y0, 0, across - 1)},
     .to       = {std::clamp(x1, 0, across - 1), std::clamp(y1, 0, across - 1)},
@@ -319,6 +339,13 @@ void obey(char* line) {
     .lasts_us = std::int64_t{ms} * us_a_ms,
     .down     = true,
   };
+  return true;
+}
+
+// Each kind of line knows its own: the first that takes the line ends the search.
+void obey(char* line) {
+  static_cast<void>(told_a_network(line) || told_a_link(line) || take_a_song(line) || told_a_letter(line) ||
+                    told_a_tone(line) || told_two_fingers(line) || told_the_wrist(line) || told_a_swipe(line));
 }
 
 // Reads what the console sent, a line at a time, and prints the screen once it has been drawn whole.
