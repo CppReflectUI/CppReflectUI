@@ -54,7 +54,7 @@ crui::task<> hold_the_ring(crui::obj ring, crui::duration time) {
 }
 ```
 
-`co_await crui::hold(ring, 1 * sec, progress)` gives `true` when the finger stayed on the widget for the whole time, and `false` when it was lifted before, or the drag became a scroll. While it stays, `progress` goes from 0 to 100; when it leaves, it goes back to 0. A bar or an arc follows the state through `crui::computed`. If the finger is down when the wait begins, the time runs from then. The state must outlive the wait.
+`co_await crui::hold(ring, 1 * sec, progress)` gives `true` when the finger stayed on the widget for the whole time, and `false` when it was lifted before, or the drag became a scroll. While it stays, `progress` goes from 0 to 100; a hold that ends before its time, whether the finger left or the wait was ended by a deleted widget or by another wait of `crui::first`, puts it back to 0. A bar or an arc follows the state through `crui::computed`. If the finger is down when the wait begins, the time runs from then. The state must outlive the wait.
 
 ## Drag
 
@@ -189,7 +189,7 @@ error: use of deleted function 'crui::detail::pinch_axis::operator crui::detail:
 
 ## What it costs
 
-- No scan of LVGL's names: a wait is an event handler on the widget, and a hold is one animation while the finger stays. A hold allocates one animation of LVGL while it runs; a swipe allocates nothing.
+- No scan of LVGL's names: a wait is an event handler on the widget, and a hold is one animation while the finger stays. A hold allocates one animation of LVGL while it runs, and one with a progress a small record for as long as it waits (without memory for it the task ends, as for any wait); a swipe allocates nothing.
 - `.on_swiped` is one more handler member of every widget in a props struct; it adds one name to the 80 or so handlers.
 
 ## Limits

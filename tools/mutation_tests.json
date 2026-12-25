@@ -15,8 +15,8 @@
       "targets": "concepts handlers l1_views l2_tree set_violation"
     },
     "include/crui/computed.hpp": {
-      "tests": "^concepts$|^computed$|fail_computed|fail_effect|fail_part_dependency|^mode_look_checked$|^sized_font$",
-      "targets": "concepts computed mode_look_checked sized_font"
+      "tests": "^concepts$|^computed$|fail_computed|fail_effect|fail_part_dependency|^mode_look_checked$|^sized_font$|^gesture$",
+      "targets": "concepts computed mode_look_checked sized_font gesture"
     },
     "include/crui/tree.hpp": {
       "tests": "^concepts$|^handlers$|^l2_tree$|^call_form$|^mounted_storage$|^mount_gone$|mounted_storage_violation|fail_part_tree_node|fail_unknown_id|fail_duplicate_id|fail_mount|fail_place|fail_storage_kind|^look$|^start_style$|^options$|fail_options|^shown$|^shown_kept$|fail_shown_sibling|fail_children_",
@@ -104,8 +104,8 @@
       "targets": "navigator example_navigation contrast"
     },
     "include/crui/shown.hpp": {
-      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|^shown_pictures$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$|^navigator$|navigator_violation|fail_navigator_page|^contrast$|^touch_size$|^glyphs$",
-      "targets": "shown shown_transitions shown_direction shown_kept shown_pictures example_pages printer_cost encoder navigator contrast touch_size glyphs",
+      "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|^shown_pictures$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$|^navigator$|navigator_violation|fail_navigator_page|^contrast$|^touch_size$|^glyphs$|^gesture$",
+      "targets": "shown shown_transitions shown_direction shown_kept shown_pictures example_pages printer_cost encoder navigator contrast touch_size glyphs gesture",
       "parts": 3
     },
     "include/crui/mode_look.hpp": {
@@ -380,8 +380,8 @@
       "targets": "signal_type"
     },
     "include/crui/task.hpp": {
-      "tests": "^task$|^app_loop$|^fail_restrict_spawn$|^fail_restrict_spawn_owned$",
-      "targets": "task app_loop"
+      "tests": "^task$|^app_loop$|^fail_restrict_spawn$|^fail_restrict_spawn_owned$|^gesture$",
+      "targets": "task app_loop gesture"
     },
     "include/crui/theme.hpp": {
       "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$|^contrast_themes$|^touch_size$|^glyphs$|fail_glyphs_statement",

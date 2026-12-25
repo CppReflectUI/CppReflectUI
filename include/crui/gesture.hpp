@@ -71,6 +71,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <new>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -148,6 +149,38 @@ struct swipe_source {
   }
 };
 
+// The progress of a hold that was cut short, going back to nothing. It runs after the source is gone, as
+// detail::after_sources says, and follows the state so that a state that went first is left alone.
+struct hold_reset : deferred_node {
+  watch_node follow{};
+  state<percent>* progress = nullptr;
+
+  static void run_cb(deferred_node& node) {
+    auto& self = static_cast<hold_reset&>(node);
+    state<percent>* const left = self.follow.linked() ? self.progress : nullptr;
+    watch_list::remove(self.follow);
+    lv_free(&self);
+    if (left != nullptr) left->set(percent{0});
+  }
+
+  // Made when the wait begins, so that cutting it short takes no memory. Null without it.
+  static hold_reset* make(state<percent>& progress) noexcept {
+    void* memory = lv_malloc(sizeof(hold_reset));
+    if (memory == nullptr) return nullptr;
+    auto* reset = ::new (memory) hold_reset{};
+    reset->progress = &progress;
+    reset->run = &run_cb;
+    reset->follow.changed = [](watch_node&) {};
+    return reset;
+  }
+
+  // From here the record is the queue's, and frees itself.
+  void queue() noexcept {
+    graph_access::watchers(*progress).append(follow);
+    after_sources().add(*this);
+  }
+};
+
 // A finger that stays on a widget for a time, with its progress in a state. Done when the time is up
 // (the value is true) or when the finger is lifted, slides off, or the drag becomes a scroll (false).
 struct hold_source {
@@ -157,13 +190,17 @@ struct hold_source {
   void (*done)(void*) = nullptr;
   void* context = nullptr;
   lv_event_dsc_t* on_event = nullptr;
+  hold_reset* reset = nullptr;  // for a hold with a progress, from arm() until it is cut short
   bool running = false;
   bool held = false;
 
   hold_source() = default;
   hold_source(lv_obj_t* w, std::uint32_t time, state<percent>* p) : widget(w), ms(time), progress(p) {}
   hold_source(hold_source&&) = default;  // only moved before it is armed
-  ~hold_source() { disarm(); }
+  ~hold_source() {
+    disarm();
+    lv_free(reset);
+  }
 
   bool arm(void (*done_fn)(void*), void* done_context, task_promise_base* owner)
     pre(widget != nullptr)
@@ -171,7 +208,7 @@ struct hold_source {
   {
     done = done_fn;
     context = done_context;
-    if (watch(owner, widget) == nullptr) {
+    if (watch(owner, widget) == nullptr || !make_reset()) {
       cancel(owner);
       return true;
     }
@@ -180,7 +217,10 @@ struct hold_source {
     return true;
   }
 
+  // A hold that is ended while its time runs (the finger left, its task ends, another wait of crui::first
+  // wins) puts the progress back to nothing, once this source is done with.
   void disarm() noexcept {
+    if (running && reset != nullptr) std::exchange(reset, nullptr)->queue();
     stop_animation();
     if (on_event != nullptr) lv_obj_remove_event_dsc(widget, on_event);
     on_event = nullptr;
@@ -195,6 +235,11 @@ struct hold_source {
   }
 
  private:
+  bool make_reset() noexcept {
+    if (progress != nullptr) reset = hold_reset::make(*progress);
+    return progress == nullptr || reset != nullptr;
+  }
+
   void show(std::int32_t percent_done) {
     if (progress != nullptr) progress->set(percent{percent_done});
   }
@@ -219,13 +264,6 @@ struct hold_source {
     lv_anim_start(&a);
   }
 
-  // The finger left before the time was up: the progress goes back to nothing.
-  void give_up() {
-    stop_animation();
-    show(0);
-    finish(false);
-  }
-
   void finish(bool result) {
     held = result;
     disarm();
@@ -238,7 +276,7 @@ struct hold_source {
     auto* self = static_cast<hold_source*>(var);
     // A drag that LVGL took as a scroll takes the pressed state off the widget: that is no hold.
     if (!lv_obj_has_state(self->widget, LV_STATE_PRESSED)) {
-      self->give_up();
+      self->finish(false);
       return;
     }
     self->show(value);
@@ -246,13 +284,13 @@ struct hold_source {
 
   static void completed_cb(lv_anim_t* a) {
     auto* self = static_cast<hold_source*>(lv_anim_get_user_data(a));
-    self->running = false;
-    if (lv_obj_has_state(self->widget, LV_STATE_PRESSED)) {
-      self->show(full_percent);
-      self->finish(true);
-    } else {
-      self->give_up();
+    if (!lv_obj_has_state(self->widget, LV_STATE_PRESSED)) {
+      self->finish(false);
+      return;
     }
+    self->running = false;  // the time is up: the progress stays full
+    self->show(full_percent);
+    self->finish(true);
   }
 
   static void event_cb(lv_event_t* e) {
@@ -263,7 +301,7 @@ struct hold_source {
         break;
       case LV_EVENT_RELEASED:
       case LV_EVENT_PRESS_LOST:
-        if (self->running) self->give_up();
+        if (self->running) self->finish(false);
         break;
       default:
         break;
@@ -865,7 +903,8 @@ detail::swipe_source<Wanted...> swiped(const V& widget) {
 
 // A finger that stays on a widget for `time`: co_await crui::hold(ring, 1 * crui::sec, progress) gives true when
 // it did, false when the finger was lifted, slid off, or the drag became a scroll. `progress` goes from 0 to
-// 100 while the finger stays, and back to 0 when it leaves. The state must outlive the wait.
+// 100 while the finger stays, and back to 0 when the hold ends before its time: also when the wait is ended
+// first, by a deleted widget or by another wait of crui::first. The state must outlive the wait.
 template <view_value V>
 detail::hold_source hold(const V& widget, duration time, state<percent>& progress) {
   return detail::hold_source{widget.raw(), static_cast<std::uint32_t>(time.ms), &progress};
