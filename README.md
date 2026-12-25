@@ -69,7 +69,7 @@ The time and notifications come from a paired iPhone, weather and map need Wi-Fi
 - **A screen takes no heap of CppReflectUI's own.** The compiler builds the tree and sizes what it keeps. Styles, looks and constant texts stay in read-only memory. Bindings and tasks take their memory from LVGL's own pool, measured every night on a Cortex-M4 ([Targets](docs/targets.md)). The setting `"allow": {"allocation": false}` stops the build at each part that would use the system heap ([Settings](docs/settings.md)).
 - **Made for AI agents as much as for people.** A [Claude Code skill](skills/write-ui/SKILL.md) tells an agent how to write a screen. A program can serve its screen to an agent over MCP: a [tree dump, screenshots and patches by id](examples/agent/mcp_host.cpp).
 
-Compile time is measured per feature, every night: [the compile cost](docs/research/compile-time.md).
+Compile time is measured per feature, every night: [the compile cost](docs/research/compile-time.md). Each check of the compiler, of the tests and of the device builds, with its file and its CI job: [What is checked, and where](docs/evidence.md).
 
 ## Build a coffee machine in seven steps
 

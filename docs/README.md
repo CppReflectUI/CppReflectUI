@@ -109,6 +109,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 
 | Page | What it gives you |
 |---|---|
+| [What is checked, and where](evidence.md) | Each check of the compiler, of the tests and of the device builds, with its file and its CI job, and what is not checked |
 | [CppReflectUI and Qt](compare-qt.md) | Licence and cost, language and tooling, targets, what CppReflectUI lacks, and when to choose Qt |
 | [CppReflectUI and Slint](compare-slint.md) | The same, for Slint |
 | [CppReflectUI and TouchGFX, emWin and Embedded Wizard](compare-touchgfx.md) | The same, for the three designer-driven tools |
