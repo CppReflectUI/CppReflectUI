@@ -276,8 +276,11 @@ class value {
   // The member of an object called `key`. Invalid if there is none.
   constexpr value operator[](std::string_view key) const {
     if (!is(kind::object)) return {};
-    for (std::size_t i = first(); i != detail::npos; i = next(i))
-      if (const auto m = read(i); m.key == key) return value{m.text};
+    for (std::size_t i = first(); i != detail::npos;) {
+      const auto m = read(i);
+      if (m.key == key) return value{m.text};
+      i = after(end_of(m));
+    }
     return {};
   }
 
@@ -297,9 +300,18 @@ class value {
       i = detail::skip_space(text_, detail::skip_string(text_, i));
       i = detail::skip_space(text_, i + 1);  // past ':'
     }
-    i = detail::skip_space(text_, detail::skip_value(text_, i));
+    return after(detail::skip_value(text_, i));
+  }
+
+  // Index of the member or element after a value that ends at `end`, or npos.
+  constexpr std::size_t after(std::size_t end) const {
+    const std::size_t i = detail::skip_space(text_, end);
     return text_[i] == ',' ? detail::skip_space(text_, i + 1) : detail::npos;
   }
+
+  // Where the value of a member or element ends: a walk that has read it needs no second look at its text.
+  constexpr std::size_t end_of(member m) const { return end_of(value{m.text}); }
+  constexpr std::size_t end_of(value v) const { return static_cast<std::size_t>(v.text_.data() - text_.data()) + v.text_.size(); }
 
   constexpr member read(std::size_t i) const {
     const auto key_end = detail::skip_string(text_, i);
@@ -328,20 +340,25 @@ class items {
  public:
   constexpr items(value of, std::size_t first) : of_(of), first_(first) {}
 
+  // It holds the item it stands on, so the text of an item is read once.
   class iterator {
     value of_;
     std::size_t at_ = detail::npos;
+    Item now_{};
+
+    constexpr Item read() const { return at_ == detail::npos ? Item{} : of_.item(at_, std::type_identity<Item>{}); }
 
    public:
     using value_type = Item;
     using difference_type = std::ptrdiff_t;
 
     constexpr iterator() = default;
-    constexpr iterator(value of, std::size_t at) : of_(of), at_(at) {}
+    constexpr iterator(value of, std::size_t at) : of_(of), at_(at), now_(read()) {}
 
-    constexpr Item operator*() const { return of_.item(at_, std::type_identity<Item>{}); }
+    constexpr Item operator*() const { return now_; }
     constexpr iterator& operator++() {
-      at_ = of_.next(at_);
+      at_ = of_.after(of_.end_of(now_));
+      now_ = read();
       return *this;
     }
     constexpr iterator operator++(int) {
