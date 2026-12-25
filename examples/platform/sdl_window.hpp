@@ -25,6 +25,9 @@
 // where decide() returns platform::close::quit, ::ignore or ::hide. window.hide() and
 // window.show() keep the display, its trees and their state; a hidden window gets no input,
 // its display draws nothing, and run() goes on.
+//
+// window.on_key(&pressed) tells a function which key of the keyboard went down, and
+// window.shine(30 * crui::pct) darkens the picture as a panel does with less light.
 
 #include <crui/application.hpp>
 #include <crui/display.hpp>
@@ -77,7 +80,8 @@ class sdl_window {
   std::array<bool, crui::touch<>::fingers> pad_used_{};  // and which place of the panel each has
   float turned_ =
     0;  // what the wheel turned and no whole step took yet: a trackpad sends parts of a notch
-  close (*on_close_)() = nullptr;
+  close (*on_close_)()  = nullptr;
+  void (*on_key_)(char) = nullptr;
   crui::in_loop<sdl_window> loop_;  // last: the window is complete when it joins
 
   static constexpr std::size_t pixel_bytes =
@@ -98,6 +102,20 @@ class sdl_window {
 
   void visible(bool now) {
     if (display_ != nullptr) display_->set_visible(now);
+  }
+
+  void present() {
+    SDL_RenderClear(renderer_);
+    SDL_RenderCopy(renderer_, texture_, nullptr, nullptr);
+    SDL_RenderPresent(renderer_);
+  }
+
+  // Of the keys only those that are a character of ASCII are told, once for each press.
+  void key_event(const SDL_Event& e) {
+    constexpr SDL_Keycode first = ' ', last = '~';
+    if (e.type != SDL_KEYDOWN || e.key.repeat != 0 || on_key_ == nullptr) return;
+    const SDL_Keycode key = e.key.keysym.sym;
+    if (key >= first && key <= last) on_key_(static_cast<char>(key));
   }
 
   void window_event(const SDL_WindowEvent& e) {
@@ -212,6 +230,17 @@ class sdl_window {
   // Whether the window could be opened.
   explicit operator bool() const { return texture_ != nullptr; }
 
+  // What a key of the keyboard does: `pressed` gets its letter, in lower case.
+  void on_key(void (*pressed)(char)) { on_key_ = pressed; }
+
+  // How much light the panel makes: the window shows its frame that much darker.
+  void shine(crui::percent light) pre(light.value >= 0 && light.value <= 100) {
+    constexpr int full = 255;
+    const auto share   = static_cast<std::uint8_t>(light.value * full / 100);
+    SDL_SetTextureColorMod(texture_, share, share, share);
+    present();
+  }
+
   // What a close request does, instead of ending run().
   void on_close(close (*decide)()) { on_close_ = decide; }
 
@@ -233,9 +262,7 @@ class sdl_window {
                              static_cast<std::size_t>(changed.y) * frame_.stride +
                              static_cast<std::size_t>(changed.x) * pixel_bytes;
     SDL_UpdateTexture(texture_, &r, first, static_cast<int>(frame_.stride));
-    SDL_RenderClear(renderer_);
-    SDL_RenderCopy(renderer_, texture_, nullptr, nullptr);
-    SDL_RenderPresent(renderer_);
+    present();
   }
 
   // The display and the pointer that the window serves.
@@ -263,6 +290,7 @@ class sdl_window {
       mouse_event(e);
       trackpad_event(e);
       wheel_event(e);
+      key_event(e);
     }
   }
 
