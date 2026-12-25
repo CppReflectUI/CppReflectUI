@@ -148,7 +148,9 @@ def line_of(step):
         return board_screen.swipe_line(what)
     if kind == "pinch":
         return board_screen.pinch_line(what)
-    raise board_screen.BadScreen(f"a step of a soak is swipe:x0,y0,x1,y1,ms or pinch:x0,...,y3,ms: {step!r}")
+    if kind == "wrist":
+        return board_screen.wrist_line(what)
+    raise board_screen.BadScreen(f"a step of a soak is swipe:x0,y0,x1,y1,ms, pinch:x0,...,y3,ms or wrist:<what>: {step!r}")
 
 
 def soak(link, lines, soaked, seconds, every, now=time.time, say=print):

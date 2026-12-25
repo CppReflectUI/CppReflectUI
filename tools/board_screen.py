@@ -8,7 +8,9 @@
 A step is a picture (screen:<file>), a finger that moves from one point to another in a number of
 milliseconds (swipe:x0,y0,x1,y1,ms), two fingers that each do so at once (pinch:x0,y0,x1,y1,x2,y2,x3,y3,ms:
 the first finger goes from (x0, y0) to (x1, y1), the second from (x2, y2) to (x3, y3); a program that has a
-crui::touch hears both) or a pause (wait:<seconds>). The board's port obeys the lines
+crui::touch hears both), what the wrist is taken for (wrist:looked, wrist:away, wrist:still, and wrist:sensor to
+hear the motion chip again: a watch whose screen rests is lit for a picture with wrist:looked) or a pause
+(wait:<seconds>). The board's port obeys the lines
 (ports/esp32s3_amoled_175/board/amoled_175.cpp): for a picture the tool reads the lines between
 SCREEN-BEGIN and SCREEN-END and writes a PNG; a picture that arrives broken is asked for again, at most
 three times in all. The lines hold runs of equal pixels: eight
@@ -150,6 +152,16 @@ def pinch_line(numbers):
     return ("p " + " ".join(str(value) for value in values) + "\n").encode("ascii")
 
 
+WRISTS = {"looked": "l", "away": "a", "still": "s", "sensor": "-"}
+
+
+def wrist_line(what):
+    """The line that says what the wrist is taken for, or gives it back to the sensor."""
+    if what not in WRISTS:
+        raise BadScreen(f"a wrist is one of {', '.join(WRISTS)}: {what!r}")
+    return f"a {WRISTS[what]}\n".encode("ascii")
+
+
 def swipe_line(numbers):
     """The line that moves a finger: from a point to a point, in milliseconds."""
     values = [int(word) for word in numbers.split(",")]
@@ -166,10 +178,13 @@ def run(board, step):
         return board.swipe(what)
     if kind == "pinch":
         return board.pinch(what)
+    if kind == "wrist":
+        board.link.write(wrist_line(what))
+        return f"the wrist is {what}"
     if kind == "wait":
         time.sleep(float(what))
         return f"waited {what} s"
-    raise BadScreen(f"a step is screen:<file>, swipe:x0,y0,x1,y1,ms, pinch:x0,...,y3,ms or wait:<seconds>: {step!r}")
+    raise BadScreen(f"a step is screen:<file>, swipe:x0,y0,x1,y1,ms, pinch:x0,...,y3,ms, wrist:<what> or wait:<seconds>: {step!r}")
 
 
 def main(argv):
