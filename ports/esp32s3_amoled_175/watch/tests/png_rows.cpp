@@ -1,6 +1,6 @@
 // A desk check of the PNG reader's rows, with three invented pictures of the same pixels (a palette, RGB and
 // RGBA; tests/make_tiles.py writes them). The inflated bytes come in pieces of several sizes, as they do
-// from the chip's inflate routine.
+// from the chip's inflate routine, and with a colour rule that turns every colour into one.
 #include "png_rows.hpp"
 
 #include <algorithm>
@@ -54,20 +54,35 @@ int read_the_chunks(png_rows::bytes file, png_rows::rows& to) {
 }
 
 // Feeds the rows `piece` inflated bytes at a time.
-bool reads(png_rows::bytes file, png_rows::bytes inflated, std::size_t piece) {
+bool reads(png_rows::bytes file, png_rows::bytes inflated, std::size_t piece, crui::color_rule rule,
+           std::uint32_t expected) {
   const png_rows::form of = png_rows::form_of(file);
   if (!of.readable || of.width != side || of.height != side) return false;
   std::vector<std::uint8_t> lines(of.line() * 2), out(static_cast<std::size_t>(side) * side * 2);
-  png_rows::rows to{of, lines, out};
+  png_rows::rows to{of, lines, out, rule};
   if (read_the_chunks(file, to) != 2 || to.whole()) return false;
   for (; inflated.size() > piece; inflated = inflated.subspan(piece)) to.take(inflated.first(piece));
   to.take(inflated);
-  return to.whole() && sum_of(out) == pixels_sum;
+  return to.whole() && sum_of(out) == expected;
+}
+
+// A rule that gives one colour for every colour: a picture that went through it is that colour alone.
+constexpr lv_color_t all_one(lv_color_t) { return {.blue = 0x80, .green = 0x40, .red = 0xc0}; }
+
+std::uint32_t sum_of_one_colour() {
+  std::vector<std::uint8_t> flat(static_cast<std::size_t>(side) * side * 2);
+  const std::vector<std::uint8_t> colours(static_cast<std::size_t>(side) * 3, 0);
+  crui::pixel_writer writer{&all_one};
+  for (std::size_t y = 0; y < side; ++y)
+    writer.put_rgb(std::span{flat}.subspan(y * side * 2, static_cast<std::size_t>(side) * 2), colours);
+  return sum_of(flat);
 }
 
 bool reads_in_every_piece(png_rows::bytes file, png_rows::bytes inflated) {
   for (const std::size_t piece : pieces)
-    if (!reads(file, inflated, piece)) return false;
+    if (!reads(file, inflated, piece, &crui::color_kept, pixels_sum) ||
+        !reads(file, inflated, piece, &all_one, sum_of_one_colour()))
+      return false;
   return true;
 }
 

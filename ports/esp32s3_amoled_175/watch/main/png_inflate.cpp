@@ -47,7 +47,7 @@ void* extra(std::size_t n) { return heap_caps_calloc(1, n, MALLOC_CAP_SPIRAM); }
 
 }  // namespace
 
-bool decode(bytes file, std::span<std::uint8_t> pixels) {
+bool decode(bytes file, std::span<std::uint8_t> pixels, crui::color_rule rule) {
   const form of = form_of(file);
   if (!of.readable) return false;
   if (pixels.size() < static_cast<std::size_t>(of.width) * static_cast<std::size_t>(of.height) * 2) return false;
@@ -55,7 +55,7 @@ bool decode(bytes file, std::span<std::uint8_t> pixels) {
                   static_cast<std::uint8_t*>(extra(window)), static_cast<std::uint8_t*>(extra(of.line() * 2))};
   bool good = w.all();
   if (good) {
-    rows to{of, {w.lines, of.line() * 2}, pixels};
+    rows to{of, {w.lines, of.line() * 2}, pixels, rule};
     good = run(file, to, w);
   }
   heap_caps_free(w.state), heap_caps_free(w.dictionary), heap_caps_free(w.lines);
