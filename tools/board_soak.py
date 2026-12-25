@@ -10,12 +10,13 @@ restart of the chip and a crash (TROUBLE below, the lines ESP-IDF and a C++ run 
 `--every` seconds it sends the next of the given steps, in a ring; a step is a swipe or a pinch of
 tools/board_screen.py, whose lines a board's port obeys. `--least` names a number on the console by a
 pattern with one group (free memory, say) and reports the least and the last value seen, which shows a
-leak as a falling line. `--restart` restarts the chip first, so that the count starts from a start.
+leak as a falling line. `--refuse` names by a pattern the lines that must not come at all, such as the
+errors of ESP-IDF (`"E \\(\\d+\\)"`): a driver that fails and goes on restarts nothing. `--restart` restarts the chip first, so that the count starts from a start.
 Opening a port restarts some boards: a restart heard in the first seconds is that one, or the one asked
 for, and is not counted.
 
 It prints one line a minute and a table at the end, and exits with 1 when the board restarted or crashed
-after the soak began, or said nothing for longer than `--silent` seconds. It never prints a line of the
+after the soak began, said a refused line, or said nothing for longer than `--silent` seconds. It never prints a line of the
 console itself: a console can hold what the owner of the board keeps to themselves.
 
 It needs pyserial for the port only.
@@ -46,8 +47,10 @@ OPENING_S = 5.0
 class Soak:
     """What a console said over a time, as counts. It keeps no line."""
 
-    def __init__(self, least=None):
+    def __init__(self, least=None, refuse=None):
         self.counts = {kind: 0 for kind in TROUBLE}
+        self.refuse = re.compile(refuse) if refuse else None
+        self.refused = 0
         self.began_at = None
         self.least = re.compile(least) if least else None
         self.lowest = self.latest = None
@@ -72,10 +75,15 @@ class Soak:
             self.heard_at = self.began_at = now
         self.longest_silence = max(self.longest_silence, now - self.heard_at)
 
-    def read(self, line, opening):
+    def trouble(self, line, opening):
         for kind, pattern in TROUBLE.items():
             if pattern.search(line) and not (opening and kind == "restart"):
                 self.counts[kind] += 1
+        if self.refuse and self.refuse.search(line):
+            self.refused += 1
+
+    def read(self, line, opening):
+        self.trouble(line, opening)
         found = self.least.search(line) if self.least else None
         if found:
             self.latest = int(found[1])
@@ -86,7 +94,8 @@ class Soak:
         return self.counts["restart"]
 
     def held(self, silent_for):
-        return self.restarts() == 0 and self.counts["crash"] == 0 and self.longest_silence <= silent_for
+        fell = self.restarts() + self.counts["crash"] + self.refused
+        return fell == 0 and self.longest_silence <= silent_for
 
     def minute_line(self, minute):
         return (
@@ -108,6 +117,8 @@ class Soak:
             ("Crashes", str(self.counts["crash"])),
             ("Longest silence", f"{self.longest_silence:.0f} s (limit {silent_for:.0f} s)"),
         ]
+        if self.refuse:
+            rows.append(("Lines refused", str(self.refused)))
         if self.least:
             rows.append(("The number watched", self.number_text("") or "never said"))
         rows.append(("Held", "yes" if self.held(silent_for) else "NO"))
@@ -153,6 +164,7 @@ def arguments(argv):
     parser.add_argument("--every", type=float, default=DEFAULT_EVERY_S, help="seconds between two steps")
     parser.add_argument("--silent", type=float, default=DEFAULT_SILENT_S, help="the longest silence allowed, in seconds")
     parser.add_argument("--least", help="a pattern with one group: a number on the console to follow")
+    parser.add_argument("--refuse", help="a pattern: a console line that has it fails the soak")
     parser.add_argument("--restart", action="store_true", help="restart the chip first")
     return parser.parse_args(argv)
 
@@ -167,7 +179,7 @@ def main(argv):
         return 2
     if args.restart:
         restart(link)
-    soaked = Soak(args.least)
+    soaked = Soak(args.least, args.refuse)
     sent = soak(link, lines, soaked, args.minutes * SECONDS_A_MINUTE, args.every)
     print(soaked.table(args.minutes, sent, args.silent))
     return 0 if soaked.held(args.silent) else 1

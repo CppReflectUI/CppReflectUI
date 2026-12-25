@@ -10,6 +10,7 @@ import board_screen  # noqa: E402
 import board_soak  # noqa: E402
 
 FREE = r"own RAM: (\d+) free"
+ERRORS = r"^E \("
 LIMIT = board_soak.DEFAULT_SILENT_S
 
 
@@ -93,6 +94,25 @@ class Table(unittest.TestCase):
         self.assertIn("| Restarts nobody asked for | 1 |", table)
         self.assertIn("| Held | NO |", table)
 
+    def test_a_refused_line_is_counted_and_does_not_hold(self):
+        soaked = board_soak.Soak(refuse=ERRORS)
+        soaked.hear(0.0, "I (12) app: started\nE (40) sdmmc_cmd: not enough mem\nW (41) map: a tile\nE (42) diskio: failed\n")
+        self.assertEqual(soaked.refused, 2)
+        self.assertFalse(soaked.held(LIMIT))
+        self.assertIn("| Lines refused | 2 |", soaked.table(1, 0, LIMIT))
+
+    def test_no_refused_line_holds_and_says_none(self):
+        soaked = board_soak.Soak(refuse=ERRORS)
+        soaked.hear(0.0, "I (12) app: started\n")
+        self.assertTrue(soaked.held(LIMIT))
+        self.assertIn("| Lines refused | 0 |", soaked.table(1, 0, LIMIT))
+
+    def test_without_a_pattern_no_line_is_refused(self):
+        soaked = board_soak.Soak()
+        soaked.hear(0.0, "E (40) sdmmc_cmd: not enough mem\n")
+        self.assertTrue(soaked.held(LIMIT))
+        self.assertNotIn("refused", soaked.table(1, 0, LIMIT))
+
     def test_without_a_number_there_is_no_row_for_one(self):
         self.assertNotIn("number", board_soak.Soak().table(1, 0, LIMIT))
 
@@ -154,7 +174,8 @@ class Run(unittest.TestCase):
     def test_the_arguments_have_their_defaults(self):
         args = board_soak.arguments(["/dev/port", "swipe:1,2,3,4,5", "--least", FREE])
         self.assertEqual((args.minutes, args.every, args.silent, args.restart), (board_soak.DEFAULT_MINUTES, board_soak.DEFAULT_EVERY_S, LIMIT, False))
-        self.assertEqual((args.steps, args.least), (["swipe:1,2,3,4,5"], FREE))
+        self.assertEqual((args.steps, args.least, args.refuse), (["swipe:1,2,3,4,5"], FREE, None))
+        self.assertEqual(board_soak.arguments(["/dev/port", "--refuse", ERRORS]).refuse, ERRORS)
 
 
 if __name__ == "__main__":

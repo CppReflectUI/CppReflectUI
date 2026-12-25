@@ -227,8 +227,8 @@ crui::task<> follow_the_steps() {
 
 void say(std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); }
 
-// Once a minute the watch says how much of the chip's own RAM is free: a soak (tools/board_soak.py --least)
-// follows the number, and a leak is a line that falls.
+// Once a minute the watch says how much of the chip's own RAM is free, of the part the radios and the card can
+// use: a soak (tools/board_soak.py --least) follows the number, and a leak is a line that falls.
 constexpr auto ram_is_said_again = 60'000 * ms;
 crui::task<> say_the_ram() {
   for (;;) {
@@ -239,10 +239,10 @@ crui::task<> say_the_ram() {
   }
 }
 
-// What the chip's own RAM must keep free once all has started. Wi-Fi may look for networks at that moment, which
-// takes about 6 KB: the watch then has 8,952 bytes free, and 14,376 otherwise (2026-12-24). A start that left
-// 2,308 had no Wi-Fi at all.
-constexpr std::size_t least_own_ram = 6'000;
+// What the chip's own RAM must keep free once all has started, of the part the radios and the card can use:
+// 5,164 bytes were free then (2026-12-25), and half of it is the limit. A connection over Wi-Fi takes all but
+// about 50 bytes of it while it lasts, so the number is read before the first one.
+constexpr std::size_t least_own_ram = 2'500;
 
 struct started {
   bool phone;
