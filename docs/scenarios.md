@@ -55,6 +55,8 @@ RESULT a tap 1 passed 1 failed
 
 `--run <program> <arguments>`, at the end of the command, runs the program and reads what it prints; `--check` then also fails when the program ends with another status than 0. `--log run.log` keeps the lines read, and `--html report.html` writes the report as one HTML page that needs no other file. The page holds the steps and their results, no pictures.
 
+`--port <serial port>` reads a device's console in place of a file (it needs pyserial): for `--seconds`, 30 unless given, or until the scenario named by `--until` said its result. `--restart` restarts the device first, by the RTS line as the boards of Espressif take it. Only the lines of scenarios are taken from the console, so nothing else that a device says is printed or kept. `--until` also fails the run when that scenario never said its result: a program that says how it started as a scenario is checked after each install with `scenario_report.py --check --port <serial port> --restart --until start`, as [the watch on its board](targets.md) is.
+
 ## What must hold all the way
 
 Some things must hold at every step, whatever the scenario is about. `s.throughout(sentence, &check)` names one, with a function that says whether it holds now. `crui::play` asks after each step, a program on a device calls `s.look()` where it steps its application, and the scenario says once at its end whether it held all the way. A scenario watches at most `crui::most_watched` things, 4.

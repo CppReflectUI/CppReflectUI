@@ -73,6 +73,59 @@ class Writing(unittest.TestCase):
         self.assertFalse(report.all_passed(report.read(RUN)))
 
 
+class Console:
+    """A device's console that says the given lines, then nothing."""
+
+    def __init__(self, lines):
+        self.lines = [line.encode() + b"\r\n" for line in lines]
+        self.read = 0
+
+    def readline(self):
+        self.read += 1
+        return self.lines.pop(0) if self.lines else b""
+
+
+class Clock:
+    """Moves on by a second each time it is asked."""
+
+    def __init__(self):
+        self.at = 0
+
+    def __call__(self):
+        self.at += 1
+        return self.at
+
+
+class Device(unittest.TestCase):
+    SAID = ["I (12) wifi: joining a network", "I (20) watch: SCENARIO start", "PASS Wi-Fi started",
+            "E (30) net: something private", "RESULT start 1 passed 0 failed", "SCENARIO later"]
+
+    def test_only_the_lines_of_scenarios_are_taken_and_without_their_prefix(self):
+        lines = report.scenario_lines(Console(self.SAID), 100, None, Clock())
+        self.assertEqual(lines, ["SCENARIO start", "PASS Wi-Fi started", "RESULT start 1 passed 0 failed", "SCENARIO later"])
+
+    def test_the_reading_stops_at_the_result_of_the_named_scenario(self):
+        console = Console(self.SAID)
+        lines = report.scenario_lines(console, 100, "start", Clock())
+        self.assertEqual(lines[-1], "RESULT start 1 passed 0 failed")
+        self.assertEqual(console.read, 5)
+
+    def test_the_result_of_another_scenario_does_not_stop_it(self):
+        self.assertEqual(len(report.scenario_lines(Console(self.SAID), 100, "star", Clock())), 4)
+
+    def test_a_silent_console_is_read_for_the_seconds_given_and_no_longer(self):
+        console = Console([])
+        self.assertEqual(report.scenario_lines(console, 5, "start", Clock()), [])
+        self.assertEqual(console.read, 4)
+
+    def test_a_named_scenario_must_have_said_its_result(self):
+        cut = report.read(["SCENARIO start", "PASS Wi-Fi started"])
+        self.assertFalse(report.said_its_result(cut, "start"))
+        self.assertFalse(report.said_its_result(report.read(self.SAID[1:]), "later"))
+        self.assertTrue(report.said_its_result(report.read(self.SAID[1:]), "start"))
+        self.assertTrue(report.said_its_result(cut, None))
+
+
 class CommandLine(unittest.TestCase):
     tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenario_report.py")
 
@@ -104,6 +157,11 @@ class CommandLine(unittest.TestCase):
         done = self.run_tool("", "--check", "--run", sys.executable, "-c", program)
         self.assertEqual(done.returncode, 1)
         self.assertIn("status 3", done.stdout)
+
+    def test_until_fails_the_check_for_a_scenario_that_never_spoke(self):
+        done = self.run_tool("\n".join(RUN[7:]), "--check", "--until", "start")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("The scenario start did not say its result.", done.stdout)
 
     def test_the_html_page_is_written_with_its_text_escaped(self):
         with tempfile.TemporaryDirectory() as folder:

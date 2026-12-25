@@ -10,8 +10,8 @@ namespace board {
 
 // Starts advertising as "ReflectWatch". Once the iPhone is paired and connected, the board's clock
 // (clock.hpp) knows its local time; a new pairing asks for a code, which phone_pairing_code() says. A link that was
-// paired without the code is ended.
-void start_phone();
+// paired without the code is ended. False when Bluetooth did not start.
+bool start_phone();
 
 // Whether the watch has a link to the phone at all: off ends the link that stands and stops advertising, and on
 // advertises again. The pairing is kept. It may be said before start_phone().

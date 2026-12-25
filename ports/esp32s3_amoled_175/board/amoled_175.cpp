@@ -582,6 +582,8 @@ crui::duration since_start() {
 
 std::uint32_t by_chance() { return esp_random(); }
 
+std::size_t own_ram_free() { return heap_caps_get_free_size(MALLOC_CAP_INTERNAL); }
+
 // LVGL's own heap holds the widgets. What LVGL takes while it draws (a layer, a rotated text) is large and
 // short-lived, and after a page of many widgets has gone the heap's free memory is in pieces too small for it:
 // LVGL then writes through a null pointer. Pools of their own in the extra RAM give those a place. LVGL's
