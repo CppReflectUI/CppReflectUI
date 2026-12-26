@@ -1,8 +1,19 @@
 // The parts of the rule that a finger can hit what it presses (crui/detail/touch_size.hpp), each with the values at
 // its edges. It all runs in the compiler; tests/touch_size.cpp asks the rule about whole trees.
 #include <crui/crui.hpp>
+#include <crui/mode_look.hpp>
+#include <crui/theme.hpp>
 
 #include <string_view>
+
+constexpr char parts_json[] = R"({"corner": {"radius": {"$type": "dimension", "$value": {"value": 8, "unit": "px"}}}})";
+constexpr auto parts_tok = crui::tokens<parts_json>;
+struct parts_design;
+struct parts_modes;
+template <>
+inline constexpr crui::design_of<decltype(parts_tok)> crui::design<parts_design>{.tokens = parts_tok};
+template <>
+inline constexpr crui::mode_designs_of<parts_design, parts_design> crui::mode_designs<parts_modes>{};
 
 namespace {
 
@@ -14,6 +25,8 @@ using touch::none;
 using touch::unset;
 
 consteval bool is(const touch::side& s, int least, doubt why = doubt::sure) { return s.least == least && s.why == why; }
+// No property gives a number below `unset`: the parts take any int, and only `unset` and `moving` mean something else.
+constexpr int below = unset - 1;
 
 // ---- a length of LVGL's ----------------------------------------------------------------
 
@@ -26,11 +39,15 @@ static_assert(is(touch::length_of(LV_PCT(100), far, 5), far));
 static_assert(is(touch::length_of(LV_PCT(150), far, 5), far));
 static_assert(is(touch::length_of(LV_PCT(99), far, 5), 0, doubt::screen));
 static_assert(is(touch::length_of(LV_PCT(50), 90, 5), 45, doubt::parent));
+static_assert(is(touch::length_of(below, far, 5), 0, doubt::screen));
+static_assert(is(touch::length_of(LV_PCT(100), -1, 5), 0, doubt::parent));  // a room of -1 pixels is not known
+static_assert(is(touch::length_of(LV_PCT(50), -4, 5), -2, doubt::parent));  // one below that is a number like any other
 // A side longer than `far` is still a number of pixels, not the screen.
 static_assert(is(touch::length_of(LV_PCT(1), far + 100, 5), (far + 100) / 100, doubt::parent));
 
 static_assert(touch::or_none(unset) == 0 && touch::or_none(moving) == 0 && touch::or_none(-3) == -3);
 static_assert(touch::or_lvgl(unset, 7) == 7 && touch::or_lvgl(-3, 7) == -3);
+static_assert(touch::or_none(below) == below && touch::or_lvgl(below, 7) == below);
 
 // ---- a side ----------------------------------------------------------------------------
 
@@ -56,6 +73,9 @@ static_assert(is(touch::side_of(sized(40, 90), unset, far, false), 90));
 static_assert(is(touch::side_of(sized(90, 40), unset, far, false), 90));
 static_assert(is(touch::side_of(sized(LV_SIZE_CONTENT, LV_SIZE_CONTENT), unset, far, false), 0, doubt::content));
 static_assert(is(touch::side_of(sized(-5), unset, far, false), -5));
+// A limit below `unset` is a limit: here a part of the screen's.
+static_assert(is(touch::side_of(sized(60, unset, below), unset, far, false), 0, doubt::limited));
+static_assert(is(touch::side_of(sized(-5, below), unset, far, false), 0));
 
 // ---- what is inside ----------------------------------------------------------------------
 
@@ -85,6 +105,8 @@ static_assert(is(boxed(1, LV_FLEX_FLOW_COLUMN).height, 0, doubt::grown) && is(bo
 static_assert(is(boxed(1, unset).width, 60) && is(boxed(0, LV_FLEX_FLOW_ROW).width, 60));
 static_assert(is(boxed(unset, LV_FLEX_FLOW_ROW).width, 60));
 static_assert(is(boxed(moving, LV_FLEX_FLOW_ROW).width, 0, doubt::grown));  // a grow that follows a state
+static_assert(is(boxed(below, LV_FLEX_FLOW_ROW).width, 0, doubt::grown));
+static_assert(is(boxed(1, below).height, 0, doubt::grown));  // an odd flow is a column's
 
 // A layout without a flow is a row; a flow that follows a state is taken as one.
 consteval int flow_in(int flow, int layout) {
@@ -94,6 +116,7 @@ static_assert(flow_in(unset, LV_LAYOUT_FLEX) == LV_FLEX_FLOW_ROW);
 static_assert(flow_in(unset, 0) == unset && flow_in(unset, unset) == unset && flow_in(unset, moving) == unset);
 static_assert(flow_in(LV_FLEX_FLOW_COLUMN, LV_LAYOUT_FLEX) == LV_FLEX_FLOW_COLUMN);
 static_assert(flow_in(moving, unset) == LV_FLEX_FLOW_ROW);
+static_assert(flow_in(below, LV_LAYOUT_FLEX) == below);
 
 // ---- what a factory starts with ------------------------------------------------------------
 
@@ -108,6 +131,44 @@ static_assert(group.left == 0 && group.right == 0 && group.top == 0 && group.bot
 static_assert(group.flow == unset && started(crui::detail::start::plain).flow == unset);
 static_assert(started(crui::detail::start::row).width == unset && started(crui::detail::start::column).width == unset);
 static_assert(started(crui::detail::start::row).flow == 0 && started(crui::detail::start::column).flow == 1);
+// A way to start that is none of the four says nothing about the flow.
+static_assert(started(static_cast<crui::detail::start>(4)).flow == unset);
+
+// ---- a mode look -----------------------------------------------------------------------------
+
+constexpr crui::theme_styles tall = crui::theme({.button = {.style = {.min_height = crui::raw(48 * crui::px)}}});
+constexpr const lv_style_t* tall_style = crui::detail::theme_access::entries(tall)->style;
+
+// Only the entries of the main part count, wherever they stand in the table.
+constexpr crui::detail::mode_entry main_last[] = {{tall_style, LV_STATE_PRESSED}, {tall_style, LV_PART_MAIN}};
+constexpr crui::detail::mode_object main_last_look{.entries = main_last, .modes = 1, .per = 2};
+struct looked {
+  struct {
+    bool set;
+    struct {
+      crui::detail::mode_look_ref v0;
+    } v;
+  } look;
+};
+consteval int height_from(const crui::detail::mode_object& object) {
+  touch::measure m;
+  touch::findings f;
+  touch::put_look(m, f, looked{.look = {.set = true, .v = {{&object}}}});
+  return m.min_height;
+}
+static_assert(height_from(main_last_look) == 48);
+
+// The kind "screen" takes what a theme gives the screen, here nothing: the end of the theme is not one of its styles.
+static_assert(touch::measure_of_kind<"screen", crui::detail::with_theme<tall>>.min_height == unset);
+
+// A widget that takes no press and holds none is not measured, so its mode look adds no mode to the walk.
+constexpr auto tinted = crui::label({.text = "a", .look = crui::mode_look<"corner", parts_modes>});
+consteval std::size_t modes_after_tinted() {
+  touch::findings f{.modes = 0};
+  touch::walk<crui::detail::contrast::looks_of<crui::detail::theme_list<>>>(f, tinted, {});
+  return f.modes;
+}
+static_assert(modes_after_tinted() == 0);
 
 // ---- what is found ---------------------------------------------------------------------------
 
@@ -132,6 +193,17 @@ consteval int kept_of(int added) {
   return f.count;
 }
 static_assert(kept_of(2) == 2 && kept_of(touch::findings::most + 2) == touch::findings::most);
+// A list that says it holds more than `most` takes nothing more.
+consteval int kept_when_over() {
+  touch::finding bad[touch::findings::most + 2]{};
+  touch::findings f{.bad = bad, .count = touch::findings::most + 1};
+  touch::add(f, found());
+  return f.count;
+}
+static_assert(kept_when_over() == touch::findings::most + 1);
+
+// A walk of its own starts at the first theme, with one mode.
+static_assert(touch::findings{}.target == 0 && touch::findings{}.mode == 0 && touch::findings{}.modes == 1);
 
 // ---- the names of a widget -------------------------------------------------------------------
 
@@ -170,6 +242,7 @@ static_assert(touch::sides_of(nine, 0, 5) == "its height is 7 px" && touch::side
 
 static_assert(touch::is_sure(touch::side{5}, 1) && !touch::is_sure(touch::side{5}, 0) && !touch::is_sure(touch::side{5}, -1));
 static_assert(!touch::is_sure(touch::side{5, doubt::content}, 1));
+static_assert(!touch::is_sure(touch::side{5, static_cast<doubt>(-1)}, 1));  // only `sure` is sure
 
 // What reaches around the widget counts on both sides of it.
 static_assert(touch::message(with_sides({40}, {30}, 4), 48) ==
