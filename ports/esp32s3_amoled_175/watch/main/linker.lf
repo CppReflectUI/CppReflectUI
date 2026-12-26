@@ -5,3 +5,5 @@ entries:
     map (extram_bss)
     agenda (extram_bss)
     navigation (extram_bss)
+    follow_map (extram_bss)
+    follow_weather (extram_bss)
