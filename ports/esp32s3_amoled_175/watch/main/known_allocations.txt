@@ -1,4 +1,4 @@
 # Where the watch's main component allocates (cmake/check_allocations.cmake, docs/allocation-sites.md).
 * lv_malloc: CppReflectUI's templates take coroutine frames and watcher nodes from LVGL's heap
-follow_map.cpp heap_caps_malloc: a kept tile file is as large as what arrived; the tile index, the room for an arriving file and the opened tiles are constant sizes taken once at start (to become static)
+follow_map.cpp heap_caps_malloc: a kept tile file is as large as what arrived, so its room is taken when it comes and given back when it goes
 png_inflate.cpp heap_caps_calloc: two lines of the picture, as long as the picture is wide, for the length of one picture

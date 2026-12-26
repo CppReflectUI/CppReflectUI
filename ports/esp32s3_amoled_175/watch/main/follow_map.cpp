@@ -82,7 +82,7 @@ constinit watch::map_point wanted{};
 constinit bool is_wanted = false;
 
 constinit std::atomic<bool> map_is_open{false};
-constinit std::uint8_t* arrived = nullptr;  // room for the file that is being fetched
+std::uint8_t arrived[largest_file];  // room for the file that is being fetched
 constinit std::uint32_t views   = 0;
 // The fetching task's alone.
 constinit std::optional<tile_store::store> stored;
@@ -306,13 +306,14 @@ constinit crui::color_rule decoded_as = &crui::color_kept;  // the rule that the
 EXT_RAM_BSS_ATTR StackType_t fetcher_stack[task_stack];
 DRAM_ATTR constinit StaticTask_t fetcher_block{};
 
-bool make_room() {
-  auto* index = static_cast<tile_store::entry*>(extra(stored_tiles * sizeof(tile_store::entry)));
-  if (index == nullptr) return false;
-  stored.emplace(stored_in, std::span{index, stored_tiles}, stored_bytes);
-  arrived = static_cast<std::uint8_t*>(extra(largest_file));
-  for (opened& o : open_tiles) o.pixels = static_cast<std::uint16_t*>(extra(tile_bytes));
-  return arrived != nullptr && std::ranges::all_of(open_tiles, [](const opened& o) { return o.pixels != nullptr; });
+// The index of the card's tiles and the pixels of the opened ones: constant sizes, so they are the file's own
+// zeroed data, which watch/main/linker.lf puts in the extra RAM.
+tile_store::entry index_room[stored_tiles];
+std::uint16_t tile_rooms[opened_tiles][tile_bytes / sizeof(std::uint16_t)];
+
+void make_room() {
+  stored.emplace(stored_in, std::span{index_room}, stored_bytes);
+  for (std::size_t i = 0; i < opened_tiles; ++i) open_tiles[i].pixels = tile_rooms[i];
 }
 
 // What each slot's picture shows now.
@@ -432,11 +433,9 @@ void hand_over() {
 
 }  // namespace
 
-bool follow_the_map() {
-  const bool started = make_room();
-  if (started) board::start_task(fetcher, "map", fetcher_stack, fetcher_block, task_priority);
-  else ESP_LOGW(tag, "the map's task did not start");
-  return started;
+void follow_the_map() {
+  make_room();
+  board::start_task(fetcher, "map", fetcher_stack, fetcher_block, task_priority);
 }
 
 void show_the_map(bool open) {
