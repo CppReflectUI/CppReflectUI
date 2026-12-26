@@ -6,14 +6,15 @@
 #include "tile_store.hpp"
 #include "tiles.hpp"
 
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
-#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include <card.hpp>
+#include <fixed_rtos.hpp>
 #include <net.hpp>
 #include <place.hpp>
 
@@ -25,6 +26,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <mutex>
 #include <optional>
 #include <span>
 
@@ -69,7 +71,7 @@ struct kept {
 };
 
 // Under `guard`: the fetching task writes, the drawing task reads.
-constinit SemaphoreHandle_t guard = nullptr;
+DRAM_ATTR constinit board::fixed_mutex guard;
 constinit std::array<kept, kept_files> files{};
 // The wearer's place as the fetching task read it, for the page; and the centre of the page's view, for
 // the fetching task. The page is touched by the drawing task alone.
@@ -128,7 +130,7 @@ kept* a_free_place() {
 }
 
 void keep(const watch::tile& which, std::size_t bytes) {
-  xSemaphoreTake(guard, portMAX_DELAY);
+  const std::lock_guard held{guard};
   kept* into          = a_free_place();
   std::uint8_t* room = into == nullptr ? nullptr : room_for(bytes);
   if (room != nullptr) {
@@ -136,7 +138,6 @@ void keep(const watch::tile& which, std::size_t bytes) {
     *into = {.which = which, .bytes = bytes, .stamp = views, .file = room};
     kept_sum += bytes;
   }
-  xSemaphoreGive(guard);
 }
 
 // Whether the tile is kept now, reading it from the card when only that has it. No request is made.
@@ -157,13 +158,12 @@ std::optional<std::size_t> ask(board::session& osm, const watch::tile& which, st
 
 // Drops the tile from memory, for a newer file of it to take its place.
 void drop(const watch::tile& which) {
-  xSemaphoreTake(guard, portMAX_DELAY);
+  const std::lock_guard held{guard};
   if (kept* old = kept_of(which)) {
     heap_caps_free(old->file);
     kept_sum -= old->bytes;
     *old = {};
   }
-  xSemaphoreGive(guard);
 }
 
 void take(const watch::tile& which, std::size_t bytes) {
@@ -233,30 +233,27 @@ void save_now_and_then() {
 void say_where(const std::optional<board::place>& here) {
   if (!here) return;
   const watch::map_point at = watch::point_of(here->latitude, here->longitude, zoom);
-  xSemaphoreTake(guard, portMAX_DELAY);
+  const std::lock_guard held{guard};
   home_is_new = home_is_new || !(at == home);
   home        = at;
   has_home    = true;
-  xSemaphoreGive(guard);
 }
 
 // The centre the page shows, once it has stood still from one look to the next: tiles are asked for where
 // the map rests, never for what a finger only passes over.
 std::optional<watch::map_point> where_it_rests() {
   static constinit watch::map_point before{};
-  xSemaphoreTake(guard, portMAX_DELAY);
+  const std::lock_guard held{guard};
   const bool rests = is_wanted && wanted == before;
   before           = wanted;
   const auto at    = wanted;
-  xSemaphoreGive(guard);
   return rests ? std::optional{at} : std::nullopt;
 }
 
 // Where the wearer is, when that is known: the view a map opens at.
 std::optional<watch::map_point> where_home_is() {
-  xSemaphoreTake(guard, portMAX_DELAY);
+  const std::lock_guard held{guard};
   const auto at = has_home ? std::optional{home} : std::nullopt;
-  xSemaphoreGive(guard);
   return at;
 }
 
@@ -305,6 +302,9 @@ constinit std::array<opened, opened_tiles> open_tiles{};
 constinit std::uint32_t uses = 0;
 constinit bool may_decode    = false;  // a pass of the loop decodes one file: a decode takes the time of frames
 constinit crui::color_rule decoded_as = &crui::color_kept;  // the rule that the pixels held here went through
+
+EXT_RAM_BSS_ATTR StackType_t fetcher_stack[task_stack];
+DRAM_ATTR constinit StaticTask_t fetcher_block{};
 
 bool make_room() {
   auto* index = static_cast<tile_store::entry*>(extra(stored_tiles * sizeof(tile_store::entry)));
@@ -433,18 +433,15 @@ void hand_over() {
 }  // namespace
 
 bool follow_the_map() {
-  guard = xSemaphoreCreateMutex();
-  const bool started = guard != nullptr && make_room() &&
-                       xTaskCreateWithCaps(fetcher, "map", task_stack, nullptr, task_priority, nullptr,
-                                           MALLOC_CAP_SPIRAM) == pdPASS;
-  if (!started) ESP_LOGW(tag, "the map's task did not start");
+  const bool started = make_room();
+  if (started) board::start_task(fetcher, "map", fetcher_stack, fetcher_block, task_priority);
+  else ESP_LOGW(tag, "the map's task did not start");
   return started;
 }
 
 void show_the_map(bool open) {
   if (map_is_open.exchange(open) != open) ESP_LOGI(tag, "the map is %s", open ? "open" : "closed");
   if (open) watch::set_map_signal({.heard = board::heard(), .fix = board::where().has_value()});
-  if (guard == nullptr || xSemaphoreTake(guard, 0) != pdTRUE) return;
-  hand_over();
-  xSemaphoreGive(guard);
+  const std::unique_lock held{guard, std::try_to_lock};
+  if (held) hand_over();
 }

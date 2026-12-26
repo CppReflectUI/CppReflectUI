@@ -1,5 +1,6 @@
 #include "follow_weather.hpp"
 
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -8,6 +9,7 @@
 #include "freertos/task.h"
 
 #include <clock.hpp>
+#include <fixed_rtos.hpp>
 #include <net.hpp>
 #include <place.hpp>
 
@@ -32,6 +34,10 @@ constexpr std::uint32_t task_stack    = 12 * 1024;
 constexpr UBaseType_t task_priority   = tskIDLE_PRIORITY;
 
 constinit QueueHandle_t fetched = nullptr;  // room for one: a newer answer replaces an older one not yet taken
+DRAM_ATTR constinit StaticQueue_t fetched_block{};
+DRAM_ATTR std::uint8_t fetched_room[sizeof(forecast::weather)];
+EXT_RAM_BSS_ATTR StackType_t fetcher_stack[task_stack];
+DRAM_ATTR constinit StaticTask_t fetcher_block{};
 
 bool fetch_once() {
   const auto here = board::last_place();
@@ -61,10 +67,9 @@ void fetcher(void*) {
 
 }  // namespace
 
-bool follow_the_weather() {
-  fetched = xQueueCreate(1, sizeof(forecast::weather));
-  return fetched != nullptr && xTaskCreateWithCaps(fetcher, "weather", task_stack, nullptr, task_priority,
-                                                   nullptr, MALLOC_CAP_SPIRAM) == pdPASS;
+void follow_the_weather() {
+  fetched = xQueueCreateStatic(1, sizeof(forecast::weather), fetched_room, &fetched_block);
+  board::start_task(fetcher, "weather", fetcher_stack, fetcher_block, task_priority);
 }
 
 std::optional<forecast::weather> take_the_weather() {

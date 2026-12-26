@@ -7,8 +7,10 @@
 #include "music.hpp"
 
 #include "card.hpp"
+#include "fixed_rtos.hpp"
 #include "sound.hpp"
 
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -22,6 +24,7 @@
 #include <cstdio>
 #include <cstring>
 #include <dirent.h>
+#include <mutex>
 #include <utility>
 
 namespace board {
@@ -62,10 +65,18 @@ struct told {
 constinit std::span<song_name> songs{};
 constinit song_stream stream{};
 constinit std::atomic<int> steps_asked{0};
-constinit SemaphoreHandle_t guard = nullptr;
+constinit fixed_mutex guard;
 constinit told current{};
 
-void* extra(std::size_t bytes) { return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
+// The music's memory, all in the extra RAM but the task's control block.
+EXT_RAM_BSS_ATTR song_name name_room[most_songs];
+EXT_RAM_BSS_ATTR std::int16_t ring_room[ring_samples];
+alignas(std::uint32_t) EXT_RAM_BSS_ATTR std::uint8_t input_room[piece_bytes];  // of one read of the file
+static_assert(micro_mp3::MP3_MIN_OUTPUT_BUFFER_BYTES % sizeof(std::int16_t) == 0);
+alignas(std::uint32_t)
+  EXT_RAM_BSS_ATTR std::int16_t pcm_room[micro_mp3::MP3_MIN_OUTPUT_BUFFER_BYTES / sizeof(std::int16_t)];
+EXT_RAM_BSS_ATTR StackType_t music_stack[task_stack];
+constinit StaticTask_t music_block{};
 
 class card_file final : public file_bytes {
  public:
@@ -108,14 +119,13 @@ void close(deck& d) {
 }
 
 void publish(const mp3_facts& facts, const song_name& name, std::chrono::seconds before) {
-  xSemaphoreTake(guard, portMAX_DELAY);
+  const std::lock_guard held{guard};
   current = {.title  = facts.title[0] != 0 ? facts.title : title_from_name(name.data()),
              .artist = facts.artist,
              .length = facts.length,
              .from   = stream.ring.written(),
              .before = before,
              .song   = song_id(name.data())};
-  xSemaphoreGive(guard);
 }
 
 // Opens the song d.at and tells of it. False when it cannot be read or holds no sound.
@@ -261,18 +271,13 @@ void turn(deck& d) {
   decode_some(d);
 }
 
-struct rooms {
-  std::uint8_t* input;
-  std::int16_t* pcm;
-};
-constinit rooms taken{};
 constinit std::size_t first_song = 0;
 constinit std::chrono::seconds first_begins{};
 
 void music_task(void*) {
   deck d{};
-  d.input = taken.input;
-  d.pcm   = taken.pcm;
+  d.input = input_room;
+  d.pcm   = pcm_room;
   d.at     = first_song;
   d.begins = first_begins;
   const TaskHandle_t speaker_task = xTaskGetHandle(speaker_task_name);
@@ -304,24 +309,11 @@ std::span<song_name> read_the_folder(std::span<song_name> room) {
   return out;
 }
 
-bool make_room() {
-  auto* names = static_cast<song_name*>(extra(most_songs * sizeof(song_name)));
-  auto* ring  = static_cast<std::int16_t*>(extra(ring_samples * sizeof(std::int16_t)));
-  taken       = {.input = static_cast<std::uint8_t*>(extra(piece_bytes)),
-                 .pcm   = static_cast<std::int16_t*>(extra(micro_mp3::MP3_MIN_OUTPUT_BUFFER_BYTES))};
-  guard       = xSemaphoreCreateMutex();
-  if (names == nullptr || ring == nullptr || taken.input == nullptr || taken.pcm == nullptr || guard == nullptr)
-    return false;
-  songs = {names, most_songs};
-  stream.ring.use({ring, ring_samples});
-  return true;
-}
-
 }  // namespace
 
 bool start_music(song_place from) {
-  if (!make_room()) return false;
-  songs = read_the_folder(songs);
+  stream.ring.use({ring_room, ring_samples});
+  songs = read_the_folder(name_room);
   if (songs.empty()) return false;
   const auto kept = std::ranges::find(songs, from.song, [](const song_name& n) { return song_id(n.data()); });
   if (kept != songs.end()) {
@@ -332,15 +324,16 @@ bool start_music(song_place from) {
   const song_name& name = songs[first_song];
   current = {.title = title_from_name(name.data()), .before = first_begins, .song = song_id(name.data())};
   play_song(stream);
-  return xTaskCreatePinnedToCoreWithCaps(music_task, "music", task_stack, nullptr, task_priority, nullptr, task_core,
-                                         MALLOC_CAP_SPIRAM) == pdPASS;
+  start_task(music_task, "music", music_stack, music_block, task_priority, task_core);
+  return true;
 }
 
 std::optional<music_now> now_playing() {
-  if (songs.empty() || guard == nullptr) return std::nullopt;
-  xSemaphoreTake(guard, portMAX_DELAY);
-  const told song = current;
-  xSemaphoreGive(guard);
+  if (songs.empty()) return std::nullopt;
+  const told song = [] {
+    const std::lock_guard held{guard};
+    return current;
+  }();
   const std::uint32_t rate = stream.rate;
   const std::uint32_t samples = rate == 0 ? 0 : heard(stream.ring.taken(), song.from);
   const auto length = std::chrono::duration_cast<std::chrono::seconds>(song.length);

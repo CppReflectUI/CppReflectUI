@@ -1,16 +1,16 @@
 #include "calendar_link.hpp"
 
+#include "fixed_rtos.hpp"
 #include "link_text.hpp"
 
 #include <esp_attr.h>
 #include <esp_log.h>
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
 #include <nvs.h>
 
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 
 namespace board {
 namespace {
@@ -20,13 +20,12 @@ constexpr const char* kept_in  = "calendar";
 constexpr const char* link_key = "link";
 
 constinit std::atomic<unsigned> links_told{0};
-constinit SemaphoreHandle_t guard = nullptr;
+constinit fixed_mutex guard;
 EXT_RAM_BSS_ATTR char copy[link_bytes];  // of the link in the flash, under the guard
 
 void put_the_copy(const char (&link)[link_bytes]) {
-  if (guard == nullptr || xSemaphoreTake(guard, portMAX_DELAY) != pdTRUE) return;
+  const std::lock_guard held{guard};
   std::memcpy(copy, link, sizeof copy);
-  xSemaphoreGive(guard);
 }
 
 void say(const char* what) { ESP_LOGI(tag, "%s", what); }
@@ -62,9 +61,8 @@ void keep_the_calendar_link(const char* link) {
 }
 
 bool start_calendar_link() {
-  guard = xSemaphoreCreateMutex();
   nvs_handle_t store = 0;
-  if (guard == nullptr || nvs_open(kept_in, NVS_READONLY, &store) != ESP_OK) return false;
+  if (nvs_open(kept_in, NVS_READONLY, &store) != ESP_OK) return false;
   char found[link_bytes]{};
   std::size_t room  = sizeof found;
   const bool is_kept = nvs_get_str(store, link_key, found, &room) == ESP_OK;
@@ -74,9 +72,10 @@ bool start_calendar_link() {
 }
 
 bool read_the_calendar_link(std::span<char, link_bytes> into) {
-  if (guard == nullptr || xSemaphoreTake(guard, portMAX_DELAY) != pdTRUE) return false;
-  std::memcpy(into.data(), copy, into.size());
-  xSemaphoreGive(guard);
+  {
+    const std::lock_guard held{guard};
+    std::memcpy(into.data(), copy, into.size());
+  }
   return into[0] != 0;
 }
 

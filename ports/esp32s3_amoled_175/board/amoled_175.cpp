@@ -35,6 +35,7 @@
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_timer.h"
+#include "fixed_rtos.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -130,6 +131,7 @@ alignas(4) constinit std::byte sending[most_bytes]{};
 // The panel's tearing-effect pulse: it starts a new scan of its memory, about 60 times a second.
 constexpr gpio_num_t panel_scan_starts  = GPIO_NUM_13;
 constinit SemaphoreHandle_t scan_starts = nullptr;
+constinit StaticSemaphore_t scan_starts_block{};
 void scan_started(void*) {
   BaseType_t woken = pdFALSE;
   xSemaphoreGiveFromISR(scan_starts, &woken);
@@ -138,6 +140,7 @@ void scan_started(void*) {
 // Two buffers take turns, so that one is filled while the other is sent.
 alignas(4) constinit std::byte sending_too[most_bytes]{};
 constinit SemaphoreHandle_t free_buffers = nullptr;
+constinit StaticSemaphore_t free_buffers_block{};
 
 bool piece_sent(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t*, void*) {
   BaseType_t woken = pdFALSE;
@@ -411,6 +414,10 @@ constinit crui::drawn_lines sending_now{};
 constinit SemaphoreHandle_t frame_waits = nullptr, sender_rests = nullptr;
 constexpr std::uint32_t sender_stack = 4096;
 constexpr BaseType_t other_core      = 1;
+constinit StaticSemaphore_t frame_waits_block{};
+constinit StaticSemaphore_t sender_rests_block{};
+StackType_t sender_stack_room[sender_stack];
+constinit StaticTask_t sender_block{};
 
 void send_frames(void*) {
   for (;;) {
@@ -439,19 +446,11 @@ void send_frames(void*) {
 void wait_for_the_sender() { xSemaphoreTake(sender_rests, pdMS_TO_TICKS(sent_within_ms)); }
 
 bool start_sender() {
-  frame_waits  = xSemaphoreCreateBinary();
-  sender_rests = xSemaphoreCreateBinary();
-  if (frame_waits == nullptr || sender_rests == nullptr) return false;
+  frame_waits  = xSemaphoreCreateBinaryStatic(&frame_waits_block);
+  sender_rests = xSemaphoreCreateBinaryStatic(&sender_rests_block);
   xSemaphoreGive(sender_rests);
-  return xTaskCreatePinnedToCore(
-           &send_frames,
-           "frames",
-           sender_stack,
-           nullptr,
-           uxTaskPriorityGet(nullptr) + 1,
-           nullptr,
-           other_core
-         ) == pdPASS;
+  start_task(&send_frames, "frames", sender_stack_room, sender_block, uxTaskPriorityGet(nullptr) + 1, other_core);
+  return true;
 }
 
 // The columns of line `y` that a picture covers on the panel: [from, to), empty when it covers none.
@@ -501,7 +500,7 @@ bool ok(esp_err_t result, const char* what) {
 
 // The panel's scan pulse, which the frames are sent in time with.
 bool start_scan_pulse() {
-  scan_starts = xSemaphoreCreateBinary();
+  scan_starts = xSemaphoreCreateBinaryStatic(&scan_starts_block);
   const gpio_config_t input{
     .pin_bit_mask = 1ULL << panel_scan_starts,
     .mode         = GPIO_MODE_INPUT,
@@ -533,7 +532,7 @@ bool turn_the_picture() {
 
 bool start_panel() {
   ESP_LOGI(tag, "starting the panel");
-  free_buffers = xSemaphoreCreateCounting(buffers, buffers);
+  free_buffers = xSemaphoreCreateCountingStatic(buffers, buffers, &free_buffers_block);
   if (!start_scan_pulse()) return false;
   // Written out: the driver's own macros for these two are C, with members out of C++'s order.
   spi_bus_config_t bus{};

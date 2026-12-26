@@ -4,6 +4,7 @@
 #include "place.hpp"
 
 #include "asked_again.hpp"
+#include "fixed_rtos.hpp"
 
 #include "driver/i2c_master.h"
 #include "esp_log.h"
@@ -269,6 +270,9 @@ void receiver(void*) {
   }
 }
 
+StackType_t receiver_stack[task_stack];
+constinit StaticTask_t receiver_block{};
+
 i2c_master_dev_handle_t device(i2c_master_bus_handle_t on, std::uint16_t address) {
   i2c_device_config_t config{};
   config.dev_addr_length = I2C_ADDR_BIT_LEN_7;
@@ -289,8 +293,9 @@ bool start_place() {
     restore(*kept);
     ESP_LOGI(tag, "a kept place was read");
   }
-  return asked != nullptr && answers != nullptr && written != nullptr &&
-         xTaskCreate(receiver, "place", task_stack, nullptr, task_priority, nullptr) == pdPASS;
+  if (asked == nullptr || answers == nullptr || written == nullptr) return false;
+  start_task(receiver, "place", receiver_stack, receiver_block, task_priority);
+  return true;
 }
 
 }  // namespace board

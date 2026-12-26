@@ -2,6 +2,8 @@
 
 #include "sound.hpp"
 
+#include "fixed_rtos.hpp"
+
 #include "driver/i2c_master.h"
 #include "driver/i2s_std.h"
 #include "esp_codec_dev.h"
@@ -57,6 +59,10 @@ struct tune {
 
 constinit esp_codec_dev_handle_t speaker = nullptr;
 constinit QueueHandle_t tunes            = nullptr;
+constinit StaticQueue_t tunes_block{};
+std::uint8_t tunes_room[waiting_tunes * sizeof(tune)];
+StackType_t player_stack[task_stack];
+constinit StaticTask_t player_block{};
 constinit std::atomic<bool> hushed{false};
 constinit std::atomic<song_stream*> song{nullptr};
 constinit std::atomic<std::uint8_t> song_percent{0};
@@ -204,9 +210,9 @@ bool start_sound() {
     speaker = nullptr;
     return false;
   }
-  tunes = xQueueCreate(waiting_tunes, sizeof(tune));
-  return tunes != nullptr &&
-         xTaskCreate(player, speaker_task_name, task_stack, nullptr, task_priority, nullptr) == pdPASS;
+  tunes = xQueueCreateStatic(waiting_tunes, sizeof(tune), tunes_room, &tunes_block);
+  start_task(player, speaker_task_name, player_stack, player_block, task_priority);
+  return true;
 }
 
 void play(std::span<const note> notes, loudness how_loud) {
