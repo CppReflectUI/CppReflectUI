@@ -135,9 +135,10 @@ function(cppreflectui_check_includes target)
   add_custom_target(${target}_cppreflectui_includes DEPENDS ${stamps})
   # With Ninja the files of the target compile while they are checked, and only the link waits
   # for the check, so the check costs no time on the way to the program. Elsewhere, and for a
-  # target with no link step, the target waits for its check.
+  # target with no link step (an object or a static library), the target waits for its check.
   get_target_property(type ${target} TYPE)
-  if(CMAKE_GENERATOR MATCHES "Ninja" AND NOT type STREQUAL "OBJECT_LIBRARY")
+  # CMake holds no static library back for LINK_DEPENDS: an archive has no link.
+  if(CMAKE_GENERATOR MATCHES "Ninja" AND NOT type MATCHES "^(OBJECT|STATIC)_LIBRARY$")
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${stamps})
   else()
     add_dependencies(${target} ${target}_cppreflectui_includes)
