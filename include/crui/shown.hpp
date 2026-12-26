@@ -438,10 +438,17 @@ consteval void (*page_hook_of())(shown_slot&) {
 // times on the v10 pin. tests/watch_page_memory.cpp holds every page between its peak and one and a half
 // times it. A page that needs more spills into the shared pool, which is slower to give back and counted,
 // never wrong.
-inline constexpr std::size_t page_pointers_of_a_widget = 12;
+// A part of each allowance is in bytes: what hangs on a widget is not all pointers (LVGL's event and style
+// entries hold 32-bit numbers too), so an allowance in pointers alone halves on a 32-bit target while the need
+// does not. On the ESP32-S3 (2026-12-26, the watch's 22 screens) the home page's block was 4 bytes short and
+// the fullest block stood at 95 percent of its size; with the bytes each has room. On a 64-bit target the
+// two parts add up to what the allowance was.
+inline constexpr std::size_t page_pointers_of_a_widget = 10;
+inline constexpr std::size_t page_bytes_of_a_widget = 16;
 inline constexpr std::size_t page_pointers_of_a_property = 8;
 inline constexpr std::size_t page_pointers_of_a_layer = 3;  // a style for a part or a state: LVGL's entry in the widget's list
-inline constexpr std::size_t page_pointers_of_a_structure = 40;  // crui::each and its like: a view, its watchers and handlers
+inline constexpr std::size_t page_pointers_of_a_structure = 36;  // crui::each and its like: a view, its watchers and handlers
+inline constexpr std::size_t page_bytes_of_a_structure = 32;
 
 // The characters of a text that follows a state, its zero included: LVGL copies it as it does a constant one,
 // and only the program knows how long it gets.
@@ -485,7 +492,7 @@ consteval std::size_t copied_text_bytes(const N& n) {
 template <class S>
   requires is_structural<S>
 consteval std::size_t page_block_of(const S&) {
-  return page_pointers_of_a_structure * sizeof(void*);
+  return page_pointers_of_a_structure * sizeof(void*) + page_bytes_of_a_structure;
 }
 
 // The size of LVGL's struct of `widget`, from a list of them.
@@ -502,6 +509,7 @@ consteval std::size_t page_block_of(const node<W, Kids...>& n) {
     widget_sizes<std::conditional_t<sizeof...(Kids) == SIZE_MAX, void, override>>, W.sv());
   std::size_t bytes = page_block_bytes(struct_bytes) + page_block_bytes(spec_attr_size<std::conditional_t<sizeof...(Kids) == SIZE_MAX, void, override>>) +
                       (page_pointers_of_a_widget + set_members_of(n).size() * page_pointers_of_a_property) * sizeof(void*) +
+                      page_bytes_of_a_widget +
                       layer_bytes(n) + copied_text_bytes(n);
   template for (constexpr auto k : kid_members<kids<Kids...>>) bytes += page_block_of(n.kids.[:k:]);
   return bytes;
