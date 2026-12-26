@@ -288,9 +288,8 @@ crui::task<> follow_the_wrist() {
 }
 
 // What the chip's own RAM must keep free once all has started, of the part the radios and the card can use:
-// 5,164 bytes were free then (2026-12-25), and half of it is the limit. A connection over Wi-Fi takes all but
-// about 50 bytes of it while it lasts, so the number is read before the first one.
-constexpr std::size_t least_own_ram = 2'500;
+// 39,624 bytes were the least in half an hour of use (2026-12-26), and half of it is the limit.
+constexpr std::size_t least_own_ram = 19'000;
 
 struct started {
   bool phone;
