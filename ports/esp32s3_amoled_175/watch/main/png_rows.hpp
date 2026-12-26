@@ -69,7 +69,8 @@ class rows {
 };
 
 // Decodes `file` into `pixels` (width * height * 2 bytes). False when the file is damaged, of another
-// kind, or `pixels` is too small. Defined for the chip only.
+// kind, `pixels` is too small, another decode runs or there is no memory for its rows. Defined for the chip
+// only.
 bool decode(bytes file, std::span<std::uint8_t> pixels, crui::color_rule rule);
 
 }  // namespace png_rows

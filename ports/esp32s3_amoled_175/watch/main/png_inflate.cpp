@@ -2,8 +2,12 @@
 
 #include "png_rows.hpp"
 
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "miniz.h"
+
+#include <atomic>
+#include <cstring>
 
 namespace png_rows {
 namespace {
@@ -14,8 +18,32 @@ struct working {
   tinfl_decompressor* state;
   std::uint8_t* dictionary;
   std::uint8_t* lines;
+};
 
-  bool all() const { return state != nullptr && dictionary != nullptr && lines != nullptr; }
+// The routine's state and window, in the external RAM: for one decoder at a time, so a decode that runs beside
+// another one fails.
+EXT_RAM_BSS_ATTR tinfl_decompressor state_room;
+EXT_RAM_BSS_ATTR std::uint8_t window_room[window];
+constinit std::atomic_flag rooms_taken{};
+
+// The rooms, cleared, for as long as this lives; `has_them` is false while another decoder has them.
+class rooms {
+ public:
+  rooms() : has_them_(!rooms_taken.test_and_set()) {
+    if (!has_them_) return;
+    std::memset(&state_room, 0, sizeof state_room);
+    std::memset(window_room, 0, sizeof window_room);
+  }
+  ~rooms() {
+    if (has_them_) rooms_taken.clear();
+  }
+  rooms(const rooms&)            = delete;
+  rooms& operator=(const rooms&) = delete;
+
+  bool has_them() const { return has_them_; }
+
+ private:
+  bool has_them_;
 };
 
 // Inflates one IDAT chunk into the window and hands what comes out to `to`. False when the data is damaged.
@@ -51,14 +79,16 @@ bool decode(bytes file, std::span<std::uint8_t> pixels, crui::color_rule rule) {
   const form of = form_of(file);
   if (!of.readable) return false;
   if (pixels.size() < static_cast<std::size_t>(of.width) * static_cast<std::size_t>(of.height) * 2) return false;
-  const working w{static_cast<tinfl_decompressor*>(extra(sizeof(tinfl_decompressor))),
-                  static_cast<std::uint8_t*>(extra(window)), static_cast<std::uint8_t*>(extra(of.line() * 2))};
-  bool good = w.all();
+  const rooms held;
+  if (!held.has_them()) return false;
+  // Two rows of the picture, whose width is its own.
+  const working w{&state_room, window_room, static_cast<std::uint8_t*>(extra(of.line() * 2))};
+  bool good = w.lines != nullptr;
   if (good) {
     rows to{of, {w.lines, of.line() * 2}, pixels, rule};
     good = run(file, to, w);
   }
-  heap_caps_free(w.state), heap_caps_free(w.dictionary), heap_caps_free(w.lines);
+  heap_caps_free(w.lines);
   return good;
 }
 
