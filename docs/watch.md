@@ -1612,7 +1612,7 @@ Then, in the CppReflectUI checkout, with the board on USB:
 idf.py -C ports/esp32s3_amoled_175/watch -B build/esp32s3-watch build flash monitor
 ```
 
-The build downloads LVGL, at the release CppReflectUI pins, and the board's drivers, at the versions the project's `dependencies.lock` pins. `idf.py` takes `-p <port>` when it does not find the board by itself. `tools/esp32s3-run.sh` builds without flashing and prints the sizes of the program. The build fails when the image holds a sample text of the desk's watch that is not listed as known ([Text that must not ship](shipped-text.md)).
+The build downloads LVGL, at the release CppReflectUI pins, and the board's drivers, at the versions the project's `dependencies.lock` pins. `idf.py` takes `-p <port>` when it does not find the board by itself. `tools/esp32s3-run.sh` builds without flashing and prints the sizes of the program. The build fails when the image holds a sample text of the desk's watch that is not listed as known ([Text that must not ship](shipped-text.md)). It also fails when its component or the board's starts to allocate at a place that is not listed ([Where a program allocates](allocation-sites.md)).
 
 What the board fills in needs something beside it:
 

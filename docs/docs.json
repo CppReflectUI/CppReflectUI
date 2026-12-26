@@ -134,6 +134,7 @@
       "pages": [
         "application.md",
         "shipped-text.md",
+        "allocation-sites.md",
         "input.md",
         "encoder.md",
         "screen-rest.md",

@@ -270,6 +270,8 @@ add_test(NAME check_fonts_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR
 # A program can forbid texts in what it ships (cmake/forbid_text.cmake).
 add_test(NAME check_no_text_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_no_text.py)
 add_test(NAME list_sample_texts_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_list_sample_texts.py)
+# A build fails for an allocation that nobody listed (cmake/check_allocations.cmake).
+add_test(NAME check_allocations_tool COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_allocations.py)
 add_test(NAME check_fonts_program
          COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_fonts.py ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_main.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_label.cpp ${CMAKE_CURRENT_SOURCE_DIR}/fonts_split_small.cpp)
@@ -1191,6 +1193,15 @@ endif()
 add_executable(example_parts ${PROJECT_SOURCE_DIR}/examples/parts/main.cpp)
 target_link_libraries(example_parts PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
 add_test(NAME example_parts COMMAND example_parts)
+# It allocates nothing of its own: the build fails for a site that its list lacks (cmake/check_allocations.cmake).
+cppreflectui_allocation_sites(example_parts KNOWN ${PROJECT_SOURCE_DIR}/examples/parts/known_allocations.txt)
+# An object that calls malloc and is listed nowhere fails the check.
+add_library(allocation_sites_fixture OBJECT allocation_sites_fixture.cpp)
+add_test(NAME allocation_sites_unlisted
+         COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_allocations.py --nm ${CMAKE_NM}
+                 --known ${CMAKE_CURRENT_SOURCE_DIR}/allocation_sites_none.txt $<TARGET_OBJECTS:allocation_sites_fixture>)
+set_tests_properties(allocation_sites_unlisted PROPERTIES PASS_REGULAR_EXPRESSION
+                     "allocation_sites_fixture.cpp calls malloc \\(the C heap\\) and [^ ]*allocation_sites_none.txt does not list it")
 
 # The example of docs/options.md: the texts of an enum's options, and some enumerators left out.
 add_executable(example_options ${PROJECT_SOURCE_DIR}/examples/options/main.cpp)

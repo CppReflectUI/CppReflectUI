@@ -85,6 +85,7 @@ The groups are the layers of the framework, in the order of the sidebar. `docs.j
 | [A screen that rests](screen-rest.md) | The screen dims and goes off while nobody looks at it; a touch only wakes it; a message, a torch or a task keeps it lit |
 | [Swipes, holds and drags](gestures.md) | A swipe gives its direction, a hold gives its progress, a drag moves states with the finger; the limits belong to the pointer |
 | [Project settings](settings.md) | One JSON file for the whole program: what it may use, how strict the library is, and what the compiler may do |
+| [Where a program allocates](allocation-sites.md) | A build that fails when an object starts to allocate at a place that nobody listed |
 | [Targets](targets.md) | A desktop window, a Cortex-M4 with what it measures, and the experimental browser target |
 
 ### Growing
