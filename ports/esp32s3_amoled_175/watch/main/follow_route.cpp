@@ -4,7 +4,6 @@
 #include "route_answer.hpp"
 
 #include "esp_attr.h"
-#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
@@ -21,7 +20,6 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -50,9 +48,7 @@ constinit watch::answer came = watch::answer::nothing;
 EXT_RAM_BSS_ATTR watch::route told;
 EXT_RAM_BSS_ATTR route_answer::workspace work;
 
-struct free_heap {
-  void operator()(void* memory) const { heap_caps_free(memory); }
-};
+EXT_RAM_BSS_ATTR std::uint8_t answer_room[longest_answer];  // of the fetching task alone
 
 // The streets in letters that the watch's fonts have, in `work.turns`.
 void make_the_streets_drawable() {
@@ -64,15 +60,13 @@ void make_the_streets_drawable() {
 }
 
 watch::answer fetch(const watch::route_request& wanted) {
-  const std::unique_ptr<std::uint8_t, free_heap> room{
-    static_cast<std::uint8_t*>(heap_caps_malloc(longest_answer, MALLOC_CAP_SPIRAM))};
   std::array<char, longest_question> question;
   const auto asked = route_answer::question(wanted.from, wanted.to, wanted.how, question);
-  if (!room || !asked) return watch::answer::nothing;
+  if (!asked) return watch::answer::nothing;
   board::session valhalla{our_name};
-  const auto bytes = valhalla.post(CONFIG_WATCH_ROUTE_SERVICE, {question.data(), *asked}, {room.get(), longest_answer});
+  const auto bytes = valhalla.post(CONFIG_WATCH_ROUTE_SERVICE, {question.data(), *asked}, answer_room);
   const bool is_read =
-    bytes && route_answer::read({reinterpret_cast<const char*>(room.get()), *bytes}, work, told);
+    bytes && route_answer::read({reinterpret_cast<const char*>(answer_room), *bytes}, work, told);
   if (is_read) make_the_streets_drawable();
   return route_answer::meant_by(valhalla.answered(), is_read);
 }
