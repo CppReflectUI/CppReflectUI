@@ -91,15 +91,15 @@
   "value": 79675973126
  },
  "slice_flash": {
-  "accepted": "LVGL 9.6.1 grew LVGL itself by 2,388 bytes for the C program and ours alike (#462); the rest of the night's 3,080 bytes is the contrast rule (164, #455, being looked at) and 528 not yet measured; owner accepted 2026-12-26",
-  "commit": "a0bc6d08baa51c8357bbc7a568ed9809ca4d04b7",
+  "commit": "761271558bc05e39644633ca0b91337a65b2ba81",
   "date": "2026-12-26",
-  "value": 250084
+  "value": 249812
  },
  "slice_heap_screen": {
-  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
-  "date": "2026-12-12",
-  "value": 988
+  "accepted": "Deliberate run-time changes: mount safety (#383, 128 B and 8 B of heap), one handler a widget (#390, 80 B and 4 B of heap), the contrast rule's mount precondition (#455, 164 B), picture slides (#388, 16 B); whole frames' 272 B removed by #516; owner accepted 2026-12-26",
+  "commit": "761271558bc05e39644633ca0b91337a65b2ba81",
+  "date": "2026-12-26",
+  "value": 1000
  },
  "slice_heap_task": {
   "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
@@ -107,9 +107,10 @@
   "value": 128
  },
  "slice_over_c": {
-  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
-  "date": "2026-12-12",
-  "value": 2532
+  "accepted": "Deliberate run-time changes: mount safety (#383, 128 B and 8 B of heap), one handler a widget (#390, 80 B and 4 B of heap), the contrast rule's mount precondition (#455, 164 B), picture slides (#388, 16 B); whole frames' 272 B removed by #516; owner accepted 2026-12-26",
+  "commit": "761271558bc05e39644633ca0b91337a65b2ba81",
+  "date": "2026-12-26",
+  "value": 2952
  },
  "slice_ram": {
   "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
