@@ -44,6 +44,13 @@ CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
 CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=n
 CONFIG_ESP_WIFI_AMPDU_TX_ENABLED=n
 CONFIG_ESP_WIFI_AMPDU_RX_ENABLED=n
+# Code that ESP-IDF keeps in the chip's own RAM by default goes to flash, or is taken from the chip's ROM:
+# Bluetooth's controller, the radio's calibration and the flash driver. The heap's functions stay in RAM:
+# CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH takes the interrupt handler of the panel's bus out of RAM with them
+# (CONFIG_SPI_MASTER_ISR_IN_IRAM), and tools/esp32s3-run.sh refuses a build without it.
+CONFIG_BT_CTRL_RUN_IN_FLASH_ONLY=y
+CONFIG_ESP_PHY_IRAM_OPT=n
+CONFIG_SPI_FLASH_ROM_IMPL=y
 # Few buffers: the watch fetches a few kilobytes now and then.
 CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=2
 CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=4
