@@ -1022,6 +1022,8 @@ class each_view : list_watcher {
   // Builds the widgets of list row `at`, at its place. False if LVGL had no memory; then
   // nothing is left of them.
   bool build_row(std::size_t at, const bool& ended) {
+    // What the view hangs on a row and what .on_row starts for it is counted by the data, as the row is.
+    const outside_pages_while counted_by_the_data;
     const void* value = value_at(at);
     lv_obj_t* w = kind_->build(outlet_, value, ended);
     if (w == nullptr) return false;

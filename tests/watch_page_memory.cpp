@@ -6,6 +6,7 @@
 #include <watch/calendar.hpp>
 #include <watch/shell.hpp>
 #include <watch/state.hpp>
+#include <watch/wifi.hpp>
 
 #include <crui/crui.hpp>
 #include <crui/encoder.hpp>
@@ -65,6 +66,7 @@ int main() {
   crui::pointer finger{display};
   if (!watch::start(display.screen())) return 1;
   watch::set_sample_calendar();  // a full day in the agenda
+  watch::set_sample_wifi();  // networks in reach: their rows are built with the page
   settle(app);
   for (const screen_entry& s : screens) {
     watch::nav.go(s.value);
