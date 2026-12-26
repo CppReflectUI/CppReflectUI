@@ -3,6 +3,7 @@
 archive: libmain.a
 entries:
     map (extram_bss)
+    shell (extram_bss)
     agenda (extram_bss)
     navigation (extram_bss)
     follow_map (extram_bss)
