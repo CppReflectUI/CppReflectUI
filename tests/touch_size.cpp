@@ -23,11 +23,15 @@
 struct dense_panel;
 struct in_signal;
 struct in_two_themes;
+struct low_theme_first;
+struct in_one_large_theme;
+struct large_when_pressed;
 struct no_panel;
 
 constexpr char design_json[] = R"({
   "size": {"target": {"$type": "dimension", "$value": {"value": 60, "unit": "px"}},
            "key": {"$type": "dimension", "$value": {"value": 40, "unit": "px"}}},
+  "corner": {"radius": {"$type": "dimension", "$value": "{size.key}"}},
   "wide": {"width": {"$type": "dimension", "$value": "{size.target}"}, "height": {"$type": "dimension", "$value": "{size.target}"},
            "pressed": {"height": {"$type": "dimension", "$value": "{size.key}"}}},
   "low": {"width": {"$type": "dimension", "$value": "{size.target}"}, "height": {"$type": "dimension", "$value": "{size.key}"}}
@@ -35,6 +39,7 @@ constexpr char design_json[] = R"({
 constexpr char small_json[] = R"({
   "size": {"target": {"$type": "dimension", "$value": {"value": 60, "unit": "px"}},
            "key": {"$type": "dimension", "$value": {"value": 40, "unit": "px"}}},
+  "corner": {"radius": {"$type": "dimension", "$value": "{size.key}"}},
   "wide": {"width": {"$type": "dimension", "$value": "{size.target}"}, "height": {"$type": "dimension", "$value": "{size.key}"},
            "pressed": {"height": {"$type": "dimension", "$value": "{size.key}"}}}
 })";
@@ -60,6 +65,8 @@ constexpr crui::theme_styles large_buttons =
   crui::theme({.button = {.style = {.min_height = tok.size.target, .min_width = tok.size.target}}});
 constexpr crui::theme_styles low_buttons =
   crui::theme({.button = {.style = {.min_height = tok.size.key, .min_width = tok.size.target}}});
+constexpr crui::theme_styles large_pressed_buttons =
+  crui::theme({.button = {.style_pressed = {.min_height = tok.size.target, .min_width = tok.size.target}}});
 
 template <>
 inline constexpr auto crui::touch_target<dense_panel> = tok.size.target;
@@ -67,6 +74,12 @@ template <>
 inline constexpr auto crui::display_themes<in_signal> = crui::themes_of<crui::signal::dark>;
 template <>
 inline constexpr auto crui::display_themes<in_two_themes> = crui::themes_of<large_buttons, low_buttons>;
+template <>
+inline constexpr auto crui::display_themes<low_theme_first> = crui::themes_of<low_buttons, large_buttons>;
+template <>
+inline constexpr auto crui::display_themes<in_one_large_theme> = crui::themes_of<large_buttons>;
+template <>
+inline constexpr auto crui::display_themes<large_when_pressed> = crui::themes_of<large_pressed_buttons>;
 template <>
 inline constexpr crui::config crui::cfg<no_panel>{.rules = {.small_touch_targets = true}};
 
@@ -210,6 +223,12 @@ constexpr auto in_modes = crui::button({.look = crui::mode_look<"wide", both>});
 constexpr auto in_large = crui::button({.look = crui::mode_look<"wide">});
 static_assert(tells<in_modes>("its height is 40 px."));
 static_assert(passes<in_large>);
+// Each mode is checked with its own theme, and a mode without one with the last.
+static_assert(tells<by_itself, low_theme_first>("its height depends on what it holds"));
+constexpr auto cornered = crui::button({.look = crui::mode_look<"corner", both>});
+static_assert(passes<cornered, in_one_large_theme>);
+// What a theme gives a widget only while it is pressed is not its size.
+static_assert(tells<by_itself, large_when_pressed>("its width and its height depend on what it holds"));
 
 // ---- a part of the parent ------------------------------------------------------------------------
 
@@ -273,6 +292,10 @@ constexpr auto pages  = crui::group(crui::shown(current, crui::is<screen::home>(
 constexpr auto a_when = crui::group(crui::when(open, too_low));
 static_assert(tells<pages>("its height is 47 px."));
 static_assert(tells<a_when>("its height is 47 px."));
+
+// Each widget that is too small has a line of its own.
+constexpr auto two_unlike = crui::group(too_narrow, too_low);
+static_assert(tells<two_unlike>("its width is 47 px.") && tells<two_unlike>("its height is 47 px."));
 
 // Two alike are one line of the message.
 constexpr auto twice = crui::group(too_low, too_low);
