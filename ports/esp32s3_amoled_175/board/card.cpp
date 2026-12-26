@@ -5,6 +5,7 @@
 #include "card_sector.hpp"
 #include "driver/gpio.h"
 #include "driver/sdmmc_host.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -17,7 +18,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
-#include <memory>
 #include <span>
 #include <string_view>
 
@@ -71,21 +71,17 @@ constinit sdmmc_card_t* mounted = nullptr;
 
 // What the card is read and written through when the bytes go to memory the bus cannot reach, such as the
 // extra RAM: one sector, which is what the driver moves at a time then. The driver would take such a piece for
-// each read, and a connection over Wi-Fi leaves none.
-constinit void* through = nullptr;
-
-void* held_piece() {
-  if (through == nullptr) through = heap_caps_malloc(sector_bytes, MALLOC_CAP_DMA);
-  return through;
+// each read, and a connection over Wi-Fi leaves none. It is the one piece of the card that comes from the heap:
+// the driver asks the heap how large it is (heap_caps_get_allocated_size), and stops the program for memory
+// that the heap did not give. Taken once; null when the heap has none, and the card then does not start.
+std::uint8_t* sector_room() {
+  static constinit void* room = nullptr;
+  if (room == nullptr) room = heap_caps_malloc(sector_bytes, MALLOC_CAP_DMA);
+  return static_cast<std::uint8_t*>(room);
 }
 
-struct freed {
-  void operator()(void* room) const { heap_caps_free(room); }
-};
-using bytes_of_heap = std::unique_ptr<std::uint8_t[], freed>;
-bytes_of_heap take(std::size_t count, std::uint32_t kind) {
-  return bytes_of_heap{static_cast<std::uint8_t*>(heap_caps_malloc(count, kind))};
-}
+// What try_card() writes and reads back, in the extra RAM.
+EXT_RAM_BSS_ATTR std::uint8_t check_room[check_bytes];
 
 std::int64_t ms_since(std::int64_t began) { return (esp_timer_get_time() - began) / microseconds_a_ms; }
 
@@ -120,13 +116,13 @@ void say_what_the_card_holds() {
   sdmmc_host_t host = SDMMC_HOST_DEFAULT();
   if (host.init() != ESP_OK) return;
   sdmmc_card_t card{};
-  const bytes_of_heap sector = take(sector_bytes, MALLOC_CAP_DMA);
+  std::uint8_t* const sector = sector_room();
   if (sector != nullptr && sdmmc_host_init_slot(host.slot, &slot) == ESP_OK &&
-      sdmmc_card_init(&host, &card) == ESP_OK && sdmmc_read_sectors(&card, sector.get(), 0, 1) == ESP_OK)
+      sdmmc_card_init(&host, &card) == ESP_OK && sdmmc_read_sectors(&card, sector, 0, 1) == ESP_OK)
     ESP_LOGW(tag, "a card of %llu MiB with %s. The board reads FAT32 in a master boot record: "
                   "in Disk Utility choose Erase, MS-DOS (FAT), Master Boot Record. The watch formats no card",
              bytes_on(card) / mebibyte,
-             said(what_holds(std::span<const std::uint8_t, sector_bytes>{sector.get(), sector_bytes})));
+             said(what_holds(std::span<const std::uint8_t, sector_bytes>{sector, sector_bytes})));
   else ESP_LOGW(tag, "a card answered, and its first sector could not be read");
   sdmmc_host_deinit();
 }
@@ -194,7 +190,7 @@ void say(const checked& found) {
 // Asks the card until it answers, and says so when it was not at once.
 esp_err_t mount() {
   sdmmc_host_t host         = SDMMC_HOST_DEFAULT();
-  host.dma_aligned_buffer   = held_piece();
+  host.dma_aligned_buffer   = sector_room();
   esp_err_t result          = ESP_ERR_TIMEOUT;
   for (int asked = 1; asked <= tries && result == ESP_ERR_TIMEOUT; ++asked) {
     if (asked > 1) vTaskDelay(pdMS_TO_TICKS(rests_ms));
@@ -228,9 +224,7 @@ std::optional<card_room> start_card() {
 
 bool try_card() {
   if (mounted == nullptr) return false;
-  const bytes_of_heap bytes = take(check_bytes, MALLOC_CAP_DEFAULT);
-  if (bytes == nullptr) return false;
-  const std::span<std::uint8_t> all{bytes.get(), check_bytes};
+  const std::span<std::uint8_t> all{check_room};
   fill_with_the_pattern(all);
   std::int64_t began          = esp_timer_get_time();
   const bool written          = wrote(all);

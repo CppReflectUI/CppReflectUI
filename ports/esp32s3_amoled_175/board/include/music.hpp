@@ -23,7 +23,7 @@ struct music_now {
 };
 
 // Reads which songs the mounted card has and starts the task that plays them, stopped at `from`, or at the first
-// song when the card has that one no more. Call it after start_card() and start_sound(). False when there is no song, or no memory or speaker to play it.
+// song when the card has that one no more. Call it after start_card() and start_sound(). False when there is no song or no speaker to play it.
 bool start_music(song_place from = {});
 
 // What plays now, or nothing when start_music() found no song.
