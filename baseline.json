@@ -91,9 +91,10 @@
   "value": 79675973126
  },
  "slice_flash": {
-  "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
-  "date": "2026-12-12",
-  "value": 247004
+  "accepted": "LVGL 9.6.1 grew LVGL itself by 2,388 bytes for the C program and ours alike (#462); the rest of the night's 3,080 bytes is the contrast rule (164, #455, being looked at) and 528 not yet measured; owner accepted 2026-12-26",
+  "commit": "a0bc6d08baa51c8357bbc7a568ed9809ca4d04b7",
+  "date": "2026-12-26",
+  "value": 250084
  },
  "slice_heap_screen": {
   "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
