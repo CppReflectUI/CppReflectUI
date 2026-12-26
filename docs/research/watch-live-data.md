@@ -256,3 +256,22 @@ Two more findings of the same day:
 
 - The place of 4000 points in the pixels of the map took 221 ms with `watch::point_of`, which counts in double: the chip has a unit for float only. A parabola around a point that is worked out exactly gives the same to within a pixel in 3 to 5 ms (`watch::points_of_a_way`).
 - ESP-IDF moves only zeroed data to the external RAM (`extram_bss` in `linker.lf`). One member of the line with a default that is not zero put all of its 34 KB into `.data`: into the chip's own RAM, and as many bytes into the image.
+
+## The chip's own RAM, 2026-12-26
+
+Marks: `measured` on the board (Waveshare ESP32-S3-Touch-AMOLED-1.75, ESP-IDF 6.3), with the watch of main of that day.
+
+| What | Number | Mark |
+|---|---|---|
+| The chip's own RAM that data and code share | 341,760 bytes | `measured` (`esp_idf_size` of `watch.map`) |
+| Taken by the image before the settings below | 206,165 bytes, of which 105,831 are code that ESP-IDF keeps in RAM | `measured` |
+| Free in use before | 4,088 bytes at least in a soak of 30 minutes | `measured` |
+| Free in use after | 39,624 bytes at least in a soak of 30 minutes, 449 driven swipes, no restart | `measured` |
+
+- Three settings move code out of the RAM: `CONFIG_BT_CTRL_RUN_IN_FLASH_ONLY`, `CONFIG_ESP_PHY_IRAM_OPT=n` and `CONFIG_SPI_FLASH_ROM_IMPL`. The image grows by about 120 KB of flash.
+- `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH` frees about 20 KB more and is not used: it turns `CONFIG_SPI_MASTER_ISR_IN_IRAM` off (the Kconfig of `esp_driver_spi` says so), and a whole frame of 466 lines then reached the panel in 17.5 ms in place of 15.6 ms. The panel shows a frame in 16.7 ms. `measured`, two images that differ in this setting alone, a drag of the map.
+- Of the 15.6 ms, 9.1 ms are the copy of the frame from the external RAM into the two buffers the pieces are sent from.
+- Not measured: the phone link while a setting is saved to flash, now that Bluetooth's controller runs from flash.
+- LVGL's heap peaked at 52 KB of the 500 KB the board gives it (110 KB and four pools of 96 KB), over the face, the launcher and the map. `measured` (`lv_mem_monitor`).
+- The main task used 5.5 KB of its 16 KB stack in that run. `measured` (`uxTaskGetSystemState`).
+
