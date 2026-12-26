@@ -12,6 +12,7 @@
 #include <calendar.hpp>
 
 #include <calendar_link.hpp>
+#include <fixed_rtos.hpp>
 #include <net.hpp>
 
 #include <array>
@@ -147,6 +148,9 @@ struct plan {
   }
 };
 
+EXT_RAM_BSS_ATTR StackType_t fetcher_stack[task_stack];
+DRAM_ATTR constinit StaticTask_t fetcher_block{};
+
 void fetcher(void*) {
   plan p;
   p.look_at_the_link();
@@ -160,10 +164,9 @@ void fetcher(void*) {
 
 }  // namespace
 
-bool follow_the_calendar() {
+void follow_the_calendar() {
   board::start_calendar_link();
-  return xTaskCreateWithCaps(fetcher, "calendar", task_stack, nullptr, task_priority, nullptr, MALLOC_CAP_SPIRAM) ==
-         pdPASS;
+  board::start_task(fetcher, "calendar", fetcher_stack, fetcher_block, task_priority);
 }
 
 void show_the_calendar(std::optional<seconds> local) {

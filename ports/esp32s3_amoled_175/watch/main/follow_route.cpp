@@ -13,6 +13,7 @@
 
 #include <screens/pages.hpp>
 
+#include <fixed_rtos.hpp>
 #include <net.hpp>
 #include <place.hpp>
 
@@ -76,6 +77,9 @@ watch::answer fetch(const watch::route_request& wanted) {
   return route_answer::meant_by(valhalla.answered(), is_read);
 }
 
+EXT_RAM_BSS_ATTR StackType_t fetcher_stack[task_stack];
+DRAM_ATTR constinit StaticTask_t fetcher_block{};
+
 void fetcher(void*) {
   for (;;) {
     vTaskDelay(looks_again);
@@ -97,10 +101,7 @@ void hand_the_answer_over() {
 
 }  // namespace
 
-bool follow_the_route() {
-  return xTaskCreateWithCaps(fetcher, "route", task_stack, nullptr, task_priority, nullptr, MALLOC_CAP_SPIRAM) ==
-         pdPASS;
-}
+void follow_the_route() { board::start_task(fetcher, "route", fetcher_stack, fetcher_block, task_priority); }
 
 void pass_the_route_on() {
   if (const auto here = board::where()) watch::set_the_place({.latitude = here->latitude, .longitude = here->longitude});
