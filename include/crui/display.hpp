@@ -235,7 +235,6 @@ struct frame_keeper {
   void (*show)(void* panel, drawn_lines lines) = nullptr;
   void* panel = nullptr;
 
-  bool keeps() const noexcept { return drawing != nullptr && show != nullptr; }
 
   // The stale lines among [from, to) were drawn over their whole width. A line that is not stale gets no mark:
   // repair() takes the marks off the stale lines only.
@@ -427,6 +426,7 @@ class display {
     keeper_.width = W;
     keeper_.height = H;
     keeper_.pixel = lv_color_format_get_size(lv_display_get_color_format(raw_));
+    lv_display_set_flush_cb(raw_, &drawn_into_a_frame);
     [[maybe_unused]] const auto* hands = lv_display_add_event_cb(raw_, &frame_drawn, LV_EVENT_REFR_READY, this);
     contract_assert(hands != nullptr);  // LVGL's heap is too small for a display
   }
@@ -627,10 +627,16 @@ class display {
   static void drawn(lv_display_t* raw, const lv_area_t* where, std::uint8_t* pixels) {
     auto& self = *static_cast<display*>(lv_display_get_driver_data(raw));
     if (self.room_.muted) return lv_display_flush_ready(raw);
-    if (self.keeper_.keeps())
+    if (self.call_ != nullptr) self.call_(self, self.area_of(*where), self.piece(*where, pixels));
+    lv_display_flush_ready(raw);
+  }
+
+  // The same for a display that keeps frames. It is LVGL's flush function only once keep_frames() has run, so a
+  // program that keeps no frames holds none of the keeper's code.
+  static void drawn_into_a_frame(lv_display_t* raw, const lv_area_t* where, std::uint8_t* pixels) {
+    auto& self = *static_cast<display*>(lv_display_get_driver_data(raw));
+    if (!self.room_.muted)
       self.keeper_.keep(self.area_of(*where), reinterpret_cast<const std::byte*>(pixels), self.line_of(*where));
-    else if (self.call_ != nullptr)
-      self.call_(self, self.area_of(*where), self.piece(*where, pixels));
     lv_display_flush_ready(raw);
   }
 
