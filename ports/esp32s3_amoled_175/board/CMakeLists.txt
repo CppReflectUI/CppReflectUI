@@ -13,6 +13,9 @@ idf_component_register(
 function(board_add_cppreflectui)
   set(ESP_PLATFORM OFF)
   set(CPPREFLECTUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  # Each page of crui::shown gets a block that the compiler sized, and LVGL builds the page in it: a page that
+  # goes gives all its memory back at once. The blocks are part of the mounted tree (watch/main/linker.lf).
+  set(CPPREFLECTUI_PAGE_MEMORY ON CACHE BOOL "" FORCE)
   # LVGL's own heap. Its default of 64 KB is too little for the watch's launcher, and LVGL does not survive that.
   set(CPPREFLECTUI_LVGL_HEAP_BYTES 110592 CACHE STRING "" FORCE)
   # LVGL's heap goes to the extra RAM: the chip's own RAM is then free for the radios, and the pages slide as

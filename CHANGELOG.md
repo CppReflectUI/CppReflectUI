@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `examples/watch` on the ESP32-S3 board builds with page memory (`CPPREFLECTUI_PAGE_MEMORY`): each page is built in a block the compiler sized, in the external RAM, and gives it back whole
 - Page memory (`CPPREFLECTUI_PAGE_MEMORY`): what `.on_row` of `crui::each` starts for a row is counted by the data, outside the page's block, as the row is; and a page's block has room on a 32-bit target (the watch's home page was 4 bytes short on the ESP32-S3)
 - `examples/watch`: when Wi-Fi did not start, its page says so and what helps, in place of LOOKING... for ever
 - `cppreflectui_forbid_text(target list)` fails a build whose program holds a forbidden text, and `tools/list_sample_texts.py` writes the list of a program's sample texts from its sources. The build of the watch for the ESP32-S3 board uses both; its image still holds the player's own tracks, which are listed as known
