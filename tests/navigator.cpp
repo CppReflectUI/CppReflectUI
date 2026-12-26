@@ -5,12 +5,14 @@
 #include <crui/pointer.hpp>
 
 #include "check.hpp"
+#include "full_heap.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdio>
 #include <memory>
 #include <new>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -40,10 +42,15 @@ concept can_be_set = requires(N& n, screen s) { n.set(s); } || requires(N& n, sc
                      requires(N& n) { crui::bind(n); };
 static_assert(!can_be_set<crui::navigator<screen>>);
 
+// Only an enumerator names a screen, also one below them all.
+static_assert(crui::detail::names_a_screen(screen::map) && !crui::detail::names_a_screen(static_cast<screen>(-1)));
+
 // A strip is as deep as a length says, up to the whole page.
 static_assert(crui::detail::is_a_depth(1 * px) && !crui::detail::is_a_depth(0 * px) && !crui::detail::is_a_depth(-1 * px));
 static_assert(crui::detail::is_a_depth(1 * pct) && crui::detail::is_a_depth(100 * pct));
 static_assert(!crui::detail::is_a_depth(0 * pct) && !crui::detail::is_a_depth(101 * pct) && !crui::detail::is_a_depth(crui::size_content));
+// Nor is a number of pixels whose bits LVGL reads as a percentage below zero.
+static_assert(!crui::detail::is_a_depth(crui::length::px(-1'610'612'736)));
 
 // ---- the history alone --------------------------------------------------------------
 
@@ -425,6 +432,37 @@ void on_left_may_navigate(crui::obj on) {
   check(left == "xmt" && nav.current() == screen::home);
 }
 
+// A screen whose arm shows nothing leaves with nothing to run.
+constexpr auto bare = crui::group(
+    {.size = {width * px, height * px}},
+    crui::shown(nav, {.back = crui::swipe_from("bottom", depth * px)}, crui::is<screen::map>(), crui::is<screen::home>(home_ui),
+                crui::otherwise(about_ui)));
+void a_screen_that_shows_nothing_leaves(crui::obj on) {
+  nav.home();
+  auto w = crui::mount<bare>(on);
+  nav.go(screen::map);
+  crui::settle();
+  nav.back();
+  crui::settle();
+  check(page_in(w.root().raw()) == "home");
+}
+
+// The strip is made after the first page: a heap that the page leaves full makes the mount say so.
+std::optional<full_heap> no_room;
+void fill_the_heap(crui::held<home_ui>) { no_room.emplace(0); }
+constexpr auto fills_the_heap = crui::group(
+    crui::shown(nav, {.back = crui::swipe_from("bottom", depth * px)}, crui::is<screen::home>(home_ui, {.on_shown = &fill_the_heap}),
+                crui::otherwise()));
+void no_room_for_the_strip(crui::obj on) {
+  lv_log_register_print_cb([](lv_log_level_t, const char*) {});
+  nav.home();
+  crui::mounted<fills_the_heap> w;
+  const auto r = w.mount(on);
+  no_room.reset();
+  check(!r && r.error() == crui::mount_error::out_of_memory);
+  lv_log_register_print_cb(nullptr);
+}
+
 // ---- the gesture --------------------------------------------------------------------------
 
 void the_gesture_goes_back_from_every_page(crui::application& app, crui::pointer<>& finger, crui::obj on) {
@@ -521,6 +559,24 @@ void an_edge_goes_back(crui::application& app, crui::pointer<>& finger, crui::ob
   run(app, 2);
   tap(app, finger, from);
   check(clicks == 2);  // the home page has its edge again
+}
+
+// The strip is out of the way from the next frame on: a swipe that arrives before it, on the home screen
+// with nothing to call, does nothing.
+void a_swipe_at_home_before_the_next_frame_does_nothing(crui::application& app, crui::pointer<>& finger, crui::obj on) {
+  nav.home();
+  auto w = crui::mount<window_from<"bottom">>(on);
+  nav.go(screen::map);
+  run(app, 2);
+  finger.press(at_the_bottom);
+  run(app, 4);
+  nav.home();
+  finger.move({at_the_bottom.x, at_the_bottom.y - 4 * fast});
+  app.step();
+  check(nav.current() == screen::home);
+  finger.release();
+  run(app, steps_past_a_slide);
+  check(page_in(w.root().raw()) == "home");
 }
 
 // ---- at random ------------------------------------------------------------------------------
@@ -668,10 +724,13 @@ int main(int argc, char** argv) {
   a_screen_sent_away_at_once_cleans_up(on);
   a_navigator_ends_before_its_tree(on);
   on_left_may_navigate(on);
+  a_screen_that_shows_nothing_leaves(on);
+  no_room_for_the_strip(on);
   the_gesture_goes_back_from_every_page(app, finger, on);
   only_the_gesture_goes_back(app, finger, on);
   the_strip_keeps_to_its_edge(app, finger, on);
   a_swipe_back_during_a_slide_is_taken(app, finger, on);
+  a_swipe_at_home_before_the_next_frame_does_nothing(app, finger, on);
   an_edge_goes_back<"bottom">(app, finger, on, at_the_bottom, 0, -fast);
   an_edge_goes_back<"top">(app, finger, on, {width / 2, depth / 2}, 0, fast);
   an_edge_goes_back<"left">(app, finger, on, {depth / 2, height / 2}, fast, 0);
