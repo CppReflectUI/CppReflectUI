@@ -55,7 +55,7 @@ constinit lv_tlsf_t pool = nullptr;
 constinit lv_pool_t added_pools[most_pools]{};
 constinit std::size_t pool_used = 0;
 constinit std::size_t pool_peak = 0;
-alignas(std::max_align_t) LV_ATTRIBUTE_LARGE_RAM_ARRAY constinit std::byte pool_memory[LV_MEM_SIZE]{};
+alignas(std::max_align_t) LV_ATTRIBUTE_LARGE_RAM_ARRAY constinit std::byte pool_memory[LV_MEM_SIZE];
 
 header* header_of(void* p) { return static_cast<header*>(p) - 1; }
 
