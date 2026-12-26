@@ -15,8 +15,9 @@
 //
 // A turn moves the focus to the next or the previous widget, and a press clicks the focused widget,
 // or starts to edit it when it has a value (a slider, an arc, a roller): turns then change the value,
-// and a press ends the edit. That is LVGL's encoder, but for one thing: a press goes to no widget that
-// is hidden. The focus moves on to the next one that can be seen, and without one the press is lost.
+// and a press ends the edit. That is LVGL's encoder, but for two things. A press goes to no widget that
+// is hidden: the focus moves on to the next one that can be seen, and without one the press is lost. And
+// while no widget has the focus, the first step of a turn gives it to one that can be seen.
 //
 // A widget that takes turns gets them instead, and the focus stays where it is:
 //
@@ -242,8 +243,8 @@ class encoder<Capacity> {
     if (lv_obj_t* taker = detail::turn_taker(lv_indev_get_display(raw))) {
       std::int32_t steps = now.steps;
       lv_obj_send_event(taker, LV_EVENT_ROTARY, &steps);  // may delete widgets: nothing of them after this line
-    } else {
-      data->enc_diff = detail::whole_steps(now.steps);
+    } else if (data->state == LV_INDEV_STATE_RELEASED) {  // LVGL drops a turn while the button is down
+      data->enc_diff = detail::whole_steps(detail::steps_after_focus(lv_indev_get_group(raw), now.steps));
     }
   }
 

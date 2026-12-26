@@ -46,6 +46,30 @@ crui::task<> the_quick_settings(crui::scenario& s, stage on) {
   s.done();
 }
 
+// The quick settings over the face, where nothing had the focus: the bezel finds it, and a
+// press acts on the tile it was turned to.
+crui::task<> the_bezel_on_the_tiles(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  s.step("Swipe down from the top edge");
+  co_await pull_down(on);
+  const bool phone    = kept.phone.get();
+  const bool popups   = kept.popups.get();
+  const picture still = picture_of(on);
+  s.step("Turn the bezel a step");
+  co_await turn(on, 1);
+  const picture on_first = picture_of(on);
+  s.expect("A tile has the focus", differ(on_first, still));
+  s.step("Turn it a step further");
+  co_await turn(on, 1);
+  s.expect("The focus moved to the next tile", differ(picture_of(on), on_first));
+  s.expect("No switch was touched", kept.phone.get() == phone && kept.popups.get() == popups);
+  s.step("Press the bezel");
+  co_await press_the_bezel(on);
+  s.expect("The tile of the pop-ups acted", kept.popups.get() != popups);
+  s.expect("The phone's switch stands as it did", kept.phone.get() == phone);
+  s.done();
+}
+
 crui::task<> the_torch_from_its_tile(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Swipe down from the top edge and tap the torch's tile");
@@ -219,6 +243,7 @@ crui::task<> the_face_before_anything_is_known(crui::scenario& s, stage on) {
 
 constexpr entry journeys[] = {
   {"face_quick_settings", "The quick settings come over the face and leave", &the_quick_settings},
+  {"face_bezel_quick_settings", "The bezel reaches the tiles", &the_bezel_on_the_tiles},
   {"face_torch", "The torch opens from its tile and goes out", &the_torch_from_its_tile},
   {"face_volume", "The bezel on the face is the volume", &the_bezel_is_the_volume},
   {"face_volume_buttons", "The two buttons of the volume", &the_buttons_of_the_volume},
