@@ -47,6 +47,8 @@ EXT_RAM_BSS_ATTR std::array<wifi_ap_record_t, most_heard> records;
 EXT_RAM_BSS_ATTR std::array<heard_network, most_heard> found;
 EXT_RAM_BSS_ATTR told_networks telling;
 constinit QueueHandle_t told = nullptr;  // room for one: a newer list replaces an older one not yet taken
+constinit StaticQueue_t told_block{};
+EXT_RAM_BSS_ATTR std::uint8_t told_room[sizeof(told_networks)];
 
 bool write_the_list(nvs_handle_t store) {
   const auto known = nets.known();
@@ -319,10 +321,10 @@ bool has_a_stack() {
 
 bool starts_the_radio() {
   read_the_known();
-  told = xQueueCreateWithCaps(1, sizeof(told_networks), MALLOC_CAP_SPIRAM);
+  told = xQueueCreateStatic(1, sizeof(told_networks), told_room, &told_block);
   esp_netif_create_default_wifi_sta();
   const wifi_init_config_t radio = WIFI_INIT_CONFIG_DEFAULT();
-  return told != nullptr && esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
+  return esp_wifi_init(&radio) == ESP_OK && listens() && esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
          esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK && esp_wifi_start() == ESP_OK;
 }
 

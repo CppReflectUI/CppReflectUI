@@ -1,5 +1,6 @@
 #include "clock.hpp"
 
+#include "fixed_rtos.hpp"
 #include "local_clock.hpp"
 #include "net.hpp"
 
@@ -24,7 +25,7 @@ constexpr const char* kept_in     = "clock";
 constexpr const char* kept_as     = "zone";
 
 // The link to the phone, the network, the weather and the page each run in a task of their own.
-std::mutex guard;
+constinit fixed_mutex guard;
 constinit local_clock clock;
 
 std::chrono::seconds running() {

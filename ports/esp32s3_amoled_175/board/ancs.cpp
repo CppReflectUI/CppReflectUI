@@ -1,5 +1,6 @@
 #include "ancs.hpp"
 
+#include "fixed_rtos.hpp"
 #include "phone.hpp"
 
 #include <esp_log.h>
@@ -75,7 +76,7 @@ ble_npl_callout settled;
 ble_npl_callout answer_wait;
 bool callout_made = false;
 
-std::mutex lock;         // guards the events, which the watch's task takes
+constinit fixed_mutex lock;  // guards the events, which the watch's task takes
 phone_event events[phone_events_kept];
 std::size_t first_event = 0;
 std::size_t event_count = 0;
