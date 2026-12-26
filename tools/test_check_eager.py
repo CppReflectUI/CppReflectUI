@@ -7,6 +7,7 @@ is now."""
 
 import pathlib
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -114,6 +115,34 @@ class AllowList(unittest.TestCase):
         problems = tool.stale({"a.hpp: gone": "why"}, set(), {"a.hpp"})
         self.assertEqual(len(problems), 1)
         self.assertIn("no longer found", problems[0])
+
+
+class CostlyIncludes(unittest.TestCase):
+    def headers(self, files: dict[str, str]) -> pathlib.Path:
+        root = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name, text in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text)
+        return root
+
+    def test_a_header_the_core_reads_may_not_include_a_costly_one(self):
+        root = self.headers({"crui.hpp": "#include <crui/detail/a.hpp>\n",
+                             "detail/a.hpp": "#include <algorithm>\n#include <array>\n"})
+        found = tool.costly_includes(root)
+        self.assertEqual(len(found), 1)
+        self.assertIn("a.hpp: includes <algorithm>", found[0])
+
+    def test_a_header_the_core_does_not_read_may(self):
+        root = self.headers({"crui.hpp": "#include <crui/a.hpp>\n", "a.hpp": "#include <array>\n",
+                             "opt_in.hpp": "#include <crui/a.hpp>\n#include <algorithm>\n"})
+        self.assertEqual(tool.costly_includes(root), [])
+
+    def test_a_header_included_in_a_ring_is_read_once(self):
+        root = self.headers({"crui.hpp": "#include <crui/a.hpp>\n", "a.hpp": "#include <crui/crui.hpp>\n"})
+        self.assertEqual([p.name for p in tool.core_headers(root)], ["a.hpp", "crui.hpp"])
+
+    def test_the_core_of_the_repository_includes_none(self):
+        self.assertEqual(tool.costly_includes(tool.HEADERS), [])
 
 
 if __name__ == "__main__":
