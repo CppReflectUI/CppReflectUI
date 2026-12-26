@@ -16,15 +16,16 @@
   "value": 2815725
  },
  "esp32s3_psram": {
-  "accepted": "The watch grew by features the owner asked for: the phone link, the applications, Wi-Fi weather and the map with its tile rooms (up to PR 442). Accepted by the owner on 2026-12-22.",
-  "commit": "b80dcaf16f16d09a71d9d1b873010e69e6839209",
-  "date": "2026-12-22",
-  "value": 1308352
+  "accepted": "Radio code moved from the chip's own RAM to flash (#510); tasks, locks and buffers of the port became static storage, the same memory held from the start (#511); owner accepted 2026-12-26",
+  "commit": "c8e8e4938c11a1f107d3f0738dc17a3677f2965f",
+  "date": "2026-12-26",
+  "value": 2183544
  },
  "esp32s3_ram": {
-  "commit": "5bd717c3ee3f1437eaecf74a33d777566a673cc1",
+  "accepted": "Radio code moved from the chip's own RAM to flash (#510); tasks, locks and buffers of the port became static storage, the same memory held from the start (#511); owner accepted 2026-12-26",
+  "commit": "c8e8e4938c11a1f107d3f0738dc17a3677f2965f",
   "date": "2026-12-26",
-  "value": 175260
+  "value": 193004
  },
  "fonts_drawn": {
   "commit": "b8c1c5bf33c7636b8a3ebcd7ffa3a1f4e5a3a4e7",
