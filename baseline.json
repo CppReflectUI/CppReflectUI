@@ -10,10 +10,10 @@
   "value": 45967521398
  },
  "esp32s3_flash": {
-  "accepted": "The watch grew by features the owner asked for: the phone link, the applications, Wi-Fi weather and the map with its tile rooms (up to PR 442). Accepted by the owner on 2026-12-22.",
-  "commit": "b80dcaf16f16d09a71d9d1b873010e69e6839209",
-  "date": "2026-12-22",
-  "value": 2307941
+  "accepted": "Radio and flash-driver code moved from the chip's own RAM to flash (+120 KB), own RAM free 4 KB to 39 KB, #510; owner accepted 2026-12-26",
+  "commit": "5bd717c3ee3f1437eaecf74a33d777566a673cc1",
+  "date": "2026-12-26",
+  "value": 2815725
  },
  "esp32s3_psram": {
   "accepted": "The watch grew by features the owner asked for: the phone link, the applications, Wi-Fi weather and the map with its tile rooms (up to PR 442). Accepted by the owner on 2026-12-22.",
@@ -22,10 +22,9 @@
   "value": 1308352
  },
  "esp32s3_ram": {
-  "accepted": "The watch grew by features the owner asked for: the phone link, the applications, Wi-Fi weather and the map with its tile rooms (up to PR 442). Accepted by the owner on 2026-12-22.",
-  "commit": "b80dcaf16f16d09a71d9d1b873010e69e6839209",
-  "date": "2026-12-22",
-  "value": 196316
+  "commit": "5bd717c3ee3f1437eaecf74a33d777566a673cc1",
+  "date": "2026-12-26",
+  "value": 175260
  },
  "fonts_drawn": {
   "commit": "b8c1c5bf33c7636b8a3ebcd7ffa3a1f4e5a3a4e7",
@@ -43,9 +42,9 @@
   "value": 39260793848
  },
  "include_lv": {
-  "commit": "45641e39f64b694e418886cb6a477528279c8830",
-  "date": "2026-12-24",
-  "value": 5464248061
+  "commit": "5bd717c3ee3f1437eaecf74a33d777566a673cc1",
+  "date": "2026-12-26",
+  "value": 5401168642
  },
  "large_tree": {
   "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
@@ -78,9 +77,9 @@
   "value": 2296
  },
  "signal": {
-  "commit": "45641e39f64b694e418886cb6a477528279c8830",
-  "date": "2026-12-24",
-  "value": 50547930692
+  "commit": "5bd717c3ee3f1437eaecf74a33d777566a673cc1",
+  "date": "2026-12-26",
+  "value": 50359380763
  },
  "signal_linked": {
   "commit": "1e9bec5a515381781f53b74957b6bff3c03c9349",
