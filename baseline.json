@@ -38,9 +38,10 @@
   "value": 152534258887
  },
  "fonts_named": {
-  "commit": "1e9bec5a515381781f53b74957b6bff3c03c9349",
-  "date": "2026-11-24",
-  "value": 39260793848
+  "accepted": "Compile-time checks the owner asked for: the glyph rule (#490, +1.10 percent on fonts_named) and the touch-size rule (#484); quick_start is creep since 2026-11-21 with no single cause; owner accepted 2026-12-26",
+  "commit": "a0bc6d08baa51c8357bbc7a568ed9809ca4d04b7",
+  "date": "2026-12-26",
+  "value": 40272247523
  },
  "include_lv": {
   "commit": "5bd717c3ee3f1437eaecf74a33d777566a673cc1",
@@ -68,9 +69,10 @@
   "value": 297110181008
  },
  "quick_start": {
-  "commit": "31dfe1049c6f060f44fb1e65883e23bf6bbcb45e",
-  "date": "2026-11-21",
-  "value": 92922841773
+  "accepted": "Compile-time checks the owner asked for: the glyph rule (#490, +1.10 percent on fonts_named) and the touch-size rule (#484); quick_start is creep since 2026-11-21 with no single cause; owner accepted 2026-12-26",
+  "commit": "a0bc6d08baa51c8357bbc7a568ed9809ca4d04b7",
+  "date": "2026-12-26",
+  "value": 96336490176
  },
  "set_stack": {
   "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
@@ -83,9 +85,10 @@
   "value": 50359380763
  },
  "signal_linked": {
-  "commit": "1e9bec5a515381781f53b74957b6bff3c03c9349",
-  "date": "2026-11-24",
-  "value": 77993097310
+  "accepted": "Compile-time checks the owner asked for: the glyph rule (#490, +1.10 percent on fonts_named) and the touch-size rule (#484); quick_start is creep since 2026-11-21 with no single cause; owner accepted 2026-12-26",
+  "commit": "a0bc6d08baa51c8357bbc7a568ed9809ca4d04b7",
+  "date": "2026-12-26",
+  "value": 79675973126
  },
  "slice_flash": {
   "commit": "c190eb241e2bb6c24346fd5a076963fcd59b6a1b",
