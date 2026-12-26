@@ -112,8 +112,9 @@ function(cppreflectui_check_fonts target)
     COMMENT "CppReflectUI: checking the fonts and pictures of ${target}"
     VERBATIM)
   add_custom_target(${target}_cppreflectui_fonts DEPENDS ${stamp})
-  # As the includes: with Ninja only the link waits for the check.
-  if(CMAKE_GENERATOR MATCHES "Ninja")
+  # As the includes: with Ninja only the link waits for the check, and a library with no link waits itself.
+  get_target_property(type ${target} TYPE)
+  if(CMAKE_GENERATOR MATCHES "Ninja" AND NOT type MATCHES "^(OBJECT|STATIC)_LIBRARY$")
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${stamp})
   else()
     add_dependencies(${target} ${target}_cppreflectui_fonts)
