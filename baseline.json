@@ -10,16 +10,16 @@
   "value": 45967521398
  },
  "esp32s3_flash": {
-  "accepted": "Radio and flash-driver code moved from the chip's own RAM to flash (+120 KB), own RAM free 4 KB to 39 KB, #510; owner accepted 2026-12-26",
-  "commit": "5bd717c3ee3f1437eaecf74a33d777566a673cc1",
+  "accepted": "The watch builds with page memory, its page blocks static in the external RAM (#514); the map's index and tile rooms became static storage, about 1.1 MB that was heap at start (#515); owner accepted 2026-12-26",
+  "commit": "a0bc6d08baa51c8357bbc7a568ed9809ca4d04b7",
   "date": "2026-12-26",
-  "value": 2815725
+  "value": 2831885
  },
  "esp32s3_psram": {
-  "accepted": "Radio code moved from the chip's own RAM to flash (#510); tasks, locks and buffers of the port became static storage, the same memory held from the start (#511); owner accepted 2026-12-26",
-  "commit": "c8e8e4938c11a1f107d3f0738dc17a3677f2965f",
+  "accepted": "The watch builds with page memory, its page blocks static in the external RAM (#514); the map's index and tile rooms became static storage, about 1.1 MB that was heap at start (#515); owner accepted 2026-12-26",
+  "commit": "a0bc6d08baa51c8357bbc7a568ed9809ca4d04b7",
   "date": "2026-12-26",
-  "value": 2183544
+  "value": 3323848
  },
  "esp32s3_ram": {
   "accepted": "Radio code moved from the chip's own RAM to flash (#510); tasks, locks and buffers of the port became static storage, the same memory held from the start (#511); owner accepted 2026-12-26",
