@@ -4,7 +4,7 @@
     python3 tools/check_eager.py            checks include/crui; exit 1 on a finding
     python3 tools/check_eager.py FILE...    checks the files given
 
-Two mistakes of CLAUDE.md ("Anything a header does at namespace scope costs compile time in
+Three mistakes of CLAUDE.md ("Anything a header does at namespace scope costs compile time in
 every file"):
 
 1. An initializer at namespace scope that calls a function with no template argument:
@@ -13,6 +13,9 @@ every file"):
    The fix is a template argument that depends on D: `table<D>()`.
 2. A consteval function with no template parameter whose body scans with constant arguments
    (`std::meta::members_of(^^::, ...)`): its scan is run where the header is read.
+
+3. A header that `<crui/crui.hpp>` reads includes a standard header that costs every file and that
+   the core does without (`COSTLY`): what the core needs of it is written out in its own headers.
 
 It reads text, not what GCC does: a finding is a likely cost, and a cost the text does not show
 (an eager call hidden behind a macro-free alias, a call through a lambda) is not found. The allow
@@ -44,6 +47,34 @@ HARMLESS = {
 }
 SCAN = re.compile(r"std::meta::(?:members_of|nonstatic_data_members_of|enumerators_of)\s*\(\s*\^\^\s*::")
 CONSTEVAL_FUNCTION = re.compile(r"^consteval\s+[^;{]*?\b(\w+)\s*\([^)]*\)\s*\{", re.M)
+
+
+# Standard headers that no header of the core includes: each costs every file that reads
+# <crui/crui.hpp>, and the core does without it.
+COSTLY = ("algorithm",)
+CORE = "crui.hpp"
+OWN_INCLUDE = re.compile(r"^#include <crui/([\w/.]+)>", re.M)
+STANDARD_INCLUDE = re.compile(r"^#include <(\w+)>", re.M)
+
+
+def core_headers(root: pathlib.Path) -> list[pathlib.Path]:
+    """The headers under `root` that its CORE header reads, itself included."""
+    seen: dict[pathlib.Path, None] = {}
+    waiting = [root / CORE]
+    while waiting:
+        path = waiting.pop()
+        if path in seen or not path.exists():
+            continue
+        seen[path] = None
+        waiting += [root / name for name in OWN_INCLUDE.findall(path.read_text())]
+    return sorted(seen)
+
+
+def costly_includes(root: pathlib.Path) -> list[str]:
+    """One message for each costly standard header that a header of the core includes."""
+    return [f"{display_name(path)}: includes <{name}>, and <crui/crui.hpp> reads this header: every file pays for it"
+            for path in core_headers(root)
+            for name in STANDARD_INCLUDE.findall(path.read_text()) if name in COSTLY]
 
 
 def strip_comments(text: str) -> str:
@@ -190,7 +221,7 @@ def problems_in(files: list[pathlib.Path], allow: dict[str, str]) -> list[str]:
 
 def main(argv: list[str]) -> int:
     files = [pathlib.Path(a).resolve() for a in argv] or sorted(HEADERS.rglob("*.hpp"))
-    problems = problems_in(files, allowed())
+    problems = problems_in(files, allowed()) + ([] if argv else costly_includes(HEADERS))
     for p in problems:
         print(p, file=sys.stderr)
     if problems:
