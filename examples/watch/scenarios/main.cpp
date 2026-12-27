@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <optional>
 #include <span>
@@ -34,8 +35,10 @@ using namespace watch::scenarios;
 
 constinit crui::frame<watch::across, watch::across> frame;
 
-// One step of the clock, and the steps after which a scenario that has not ended is given up.
-constexpr crui::duration tick = 10 * ms;
+// One step of the clock, and the steps after which a scenario that has not ended is given up. `--frame`
+// names another step: a device that takes 30 ms for a frame steps its clock by 30 ms for each wait, and a
+// journey that runs there must hold with that step too.
+constinit crui::duration tick = 10 * ms;
 constexpr int most_steps      = 100000;  // a thousand seconds: a song pauses for ten minutes
 // Past the longest sleep a task of the watch takes on its own (a menu's three seconds), so that a
 // scenario leaves no task asleep when the program ends.
@@ -186,6 +189,11 @@ int main(int argc, char** argv) {
   std::optional<crui::keeper<watch::settings>> keeps;
   if (args.size() > 1 && std::string_view{args.front()} == "--kept") {
     keeps.emplace(store.emplace(args[1]), watch::kept);  // before the watch starts, as on a board
+    args = args.subspan(2);
+  }
+  if (args.size() > 1 && std::string_view{args.front()} == "--frame") {
+    tick = {static_cast<std::uint32_t>(std::atoi(args[1]))};
+    if (tick.ms == 0) return 5;
     args = args.subspan(2);
   }
   if (!watch::start(display.screen())) return 4;
