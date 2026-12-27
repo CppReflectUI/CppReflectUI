@@ -24,6 +24,8 @@ The first RUN and the first WAY of the lines read hold for all of them.
     ./watch_scenarios | scenario_report.py --check
     scenario_report.py --check --log run.log --run ./watch_scenarios a_name
     scenario_report.py --html report.html run.log
+    scenario_report.py --json run.json --commit 6f9b21d8+ --place desk run.log
+    scenario_report.py --json evidence.json --without-steps run.log
 
     scenario_report.py --check --port /dev/cu.usbmodem101 --restart --until start
     scenario_report.py --check --port /dev/cu.usbmodem101 --restart --send g --seconds 300 --until "the journeys"
@@ -40,6 +42,11 @@ device a line first, --after seconds after the port was opened (15 unless
 given): a test build waits for such a line before it runs its scenarios. --html writes the report also as one HTML page that needs
 nothing else.
 
+--json writes the run as a document that other tools read, in the form of
+docs/reference/run.schema.json; --without-steps leaves the steps out of it.
+--commit, --place and --way say what the lines of the run do not: a RUN or WAY
+line beats the option. With neither, the commit is empty and the place "desk".
+
 --check makes the exit status 1 when an expectation failed, when a scenario did
 not say its result (also the one of --until), when no scenario was found, when a scenario expected
 nothing and was not skipped, or when the program of --run
@@ -48,11 +55,21 @@ ended with another status than 0.
 
 import argparse
 import html
+import json
 import re
 import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+SCHEMA = "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/run.schema.json"
+FORMAT = "cppreflectui.run"
+VERSION = 1
+DESK = "desk"  # where a run that says no place happened
+UTC_FORM = "%Y-%m-%dT%H:%M:%SZ"
+# A measured line: a name of any words, a whole number, and the unit after it.
+MEASURED = re.compile(r"(.*\S)\s+(-?\d+)(?:\s+(\D+))?")
 
 HELD = "PASS"
 EMPTY = "nothing expected"
@@ -266,6 +283,59 @@ def write_html(scenarios):
     return "\n".join(out) + "\n"
 
 
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+def started_at(clock=utc_now):
+    """The time the clock says, as the document writes it."""
+    return clock().astimezone(timezone.utc).strftime(UTC_FORM)
+
+
+def settle(run, commit=None, place=None, way=None):
+    """Gives a run what its lines did not say."""
+    run.commit = run.commit or commit or ""
+    run.place = run.place or place or DESK
+    run.way = run.way or way or ""
+    return run
+
+
+def measured(text):
+    found = MEASURED.fullmatch(text)
+    if not found:
+        return {"kind": "measured", "name": text, "value": None, "unit": ""}
+    return {"kind": "measured", "name": found[1], "value": int(found[2]), "unit": found[3] or ""}
+
+
+def seen_entry(kind, text):
+    if kind == "MEASURE":
+        return measured(text)
+    return {"kind": "expected", "says": text, "held": kind == HELD}
+
+
+def step_entry(step):
+    return {"says": step.sentence, "seen": [seen_entry(*seen) for seen in step.seen]}
+
+
+def scenario_entry(scenario, way, with_steps):
+    verdict = scenario.verdict if scenario.ended else "no result"
+    entry = {"name": scenario.journey, "title": scenario.name, "way": way, "verdict": verdict,
+             "held": scenario.passed, "failed": scenario.failed}
+    if verdict == "skipped":
+        entry["reason"] = scenario.skipped
+    if with_steps:
+        entry["steps"] = [step_entry(step) for step in scenario.steps]
+    return entry
+
+
+def document(run, started, with_steps=True):
+    """The run as the document of docs/reference/run.schema.json. The run is settled first."""
+    return {"$schema": SCHEMA, "format": FORMAT, "version": VERSION,
+            "commit": run.commit.removesuffix("+"), "changed_files": run.commit.endswith("+"),
+            "place": run.place, "started": started,
+            "scenarios": [scenario_entry(s, run.way, with_steps) for s in run.scenarios]}
+
+
 def run_program(command):
     """What the program printed, and its exit status."""
     done = subprocess.run(command, stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
@@ -352,6 +422,11 @@ def arguments():
     parser.add_argument("--check", action="store_true", help="exit 1 unless every scenario passed")
     parser.add_argument("--log", help="keep the lines read in this file")
     parser.add_argument("--html", help="write the report as an HTML page to this file")
+    parser.add_argument("--json", help="write the run as a JSON document to this file")
+    parser.add_argument("--without-steps", action="store_true", help="leave the steps out of --json")
+    parser.add_argument("--commit", help="the commit of the program, when no RUN line says it")
+    parser.add_argument("--place", help="where the run happened, when no RUN line says it")
+    parser.add_argument("--way", help="how the run differs from the plain one, when no WAY line says it")
     parser.add_argument("--port", help="read the console of the device at this serial port")
     parser.add_argument("--baud", type=int, default=BAUD, help="the speed of --port")
     parser.add_argument("--restart", action="store_true", help="restart the device of --port first")
@@ -376,11 +451,14 @@ def lines_and_status(args):
 
 def main():
     args = arguments()
+    started = started_at()
     lines, status = lines_and_status(args)
     if args.log:
         save(args.log, "".join(line + "\n" for line in lines))
-    scenarios = read(lines)
+    run = settle(read_run(lines), args.commit, args.place, args.way)
+    scenarios = run.scenarios
     report(scenarios, status, args.html)
+    keep(args, run, started)
     if not said_its_result(scenarios, args.until):
         sys.stdout.write(f"\nThe scenario {args.until} did not say its result.\n")
         status = status or 1
@@ -391,6 +469,13 @@ def check(scenarios, status):
     """The exit status that --check asks for."""
     name_the_empty(scenarios)
     return 1 if status != 0 or not all_passed(scenarios) else 0
+
+
+def keep(args, run, started):
+    """Writes the run in the forms that other tools read."""
+    if args.json:
+        kept = document(run, started, not args.without_steps)
+        save(args.json, json.dumps(kept, indent=2, ensure_ascii=False) + "\n")
 
 
 def report(scenarios, status, page):

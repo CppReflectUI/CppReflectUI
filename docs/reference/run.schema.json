@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/run.schema.json",
+  "title": "A run of scenarios",
+  "description": "What tools/scenario_report.py --json writes. A reader skips the members it does not know.",
+  "type": "object",
+  "required": ["format", "version", "commit", "changed_files", "place", "started", "scenarios"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "format": {"enum": ["cppreflectui.run"]},
+    "version": {"enum": [1]},
+    "commit": {"type": "string", "description": "The commit of the program, empty when the run did not say it."},
+    "changed_files": {"type": "boolean", "description": "Whether the tree had changed files beside the commit."},
+    "place": {"type": "string", "description": "desk, or the name of a board."},
+    "started": {"type": "string", "description": "When the report tool began reading: UTC, ISO 8601, ending in Z."},
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "title", "way", "verdict", "held", "failed"],
+        "properties": {
+          "name": {"type": "string", "description": "The name of the JOURNEY line, empty when there was none."},
+          "title": {"type": "string", "description": "The sentence of the SCENARIO line."},
+          "way": {"type": "string", "description": "How the run differs from the plain one, empty for the plain one."},
+          "verdict": {"enum": ["passed", "failed", "skipped", "nothing expected", "no result"]},
+          "reason": {"type": "string", "description": "Why it was skipped; only with the verdict skipped."},
+          "held": {"type": "integer", "description": "The expectations that held."},
+          "failed": {"type": "integer", "description": "The expectations that did not hold."},
+          "steps": {
+            "type": "array",
+            "description": "Left out of the form kept as evidence.",
+            "items": {
+              "type": "object",
+              "required": ["says", "seen"],
+              "properties": {
+                "says": {"type": "string", "description": "What the user does."},
+                "seen": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["kind"],
+                    "properties": {
+                      "kind": {"enum": ["expected", "measured"]},
+                      "says": {"type": "string", "description": "Of expected: what the user must see."},
+                      "held": {"type": "boolean", "description": "Of expected: whether it held."},
+                      "name": {"type": "string", "description": "Of measured: what was measured. The whole line when it holds no whole number, such as a cut one."},
+                      "value": {"type": ["integer", "null"], "description": "Of measured: the whole number, null when the line holds none."},
+                      "unit": {"type": "string", "description": "Of measured: what stands after the number, empty when there is nothing."}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

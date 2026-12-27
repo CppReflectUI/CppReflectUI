@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Tests of tools/scenario_report.py."""
 
+import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scenario_report as report  # noqa: E402
@@ -127,6 +129,131 @@ class NewLines(unittest.TestCase):
         self.assertEqual(report.scenario_lines(Console(said), 100, None, Clock()), SKIPPED)
 
 
+SCHEMA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "reference", "run.schema.json")
+
+# The keywords of JSON Schema that the schema of a run uses: these are checked, or say nothing to check.
+CHECKED = {"type", "required", "enum", "items", "properties"}
+SAYS_NOTHING = {"$schema", "$id", "title", "description"}
+TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int, "null": type(None)}
+
+
+def is_of(value, name):
+    """Whether a value has a type of JSON; a bool is no integer there."""
+    return isinstance(value, TYPES[name]) and (name == "boolean" or not isinstance(value, bool))
+
+
+def type_faults(value, schema, at):
+    names = schema.get("type")
+    if names is None or any(is_of(value, n) for n in ([names] if isinstance(names, str) else names)):
+        return []
+    return [f"{at}: not of type {names}"]
+
+
+def member_faults(value, schema, at):
+    found = [f"{at}: no {name}" for name in schema.get("required", []) if name not in value]
+    for name, rule in schema.get("properties", {}).items():
+        if name in value:
+            found += faults(value[name], rule, f"{at}.{name}")
+    return found
+
+
+def faults(value, schema, at="run"):
+    """What of `value` the schema refuses; a keyword this checker does not know is an error."""
+    unknown = set(schema) - CHECKED - SAYS_NOTHING
+    if unknown:
+        raise ValueError(f"the checker does not know {unknown}")
+    found = type_faults(value, schema, at)
+    if "enum" in schema and value not in schema["enum"]:
+        found.append(f"{at}: {value!r} is not one of {schema['enum']}")
+    if isinstance(value, dict):
+        found += member_faults(value, schema, at)
+    if isinstance(value, list) and "items" in schema:
+        for i, item in enumerate(value):
+            found += faults(item, schema["items"], f"{at}[{i}]")
+    return found
+
+
+def schema_of_a_run():
+    with open(SCHEMA_FILE, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def noon():
+    return datetime(2026, 12, 27, 12, 8, 55, tzinfo=timezone(timedelta(hours=2)))
+
+
+def document_of(lines, **said):
+    return report.document(report.settle(report.read_run(lines), **said), report.started_at(noon))
+
+
+class Document(unittest.TestCase):
+    def test_the_time_is_written_in_utc(self):
+        self.assertEqual(report.started_at(noon), "2026-12-27T10:08:55Z")
+
+    def test_the_run_and_its_scenarios(self):
+        kept = document_of(SKIPPED)
+        self.assertEqual(set(kept), {"$schema", "format", "version", "commit", "changed_files", "place", "started",
+                                     "scenarios"})
+        self.assertEqual({k: kept[k] for k in ("format", "version", "commit", "changed_files", "place", "started")},
+                         {"format": "cppreflectui.run", "version": 1, "commit": "6f9b21d8", "changed_files": True,
+                          "place": "esp32s3_amoled_175", "started": "2026-12-27T10:08:55Z"})
+        self.assertEqual(kept["scenarios"], [{"name": "launcher_flick", "title": "A flick of the grid",
+                                              "way": "frame 30 ms", "verdict": "skipped", "held": 0, "failed": 0,
+                                              "reason": "a frame takes <too> long", "steps": []}])
+
+    def test_a_step_holds_what_was_expected_and_measured(self):
+        tap = document_of(RUN)["scenarios"][0]
+        self.assertEqual((tap["name"], tap["title"], tap["verdict"], tap["held"], tap["failed"]),
+                         ("", "a tap", "failed", 1, 1))
+        self.assertEqual(tap["steps"], [{"says": "Tap the button", "seen": [
+            {"kind": "expected", "says": "The button heard one click", "held": True},
+            {"kind": "expected", "says": "The button heard two clicks", "held": False},
+            {"kind": "measured", "name": "clicks", "value": 1, "unit": "clicks"}]}])
+        self.assertNotIn("reason", tap)
+
+    def test_a_measured_line_is_split_at_its_number(self):
+        cases = {"LVGL's heap in use -12 bytes": ("LVGL's heap in use", -12, "bytes"),
+                 "the 2 tiles 5 px": ("the 2 tiles", 5, "px"),
+                 "places 3": ("places", 3, ""),
+                 "speed 905 px a second": ("speed", 905, "px a second"),
+                 "a line that was cu": ("a line that was cu", None, "")}
+        for text, (name, value, unit) in cases.items():
+            self.assertEqual(report.measured(text), {"kind": "measured", "name": name, "value": value, "unit": unit})
+
+    def test_the_other_verdicts(self):
+        lines = ["SCENARIO idle", "RESULT idle 0 passed 0 failed", "SCENARIO cut", "PASS a"]
+        self.assertEqual([s["verdict"] for s in document_of(lines)["scenarios"]], ["nothing expected", "no result"])
+
+    def test_the_options_fill_only_what_the_lines_did_not_say(self):
+        kept = document_of(RUN, commit="abc+", place="board", way="slow")
+        self.assertEqual((kept["commit"], kept["changed_files"], kept["place"], kept["scenarios"][0]["way"]),
+                         ("abc", True, "board", "slow"))
+        said = document_of(SKIPPED, commit="abc", place="board", way="slow")
+        self.assertEqual((said["commit"], said["place"], said["scenarios"][0]["way"]),
+                         ("6f9b21d8", "esp32s3_amoled_175", "frame 30 ms"))
+
+    def test_a_run_that_says_nothing_happened_on_the_desk(self):
+        kept = document_of(RUN)
+        self.assertEqual((kept["commit"], kept["changed_files"], kept["place"]), ("", False, "desk"))
+
+    def test_a_document_conforms_to_its_schema(self):
+        run = report.settle(report.read_run([*SKIPPED, *RUN, "MEASURE cut"]))
+        for with_steps in (True, False):
+            kept = report.document(run, report.started_at(noon), with_steps)
+            self.assertEqual(faults(kept, schema_of_a_run()), [])
+            self.assertEqual(["steps" in s for s in kept["scenarios"]], [with_steps] * len(run.scenarios))
+        self.assertEqual(kept["$schema"], schema_of_a_run()["$id"])
+
+    def test_the_schema_refuses_what_is_wrong_and_takes_what_is_new(self):
+        kept = document_of(RUN)
+        kept["a new member"] = 1
+        self.assertEqual(faults(kept, schema_of_a_run()), [])
+        kept["scenarios"][0]["verdict"] = "fine"
+        kept["scenarios"][0]["held"] = True
+        del kept["place"]
+        self.assertEqual(len(faults(kept, schema_of_a_run())), 3)
+
+
 class Console:
     """A device's console that says the given lines, then nothing."""
 
@@ -240,6 +367,22 @@ class CommandLine(unittest.TestCase):
         done = self.run_tool("\n".join(RUN[7:]), "--check", "--until", "start")
         self.assertEqual(done.returncode, 1)
         self.assertIn("The scenario start did not say its result.", done.stdout)
+
+    def test_the_document_is_written_with_and_without_steps(self):
+        with tempfile.TemporaryDirectory() as folder:
+            full, short = os.path.join(folder, "run.json"), os.path.join(folder, "evidence.json")
+            self.run_tool("\n".join(RUN), "--json", full, "--commit", "abc", "--place", "board", "--way", "slow")
+            done = self.run_tool("\n".join(RUN), "--json", short, "--without-steps")
+            with open(full, encoding="utf-8") as file:
+                kept = json.load(file)
+            with open(short, encoding="utf-8") as file:
+                evidence = json.load(file)
+        self.assertEqual((kept["commit"], kept["place"], kept["scenarios"][0]["way"]), ("abc", "board", "slow"))
+        self.assertRegex(kept["started"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertIn("steps", kept["scenarios"][0])
+        self.assertNotIn("steps", evidence["scenarios"][0])
+        self.assertEqual(faults(evidence, schema_of_a_run()), [])
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
 
     def test_the_html_page_is_written_with_its_text_escaped(self):
         with tempfile.TemporaryDirectory() as folder:
