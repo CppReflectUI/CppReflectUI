@@ -80,6 +80,53 @@ class Writing(unittest.TestCase):
         self.assertFalse(report.all_passed(report.read(RUN)))
 
 
+SKIPPED = """\
+RUN 6f9b21d8+ esp32s3_amoled_175
+WAY frame 30 ms
+SCENARIO A flick of the grid
+JOURNEY launcher_flick
+SKIPPED a frame takes <too> long
+RESULT A flick of the grid 0 passed 0 failed
+""".splitlines()
+
+
+class NewLines(unittest.TestCase):
+    def test_the_run_says_its_commit_place_and_way(self):
+        run = report.read_run(SKIPPED)
+        self.assertEqual((run.commit, run.place, run.way), ("6f9b21d8+", "esp32s3_amoled_175", "frame 30 ms"))
+
+    def test_the_first_run_and_way_hold(self):
+        run = report.read_run([*SKIPPED, "RUN abc desk", "WAY another"])
+        self.assertEqual((run.commit, run.place, run.way), ("6f9b21d8+", "esp32s3_amoled_175", "frame 30 ms"))
+
+    def test_a_run_line_of_another_form_is_left_out(self):
+        run = report.read_run(["RUN mode", "RUN a b c"])
+        self.assertEqual((run.commit, run.place), ("", ""))
+
+    def test_a_skipped_scenario_is_neither_held_nor_failed(self):
+        (flick,) = report.read(SKIPPED)
+        self.assertEqual((flick.journey, flick.verdict, flick.skipped),
+                         ("launcher_flick", "skipped", "a frame takes <too> long"))
+        self.assertTrue(report.all_passed([flick]))
+
+    def test_a_skipped_scenario_without_a_result_did_not_end(self):
+        self.assertEqual(report.read(SKIPPED[:-1])[0].verdict, "did not end")
+
+    def test_the_markdown_report_shows_the_name_and_the_reason(self):
+        text = report.write(report.read(SKIPPED))
+        self.assertIn("| A flick of the grid (launcher_flick) | skipped: a frame takes <too> long | - | - |", text)
+        self.assertIn("## A flick of the grid (launcher_flick): skipped: a frame takes <too> long", text)
+
+    def test_the_html_page_shows_the_name_and_the_reason(self):
+        page = report.write_html(report.read(SKIPPED))
+        self.assertIn("A flick of the grid (launcher_flick)", page)
+        self.assertIn("<span class='skipped'>skipped: a frame takes &lt;too&gt; long</span>", page)
+
+    def test_the_new_lines_are_taken_from_a_console(self):
+        said = ["I (1) run: " + line for line in SKIPPED]
+        self.assertEqual(report.scenario_lines(Console(said), 100, None, Clock()), SKIPPED)
+
+
 class Console:
     """A device's console that says the given lines, then nothing."""
 
@@ -166,6 +213,10 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("idle: nothing expected", done.stderr)
         self.assertIn("| idle | nothing expected | 0 | 0 |", done.stdout)
+
+    def test_check_passes_a_skipped_scenario(self):
+        done = self.run_tool("\n".join(SKIPPED), "--check")
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
 
     def test_without_check_the_status_is_zero(self):
         self.assertEqual(self.run_tool("\n".join(RUN)).returncode, 0)

@@ -6,6 +6,20 @@ number and result. This tool reads those lines from files or from its input,
 among any other lines of a console, and writes the report: a table of the
 scenarios, then each scenario's steps with what held and what did not.
 
+    SCENARIO <title>           STEP <number> <sentence>
+    PASS <sentence>            FAIL <sentence>
+    MEASURE <name> <value> <unit>
+    RESULT <title> <passed> passed <failed> failed
+
+    RUN <commit> <place>       said once by the runner; a "+" after the commit
+                               means that the tree had changed files
+    WAY <words>                said once by the runner when the run is not the
+                               plain one, such as "frame 30 ms"
+    JOURNEY <name>             after SCENARIO: the scenario's name
+    SKIPPED <reason>           in place of steps: the scenario was not run here
+
+The first RUN and the first WAY of the lines read hold for all of them.
+
     scenario_report.py run.txt > report.md
     ./watch_scenarios | scenario_report.py --check
     scenario_report.py --check --log run.log --run ./watch_scenarios a_name
@@ -28,7 +42,7 @@ nothing else.
 
 --check makes the exit status 1 when an expectation failed, when a scenario did
 not say its result (also the one of --until), when no scenario was found, when a scenario expected
-nothing, or when the program of --run
+nothing and was not skipped, or when the program of --run
 ended with another status than 0.
 """
 
@@ -43,7 +57,7 @@ from dataclasses import dataclass, field
 HELD = "PASS"
 EMPTY = "nothing expected"
 BROKEN = "FAIL"
-KEYWORDS = ("SCENARIO", "STEP", HELD, BROKEN, "MEASURE", "RESULT")
+KEYWORDS = ("SCENARIO", "STEP", HELD, BROKEN, "MEASURE", "RESULT", "RUN", "WAY", "JOURNEY", "SKIPPED")
 # A keyword as a whole word: at the start of a line or after white space, with a space after it.
 SAID = re.compile(rf"(?<!\S)({'|'.join(KEYWORDS)}) ")
 
@@ -68,6 +82,8 @@ class Scenario:
     passed: int = 0
     failed: int = 0
     ended: bool = False
+    journey: str = ""  # the name of the JOURNEY line
+    skipped: str | None = None  # why it was not run
 
     @property
     def verdict(self):
@@ -75,7 +91,24 @@ class Scenario:
             return "did not end"
         if self.failed:
             return "failed"
+        if self.skipped is not None:
+            return "skipped"
         return "passed" if self.passed else EMPTY
+
+    @property
+    def label(self):
+        """The title, with the name when there is one."""
+        return f"{self.name} ({self.journey})" if self.journey else self.name
+
+    @property
+    def result(self):
+        """The verdict, with the reason of a skipped one."""
+        return f"skipped: {self.skipped}" if self.verdict == "skipped" else self.verdict
+
+    @property
+    def counts(self):
+        """What held and what did not, as the tables show it."""
+        return ("-", "-") if self.verdict == "skipped" else (self.passed, self.failed)
 
     def last_step(self):
         if not self.steps:
@@ -97,7 +130,7 @@ def without_prefix(line):
     return line[SAID.search(line).start():]
 
 
-def take_step(scenario, rest):
+def take_step(scenario, _, rest):
     number, _, sentence = rest.partition(" ")
     scenario.steps.append(Step(sentence if number.isdigit() else rest))
 
@@ -110,31 +143,74 @@ def take_expectation(scenario, keyword, rest):
         scenario.failed += 1
 
 
+def take_measure(scenario, keyword, rest):
+    scenario.last_step().seen.append((keyword, rest))
+
+
+def take_result(scenario, _keyword, _rest):
+    scenario.ended = True
+
+
+def take_journey(scenario, _, rest):
+    scenario.journey = rest
+
+
+def take_skipped(scenario, _, rest):
+    scenario.skipped = rest
+
+
+OF_SCENARIO = {"STEP": take_step, HELD: take_expectation, BROKEN: take_expectation, "MEASURE": take_measure,
+               "RESULT": take_result, "JOURNEY": take_journey, "SKIPPED": take_skipped}
+
+
+@dataclass
+class Run:
+    scenarios: list = field(default_factory=list)
+    commit: str = ""
+    place: str = ""
+    way: str = ""
+
+
+def take_run(run, rest):
+    words = rest.split()
+    if len(words) == len(("commit", "place")) and not run.commit:
+        run.commit, run.place = words
+
+
+def take_way(run, rest):
+    run.way = run.way or rest
+
+
+OF_RUN = {"RUN": take_run, "WAY": take_way}
+
+
+def take(run, keyword, rest):
+    if keyword == "SCENARIO":
+        run.scenarios.append(Scenario(rest))
+    elif keyword in OF_RUN:
+        OF_RUN[keyword](run, rest)
+    elif keyword and run.scenarios:
+        OF_SCENARIO[keyword](run.scenarios[-1], keyword, rest)
+
+
+def read_run(lines):
+    """What the lines say: the run and its scenarios, in the order they started."""
+    run = Run()
+    for line in lines:
+        take(run, *keyword_of(line))
+    return run
+
+
 def read(lines):
     """The scenarios of a run, in the order they started."""
-    scenarios = []
-    for line in lines:
-        keyword, rest = keyword_of(line)
-        if keyword == "SCENARIO":
-            scenarios.append(Scenario(rest))
-        elif keyword is None or not scenarios:
-            continue
-        elif keyword == "STEP":
-            take_step(scenarios[-1], rest)
-        elif keyword in (HELD, BROKEN):
-            take_expectation(scenarios[-1], keyword, rest)
-        elif keyword == "MEASURE":
-            scenarios[-1].last_step().seen.append((keyword, rest))
-        elif keyword == "RESULT":
-            scenarios[-1].ended = True
-    return scenarios
+    return read_run(lines).scenarios
 
 
 MARK = {HELD: "held", BROKEN: "**did not hold**", "MEASURE": "measured"}
 
 
 def write_scenario(scenario):
-    out = [f"## {scenario.name}: {scenario.verdict}", ""]
+    out = [f"## {scenario.label}: {scenario.result}", ""]
     for number, step in enumerate(scenario.steps, 1):
         out.append(f"{number}. {step.sentence}")
         for kind, text in step.seen:
@@ -150,7 +226,8 @@ def write(scenarios):
         return "\n".join(out + ["No scenario said anything.", ""])
     out += ["| Scenario | Result | Held | Did not hold |", "|---|---|---|---|"]
     for s in scenarios:
-        out.append(f"| {s.name} | {s.verdict} | {s.passed} | {s.failed} |")
+        held, failed = s.counts
+        out.append(f"| {s.label} | {s.result} | {held} | {failed} |")
     out.append("")
     for s in scenarios:
         out += write_scenario(s)
@@ -159,12 +236,13 @@ def write(scenarios):
 
 PAGE_STYLE = """body{font:15px/1.5 system-ui,sans-serif;max-width:60em;margin:2em auto;padding:0 1em}
 table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .8em;text-align:left}
-.FAIL,.failed,.did,.nothing{color:#b00020;font-weight:600}.PASS,.passed{color:#1b6e2e}.MEASURE{color:#555}"""
+.FAIL,.failed,.did,.nothing{color:#b00020;font-weight:600}.PASS,.passed{color:#1b6e2e}.MEASURE,.skipped{color:#555}"""
 
 
 def html_scenario(scenario):
     cls = scenario.verdict.split()[0]
-    out = [f"<h2>{html.escape(scenario.name)}: <span class='{cls}'>{scenario.verdict}</span></h2>", "<ol>"]
+    result = html.escape(scenario.result)
+    out = [f"<h2>{html.escape(scenario.label)}: <span class='{cls}'>{result}</span></h2>", "<ol>"]
     for step in scenario.steps:
         out.append(f"<li>{html.escape(step.sentence)}<ul>")
         for kind, text in step.seen:
@@ -179,8 +257,9 @@ def write_html(scenarios):
            f"<style>{PAGE_STYLE}</style>", "<h1>Scenarios</h1>",
            "<table><tr><th>Scenario</th><th>Result</th><th>Held</th><th>Did not hold</th></tr>"]
     for s in scenarios:
-        out.append(f"<tr><td>{html.escape(s.name)}</td><td class='{s.verdict.split()[0]}'>{s.verdict}</td>"
-                   f"<td>{s.passed}</td><td>{s.failed}</td></tr>")
+        held, failed = s.counts
+        out.append(f"<tr><td>{html.escape(s.label)}</td><td class='{s.verdict.split()[0]}'>{html.escape(s.result)}</td>"
+                   f"<td>{held}</td><td>{failed}</td></tr>")
     out.append("</table>")
     for s in scenarios:
         out += html_scenario(s)
@@ -246,7 +325,8 @@ def save(path, text):
 
 
 def all_passed(scenarios):
-    return bool(scenarios) and all(s.verdict == "passed" for s in scenarios)
+    """Whether there is a scenario, and each one passed or was skipped."""
+    return bool(scenarios) and all(s.verdict in ("passed", "skipped") for s in scenarios)
 
 
 def name_the_empty(scenarios):
