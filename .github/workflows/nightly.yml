@@ -196,7 +196,7 @@ jobs:
   esp32s3:
     runs-on: ubuntu-latest
     needs: image-esp32s3
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
       packages: read

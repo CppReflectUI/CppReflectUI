@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `crui::now()` (`<crui/scenario.hpp>`): the time of the application, for a scenario whose finger must have a speed. A scenario that counted waits moved its finger more slowly on a device, where a wait lasts as long as a frame
+- `examples/watch` on the ESP32-S3 board: `-DWATCH_SCENARIOS=ON` builds a test image that runs the launcher's eight journeys of `examples/watch/scenarios` on the board, unchanged and in real time, when the console sends the line `g`. It starts no Wi-Fi, no phone link, no sound and no card, and keeps no setting. `board::when_told(letter, function)` gives a program a console line of its own, and `tools/scenario_report.py --send` sends it
 - A display that keeps no frames holds none of the code that keeps them: `display.keep_frames(room)` gives the display its own flush function, and the plain one no longer asks. 272 bytes less in the slice for the Cortex-M4.
 - `examples/watch` on the ESP32-S3 board builds with page memory (`CPPREFLECTUI_PAGE_MEMORY`): each page is built in a block the compiler sized, in the external RAM, and gives it back whole
 - `examples/watch` on the ESP32-S3 board: the map's tile index, its room for an arriving tile and its six opened tiles are static storage in the external RAM (1.1 MB that was taken from the heap at start), so the map's start cannot fail for memory

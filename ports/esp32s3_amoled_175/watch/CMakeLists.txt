@@ -19,4 +19,6 @@ add_custom_command(
   COMMAND Python3::Interpreter ${list_sample_texts} --out ${sample_texts} ${watch_sample_text_arguments}
   DEPENDS ${said} ${list_sample_texts}
   VERBATIM)
-cppreflectui_forbid_text(${CMAKE_PROJECT_NAME}.elf ${sample_texts} WHOLE KNOWN known_sample_texts.txt)
+if(NOT WATCH_SCENARIOS)  # the test image says the sentences of its scenarios
+  cppreflectui_forbid_text(${CMAKE_PROJECT_NAME}.elf ${sample_texts} WHOLE KNOWN known_sample_texts.txt)
+endif()
