@@ -20,16 +20,37 @@ constexpr crui::duration held_long = 600 * ms;
 // More steps of the bezel than the launcher has applications.
 constexpr int all_the_way_back = -100;
 
+// How many of its moves a finger has made `gone_ms` after its first: one at once, one more for each
+// `a_move` that passed, and never more than it has.
+constexpr int moves_by(std::uint32_t gone_ms, crui::duration a_move, int moves) {
+  const std::uint32_t made = 1 + gone_ms / a_move.ms;
+  return made < static_cast<std::uint32_t>(moves) ? static_cast<int>(made) : moves;
+}
+static_assert(moves_by(0, reads_of(fast), swipe_reads) == 1);
+static_assert(moves_by(one_read.ms, reads_of(fast), swipe_reads) == 2);
+static_assert(
+  moves_by(3 * one_read.ms, reads_of(fast), swipe_reads) == 4,
+  "a frame of three reads is three moves"
+);
+static_assert(moves_by(reads_of(slow).ms - 1, reads_of(slow), swipe_reads) == 1);
+static_assert(moves_by(100 * one_read.ms, reads_of(fast), swipe_reads) == swipe_reads);
+
 }  // namespace
 
+// The finger is where the clock says it is: on a device a wait lasts as long as a frame, so the finger
+// goes the same way in the same time in fewer moves, and leaves with the speed it has on a host.
 crui::task<> drag(stage on, stroke how) {
   on.finger.press(how.from);
   co_await crui::sleep(one_read);
-  for (int i = 1; i <= how.moves; ++i) {
+  const crui::duration a_move = reads_of(how.pace);
+  const std::uint32_t began   = crui::now().ms;
+  for (int done = 0; done < how.moves;) {
+    done = moves_by(crui::now().ms - began, a_move, how.moves);
     on.finger.move(
-      {how.from.x + how.across_by * i * a_way_a_read, how.from.y + how.down_by * i * a_way_a_read}
+      {how.from.x + how.across_by * done * a_way_a_read,
+       how.from.y + how.down_by * done * a_way_a_read}
     );
-    co_await crui::sleep(reads_of(how.pace));
+    co_await crui::sleep(a_move);
   }
   on.finger.release();
   co_await crui::sleep(how.after);
