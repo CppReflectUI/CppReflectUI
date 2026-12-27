@@ -161,6 +161,11 @@ class scenario {
   bool succeeded() const { return done_ && failed_ == 0; }
 };
 
+// The time of the application: what its clock says, or what the program advanced it by. A sighting carries
+// it, and a scenario that moves a finger at a speed reads it, so that the finger is as fast on a device,
+// where a wait lasts as long as a frame, as on a host.
+inline duration now() { return {lv_tick_get()}; }
+
 // Where a widget stood on the screen at a time, as LVGL's clock had it.
 struct sighting {
   duration at;

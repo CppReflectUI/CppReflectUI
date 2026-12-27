@@ -115,8 +115,10 @@ void play_gives_up(crui::application& app) {
   crui::scenario s{"never done", &keep};
   constexpr int given = 3;
   const auto start = lv_tick_get();
+  const crui::duration began = crui::now();
   check(!crui::play(app, s, tick, given));
   check(lv_tick_get() - start == static_cast<std::uint32_t>(given) * tick.ms);
+  check(crui::now().ms - began.ms == static_cast<std::uint32_t>(given) * tick.ms);
 }
 
 // A line longer than the report takes is cut, and nothing is written past it.

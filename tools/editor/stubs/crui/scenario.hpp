@@ -53,6 +53,9 @@ class scenario {
   bool succeeded() const { return false; }
 };
 
+/// The time of the application: what its clock says, or what the program advanced it by.
+inline duration now() { return {}; }
+
 /// Where a widget stood on the screen at a time.
 struct sighting {
   duration at;

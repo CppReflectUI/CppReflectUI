@@ -815,6 +815,7 @@ int use_application() {
   told.expect("It stands still", seen.still() && seen.one_way() && !seen.full() && seen.longest_step() == crui::point{});
   if (seen.size() > 0 && (seen.first() != seen.last() || seen[0] != seen.first() || seen.moved() != crui::point{})) return 17;
   static_cast<void>(crui::sighting{}.hidden);
+  static_assert(std::same_as<decltype(crui::now()), crui::duration>);
   static_cast<void>(crui::widget_at(plain, crui::point{}) == plain.screen());
   static_cast<void>(crui::widget_with_text(plain, "text") == plain.screen());
   static_assert(crui::longest_scenario_line > 0 && crui::most_watched > 0);
