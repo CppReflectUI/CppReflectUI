@@ -48,6 +48,9 @@ constexpr std::uint32_t hex(lv_color_t c) {
 }
 constexpr std::uint32_t inverted(std::uint32_t colour) { return hex(crui::lightness_inverted(crui::rgb(colour))); }
 
+// The header says that it was read, so no fallback stands in for it (crui/detail/missing.hpp).
+static_assert(crui::detail::included<"crui/color_rule.hpp">);
+
 static_assert(inverted(0xffffff) == 0x000000 && inverted(0x000000) == 0xffffff);
 static_assert(inverted(0xf2efe9) == 0x16130d);  // a pale ground becomes a dark one of the same tint
 static_assert(inverted(0xaad3df) == 0x204955);  // a pale blue becomes a deep one
