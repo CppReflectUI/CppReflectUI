@@ -366,6 +366,7 @@ cppreflectui_test(application)
 cppreflectui_test(lvgl_look)
 # Which texts can be read, and that the colours the rule names are the ones LVGL draws.
 cppreflectui_test(contrast)
+target_sources(contrast PRIVATE contrast_parts.cpp)
 cppreflectui_test(contrast_themes)
 # A tree on a display with another look than the one its text was checked with ends the program.
 foreach(case another_theme no_theme mounted_again)
