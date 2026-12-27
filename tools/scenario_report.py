@@ -33,6 +33,7 @@ ended with another status than 0.
 
 import argparse
 import html
+import re
 import subprocess
 import sys
 import time
@@ -40,6 +41,9 @@ from dataclasses import dataclass, field
 
 HELD = "PASS"
 BROKEN = "FAIL"
+KEYWORDS = ("SCENARIO", "STEP", HELD, BROKEN, "MEASURE", "RESULT")
+# A keyword as a whole word: at the start of a line or after white space, with a space after it.
+SAID = re.compile(rf"(?<!\S)({'|'.join(KEYWORDS)}) ")
 
 # A device's console.
 BAUD = 115200
@@ -77,12 +81,16 @@ class Scenario:
 
 def keyword_of(line):
     """The keyword of a scenario's line and the rest of it, from a console line
-    that may carry a prefix such as a log tag."""
-    for keyword in ("SCENARIO", "STEP", HELD, BROKEN, "MEASURE", "RESULT"):
-        at = line.find(keyword + " ")
-        if at >= 0:
-            return keyword, line[at + len(keyword) + 1:].strip()
-    return None, ""
+    that may carry a prefix such as a log tag. The keyword that stands first wins."""
+    found = SAID.search(line)
+    if not found:
+        return None, ""
+    return found[1], line[found.end():].strip()
+
+
+def without_prefix(line):
+    """A scenario's line from its keyword on."""
+    return line[SAID.search(line).start():]
 
 
 def take_step(scenario, rest):
@@ -218,7 +226,7 @@ def scenario_lines(port, seconds, until, now=time.monotonic):
         keyword, rest = keyword_of(line)
         if keyword is None:
             continue
-        lines.append(line[line.find(keyword + " "):])
+        lines.append(without_prefix(line))
         if ends(keyword, rest, until):
             break
     return lines

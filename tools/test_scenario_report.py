@@ -36,6 +36,13 @@ class Reading(unittest.TestCase):
     def test_a_line_behind_a_log_prefix_is_read(self):
         self.assertEqual(report.read(RUN)[1].steps[0].sentence, "Rest a finger on the grid")
 
+    def test_the_keyword_that_stands_first_wins(self):
+        line = "I (5) watch: PASS The wearer reads STEP by step"
+        self.assertEqual(report.keyword_of(line), ("PASS", "The wearer reads STEP by step"))
+
+    def test_a_keyword_inside_a_word_is_none(self):
+        self.assertEqual(report.keyword_of("BYPASS the MIDSTEP here"), (None, ""))
+
     def test_a_scenario_without_a_result_did_not_end(self):
         (cut,) = report.read(["SCENARIO cut short", "STEP 1 Swipe", "PASS It moved"])
         self.assertEqual(cut.verdict, "did not end")
@@ -103,6 +110,10 @@ class Device(unittest.TestCase):
     def test_only_the_lines_of_scenarios_are_taken_and_without_their_prefix(self):
         lines = report.scenario_lines(Console(self.SAID), 100, None, Clock())
         self.assertEqual(lines, ["SCENARIO start", "PASS Wi-Fi started", "RESULT start 1 passed 0 failed", "SCENARIO later"])
+
+    def test_the_prefix_is_cut_at_the_keyword_that_was_read(self):
+        console = Console(["XPASS PASS Press STEP by step"])
+        self.assertEqual(report.scenario_lines(console, 3, None, Clock()), ["PASS Press STEP by step"])
 
     def test_the_reading_stops_at_the_result_of_the_named_scenario(self):
         console = Console(self.SAID)
