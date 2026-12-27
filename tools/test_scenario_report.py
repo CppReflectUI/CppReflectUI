@@ -113,6 +113,16 @@ class Device(unittest.TestCase):
     def test_the_result_of_another_scenario_does_not_stop_it(self):
         self.assertEqual(len(report.scenario_lines(Console(self.SAID), 100, "star", Clock())), 4)
 
+    def test_a_line_is_sent_after_the_device_had_time_to_start(self):
+        happened = []
+
+        class Port:
+            def write(self, sent):
+                happened.append(sent)
+
+        report.send_line(Port(), "g", 15, sleep=lambda seconds: happened.append(seconds))
+        self.assertEqual(happened, [15, b"g\n"])
+
     def test_a_silent_console_is_read_for_the_seconds_given_and_no_longer(self):
         console = Console([])
         self.assertEqual(report.scenario_lines(console, 5, "start", Clock()), [])
