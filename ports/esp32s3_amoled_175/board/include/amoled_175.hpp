@@ -158,6 +158,11 @@ class amoled_175 {
   crui::in_loop<amoled_175> loop_;  // last: the board is complete when it joins
 };
 
+// A line of the console with this one letter runs `run`, in the task of the application's loop. One letter for
+// a program: the lower-case letters s, c, r, t, p, a, w, n and l are the board's own. A test build starts its
+// work with it, so that an image never starts a test by itself.
+void when_told(char letter, void (*run)());
+
 // The display of the board, made once, with all the memory it works best with: the band in the chip's own RAM,
 // the pictures and the frames in the extra RAM. Null when the panel did not start or the chip has no memory.
 inline crui::display* display_on(

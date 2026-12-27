@@ -12,6 +12,7 @@ scenarios, then each scenario's steps with what held and what did not.
     scenario_report.py --html report.html run.log
 
     scenario_report.py --check --port /dev/cu.usbmodem101 --restart --until start
+    scenario_report.py --check --port /dev/cu.usbmodem101 --restart --send g --seconds 300 --until "the journeys"
 
 --run runs a program and reads what it prints; it must stand last. --log keeps
 those lines in a file.
@@ -20,7 +21,9 @@ those lines in a file.
 scenario named by --until said its result. Only the lines of scenarios are taken
 from it: nothing else a console says is printed or kept. --restart restarts the
 device first, by the RTS line as the boards of Espressif take it, so that what
-the program says as it starts is read from its first line. --html writes the report also as one HTML page that needs
+the program says as it starts is read from its first line. --send sends the
+device a line first, --after seconds after the port was opened (15 unless
+given): a test build waits for such a line before it runs its scenarios. --html writes the report also as one HTML page that needs
 nothing else.
 
 --check makes the exit status 1 when an expectation failed, when a scenario did
@@ -41,6 +44,7 @@ BROKEN = "FAIL"
 # A device's console.
 BAUD = 115200
 READ_S = 0.2  # the longest wait for one line, so that the end of --seconds is noticed
+START_S = 15  # a board starts its parts and its console before it reads a line
 RESTART_S = 0.1  # how long the RTS line is held to restart the chip
 LISTEN_S = 30.0
 
@@ -194,6 +198,13 @@ def open_port(name, baud, restart):
     return port
 
 
+def send_line(port, line, after, sleep=time.sleep):
+    """Sends a line to the device once it has had `after` seconds to start: a test
+    build waits for such a line, so that an image never starts a test by itself."""
+    sleep(after)
+    port.write((line + "\n").encode("ascii"))
+
+
 def ends(keyword, rest, until):
     return keyword == "RESULT" and until is not None and rest.startswith(until + " ")
 
@@ -245,6 +256,8 @@ def arguments():
     parser.add_argument("--port", help="read the console of the device at this serial port")
     parser.add_argument("--baud", type=int, default=BAUD, help="the speed of --port")
     parser.add_argument("--restart", action="store_true", help="restart the device of --port first")
+    parser.add_argument("--send", help="send this line to the device of --port before reading")
+    parser.add_argument("--after", type=float, default=START_S, help="seconds the device gets to start before --send")
     parser.add_argument("--seconds", type=float, default=LISTEN_S, help="how long --port is read at most")
     parser.add_argument("--until", help="stop reading --port when this scenario said its result")
     parser.add_argument("--run", nargs=argparse.REMAINDER, help="run this program and read what it prints")
@@ -256,6 +269,8 @@ def lines_and_status(args):
         return run_program(args.run)
     if args.port:
         with open_port(args.port, args.baud, args.restart) as port:
+            if args.send:
+                send_line(port, args.send, args.after)
             return scenario_lines(port, args.seconds, args.until), 0
     return lines_of(args.files), 0
 

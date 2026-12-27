@@ -29,7 +29,7 @@ add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/
                scenarios/settings.cpp scenarios/restart.cpp scenarios/calls.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
 set(scenarios face_quick_settings face_bezel_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_battery face_steps face_unknown face_swipe_back
-    launcher_choice launcher_pull launcher_open_and_leave launcher_resting_finger launcher_follows_finger
+    launcher_choice launcher_pull launcher_flick launcher_open_and_leave launcher_resting_finger launcher_follows_finger
     launcher_finger_way launcher_tap launcher_memory map_place map_tiles map_drag map_here map_zoom map_menu map_names map_dark
     map_edges map_pinch map_twist map_route route_on_the_map route_and_back route_followed route_missing route_choices message_dismiss message_arrives message_list
     message_silent button_readable message_way_back message_over_torch message_long
@@ -51,6 +51,17 @@ if(Python3_FOUND)
     add_test(NAME watch_scenario_${scenario}
              COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
                      --log ${runs}/${scenario}.log --run $<TARGET_FILE:watch_scenarios> ${scenario})
+  endforeach()
+  # The journeys a board runs, with the clock stepping as a board's frames do: a wait lasts a frame there,
+  # 30 ms and more while the launcher is drawn. The flick is the one that fails with a finger that counts
+  # its waits in place of the time.
+  set(a_device_frame 30)
+  foreach(scenario launcher_choice launcher_pull launcher_flick launcher_open_and_leave launcher_resting_finger
+                   launcher_follows_finger launcher_finger_way launcher_tap launcher_memory)
+    add_test(NAME watch_scenario_${scenario}_at_a_device_frame
+             COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
+                     --log ${runs}/${scenario}_at_a_device_frame.log --run $<TARGET_FILE:watch_scenarios>
+                     --frame ${a_device_frame} ${scenario})
   endforeach()
   # A restart: two processes with one file of settings between them, the second after the first.
   set(settings ${runs}/settings.txt)

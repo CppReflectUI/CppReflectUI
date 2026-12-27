@@ -28,7 +28,7 @@ crui::task<> a_tap(crui::scenario& s, crui::pointer<>& finger, crui::obj button)
 While the scenario waits, the application runs. So one source runs in two places:
 
 - On a host the test moves the clock. `crui::play(app, s, tick, most)` advances the application by `tick` and steps it until the scenario is done, at most `most` times, and returns false if it did not end.
-- On a device the clock is real: the program spawns the scenario beside `app.run()`, and the lines go to the console.
+- On a device the clock is real: the program spawns the scenario beside `app.run()`, and the lines go to the console. A wait there lasts at least as long as a frame, so a finger that must have a speed reads `crui::now()`, the time of the application, and stands where that time puts it: the same way in the same time, in fewer moves.
 
 <!-- snippet: tests/scenario.cpp play -->
 ```cpp
@@ -55,7 +55,7 @@ RESULT a tap 1 passed 1 failed
 
 `--run <program> <arguments>`, at the end of the command, runs the program and reads what it prints; `--check` then also fails when the program ends with another status than 0. `--log run.log` keeps the lines read, and `--html report.html` writes the report as one HTML page that needs no other file. The page holds the steps and their results, no pictures.
 
-`--port <serial port>` reads a device's console in place of a file (it needs pyserial): for `--seconds`, 30 unless given, or until the scenario named by `--until` said its result. `--restart` restarts the device first, by the RTS line as the boards of Espressif take it. Only the lines of scenarios are taken from the console, so nothing else that a device says is printed or kept. `--until` also fails the run when that scenario never said its result: a program that says how it started as a scenario is checked after each install with `scenario_report.py --check --port <serial port> --restart --until start`, as [the watch on its board](targets.md) is.
+`--port <serial port>` reads a device's console in place of a file (it needs pyserial): for `--seconds`, 30 unless given, or until the scenario named by `--until` said its result. `--restart` restarts the device first, by the RTS line as the boards of Espressif take it. Only the lines of scenarios are taken from the console, so nothing else that a device says is printed or kept. `--until` also fails the run when that scenario never said its result: a program that says how it started as a scenario is checked after each install with `scenario_report.py --check --port <serial port> --restart --until start`, as [the watch on its board](targets.md) is. `--send <line>` sends the device a line first, `--after` seconds after the port was opened (15 unless given): a test build waits for such a line, so that an image never starts a test by itself.
 
 ## What must hold all the way
 

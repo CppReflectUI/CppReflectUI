@@ -1397,6 +1397,11 @@ Each font is drawn by the compiler in one file of its own, with only the charact
 Each step is a sentence and so is each expectation, and each scenario is a test of its own, `watch_scenario_<name>`.
 The job's page on CI shows the report of a run.
 
+The same journeys run on the board, in a test image of their own (`-DWATCH_SCENARIOS=ON` in `ports/esp32s3_amoled_175/watch`): the scenario sources are the ones of the desk, the clock is real, and the sentences come over the console into the same report.
+The test image starts no network, no phone link and no sound and keeps no setting, and it waits for the console line `g`, so the image a watch ships holds no test and no image starts one by itself.
+It runs the launcher's journeys so far, with a finger and a bezel of its own in place of the touch chip; the other journeys need sample data, pictures of the screen or kept settings, and stay on the desk until the test image has them.
+A flick stays on the desk as well: it lasts 50 ms from the press to the release, and the board takes 30 to 45 ms for one frame of the launcher while the grid is dragged.
+
 `examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through the screens and writes the pictures, and it checks the screens that have no scenario yet (the small applications).
 A second test for each picture compares it with the one on this page, so a page cannot show what the program no longer draws.
 The same pages run in a desktop window, where the mouse is the finger and the wheel is the bezel (`platform/window.cpp`).

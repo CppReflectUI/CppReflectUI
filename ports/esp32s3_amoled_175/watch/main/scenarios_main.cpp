@@ -1,0 +1,98 @@
+// The watch's scenarios on the Waveshare ESP32-S3-Touch-AMOLED-1.75: the journeys of examples/watch/scenarios,
+// unchanged, in real time on the board's panel. The image is a test build (-DWATCH_SCENARIOS=ON), never the
+// watch: it starts no Wi-Fi, no link to a phone, no sound and no card, and keeps no setting.
+//
+// It waits for the line `g` of the console, runs every journey once and says each as a scenario:
+//   tools/scenario_report.py --check --port <port> --restart --send g --until "the journeys"
+//
+// The finger and the bezel are the scenarios' own: the touch chip is not read, so a hand on the glass
+// changes nothing.
+
+#include "scenarios/scenarios.hpp"
+#include "shell.hpp"
+
+#include <amoled_175.hpp>
+#include <crui/crui.hpp>
+#include <crui/encoder.hpp>
+#include <crui/pointer.hpp>
+#include <crui/scenario.hpp>
+#include <crui/signal.hpp>
+#include <crui/task.hpp>
+#include <crui/touch.hpp>
+
+#include <cstdint>
+#include <cstdio>
+#include <span>
+#include <string_view>
+
+static_assert(watch::across == board::across, "the watch is drawn for the panel of this board");
+
+namespace {
+
+using namespace crui::units;
+using namespace watch::scenarios;
+
+// The line of the console that starts the journeys.
+constexpr char go = 'g';
+// How often the program looks whether it was asked.
+constexpr crui::duration asked_every = 100 * ms;
+
+// The journey the board leaves to the desk. Its flick lasts 50 ms from the press to the release, and a frame
+// of the launcher takes 30 to 45 ms on the board while the grid is dragged: the flick took 88 and 107 ms
+// there and reached the launcher at 905 and 666 px a second in place of 2000 (measured 2026-12-27).
+constexpr std::string_view beyond_a_frame = "launcher_flick";
+
+constinit bool asked = false;
+void ask() { asked = true; }
+
+void say(std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); }
+
+// What this board cannot show a scenario yet: the journeys that are built in ask for none of them.
+void no_tiles() {}
+int no_contrast(crui::area) { return 0; }
+int no_pixel(crui::point) { return 0; }
+
+// Every journey once, each on the watch as the one before left it, and then how many held.
+crui::task<> run_the_journeys(stage on) {
+  while (!asked) co_await crui::sleep(asked_every);
+  int held = 0;
+  int ran  = 0;
+  int left = 0;
+  for (const std::span<const entry> journey : {launcher_scenarios(), launcher_finger_scenarios()})
+    for (const entry& one : journey) {
+      if (one.name == beyond_a_frame) {
+        ++left;
+        continue;
+      }
+      crui::scenario s{one.title, &say};
+      co_await one.run(s, on);
+      co_await crui::sleep(at_rest);
+      held += s.succeeded() ? 1 : 0;
+      ++ran;
+    }
+  crui::scenario all{"the journeys", &say};
+  all.step("Every journey of the test build ran on the board");
+  all.measure("journeys", ran, "run");
+  all.measure("journeys left to the desk", left, "left");
+  all.expect("Every journey held", held == ran);
+  all.done();
+}
+
+}  // namespace
+
+// ESP-IDF calls the program here, in a task of its own.
+extern "C" void app_main() {
+  static crui::application app{{.clock = &board::since_start}};
+  static board::amoled_175 panel{app};
+  if (!panel) return;
+  crui::display* display = board::display_on(app, panel, crui::signal::dark);
+  if (display == nullptr) return;
+  static crui::encoder knob{*display};  // before the widgets: they join its focus order
+  static crui::pointer finger{*display};
+  static crui::touch fingers{*display};
+  if (!watch::start(display->screen())) return;
+  board::when_told(go, &ask);
+  // Belongs to the whole program: it ends when the journeys have run.
+  crui::spawn(run_the_journeys({app, *display, finger, knob, fingers, &no_tiles, &no_contrast, &no_pixel}));
+  app.run();
+}

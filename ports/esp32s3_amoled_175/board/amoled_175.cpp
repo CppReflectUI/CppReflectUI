@@ -316,6 +316,15 @@ void restart_as_told() {
   if (!restart_the_power()) ESP_LOGE(tag, "the power chip did not take the restart");
 }
 
+// The letter the program asked for, and what it runs.
+constinit char program_letter      = 0;
+constinit void (*program_told)()   = nullptr;
+bool told_the_program(char letter) {
+  if (program_told == nullptr || letter != program_letter) return false;
+  program_told();
+  return true;
+}
+
 // A line of one letter.
 bool told_a_letter(const char* line) {
   if (line[0] == 0 || line[1] != 0) return false;
@@ -323,7 +332,7 @@ bool told_a_letter(const char* line) {
     case screen_asked: ask_for_the_screen(); return true;
     case card_asked: static_cast<void>(try_card()); return true;
     case power_restart_asked: restart_as_told(); return true;
-    default: return false;
+    default: return told_the_program(line[0]);
   }
 }
 
@@ -609,6 +618,11 @@ void to_pairs(lv_event_t* event) {
 }
 
 }  // namespace
+
+void when_told(char letter, void (*run)()) {
+  program_letter = letter;
+  program_told   = run;
+}
 
 std::optional<wrist> wrist_told() { return wrist_is_told; }
 

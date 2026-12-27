@@ -8,7 +8,8 @@
 # that the log names the known hits), when the build changed the project's dependencies.lock: the components
 # are the pinned ones, and when the program's data takes more of the chip's own RAM than the project's
 # own_ram_budget says, and when the interrupt handler of the panel's bus is not in the chip's own RAM: a frame
-# then takes longer to reach the panel than the panel takes to show one.
+# then takes longer to reach the panel than the panel takes to show one. It builds the test image of the
+# journeys too (WATCH_SCENARIOS), into "<build directory>-scenarios".
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -25,3 +26,7 @@ xtensa-esp32s3-elf-size -A "${build}/watch.elf"
 python3 tools/check_no_text.py "${build}/watch.elf" --forbidden "${build}/sample_texts.txt" --whole \
   --known "${project}/known_sample_texts.txt"
 xtensa-esp32s3-elf-size -A "${build}/watch.elf" | python3 tools/section_budget.py --budget "${project}/own_ram_budget" .dram0.data .dram0.bss
+# The test image, which runs the watch's journeys on the board at the console line g: nothing here has a
+# board, so the build is the check that the journeys still compile and link for it.
+idf.py -C "${project}" -B "${build}-scenarios" -DWATCH_SCENARIOS=ON build
+git diff --exit-code -- "${project}/dependencies.lock"
