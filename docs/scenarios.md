@@ -4,6 +4,8 @@ A scenario is a test of a program from its user's side: a finger goes down, a pa
 
 Header: `<crui/scenario.hpp>`; `<crui/pointer.hpp>` for the finger of the examples.
 
+Which of a program's [features](features.md) a scenario verifies is said beside it, and the compiler checks that each case has one.
+
 ## A scenario is a task
 
 A program's tests include `<crui/scenario.hpp>` themselves: it is not part of `<crui/all.hpp>`.

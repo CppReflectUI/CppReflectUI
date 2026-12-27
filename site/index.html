@@ -376,7 +376,7 @@ inline <span class="k">constexpr</span> <span class="k">auto</span> <span class=
         <div class="out"><pre>error: ... It takes a design token (for example tok.space.md) or crui::raw(...), holding a length ... You gave crui::length</pre></div>
       </figure>
     </div>
-    <p class="cap">Each message is the text that a compile-fail test in <code>tests/CMakeLists.txt</code> requires. "..." stands for the part of the compiler's line that the test does not pin down. There are more than <!-- number: compile_fail.more_than -->550<!-- /number --> compile-fail tests in all.</p>
+    <p class="cap">Each message is the text that a compile-fail test in <code>tests/CMakeLists.txt</code> requires. "..." stands for the part of the compiler's line that the test does not pin down. There are more than <!-- number: compile_fail.more_than -->600<!-- /number --> compile-fail tests in all.</p>
 
     <div class="feature two">
       <div class="prose">
@@ -551,6 +551,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
         <li><strong>Two fingers</strong>: <code>crui::touch panel{display}</code> knows two fingers, and a drag sizes a state by how far apart they went (<code>crui::with_pinch</code>) and turns one with the line between them (<code>crui::with_twist</code>), while what is under each finger stays under it</li>
         <li><strong>A rotary encoder</strong>: <code>crui::encoder knob{display}</code> moves the focus turn by turn, and a widget with <code>.on_turned</code> takes the turns as a value: a knob, a jog wheel, the bezel of a watch</li>
         <li><strong>Scenarios</strong>: a test written as the user meets the program, in steps that carry sentences, with <code>crui::track</code> following a widget on the screen; the same source runs on a host and on a device</li>
+        <li><strong>Features the compiler reads</strong>: the program's features, use cases and edge cases are written in code, each scenario names the cases it verifies, and a case that nothing verifies stops the build until it says why</li>
         <li><strong>Icons</strong>: Phosphor's names checked by the compiler, <code>crui::icon&lt;"gear"&gt;</code>, in a font of only the icons a program names</li>
         <li><strong>Signal's typefaces</strong>: a second header sets the theme's text in Barlow and makes a font of digits for a large reading</li>
         <li><strong>Signal's motion</strong>: a pressed button moves its background and its text to the new state together, in Signal's press duration and curve; <code>crui::signal::motion</code> names the durations and curves</li>
@@ -690,7 +691,7 @@ ui.post([reading] { temperature = reading; });   <span class="c">// from any thr
     </div>
 
     <ul class="facts">
-      <li><b><!-- number: compile_fail.more_than -->550<!-- /number -->+</b><span>compile-fail tests, each with the message the user must see</span><small>tests/CMakeLists.txt</small></li>
+      <li><b><!-- number: compile_fail.more_than -->600<!-- /number -->+</b><span>compile-fail tests, each with the message the user must see</span><small>tests/CMakeLists.txt</small></li>
       <li><b>2</b><span>LVGL versions on every change: v9.6.1 and the v10 pin</span><small>CMakePresets.json</small></li>
       <li><b>9</b><span>build presets: warnings as errors, sanitizers, analyzer, coverage, a microcontroller</span><small>CMakePresets.json</small></li>
       <li><b>8</b><span>the limit for complexity and for CRAP, for every function</span><small>tools/crap.py</small></li>
