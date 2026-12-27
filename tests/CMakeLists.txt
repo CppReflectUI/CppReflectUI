@@ -223,6 +223,8 @@ foreach(case twice two no_time)
            COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:screen_rest> -DCASE=${case}
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_violation.cmake)
 endforeach()
+# The features of a program as the compiler reads them: cases, journeys and the check that each case has one.
+cppreflectui_test(features)
 # A screen with a history: crui::navigator, its pages and the gesture that goes back.
 cppreflectui_test(navigator)
 foreach(case close_home close_no_screen go_no_screen replace_no_screen home_no_screen state_page_on_left)
@@ -2029,6 +2031,18 @@ cppreflectui_compile_fail(shown_transition_two_properties "contract predicate is
 cppreflectui_compile_fail(page_of_wrong_hook "crui::page_of<ui, \\{.on_shown = ..., .on_front = ...\\}>: the function of .on_shown takes the crui::held of another tree than the page.s. Write void f\\(crui::held<.*a>\\)")
 cppreflectui_compile_fail(shown_on_front_wrong_shape "crui::shown: .on_shown and .on_front take a function void f\\(crui::held<tree>\\), where tree is the tree of the arm")
 cppreflectui_compile_fail(shown_on_front_other_tree "the function of .on_front takes the crui::held of another tree than its arm shows. Write void f\\(crui::held<.*a>\\)")
+# The cases of a program's features and the journeys that verify them (crui/features.hpp).
+cppreflectui_compile_fail_message(features_no_journey constexpr "crui: no journey verifies these cases: basket.empty, basket.full. Name each among the cases of a crui::journey, or say why it has none: .proof = crui::unverified<\"why\">.")
+cppreflectui_compile_fail_message(features_stale_reason constexpr "crui: these cases say crui::unverified and a journey verifies them: basket.empty. Take the .proof away: the reason no longer holds.")
+cppreflectui_compile_fail_message(features_no_about constexpr "crui: the feature basket does not say what it is. Give it a member: static constexpr crui::feature about{.title = \"...\", .tells = \"...\"};")
+cppreflectui_compile_fail_message(journey_no_function static_assert "crui::journey: the first argument is the scenario's function, such as &a_pull, and the cases it verifies follow: crui::journey<&a_pull, features::launcher::pull>.")
+cppreflectui_compile_fail_message(journey_no_case static_assert "crui::journey names the cases it verifies: crui::journey<&a_pull, features::launcher::pull>. A scenario that verifies nothing a feature promises is no journey.")
+cppreflectui_compile_fail_message(journey_not_a_case static_assert "crui::journey verifies cases: each argument after the function is a crui::use_case or a crui::edge_case of a feature, such as features::launcher::pull.")
+cppreflectui_compile_fail_message(journey_case_twice static_assert "crui::journey names a case twice. Name each case it verifies once.")
+cppreflectui_compile_fail_message(journey_no_title deleted "crui: a feature, a case and a journey say what they are: .title = \"...\" for a feature and a journey, .tells = \"...\" for a feature, .says = \"...\" for a case.")
+cppreflectui_compile_fail_message(journey_foreign_case constexpr "crui: the journey sale verifies a case that is no member of a feature of the struct given. Declare the case in a feature there.")
+cppreflectui_compile_fail_message(journeys_two_run_types constexpr "crui: the journey count has a function of another type than the first journey. A program's journeys are run from one list, so their functions take the same parameters and return the same type.")
+cppreflectui_compile_fail_message(journeys_none constexpr "crui: the struct journeys holds no journey. Give it members: static constexpr crui::journey<&a_pull, features::launcher::pull> launcher_pull{.title = \"...\"};")
 # .on_left, and crui::navigator (crui/navigator.hpp).
 cppreflectui_compile_fail_message(shown_on_left_state static_assert "crui::shown: .on_left runs when a screen leaves the history of a crui::navigator, and a state has no history. Show a crui::navigator (crui/navigator.hpp), or follow the state with a crui::effect.")
 cppreflectui_compile_fail_message(navigator_no_back static_assert "crui::shown(nav, ...) needs the gesture that goes back, one for every screen: crui::shown(nav, {.back = crui::swipe_from(\"bottom\", tok.layout.edge)}, ...).")

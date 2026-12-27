@@ -10,7 +10,7 @@ The jobs named below are in [ci.yml](../.github/workflows/ci.yml), which runs on
 
 | What | How it is proved | Where it runs |
 |---|---|---|
-| A mistake stops the build with a message that says the fix | More than <!-- number: compile_fail.more_than -->550<!-- /number --> compile-fail tests in [tests/fail](../tests/fail), each a file that must not compile and the text its error must contain, registered in [tests/CMakeLists.txt](../tests/CMakeLists.txt) | `ci.yml` job `compile-errors`: on both LVGL versions and with the sanitizers' flags |
+| A mistake stops the build with a message that says the fix | More than <!-- number: compile_fail.more_than -->600<!-- /number --> compile-fail tests in [tests/fail](../tests/fail), each a file that must not compile and the text its error must contain, registered in [tests/CMakeLists.txt](../tests/CMakeLists.txt) | `ci.yml` job `compile-errors`: on both LVGL versions and with the sanitizers' flags |
 | A misspelled widget id or LVGL value name | [unknown_id.cpp](../tests/fail/unknown_id.cpp), [enumerator_unknown_name.cpp](../tests/fail/enumerator_unknown_name.cpp) | `compile-errors` |
 | A `crui::match` with a case missing | [match_missing_case.cpp](../tests/fail/match_missing_case.cpp) | `compile-errors` |
 
