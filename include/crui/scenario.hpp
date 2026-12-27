@@ -25,6 +25,13 @@
 //   FAIL <sentence>            one that did not
 //   MEASURE <name> <value> <unit>
 //   RESULT <name> <passed> passed <failed> failed
+//   JOURNEY <name>             the scenario's name in the program's list of journeys, after SCENARIO
+//   SCREEN <number> <why>      a picture of the screen: `step` for what the step left, `failure`
+//   SKIPPED <reason>           the scenario is not run here
+//   RUN <commit> <place>       once, before the scenarios: what runs, and where
+//
+// A scenario given a camera (crui::scenario_options) shows the screen as each step left it and where an
+// expectation did not hold, so that a report is evidence and not a claim.
 //
 // What must hold at every step is said once, s.throughout(sentence, &check): crui::play looks after each
 // step, and the scenario says at its end whether it held all the way. crui::undrawn_text(display) is made
@@ -56,6 +63,22 @@ inline constexpr std::size_t longest_scenario_line = 160;
 
 // How many things a scenario can be told to watch throughout.
 inline constexpr std::size_t most_watched = 4;
+
+// Takes a picture of the screen for the report: the `picture`-th of the scenario called `name`, counted from 1.
+// The platform's part: a host writes the frame its display drew into as a file, a device keeps its screen and
+// sends it after the scenario. It must leave the program as it found it (draw nothing, take nothing from
+// LVGL's heap, let no time pass), or a scenario with a camera is another scenario.
+using scenario_camera = void (*)(std::string_view name, int picture);
+
+// What a scenario may be given besides its title.
+struct scenario_options {
+  // The scenario's name, which joins its run to the list of a program's journeys: an identifier such as
+  // launcher_pull. It must outlive the scenario, as the title must.
+  std::string_view name{};
+  // With a camera, the scenario shows the screen as each step left it and where an expectation did not hold.
+  // A scenario with a camera has a name: its pictures are known by it.
+  scenario_camera camera = nullptr;
+};
 
 namespace detail {
 
@@ -97,6 +120,26 @@ class scenario {
   bool done_ = false;
   std::array<watched, most_watched> watched_{};
   std::size_t watching_ = 0;
+  scenario_options with_{};
+  int pictures_ = 0;
+  bool shown_   = false;  // a picture was taken, and look() was not called since
+  std::uint32_t shown_at_ = 0;  // LVGL's clock at the newest picture
+  bool skipped_ = false;
+
+  // Shows the screen as it stands, if the scenario has a camera, and says which picture it is and why it was
+  // taken: `step` for what a step left, `failure` for what did not hold. What a step left is not shown a
+  // second time when nothing ran since the newest picture; what did not hold always has its picture.
+  void show(std::string_view why, bool again = false) {
+    if (with_.camera == nullptr || (still_shown() && !again)) return;
+    with_.camera(with_.name, ++pictures_);
+    shown_    = true;
+    shown_at_ = lv_tick_get();  // after the camera: a device's camera takes its own time off the clock
+    out_((detail::report_line{} << "SCREEN " << pictures_ << " " << why).text());
+  }
+
+  // Whether the newest picture is of the screen as it stands: the application has not run since, which a
+  // program says with look() and the clock says where the scenario is awaited with no look, as on a device.
+  bool still_shown() const { return shown_ && lv_tick_get() == shown_at_; }
 
  public:
   // Says the scenario's name. `name` must outlive the scenario (a literal does); a sentence is read
@@ -107,11 +150,21 @@ class scenario {
     out_((detail::report_line{} << "SCENARIO " << name_).text());
   }
 
+  // The same, with a name and a camera. After the title it says the name, when it has one.
+  scenario(std::string_view title, scenario_sink out, scenario_options with)
+    pre(out != nullptr)
+    pre(with.camera == nullptr || !with.name.empty())
+      : scenario(title, out) {
+    with_ = with;
+    if (!with_.name.empty()) out_((detail::report_line{} << "JOURNEY " << with_.name).text());
+  }
+
   scenario(const scenario&) = delete;
   scenario& operator=(const scenario&) = delete;
 
   // What the user does next, in a sentence.
   void step(std::string_view sentence) {
+    if (step_ > 0) show("step");  // what the step before left on the screen
     out_((detail::report_line{} << "STEP " << ++step_ << " " << sentence).text());
   }
 
@@ -119,6 +172,7 @@ class scenario {
   bool expect(std::string_view sentence, bool holds) {
     ++(holds ? passed_ : failed_);
     out_((detail::report_line{} << (holds ? "PASS " : "FAIL ") << sentence).text());
+    if (!holds) show("failure", true);
     return holds;
   }
 
@@ -139,6 +193,7 @@ class scenario {
   // Asks what is watched throughout. crui::play does after each step; a program on a device does where it
   // steps its application.
   void look() {
+    shown_ = false;  // the application has run since the newest picture
     for (std::size_t i = 0; i < watching_; ++i)
       if (!watched_[i].broke) watched_[i].broke = !watched_[i].holds();
   }
@@ -147,12 +202,24 @@ class scenario {
 
   // The end of the scenario: looks once more, says what held throughout, and says the result.
   void done() {
+    if (step_ > 0) show("step");  // what the last step left on the screen
     look();
     for (std::size_t i = 0; i < watching_; ++i) expect(watched_[i].sentence, !watched_[i].broke);
     done_ = true;
     out_((detail::report_line{} << "RESULT " << name_ << " " << passed_ << " passed " << failed_ << " failed").text());
   }
 
+  // The scenario is not run here, and why: said in place of its steps, with a result of nothing.
+  void skipped(std::string_view reason)
+    pre(steps() == 0) {
+    out_((detail::report_line{} << "SKIPPED " << reason).text());
+    skipped_ = true;
+    done_    = true;
+    out_((detail::report_line{} << "RESULT " << name_ << " 0 passed 0 failed").text());
+  }
+
+  int steps() const { return step_; }
+  bool was_skipped() const { return skipped_; }
   bool finished() const { return done_; }
   int passed() const { return passed_; }
   int failed() const { return failed_; }
@@ -160,6 +227,13 @@ class scenario {
   // Whether it ended and every expectation held.
   bool succeeded() const { return done_ && failed_ == 0; }
 };
+
+// Says once, before the scenarios, which program runs and where: the commit it was built from, with a `+`
+// after it when files had changed, and the place, `desk` or the name of a board.
+inline void say_run(scenario_sink out, std::string_view commit, std::string_view place)
+  pre(out != nullptr) {
+  out((detail::report_line{} << "RUN " << commit << " " << place).text());
+}
 
 // The time of the application: what its clock says, or what the program advanced it by. A sighting carries
 // it, and a scenario that moves a finger at a speed reads it, so that the finger is as fast on a device,

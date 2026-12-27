@@ -820,6 +820,14 @@ int use_application() {
   static_cast<void>(crui::widget_at(plain, crui::point{}) == plain.screen());
   static_cast<void>(crui::widget_with_text(plain, "text") == plain.screen());
   static_assert(crui::longest_scenario_line > 0 && crui::most_watched > 0);
+  const crui::scenario_camera camera = [](std::string_view, int) {};
+  crui::scenario pictured{"pictured", quiet, crui::scenario_options{.name = "pictured", .camera = camera}};
+  static_assert(std::same_as<decltype(pictured.steps()), int>);
+  if (pictured.was_skipped()) pictured.skipped("not here");
+  crui::say_run(quiet, "commit", "desk");
+  static constinit crui::frame<8, 8> drawn_into;
+  static_assert(std::same_as<decltype(crui::encode_png(drawn_into)), std::vector<std::uint8_t>>);
+  if (!crui::write_png(drawn_into, "drawn_into.png")) return 118;
   static_cast<void>(crui::undrawn_text(plain).label == plain.screen());
   static_cast<void>(crui::undrawn{}.character);
   told.throughout("Nothing is drawn as a box", [] { return true; });

@@ -27,10 +27,21 @@ inline constexpr std::size_t most_watched = 4;
 /// Takes one line of a scenario's report, without a line break.
 using scenario_sink = void (*)(std::string_view line);
 
+/// Takes a picture of the screen for the report: the `picture`-th of the scenario called `name`.
+using scenario_camera = void (*)(std::string_view name, int picture);
+
+/// What a scenario may be given besides its title: a name, and a camera that shows the screen as each
+/// step left it and where an expectation did not hold.
+struct scenario_options {
+  std::string_view name{};
+  scenario_camera camera = nullptr;
+};
+
 /// A test as a task whose steps carry sentences. It says each in a line to `out`.
 class scenario {
  public:
   scenario(std::string_view, scenario_sink) {}
+  scenario(std::string_view, scenario_sink, scenario_options) {}
   scenario(const scenario&) = delete;
   scenario& operator=(const scenario&) = delete;
 
@@ -45,6 +56,10 @@ class scenario {
   void look() {}
   std::size_t watching() const { return 0; }
   void done() {}
+  /// The scenario is not run here, and why.
+  void skipped(std::string_view) {}
+  int steps() const { return 0; }
+  bool was_skipped() const { return false; }
 
   bool finished() const { return false; }
   int passed() const { return 0; }
@@ -52,6 +67,9 @@ class scenario {
   /// Whether it ended and every expectation held.
   bool succeeded() const { return false; }
 };
+
+/// Says once, before the scenarios, which program runs and where.
+inline void say_run(scenario_sink, std::string_view, std::string_view) {}
 
 /// The time of the application: what its clock says, or what the program advanced it by.
 inline duration now() { return {}; }
