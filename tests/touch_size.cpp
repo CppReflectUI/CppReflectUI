@@ -227,6 +227,9 @@ static_assert(passes<in_large>);
 static_assert(tells<by_itself, low_theme_first>("its height depends on what it holds"));
 constexpr auto cornered = crui::button({.look = crui::mode_look<"corner", both>});
 static_assert(passes<cornered, in_one_large_theme>);
+// A mode look with fewer modes than the program has themes leaves no theme out.
+constexpr auto cornered_once = crui::button({.look = crui::mode_look<"corner">});
+static_assert(tells<cornered_once, in_two_themes>("its height depends on what it holds"));
 // What a theme gives a widget only while it is pressed is not its size.
 static_assert(tells<by_itself, large_when_pressed>("its width and its height depend on what it holds"));
 

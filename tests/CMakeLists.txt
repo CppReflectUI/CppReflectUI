@@ -375,6 +375,7 @@ foreach(case another_theme no_theme mounted_again)
 endforeach()
 # Which widgets a finger can hit, and that LVGL gives each the touch area that the rule counted on.
 cppreflectui_test(touch_size)
+target_sources(touch_size PRIVATE touch_size_parts.cpp)
 # Which characters a font holds, as the compiler reads it and as LVGL looks a glyph up.
 cppreflectui_test(glyphs)
 target_sources(glyphs PRIVATE glyphs_font.cpp)
