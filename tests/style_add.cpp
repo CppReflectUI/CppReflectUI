@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstddef>
+#include <span>
 #include <vector>
 
 namespace {
@@ -68,6 +69,20 @@ void a_full_heap_refuses_the_add() {
   lv_obj_delete(o);
 }
 
+// The layers of a style: false when one of them had no room.
+void a_refused_layer_is_told() {
+  lv_obj_t* o = lv_obj_create(lv_screen_active());
+  const std::array layers{crui::detail::style_layer{LV_PART_MAIN, &empty_styles[0]}};
+  const crui::detail::style_layers both{std::span(layers)};
+  std::vector<void*> taken;
+  for (void* p = lv_malloc(crui::detail::style_list_bound); p != nullptr; p = lv_malloc(crui::detail::style_list_bound))
+    taken.push_back(p);
+  check(!crui::detail::add_layers(o, both));
+  for (void* p : taken) lv_free(p);
+  check(crui::detail::add_layers(o, both));
+  lv_obj_delete(o);
+}
+
 constexpr std::size_t percent = 100;
 constexpr std::size_t bound_slack_percent = 5;  // the measured growth is 984 of 1008 bytes: 2.4 percent under
 
@@ -111,6 +126,7 @@ int main() {
   crui::display display{app, frame};
   a_reported_result_decides();
   a_full_heap_refuses_the_add();
+  a_refused_layer_is_told();
   the_bound_holds();
   the_last_style_is_taken();
   return failures;

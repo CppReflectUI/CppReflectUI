@@ -2,8 +2,11 @@
 
 #include "check.hpp"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <meta>
+#include <span>
 #include <type_traits>
 
 // This file turns the token rule off, to test styles on their own and the setting itself.
@@ -13,6 +16,60 @@ inline constexpr crui::config crui::cfg<crui::override>{.rules = {.raw_style_val
 namespace {
 
 using namespace crui::units;
+
+// ---- the words for the compiler among the layers ---------------------------------------------------
+
+struct read_as {
+  lv_style_selector_t selector;
+  bool contrast, glyphs, statement;
+};
+constexpr bool is_read_as(const read_as& r) {
+  return crui::detail::states_contrast(r.selector) == r.contrast && crui::detail::states_glyphs(r.selector) == r.glyphs &&
+         crui::detail::is_statement(r.selector) == r.statement;
+}
+constexpr lv_style_selector_t last_part_and_state = static_cast<lv_style_selector_t>(LV_PART_ANY) | static_cast<lv_style_selector_t>(LV_STATE_ANY);
+static_assert(is_read_as({crui::detail::text_ground_selector, true, false, true}));
+static_assert(is_read_as({crui::detail::contrast_unchecked_selector, true, false, true}));
+static_assert(is_read_as({crui::detail::touch_unchecked_selector, false, false, true}));
+static_assert(is_read_as({crui::detail::font_holds_selector, false, true, true}));
+static_assert(is_read_as({crui::detail::glyphs_unchecked_selector, false, true, true}));
+static_assert(is_read_as({last_part_and_state, false, false, false}));
+
+// A crui::on of one state may hold a text_ground alone: the ground of the text in that state.
+struct ground_case {
+  lv_style_selector_t selector;
+  std::size_t layers;
+  lv_style_selector_t first;
+  bool sets;
+  bool is_ground;
+};
+consteval bool judged_as(const ground_case& c) {
+  const std::array<crui::detail::style_layer, 2> list{crui::detail::style_layer{c.first, nullptr}, crui::detail::style_layer{c.first, nullptr}};
+  crui::detail::style_t<void> s{};
+  s.layers = crui::detail::style_layers(std::span(list).first(c.layers));
+  if (c.sets) s.radius = crui::raw(1 * crui::units::px);
+  return crui::detail::is_ground_of_a_state<void>(c.selector, s) == c.is_ground;
+}
+constexpr lv_style_selector_t ground = crui::detail::text_ground_selector;
+constexpr lv_style_selector_t checked = LV_STATE_CHECKED;
+static_assert(judged_as({.selector = checked, .layers = 1, .first = ground, .sets = false, .is_ground = true}));
+static_assert(judged_as({.selector = LV_STATE_DEFAULT, .layers = 1, .first = ground, .sets = false, .is_ground = false}));  // no state
+static_assert(judged_as({.selector = static_cast<lv_style_selector_t>(LV_PART_INDICATOR) | checked, .layers = 1, .first = ground, .sets = false, .is_ground = false}));  // a part
+static_assert(judged_as({.selector = checked, .layers = 0, .first = ground, .sets = false, .is_ground = false}));
+static_assert(judged_as({.selector = checked, .layers = 2, .first = ground, .sets = false, .is_ground = false}));
+static_assert(judged_as({.selector = checked, .layers = 1, .first = crui::detail::contrast_unchecked_selector, .sets = false, .is_ground = false}));
+static_assert(judged_as({.selector = checked, .layers = 1, .first = ground + 1, .sets = false, .is_ground = false}));
+static_assert(judged_as({.selector = checked, .layers = 1, .first = ground, .sets = true, .is_ground = false}));
+
+// The layer of that crui::on holds the state beside the words.
+consteval bool ground_of_the_state() {
+  crui::detail::style_t<void> words{};
+  const std::array list{crui::detail::style_layer{ground, nullptr}};
+  words.layers = crui::detail::style_layers(std::define_static_array(list));
+  const auto out = crui::detail::layer_of<void>(checked, words);
+  return out.layers.count == 1 && out.layers.first->selector == (ground | checked);
+}
+static_assert(ground_of_the_state());
 
 // A named style, reused by two nodes.
 constexpr auto card = crui::style(
