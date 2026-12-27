@@ -163,6 +163,14 @@ class amoled_175 {
 // work with it, so that an image never starts a test by itself.
 void when_told(char letter, void (*run)());
 
+// Prints what the panel shows, at once: the whole frame the display handed over last, between the lines
+// SCREEN-BEGIN and SCREEN-END, which tools/board_screen.py and tools/scenario_report.py read. It keeps no copy,
+// so a program that never calls it pays nothing and one that does draws its frames as fast as before. It
+// returns when the console took the lines, which is seconds for a full screen, and the application does not
+// run meanwhile: a program whose time must not jump takes the time of the call off its clock. While pages
+// slide as pictures it is the screen before the slide. False when no whole frame was handed over yet.
+bool send_the_screen();
+
 // The display of the board, made once, with all the memory it works best with: the band in the chip's own RAM,
 // the pictures and the frames in the extra RAM. Null when the panel did not start or the chip has no memory.
 inline crui::display* display_on(
