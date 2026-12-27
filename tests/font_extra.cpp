@@ -36,6 +36,15 @@ static_assert(crui::detail::characters_of(latin1_text).size() == 95 + 96);
 static_assert(crui::detail::characters_of(latin1_text).back() == 0xff);
 static_assert(crui::detail::characters_of(crui::latin1_plus<"€·">).size() == 95 + 96 + 1);  // the dot is in Latin-1
 
+// The characters of a token as JSON writes them: an escape of four digits is one character, another escaped letter is
+// that letter, and what follows an escape is read too.
+consteval bool reads(std::string_view written, std::string_view as) { return crui::detail::json_text(written) == as; }
+static_assert(reads(R"(a)", "a"));
+static_assert(reads(R"(x\u00b0C)", "x\xc2\xb0" "C"));
+static_assert(reads(R"(\u20ac\u0105)", "\xe2\x82\xac\xc4\x85"));
+static_assert(reads(R"(\"\\\/)", "\"\\/"));
+static_assert(reads(R"(a\yb)", "ayb"));
+
 // The font of the price and of the strength: the default set, the euro sign, the middle dot and three letters.
 constexpr const lv_font_t* text_font = crui::font<barlow_ttf>(20 * px, crui::ascii_plus<"€·éÑú">);
 
