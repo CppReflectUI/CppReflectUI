@@ -1,0 +1,42 @@
+# Writes one report of the scenarios a program's tests ran (tools/scenario_report.py), with the pictures
+# they took:
+#
+#   cppreflectui_scenario_report(<name> RUNS <directory> OUT <directory> [PICTURES <directory>]
+#                                [PLACE <place>] AFTER <test>...)
+#
+# <name> is a test that reads every .log of RUNS, the lines the tests kept with `--log`, and writes
+# report.html, run.json and run.xml into OUT. It runs after the tests of AFTER, whether they passed or
+# not, and also when only some of them were asked for: the report is of the newest run of each scenario.
+# It judges nothing, the tests do. PICTURES is where the scenarios wrote their pictures; the page holds
+# them. PLACE is where the run happened, `desk` unless given. The commit is the one of the source tree,
+# with a `+` when files had changed.
+
+# In the cache, so that a program that added CppReflectUI as a sub-directory sees it.
+cmake_path(ABSOLUTE_PATH CMAKE_CURRENT_LIST_DIR NORMALIZE OUTPUT_VARIABLE cppreflectui_report_cmake_dir)
+set(CPPREFLECTUI_SCENARIO_REPORT_SCRIPT ${cppreflectui_report_cmake_dir}/../tools/scenario_report.py CACHE INTERNAL "")
+
+function(cppreflectui_scenario_report name)
+  cmake_parse_arguments(PARSE_ARGV 1 arg "" "RUNS;OUT;PICTURES;PLACE" "AFTER")
+  if(arg_UNPARSED_ARGUMENTS OR arg_KEYWORDS_MISSING_VALUES OR NOT arg_RUNS OR NOT arg_OUT OR NOT arg_AFTER)
+    message(FATAL_ERROR "cppreflectui_scenario_report(<name> RUNS <directory> OUT <directory> "
+                        "[PICTURES <directory>] [PLACE <place>] AFTER <test>...)")
+  endif()
+  if(NOT Python3_Interpreter_FOUND)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  endif()
+  set(options)
+  if(arg_PICTURES)
+    file(MAKE_DIRECTORY ${arg_PICTURES})
+    list(APPEND options --pictures ${arg_PICTURES})
+  endif()
+  if(arg_PLACE)
+    list(APPEND options --place ${arg_PLACE})
+  endif()
+  file(MAKE_DIRECTORY ${arg_OUT})
+  add_test(NAME ${name}
+           COMMAND Python3::Interpreter ${CPPREFLECTUI_SCENARIO_REPORT_SCRIPT} --commit-of ${CMAKE_SOURCE_DIR}
+                   ${options} --html ${arg_OUT}/report.html --json ${arg_OUT}/run.json --junit ${arg_OUT}/run.xml
+                   ${arg_RUNS})
+  set_tests_properties(${name} PROPERTIES FIXTURES_CLEANUP ${name}_runs)
+  set_property(TEST ${arg_AFTER} APPEND PROPERTY FIXTURES_REQUIRED ${name}_runs)
+endfunction()

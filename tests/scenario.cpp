@@ -2,6 +2,7 @@
 // whose steps carry sentences, and a track follows a widget on the screen. The scenarios here drive
 // a small panel with a finger on a clock the test moves.
 #include <crui/crui.hpp>
+#include <crui/png.hpp>
 #include <crui/pointer.hpp>
 #include <crui/scenario.hpp>
 
@@ -11,6 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -383,6 +386,146 @@ void finds_text_that_cannot_be_drawn(crui::application& app, crui::display& disp
 
 }  // namespace
 
+// The pictures a camera was asked for: the scenario's name and the picture's number.
+std::vector<std::string> taken;
+void camera(std::string_view name, int picture) { taken.push_back(std::string{name} + " " + std::to_string(picture)); }
+
+// With a camera a scenario shows the screen as each step left it and where an expectation did not hold, and
+// says its name after its title. It takes no second picture of a screen it has shown.
+void shows_the_screen_with_a_camera() {
+  lines.clear();
+  taken.clear();
+  crui::scenario s{"with pictures", &keep, {.name = "pictured", .camera = &camera}};
+  s.step("Look");
+  check(s.expect("It is there", true));
+  s.look();  // the application ran
+  s.step("Touch");
+  check(!s.expect("It moved", false));
+  s.step("Wait");  // nothing ran since the picture of the failure: no second one of the same screen
+  s.look();
+  s.done();
+  const std::array<std::string_view, 11> wanted{
+    "SCENARIO with pictures",
+    "JOURNEY pictured",
+    "STEP 1 Look",
+    "PASS It is there",
+    "SCREEN 1 step",
+    "STEP 2 Touch",
+    "FAIL It moved",
+    "SCREEN 2 failure",
+    "STEP 3 Wait",
+    "SCREEN 3 step",
+    "RESULT with pictures 1 passed 1 failed"};
+  check(lines.size() == wanted.size());
+  for (std::size_t i = 0; i < wanted.size() && i < lines.size(); ++i) check(lines[i] == wanted[i]);
+  const std::array<std::string_view, 3> shots{"pictured 1", "pictured 2", "pictured 3"};
+  check(taken.size() == shots.size());
+  for (std::size_t i = 0; i < shots.size() && i < taken.size(); ++i) check(taken[i] == shots[i]);
+}
+
+// A failure after the application ran gets its picture, and so does the end of the step it is in.
+void a_failure_and_the_step_after_it_are_two_screens() {
+  lines.clear();
+  taken.clear();
+  crui::scenario s{"two screens", &keep, {.name = "two", .camera = &camera}};
+  s.step("Touch");
+  s.expect("It moved", false);
+  s.look();  // the application ran on
+  s.done();
+  check(taken.size() == 2);
+  check(lines.size() == 7 && lines[4] == "SCREEN 1 failure" && lines[5] == "SCREEN 2 step");
+}
+
+// Where a scenario is awaited with no look(), as on a device, the clock says that the application ran: a
+// step that follows at the same moment shows no second picture, and one that follows later does.
+void the_clock_says_that_the_application_ran(crui::application& app) {
+  lines.clear();
+  taken.clear();
+  crui::scenario s{"by the clock", &keep, {.name = "clock", .camera = &camera}};
+  s.step("Look");
+  s.step("Touch");  // shows what Look left
+  check(taken.size() == 1);
+  s.step("Touch again");  // the same moment: the same screen
+  check(taken.size() == 1);
+  app.advance(tick);
+  s.step("Wait");
+  check(taken.size() == 2);
+  app.advance(tick);
+  s.done();
+  check(taken.size() == 3 && lines.back() == "RESULT by the clock 0 passed 0 failed");
+}
+
+// A name with no camera is said, and nothing is shown; a scenario with no step shows nothing at its end.
+void a_name_alone_takes_no_picture() {
+  lines.clear();
+  taken.clear();
+  crui::scenario named{"named", &keep, {.name = "only_named"}};
+  named.step("Look");
+  named.done();
+  crui::scenario still{"no step", &keep, {.name = "still", .camera = &camera}};
+  check(still.expect("It holds", true));
+  still.done();
+  check(taken.empty());
+  check(lines.size() == 8 && lines[1] == "JOURNEY only_named" && lines[2] == "STEP 1 Look");
+  check(lines[3] == "RESULT named 0 passed 0 failed" && lines[5] == "JOURNEY still");
+  check(lines[6] == "PASS It holds" && lines[7] == "RESULT no step 1 passed 0 failed");
+}
+
+// A scenario that is not run here says why in place of its steps, and has neither passed nor failed.
+void says_that_it_is_skipped() {
+  lines.clear();
+  crui::scenario s{"a flick", &keep, {.name = "flick"}};
+  check(s.steps() == 0 && !s.was_skipped());
+  s.skipped("a frame takes too long here");
+  check(s.finished() && s.was_skipped() && s.succeeded() && s.passed() == 0 && s.failed() == 0);
+  const std::array<std::string_view, 4> wanted{
+    "SCENARIO a flick", "JOURNEY flick", "SKIPPED a frame takes too long here", "RESULT a flick 0 passed 0 failed"};
+  check(lines.size() == wanted.size());
+  for (std::size_t i = 0; i < wanted.size() && i < lines.size(); ++i) check(lines[i] == wanted[i]);
+}
+
+// A run says once what runs and where.
+void says_the_run() {
+  lines.clear();
+  crui::say_run(&keep, "6f9b21d8+", "desk");
+  check(lines.size() == 1 && lines[0] == "RUN 6f9b21d8+ desk");
+}
+
+// What LVGL's heap holds now.
+std::size_t heap_in_use() {
+  lv_mem_monitor_t now;
+  lv_mem_monitor(&now);
+  return now.total_size - now.free_size;
+}
+
+// A frame is a picture of what its display showed last. Making one takes nothing from LVGL's heap and
+// draws nothing, so a scenario may take one at any moment; and it changes when the screen does.
+void a_frame_is_a_picture(crui::application& app, crui::obj button) {
+  constexpr int until_still = 10;  // past what the tests before left moving
+  for (int i = 0; i < until_still; ++i) app.advance(settled), app.step();
+  const std::size_t before = heap_in_use();
+  const std::vector<std::uint8_t> first = crui::encode_png(frame);
+  check(heap_in_use() == before);
+  constexpr std::array<std::uint8_t, 8> signature{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+  check(first.size() > signature.size() && std::equal(signature.begin(), signature.end(), first.begin()));
+  check(crui::encode_png(frame) == first);
+  button.set({.hidden = true});
+  check(crui::encode_png(frame) == first);  // nothing was drawn yet: the display still shows the old screen
+  app.advance(settled), app.step();
+  check(crui::encode_png(frame) != first);
+  button.set({.hidden = false});
+  app.advance(settled), app.step();
+  check(crui::encode_png(frame) == first);
+  const char* path = "scenario_frame_is_a_picture.png";
+  check(crui::write_png(frame, path).has_value());
+  std::ifstream file{path, std::ios::binary};
+  const std::vector<char> read{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+  check(read.size() == first.size() && std::equal(read.begin(), read.end(), first.begin(), [](char a, std::uint8_t b) {
+    return static_cast<std::uint8_t>(a) == b;
+  }));
+  check(!crui::write_png(frame, "no_such_directory/picture.png").has_value());
+}
+
 int main() {
   crui::application app;
   crui::display display{app, frame};
@@ -408,5 +551,12 @@ int main() {
   the_end_looks_once_more();
   play_looks_after_each_step(app);
   finds_text_that_cannot_be_drawn(app, display);
+  shows_the_screen_with_a_camera();
+  a_failure_and_the_step_after_it_are_two_screens();
+  the_clock_says_that_the_application_ran(app);
+  a_name_alone_takes_no_picture();
+  says_that_it_is_skipped();
+  says_the_run();
+  a_frame_is_a_picture(app, button);
   return failures;
 }

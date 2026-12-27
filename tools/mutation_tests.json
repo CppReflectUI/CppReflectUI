@@ -264,8 +264,8 @@
       "targets": "options_docs options"
     },
     "include/crui/detail/png.hpp": {
-      "tests": "^agent_kit$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
-      "targets": "agent_kit"
+      "tests": "^agent_kit$|^scenario$|^png_pixels$|^fail_restrict_encode_png|^fail_restrict_write_png",
+      "targets": "agent_kit scenario png_pixels"
     },
     "include/crui/detail/settings.hpp": {
       "tests": "^settings$|^settings_file$|^fail_settings_amount_plain$|^fail_settings_both_forms$|^fail_settings_fraction$|^fail_settings_negative$|^fail_settings_not_bool$|^fail_settings_not_json$",
@@ -344,8 +344,8 @@
       "targets": "options options_docs"
     },
     "include/crui/png.hpp": {
-      "tests": "^agent_kit$|^fail_restrict_encode_png$|^fail_restrict_write_png$",
-      "targets": "agent_kit"
+      "tests": "^agent_kit$|^scenario$|^png_pixels$|^fail_restrict_encode_png|^fail_restrict_write_png",
+      "targets": "agent_kit scenario png_pixels"
     },
     "include/crui/repeat.hpp": {
       "tests": "^concepts$|^for_each$|^look$|^fail_part_repeat_capturing_lambda$|^call_form$|^shown$|^glyphs$",

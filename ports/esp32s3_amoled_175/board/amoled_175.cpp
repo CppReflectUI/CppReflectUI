@@ -183,13 +183,20 @@ void keep(crui::area piece, const std::byte* buffer) {
     );
 }
 
-unsigned pixel_at(std::size_t i) {
-  return std::to_integer<unsigned>(sent_copy[i * bytes_a_pixel]) << 8 |
-         std::to_integer<unsigned>(sent_copy[i * bytes_a_pixel + 1]);
-}
+// A whole screen as the panel takes it: its lines, `stride` bytes apart.
+struct screen_lines {
+  const std::byte* lines = nullptr;
+  std::size_t stride     = 0;
 
-// Prints the copy between two marker lines, as runs of equal pixels. tools/board_screen.py reads it.
-void print_the_screen() {
+  unsigned pixel_at(std::size_t i) const {
+    const std::byte* at = lines + i / across * stride + i % across * bytes_a_pixel;
+    return std::to_integer<unsigned>(at[0]) << 8 | std::to_integer<unsigned>(at[1]);
+  }
+};
+
+// Prints a screen between two marker lines, as runs of equal pixels. tools/board_screen.py reads it.
+void print_the_screen(screen_lines screen) {
+  const auto pixel_at      = [screen](std::size_t i) { return screen.pixel_at(i); };
   const std::size_t pixels = static_cast<std::size_t>(across) * across;
   std::printf("\nSCREEN-BEGIN %d %d\n", across, across);
   unsigned records = 0;
@@ -379,7 +386,7 @@ void answer_the_console() {
   }
   if (print_at_us != 0 && esp_timer_get_time() >= print_at_us) {
     print_at_us = 0;
-    print_the_screen();
+    print_the_screen({sent_copy, static_cast<std::size_t>(across) * bytes_a_pixel});
   }
 }
 
@@ -698,6 +705,14 @@ void amoled_175::operator()(crui::area piece, std::span<const std::byte> pixels)
     );
     send({piece.x, piece.y + done, piece.width, lines}, buffer);
   }
+}
+
+bool send_the_screen() {
+  if (sending_now.frame.empty()) return false;
+  wait_for_the_sender();  // the frame is whole in the panel, and stays as it is until the next is handed over
+  xSemaphoreGive(sender_rests);
+  print_the_screen({sending_now.frame.data(), sending_now.stride});
+  return true;
 }
 
 void amoled_175::operator()(crui::drawn_lines lines) {

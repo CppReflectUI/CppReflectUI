@@ -6,10 +6,27 @@ number and result. This tool reads those lines from files or from its input,
 among any other lines of a console, and writes the report: a table of the
 scenarios, then each scenario's steps with what held and what did not.
 
+    SCENARIO <title>           STEP <number> <sentence>
+    PASS <sentence>            FAIL <sentence>
+    MEASURE <name> <value> <unit>
+    RESULT <title> <passed> passed <failed> failed
+
+    RUN <commit> <place>       said once by the runner; a "+" after the commit
+                               means that the tree had changed files
+    WAY <words>                said once by the runner when the run is not the
+                               plain one, such as "frame 30 ms"
+    JOURNEY <name>             after SCENARIO: the scenario's name
+    SKIPPED <reason>           in place of steps: the scenario was not run here
+
+The first RUN and the first WAY of the lines read hold for all of them.
+
     scenario_report.py run.txt > report.md
     ./watch_scenarios | scenario_report.py --check
     scenario_report.py --check --log run.log --run ./watch_scenarios a_name
     scenario_report.py --html report.html run.log
+    scenario_report.py --json run.json --commit 6f9b21d8+ --place desk run.log
+    scenario_report.py --json evidence.json --without-steps run.log
+    scenario_report.py --junit junit.xml run.log
 
     scenario_report.py --check --port /dev/cu.usbmodem101 --restart --until start
     scenario_report.py --check --port /dev/cu.usbmodem101 --restart --send g --seconds 300 --until "the journeys"
@@ -26,20 +43,56 @@ device a line first, --after seconds after the port was opened (15 unless
 given): a test build waits for such a line before it runs its scenarios. --html writes the report also as one HTML page that needs
 nothing else.
 
+--json writes the run as a document that other tools read, in the form of
+docs/reference/run.schema.json; --without-steps leaves the steps out of it.
+--commit, --place and --way say what the lines of the run do not: a RUN or WAY
+line beats the option. With neither, the commit is empty and the place "desk".
+--junit writes the run as JUnit XML: one test suite named by the place, one test
+case for each scenario.
+
 --check makes the exit status 1 when an expectation failed, when a scenario did
-not say its result (also the one of --until), when no scenario was found, or when the program of --run
+not say its result (also the one of --until), when no scenario was found, when a scenario expected
+nothing and was not skipped, or when the program of --run
 ended with another status than 0.
 """
 
 import argparse
+import base64
+import hashlib
 import html
+import json
+import os
+import re
 import subprocess
 import sys
 import time
+import struct
+import xml.etree.ElementTree as ET
+import zlib
+
+import board_screen
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+SCHEMA = "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/run.schema.json"
+FORMAT = "cppreflectui.run"
+VERSION = 1
+DESK = "desk"  # where a run that says no place happened
+UTC_FORM = "%Y-%m-%dT%H:%M:%SZ"
+# A measured line: a name of any words, a whole number, and the unit after it.
+MEASURED = re.compile(r"(.*\S)\s+(-?\d+)(?:\s+(\D+))?")
+
+# What XML 1.0 cannot hold, such as the escape of a console's colour.
+NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+XML_HEAD = '<?xml version="1.0" encoding="utf-8"?>\n'
 
 HELD = "PASS"
+EMPTY = "nothing expected"
 BROKEN = "FAIL"
+SHOWN = "SCREEN"
+KEYWORDS = ("SCENARIO", "STEP", HELD, BROKEN, "MEASURE", "RESULT", "RUN", "WAY", "JOURNEY", "SKIPPED", SHOWN)
+# A keyword as a whole word: at the start of a line or after white space, with a space after it.
+SAID = re.compile(rf"(?<!\S)({'|'.join(KEYWORDS)}) ")
 
 # A device's console.
 BAUD = 115200
@@ -62,12 +115,33 @@ class Scenario:
     passed: int = 0
     failed: int = 0
     ended: bool = False
+    journey: str = ""  # the name of the JOURNEY line
+    skipped: str | None = None  # why it was not run
 
     @property
     def verdict(self):
         if not self.ended:
             return "did not end"
-        return "failed" if self.failed else "passed"
+        if self.failed:
+            return "failed"
+        if self.skipped is not None:
+            return "skipped"
+        return "passed" if self.passed else EMPTY
+
+    @property
+    def label(self):
+        """The title, with the name when there is one."""
+        return f"{self.name} ({self.journey})" if self.journey else self.name
+
+    @property
+    def result(self):
+        """The verdict, with the reason of a skipped one."""
+        return f"skipped: {self.skipped}" if self.verdict == "skipped" else self.verdict
+
+    @property
+    def counts(self):
+        """What held and what did not, as the tables show it."""
+        return ("-", "-") if self.verdict == "skipped" else (self.passed, self.failed)
 
     def last_step(self):
         if not self.steps:
@@ -77,15 +151,19 @@ class Scenario:
 
 def keyword_of(line):
     """The keyword of a scenario's line and the rest of it, from a console line
-    that may carry a prefix such as a log tag."""
-    for keyword in ("SCENARIO", "STEP", HELD, BROKEN, "MEASURE", "RESULT"):
-        at = line.find(keyword + " ")
-        if at >= 0:
-            return keyword, line[at + len(keyword) + 1:].strip()
-    return None, ""
+    that may carry a prefix such as a log tag. The keyword that stands first wins."""
+    found = SAID.search(line)
+    if not found:
+        return None, ""
+    return found[1], line[found.end():].strip()
 
 
-def take_step(scenario, rest):
+def without_prefix(line):
+    """A scenario's line from its keyword on."""
+    return line[SAID.search(line).start():]
+
+
+def take_step(scenario, _, rest):
     number, _, sentence = rest.partition(" ")
     scenario.steps.append(Step(sentence if number.isdigit() else rest))
 
@@ -98,81 +176,351 @@ def take_expectation(scenario, keyword, rest):
         scenario.failed += 1
 
 
+def take_measure(scenario, keyword, rest):
+    scenario.last_step().seen.append((keyword, rest))
+
+
+def take_screen(scenario, keyword, rest):
+    scenario.last_step().seen.append((keyword, rest))
+
+
+def take_result(scenario, _keyword, _rest):
+    scenario.ended = True
+
+
+def take_journey(scenario, _, rest):
+    scenario.journey = rest
+
+
+def take_skipped(scenario, _, rest):
+    scenario.skipped = rest
+
+
+OF_SCENARIO = {"STEP": take_step, HELD: take_expectation, BROKEN: take_expectation, "MEASURE": take_measure,
+               "RESULT": take_result, "JOURNEY": take_journey, "SKIPPED": take_skipped, SHOWN: take_screen}
+
+
+@dataclass
+class Run:
+    scenarios: list = field(default_factory=list)
+    commit: str = ""
+    place: str = ""
+    way: str = ""
+
+
+def take_run(run, rest):
+    words = rest.split()
+    if len(words) == len(("commit", "place")) and not run.commit:
+        run.commit, run.place = words
+
+
+def take_way(run, rest):
+    run.way = run.way or rest
+
+
+OF_RUN = {"RUN": take_run, "WAY": take_way}
+
+
+def take(run, keyword, rest):
+    if keyword == "SCENARIO":
+        run.scenarios.append(Scenario(rest))
+    elif keyword in OF_RUN:
+        OF_RUN[keyword](run, rest)
+    elif keyword and run.scenarios:
+        OF_SCENARIO[keyword](run.scenarios[-1], keyword, rest)
+
+
+def read_run(lines):
+    """What the lines say: the run and its scenarios, in the order they started."""
+    run = Run()
+    for line in lines:
+        take(run, *keyword_of(line))
+    return run
+
+
 def read(lines):
     """The scenarios of a run, in the order they started."""
-    scenarios = []
-    for line in lines:
-        keyword, rest = keyword_of(line)
-        if keyword == "SCENARIO":
-            scenarios.append(Scenario(rest))
-        elif keyword is None or not scenarios:
-            continue
-        elif keyword == "STEP":
-            take_step(scenarios[-1], rest)
-        elif keyword in (HELD, BROKEN):
-            take_expectation(scenarios[-1], keyword, rest)
-        elif keyword == "MEASURE":
-            scenarios[-1].last_step().seen.append((keyword, rest))
-        elif keyword == "RESULT":
-            scenarios[-1].ended = True
-    return scenarios
+    return read_run(lines).scenarios
 
 
-MARK = {HELD: "held", BROKEN: "**did not hold**", "MEASURE": "measured"}
+MARK = {HELD: "held", BROKEN: "**did not hold**", "MEASURE": "measured", SHOWN: "picture"}
 
 
-def write_scenario(scenario):
-    out = [f"## {scenario.name}: {scenario.verdict}", ""]
+# Why a picture was taken, as a report says it.
+TAKEN = {"step": "the screen as the step left it", "failure": "the screen where it did not hold"}
+
+
+@dataclass
+class Picture:
+    """A picture a scenario took: its number in the scenario, why, and its file when the run kept it."""
+    number: int
+    why: str
+    file: str = ""  # <name>-<number>.png, empty when the scenario has no name
+    path: str = ""  # where the file is, empty when it is not there
+
+    @property
+    def caption(self):
+        return TAKEN.get(self.why, "the screen")
+
+    def bytes(self):
+        with open(self.path, "rb") as file:
+            return file.read()
+
+
+# A scenario's name as a part of a file name: an identifier. The name comes from a console, so anything
+# else, such as a path, names no file.
+NAME = re.compile(r"[A-Za-z0-9_]+")
+# A picture's number as the scenario says it. Not str.isdigit: that takes digits int() refuses, such as a
+# superscript in a garbled line of a console.
+NUMBER = re.compile(r"[0-9]+")
+
+
+def picture_of(scenario, text, pictures):
+    """The picture a SCREEN line names. Its file is looked for in the directory `pictures`, and only there."""
+    number, _, why = text.partition(" ")
+    counted = NUMBER.fullmatch(number)
+    file = f"{scenario.journey}-{number}.png" if NAME.fullmatch(scenario.journey) and counted else ""
+    path = os.path.join(pictures, file) if pictures and file else ""
+    return Picture(int(number) if counted else 0, why, file, path if os.path.isfile(path) else "")
+
+
+def seen_line(scenario, kind, text, pictures):
+    """One thing a step saw, as a line of Markdown."""
+    if kind != SHOWN:
+        return f"   - {MARK[kind]}: {text}"
+    picture = picture_of(scenario, text, pictures)
+    if not picture.path:
+        return f"   - {picture.caption}: picture {picture.number}, not kept"
+    return f"   - {picture.caption}: ![picture {picture.number}]({picture.path})"
+
+
+def write_scenario(scenario, pictures=None):
+    out = [f"## {scenario.label}: {scenario.result}", ""]
     for number, step in enumerate(scenario.steps, 1):
         out.append(f"{number}. {step.sentence}")
-        for kind, text in step.seen:
-            out.append(f"   - {MARK[kind]}: {text}")
+        out += [seen_line(scenario, kind, text, pictures) for kind, text in step.seen]
     out.append("")
     return out
 
 
-def write(scenarios):
-    """The report as Markdown text."""
+def write(scenarios, pictures=None):
+    """The report as Markdown text. A picture is a link to its file in the directory `pictures`."""
     out = ["# Scenarios", ""]
     if not scenarios:
         return "\n".join(out + ["No scenario said anything.", ""])
     out += ["| Scenario | Result | Held | Did not hold |", "|---|---|---|---|"]
     for s in scenarios:
-        out.append(f"| {s.name} | {s.verdict} | {s.passed} | {s.failed} |")
+        held, failed = s.counts
+        out.append(f"| {s.label} | {s.result} | {held} | {failed} |")
     out.append("")
     for s in scenarios:
-        out += write_scenario(s)
+        out += write_scenario(s, pictures)
     return "\n".join(out)
 
 
 PAGE_STYLE = """body{font:15px/1.5 system-ui,sans-serif;max-width:60em;margin:2em auto;padding:0 1em}
 table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .8em;text-align:left}
-.FAIL,.failed,.did{color:#b00020;font-weight:600}.PASS,.passed{color:#1b6e2e}.MEASURE{color:#555}"""
+.FAIL,.failed,.did,.nothing{color:#b00020;font-weight:600}.PASS,.passed{color:#1b6e2e}.MEASURE,.skipped{color:#555}
+li.SCREEN{list-style:none;margin:.4em 0}figure{margin:0;display:inline-block}figcaption{color:#555;font-size:13px}
+figure img{width:15em;height:auto;display:block;background:#000;border:1px solid #ccc}
+figure.failure img{border:3px solid #b00020}"""
 
 
-def html_scenario(scenario):
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PNG_DATA = b"IDAT"
+PNG_END = b"IEND"
+CHUNK_HEAD = 8  # a chunk's length and its type, four bytes each
+CHUNK_CHECK = 4  # the CRC after a chunk's bytes
+SMALLEST = 9  # zlib's level that takes the longest and leaves the least
+
+
+def png_chunks(file):
+    """The chunks of a PNG file as (type, bytes). Raises ValueError for a file that is cut."""
+    at = len(PNG_SIGNATURE)
+    while at < len(file):
+        if at + CHUNK_HEAD > len(file):
+            raise ValueError("a chunk is cut")
+        (size,), kind = struct.unpack(">I", file[at:at + 4]), file[at + 4:at + CHUNK_HEAD]
+        end = at + CHUNK_HEAD + size
+        if end + CHUNK_CHECK > len(file):
+            raise ValueError("a chunk is cut")
+        yield kind, file[at + CHUNK_HEAD:end]
+        at = end + CHUNK_CHECK
+
+
+def png_chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+def packed(chunks):
+    """The chunks with their picture data as one chunk, compressed as far as zlib goes."""
+    data = zlib.compress(zlib.decompress(b"".join(d for kind, d in chunks if kind == PNG_DATA)), SMALLEST)
+    kept = [(kind, d) for kind, d in chunks if kind not in (PNG_DATA, PNG_END)]
+    return PNG_SIGNATURE + b"".join(png_chunk(*c) for c in [*kept, (PNG_DATA, data), (PNG_END, b"")])
+
+
+def smaller(file):
+    """The same picture in fewer bytes, for a page that holds many: a device and a program in a hurry write a
+    PNG that is hardly compressed. A file that is no PNG, or would not shrink, is returned as it is."""
+    if not file.startswith(PNG_SIGNATURE):
+        return file
+    try:
+        again = packed(list(png_chunks(file)))
+    except (ValueError, zlib.error):
+        return file
+    return again if len(again) < len(file) else file
+
+
+def html_seen(scenario, kind, text, pictures):
+    """One thing a step saw, as an item of the page. A picture is part of the page, not a link."""
+    if kind != SHOWN:
+        return f"<li class='{kind}'>{MARK[kind].strip('*')}: {html.escape(text)}</li>"
+    picture = picture_of(scenario, text, pictures)
+    caption = html.escape(picture.caption)
+    if not picture.path:
+        return f"<li class='{kind}'>{caption}: picture {picture.number}, not kept</li>"
+    data = base64.b64encode(smaller(picture.bytes())).decode("ascii")
+    return (f"<li class='{kind}'><figure class='{html.escape(picture.why)}'>"
+            f"<img src='data:image/png;base64,{data}' alt='{caption}'><figcaption>{caption}</figcaption></figure></li>")
+
+
+def html_scenario(scenario, pictures=None):
     cls = scenario.verdict.split()[0]
-    out = [f"<h2>{html.escape(scenario.name)}: <span class='{cls}'>{scenario.verdict}</span></h2>", "<ol>"]
+    result = html.escape(scenario.result)
+    out = [f"<h2>{html.escape(scenario.label)}: <span class='{cls}'>{result}</span></h2>", "<ol>"]
     for step in scenario.steps:
         out.append(f"<li>{html.escape(step.sentence)}<ul>")
-        for kind, text in step.seen:
-            out.append(f"<li class='{kind}'>{MARK[kind].strip('*')}: {html.escape(text)}</li>")
+        out += [html_seen(scenario, kind, text, pictures) for kind, text in step.seen]
         out.append("</ul></li>")
     return out + ["</ol>"]
 
 
-def write_html(scenarios):
-    """The report as one HTML page that needs no other file."""
+def write_html(scenarios, pictures=None):
+    """The report as one HTML page that needs no other file: its pictures are inside it."""
     out = ["<!doctype html>", "<meta charset='utf-8'>", "<title>Scenarios</title>",
            f"<style>{PAGE_STYLE}</style>", "<h1>Scenarios</h1>",
            "<table><tr><th>Scenario</th><th>Result</th><th>Held</th><th>Did not hold</th></tr>"]
     for s in scenarios:
-        out.append(f"<tr><td>{html.escape(s.name)}</td><td class='{s.verdict.split()[0]}'>{s.verdict}</td>"
-                   f"<td>{s.passed}</td><td>{s.failed}</td></tr>")
+        held, failed = s.counts
+        out.append(f"<tr><td>{html.escape(s.label)}</td><td class='{s.verdict.split()[0]}'>{html.escape(s.result)}</td>"
+                   f"<td>{held}</td><td>{failed}</td></tr>")
     out.append("</table>")
     for s in scenarios:
-        out += html_scenario(s)
+        out += html_scenario(s, pictures)
     return "\n".join(out) + "\n"
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+def started_at(clock=utc_now):
+    """The time the clock says, as the document writes it."""
+    return clock().astimezone(timezone.utc).strftime(UTC_FORM)
+
+
+def settle(run, commit=None, place=None, way=None):
+    """Gives a run what its lines did not say."""
+    run.commit = run.commit or commit or ""
+    run.place = run.place or place or DESK
+    run.way = run.way or way or ""
+    return run
+
+
+def measured(text):
+    found = MEASURED.fullmatch(text)
+    if not found:
+        return {"kind": "measured", "name": text, "value": None, "unit": ""}
+    return {"kind": "measured", "name": found[1], "value": int(found[2]), "unit": found[3] or ""}
+
+
+def screen_entry(picture):
+    """A picture in the document: the name of its file and the hash of its bytes, when the run kept it."""
+    entry = {"kind": "screen", "number": picture.number, "why": picture.why}
+    if picture.path:
+        entry |= {"file": picture.file, "sha256": hashlib.sha256(picture.bytes()).hexdigest()}
+    return entry
+
+
+def seen_entry(scenario, kind, text, pictures):
+    if kind == SHOWN:
+        return screen_entry(picture_of(scenario, text, pictures))
+    if kind == "MEASURE":
+        return measured(text)
+    return {"kind": "expected", "says": text, "held": kind == HELD}
+
+
+def step_entry(scenario, step, pictures):
+    return {"says": step.sentence, "seen": [seen_entry(scenario, *seen, pictures) for seen in step.seen]}
+
+
+def scenario_entry(scenario, way, with_steps, pictures=None):
+    verdict = scenario.verdict if scenario.ended else "no result"
+    entry = {"name": scenario.journey, "title": scenario.name, "way": way, "verdict": verdict,
+             "held": scenario.passed, "failed": scenario.failed}
+    if verdict == "skipped":
+        entry["reason"] = scenario.skipped
+    if with_steps:
+        entry["steps"] = [step_entry(scenario, step, pictures) for step in scenario.steps]
+    return entry
+
+
+def document(run, started, with_steps=True, pictures=None):
+    """The run as the document of docs/reference/run.schema.json. The run is settled first."""
+    return {"$schema": SCHEMA, "format": FORMAT, "version": VERSION,
+            "commit": run.commit.removesuffix("+"), "changed_files": run.commit.endswith("+"),
+            "place": run.place, "started": started,
+            "scenarios": [scenario_entry(s, run.way, with_steps, pictures) for s in run.scenarios]}
+
+
+def xml_text(text):
+    return NOT_XML.sub("", text)
+
+
+def output_of(scenario):
+    """The steps and what was seen, as lines of text."""
+    out = []
+    for number, step in enumerate(scenario.steps, 1):
+        out.append(f"{number}. {step.sentence}")
+        out += [f"   {MARK[kind].strip('*')}: {text}" for kind, text in step.seen]
+    return "\n".join(out)
+
+
+def first_broken(scenario):
+    return next(text for step in scenario.steps for kind, text in step.seen if kind == BROKEN)
+
+
+def outcome_of(scenario):
+    """The element of a test case that says it did not pass, and its message; None when it passed."""
+    if not scenario.ended:
+        return "error", "no result"
+    if scenario.verdict == "failed":
+        return "failure", first_broken(scenario)
+    if scenario.verdict == "skipped":
+        return "skipped", scenario.skipped
+    return ("error", EMPTY) if scenario.verdict == EMPTY else None
+
+
+def test_case(suite, scenario, run):
+    name = scenario.journey or scenario.name
+    name = f"{name} ({run.way})" if run.way else name
+    case = ET.SubElement(suite, "testcase", classname=xml_text(run.place), name=xml_text(name))
+    outcome = outcome_of(scenario)
+    if outcome:
+        ET.SubElement(case, outcome[0], message=xml_text(outcome[1]))
+    ET.SubElement(case, "system-out").text = xml_text(output_of(scenario))
+
+
+def write_junit(run):
+    """The run as JUnit XML. The run is settled first."""
+    outcomes = [outcome[0] for outcome in map(outcome_of, run.scenarios) if outcome]
+    suite = ET.Element("testsuite", name=xml_text(run.place), tests=str(len(run.scenarios)),
+                       failures=str(outcomes.count("failure")), errors=str(outcomes.count("error")),
+                       skipped=str(outcomes.count("skipped")))
+    for scenario in run.scenarios:
+        test_case(suite, scenario, run)
+    ET.indent(suite)
+    return XML_HEAD + ET.tostring(suite, encoding="unicode") + "\n"
 
 
 def run_program(command):
@@ -209,16 +557,70 @@ def ends(keyword, rest, until):
     return keyword == "RESULT" and until is not None and rest.startswith(until + " ")
 
 
-def scenario_lines(port, seconds, until, now=time.monotonic):
+class Camera:
+    """The pictures a device sends between the lines of its scenarios: each is the lines from SCREEN-BEGIN to
+    SCREEN-END, as tools/board_screen.py reads them, before the SCREEN line that says which picture it is.
+    A picture becomes the file <name>-<number>.png in the directory `pictures`; without one nothing is kept."""
+
+    def __init__(self, pictures=None, complain=sys.stderr.write):
+        self.pictures, self.complain = pictures, complain
+        self.journey = ""
+        self.coming = None  # the lines of the picture that is arriving
+        self.sent = None  # the picture that arrived and has no name yet
+
+    def takes(self, line):
+        """Takes a line that is no line of a scenario, when it is part of a picture."""
+        if line.startswith(board_screen.BEGIN):
+            self.coming = [line]
+        elif self.coming is not None:
+            self.coming.append(line)
+            if line.startswith(board_screen.END):
+                self.sent, self.coming = "\n".join(self.coming), None
+
+    def hears(self, keyword, rest):
+        """Takes a line of a scenario: the name its pictures get, or the line that names the picture sent."""
+        self.coming = None  # a picture whose end was lost ends at the scenario's next line
+        if keyword == "JOURNEY":
+            self.journey = rest
+        if keyword != SHOWN:
+            return
+        sent, self.sent = self.sent, None
+        number = rest.partition(" ")[0]
+        if self.pictures and NAME.fullmatch(self.journey) and NUMBER.fullmatch(number):
+            self.keep(sent, f"{self.journey}-{number}.png")
+
+    def keep(self, sent, file):
+        """Writes the picture sent as `file`. A file of that name from an earlier run goes first, so that a
+        picture that did not arrive, or arrived broken, is never shown as an older one."""
+        path = os.path.join(self.pictures, file)
+        if os.path.isfile(path):
+            os.remove(path)
+        if sent is None:
+            self.complain(f"the picture {file} did not arrive\n")
+            return
+        try:
+            picture = board_screen.png_of(*board_screen.decode(sent))
+        except (board_screen.BadScreen, ValueError) as error:
+            self.complain(f"the picture {file} arrived broken: {error}\n")
+            return
+        with open(path, "wb") as out:
+            out.write(picture)
+
+
+def scenario_lines(port, seconds, until, now=time.monotonic, camera=None):
     """The lines of scenarios that a console says within `seconds`, or until the
-    scenario `until` said its result. Every other line is dropped unread."""
+    scenario `until` said its result. A picture between them goes to the camera;
+    every other line is dropped unread."""
+    camera = camera or Camera()
     lines, end = [], now() + seconds
     while now() < end:
         line = port.readline().decode("utf-8", errors="replace").strip()
         keyword, rest = keyword_of(line)
         if keyword is None:
+            camera.takes(line)
             continue
-        lines.append(line[line.find(keyword + " "):])
+        camera.hears(keyword, rest)
+        lines.append(without_prefix(line))
         if ends(keyword, rest, until):
             break
     return lines
@@ -234,25 +636,70 @@ def save(path, text):
 
 
 def all_passed(scenarios):
-    return bool(scenarios) and all(s.verdict == "passed" for s in scenarios)
+    """Whether there is a scenario, and each one passed or was skipped."""
+    return bool(scenarios) and all(s.verdict in ("passed", "skipped") for s in scenarios)
+
+
+def name_the_empty(scenarios):
+    """Says on the error output which scenarios expected nothing."""
+    for s in scenarios:
+        if s.verdict == EMPTY:
+            sys.stderr.write(f"scenario_report.py: {s.name}: {EMPTY}\n")
+
+
+LOG = ".log"
+
+
+def files_of(path):
+    """A file, or the logs of a directory in the order of their names."""
+    if not os.path.isdir(path):
+        return [path]
+    return [os.path.join(path, name) for name in sorted(os.listdir(path)) if name.endswith(LOG)]
 
 
 def lines_of(paths):
     if not paths:
         return sys.stdin.read().splitlines()
     lines = []
-    for path in paths:
+    for path in (file for given in paths for file in files_of(given)):
         with open(path, encoding="utf-8", errors="replace") as file:
             lines += file.read().splitlines()
     return lines
 
 
+def git(directory, *words):
+    """What git says of the tree in `directory`; None when it cannot be asked."""
+    try:
+        said = subprocess.run(["git", "-C", directory, *words], capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    return said.stdout.strip() if said.returncode == 0 else None
+
+
+def commit_of(directory, ask=git):
+    """The short commit of the tree in `directory`, with a `+` when files had changed; empty when unknown."""
+    commit = ask(directory, "rev-parse", "--short", "HEAD")
+    if not commit:
+        return ""
+    return commit + ("+" if ask(directory, "status", "--porcelain", "--untracked-files=no") else "")
+
+
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("files", nargs="*", help="what the scenarios said; the input when none is given")
+    parser.add_argument("files", nargs="*",
+                        help="what the scenarios said: files, or a directory for its .log files; the input when none")
     parser.add_argument("--check", action="store_true", help="exit 1 unless every scenario passed")
     parser.add_argument("--log", help="keep the lines read in this file")
     parser.add_argument("--html", help="write the report as an HTML page to this file")
+    parser.add_argument("--json", help="write the run as a JSON document to this file")
+    parser.add_argument("--without-steps", action="store_true", help="leave the steps out of --json")
+    parser.add_argument("--junit", help="write the run as JUnit XML to this file")
+    parser.add_argument("--pictures", help="the directory of the pictures the scenarios took: the page holds them, "
+                        "and the pictures a device of --port sends are written there")
+    parser.add_argument("--commit", help="the commit of the program, when no RUN line says it")
+    parser.add_argument("--commit-of", help="take --commit from the git tree in this directory")
+    parser.add_argument("--place", help="where the run happened, when no RUN line says it")
+    parser.add_argument("--way", help="how the run differs from the plain one, when no WAY line says it")
     parser.add_argument("--port", help="read the console of the device at this serial port")
     parser.add_argument("--baud", type=int, default=BAUD, help="the speed of --port")
     parser.add_argument("--restart", action="store_true", help="restart the device of --port first")
@@ -271,29 +718,50 @@ def lines_and_status(args):
         with open_port(args.port, args.baud, args.restart) as port:
             if args.send:
                 send_line(port, args.send, args.after)
-            return scenario_lines(port, args.seconds, args.until), 0
+            if args.pictures:
+                os.makedirs(args.pictures, exist_ok=True)
+            return scenario_lines(port, args.seconds, args.until, camera=Camera(args.pictures)), 0
     return lines_of(args.files), 0
 
 
 def main():
     args = arguments()
+    started = started_at()
     lines, status = lines_and_status(args)
     if args.log:
         save(args.log, "".join(line + "\n" for line in lines))
-    scenarios = read(lines)
-    report(scenarios, status, args.html)
+    commit = args.commit or (commit_of(args.commit_of) if args.commit_of else None)
+    run = settle(read_run(lines), commit, args.place, args.way)
+    scenarios = run.scenarios
+    report(scenarios, status, args.html, args.pictures)
+    keep(args, run, started)
     if not said_its_result(scenarios, args.until):
         sys.stdout.write(f"\nThe scenario {args.until} did not say its result.\n")
         status = status or 1
-    return 1 if args.check and (status != 0 or not all_passed(scenarios)) else 0
+    return check(scenarios, status) if args.check else 0
 
 
-def report(scenarios, status, page):
-    sys.stdout.write(write(scenarios))
+def check(scenarios, status):
+    """The exit status that --check asks for."""
+    name_the_empty(scenarios)
+    return 1 if status != 0 or not all_passed(scenarios) else 0
+
+
+def keep(args, run, started):
+    """Writes the run in the forms that other tools read."""
+    if args.json:
+        kept = document(run, started, not args.without_steps, args.pictures)
+        save(args.json, json.dumps(kept, indent=2, ensure_ascii=False) + "\n")
+    if args.junit:
+        save(args.junit, write_junit(run))
+
+
+def report(scenarios, status, page, pictures=None):
+    sys.stdout.write(write(scenarios, pictures))
     if status != 0:
         sys.stdout.write(f"\nThe program ended with status {status}.\n")
     if page:
-        save(page, write_html(scenarios))
+        save(page, write_html(scenarios, pictures))
 
 
 if __name__ == "__main__":
