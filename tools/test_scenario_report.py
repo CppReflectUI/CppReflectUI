@@ -161,6 +161,12 @@ class CommandLine(unittest.TestCase):
     def test_check_passes_when_all_held(self):
         self.assertEqual(self.run_tool("\n".join(RUN[7:]), "--check").returncode, 0)
 
+    def test_check_fails_for_a_scenario_that_expected_nothing_and_names_it(self):
+        done = self.run_tool("SCENARIO idle\nSTEP 1 wait\nRESULT idle 0 passed 0 failed", "--check")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("idle: nothing expected", done.stderr)
+        self.assertIn("| idle | nothing expected | 0 | 0 |", done.stdout)
+
     def test_without_check_the_status_is_zero(self):
         self.assertEqual(self.run_tool("\n".join(RUN)).returncode, 0)
 
@@ -174,7 +180,7 @@ class CommandLine(unittest.TestCase):
                 self.assertIn("PASS ok", file.read())
 
     def test_a_program_that_ends_with_another_status_fails_the_check(self):
-        program = "print('SCENARIO a'); print('RESULT a 0 passed 0 failed'); raise SystemExit(3)"
+        program = "print('SCENARIO a'); print('PASS ok'); print('RESULT a 1 passed 0 failed'); raise SystemExit(3)"
         done = self.run_tool("", "--check", "--run", sys.executable, "-c", program)
         self.assertEqual(done.returncode, 1)
         self.assertIn("status 3", done.stdout)

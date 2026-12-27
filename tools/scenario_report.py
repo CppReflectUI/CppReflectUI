@@ -27,7 +27,8 @@ given): a test build waits for such a line before it runs its scenarios. --html 
 nothing else.
 
 --check makes the exit status 1 when an expectation failed, when a scenario did
-not say its result (also the one of --until), when no scenario was found, or when the program of --run
+not say its result (also the one of --until), when no scenario was found, when a scenario expected
+nothing, or when the program of --run
 ended with another status than 0.
 """
 
@@ -40,6 +41,7 @@ import time
 from dataclasses import dataclass, field
 
 HELD = "PASS"
+EMPTY = "nothing expected"
 BROKEN = "FAIL"
 KEYWORDS = ("SCENARIO", "STEP", HELD, BROKEN, "MEASURE", "RESULT")
 # A keyword as a whole word: at the start of a line or after white space, with a space after it.
@@ -71,7 +73,9 @@ class Scenario:
     def verdict(self):
         if not self.ended:
             return "did not end"
-        return "failed" if self.failed else "passed"
+        if self.failed:
+            return "failed"
+        return "passed" if self.passed else EMPTY
 
     def last_step(self):
         if not self.steps:
@@ -155,7 +159,7 @@ def write(scenarios):
 
 PAGE_STYLE = """body{font:15px/1.5 system-ui,sans-serif;max-width:60em;margin:2em auto;padding:0 1em}
 table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .8em;text-align:left}
-.FAIL,.failed,.did{color:#b00020;font-weight:600}.PASS,.passed{color:#1b6e2e}.MEASURE{color:#555}"""
+.FAIL,.failed,.did,.nothing{color:#b00020;font-weight:600}.PASS,.passed{color:#1b6e2e}.MEASURE{color:#555}"""
 
 
 def html_scenario(scenario):
@@ -245,6 +249,13 @@ def all_passed(scenarios):
     return bool(scenarios) and all(s.verdict == "passed" for s in scenarios)
 
 
+def name_the_empty(scenarios):
+    """Says on the error output which scenarios expected nothing."""
+    for s in scenarios:
+        if s.verdict == EMPTY:
+            sys.stderr.write(f"scenario_report.py: {s.name}: {EMPTY}\n")
+
+
 def lines_of(paths):
     if not paths:
         return sys.stdin.read().splitlines()
@@ -293,7 +304,13 @@ def main():
     if not said_its_result(scenarios, args.until):
         sys.stdout.write(f"\nThe scenario {args.until} did not say its result.\n")
         status = status or 1
-    return 1 if args.check and (status != 0 or not all_passed(scenarios)) else 0
+    return check(scenarios, status) if args.check else 0
+
+
+def check(scenarios, status):
+    """The exit status that --check asks for."""
+    name_the_empty(scenarios)
+    return 1 if status != 0 or not all_passed(scenarios) else 0
 
 
 def report(scenarios, status, page):
