@@ -187,6 +187,280 @@ def document_of(lines, **said):
     return report.document(report.settle(report.read_run(lines), **said), report.started_at(noon))
 
 
+# A scenario that took two pictures: what its second step left, and where an expectation did not hold.
+PICTURED = ["SCENARIO A pull of the grid", "JOURNEY launcher_pull", "STEP 1 Look at the face", "PASS The face shows the time",
+            "SCREEN 1 step", "STEP 2 Pull the grid", "FAIL MAP is at the centre", "SCREEN 2 failure",
+            "RESULT A pull of the grid 1 passed 1 failed"]
+# The bytes of a file that stands for a picture: the report reads no pixel of it.
+PNG = b"\x89PNG\r\n\x1a\n<not a picture>"
+
+
+class Pictures(unittest.TestCase):
+    def kept(self, folder, *names):
+        for name in names:
+            with open(os.path.join(folder, name), "wb") as file:
+                file.write(PNG)
+        return folder
+
+    def test_a_picture_belongs_to_the_step_it_was_taken_in(self):
+        (pull,) = report.read(PICTURED)
+        self.assertEqual(pull.steps[0].seen, [("PASS", "The face shows the time"), ("SCREEN", "1 step")])
+        self.assertEqual(pull.steps[1].seen, [("FAIL", "MAP is at the centre"), ("SCREEN", "2 failure")])
+        self.assertEqual((pull.passed, pull.failed), (1, 1))
+
+    def test_a_picture_is_named_by_the_scenario_and_its_number(self):
+        (pull,) = report.read(PICTURED)
+        with tempfile.TemporaryDirectory() as folder:
+            self.kept(folder, "launcher_pull-2.png")
+            there = report.picture_of(pull, "2 failure", folder)
+            self.assertEqual((there.number, there.why, there.file), (2, "failure", "launcher_pull-2.png"))
+            self.assertEqual(there.path, os.path.join(folder, "launcher_pull-2.png"))
+            self.assertEqual(report.picture_of(pull, "1 step", folder).path, "")  # no such file
+        self.assertEqual(report.picture_of(pull, "1 step", None).path, "")
+
+    def test_a_scenario_without_a_name_has_no_picture_file(self):
+        (unnamed,) = report.read([line for line in PICTURED if not line.startswith("JOURNEY")])
+        with tempfile.TemporaryDirectory() as folder:
+            self.kept(folder, "-1.png")
+            self.assertEqual(report.picture_of(unnamed, "1 step", folder).file, "")
+
+    def test_a_name_that_is_a_path_names_no_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            inside = os.path.join(folder, "pictures")
+            os.mkdir(inside)
+            self.kept(folder, "secret-1.png")
+            for name in ("../secret", os.path.join(folder, "secret"), "a/b", "..", "a b", ""):
+                (odd,) = report.read(["SCENARIO odd", f"JOURNEY {name}", "STEP 1 Look", "SCREEN 1 step"])
+                there = report.picture_of(odd, "1 step", inside)
+                self.assertEqual((there.file, there.path), ("", ""), name)
+                self.assertNotIn("<img", report.write_html([odd], inside))
+
+    def test_a_line_of_another_form_is_a_picture_that_was_not_kept(self):
+        (pull,) = report.read(PICTURED)
+        odd = report.picture_of(pull, "soon", None)
+        self.assertEqual((odd.number, odd.file, odd.path, odd.caption), (0, "", "", "the screen"))
+
+    def test_the_markdown_report_links_a_picture_and_says_when_none_was_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.kept(folder, "launcher_pull-1.png")
+            text = report.write(report.read(PICTURED), folder)
+            link = os.path.join(folder, "launcher_pull-1.png")
+            self.assertIn(f"   - the screen as the step left it: ![picture 1]({link})", text)
+            self.assertIn("   - the screen where it did not hold: picture 2, not kept", text)
+        self.assertIn("   - the screen as the step left it: picture 1, not kept", report.write(report.read(PICTURED)))
+
+    def test_the_html_page_holds_its_pictures(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.kept(folder, "launcher_pull-1.png", "launcher_pull-2.png")
+            page = report.write_html(report.read(PICTURED), folder)
+        data = report.base64.b64encode(PNG).decode("ascii")
+        self.assertEqual(page.count(f"src='data:image/png;base64,{data}'"), 2)
+        self.assertIn("<figure class='step'>", page)
+        self.assertIn("<figure class='failure'>", page)
+        self.assertIn("<figcaption>the screen where it did not hold</figcaption>", page)
+        self.assertNotIn(folder, page)  # no link to a file: the page needs no other
+
+    def a_png(self, level, rows=b"\x00" + bytes(4 * 8)):
+        """A picture of 8 pixels in a row, as many rows as `rows` holds, compressed at `level`."""
+        header = report.struct.pack(">IIBBBBB", 8, len(rows) // 33, 8, 6, 0, 0, 0)
+        return report.PNG_SIGNATURE + b"".join(
+            report.png_chunk(kind, data) for kind, data in
+            ((b"IHDR", header), (b"tEXt", b"a\x00b"), (b"IDAT", report.zlib.compress(rows, level)), (b"IEND", b"")))
+
+    def test_a_picture_in_the_page_is_compressed_again_and_is_the_same_picture(self):
+        rows = (b"\x00" + bytes(range(32))) * 64
+        loose = self.a_png(0, rows)
+        tight = report.smaller(loose)
+        self.assertLess(len(tight), len(loose) // 4)
+        chunks = list(report.png_chunks(tight))
+        self.assertEqual([kind for kind, _ in chunks], [b"IHDR", b"tEXt", b"IDAT", b"IEND"])
+        self.assertEqual(chunks[:2], list(report.png_chunks(loose))[:2])
+        self.assertEqual(report.zlib.decompress(chunks[2][1]), rows)
+
+    def test_a_picture_of_several_data_chunks_is_joined(self):
+        rows = (b"\x00" + bytes(range(32))) * 64
+        data = report.zlib.compress(rows, 0)
+        half = len(data) // 2
+        file = report.PNG_SIGNATURE + report.png_chunk(b"IDAT", data[:half]) + report.png_chunk(b"IDAT", data[half:])
+        (only,) = [d for kind, d in report.png_chunks(report.smaller(file)) if kind == b"IDAT"]
+        self.assertEqual(report.zlib.decompress(only), rows)
+
+    def test_what_cannot_be_made_smaller_is_left_as_it_is(self):
+        tight = self.a_png(9)
+        self.assertEqual(report.smaller(tight), tight)  # compressed already
+        self.assertEqual(report.smaller(PNG), PNG)  # the signature of a PNG and no chunk: it is cut
+        self.assertEqual(report.smaller(b"GIF89a"), b"GIF89a")
+        cut = self.a_png(0)[:-6]
+        self.assertEqual(report.smaller(cut), cut)
+        short = report.PNG_SIGNATURE + b"\x00\x00"
+        self.assertEqual(report.smaller(short), short)
+        bad = report.PNG_SIGNATURE + report.png_chunk(b"IDAT", b"no zlib stream")
+        self.assertEqual(report.smaller(bad), bad)
+
+    def test_the_html_page_says_when_a_picture_was_not_kept(self):
+        page = report.write_html(report.read(PICTURED))
+        self.assertIn("<li class='SCREEN'>the screen as the step left it: picture 1, not kept</li>", page)
+        self.assertNotIn("<img", page)
+
+    def test_the_document_names_a_picture_by_its_file_and_its_hash(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.kept(folder, "launcher_pull-2.png")
+            kept = report.document(report.settle(report.read_run(PICTURED)), "2026-12-27T10:00:00Z", True, folder)
+        first, second = (step["seen"][-1] for step in kept["scenarios"][0]["steps"])
+        self.assertEqual(first, {"kind": "screen", "number": 1, "why": "step"})
+        self.assertEqual(second, {"kind": "screen", "number": 2, "why": "failure", "file": "launcher_pull-2.png",
+                                  "sha256": report.hashlib.sha256(PNG).hexdigest()})
+        with open(SCHEMA_FILE, encoding="utf-8") as file:
+            self.assertEqual(faults(kept, json.load(file)), [])
+
+    def test_the_junit_output_says_that_a_picture_was_taken(self):
+        self.assertIn("   picture: 2 failure", report.output_of(report.read(PICTURED)[0]))
+
+    def test_a_picture_line_is_taken_from_a_console(self):
+        said = ["I (1) run: " + line for line in PICTURED]
+        self.assertEqual(report.scenario_lines(Console(said), 100, None, Clock()), PICTURED)
+
+    def test_the_command_line_takes_the_directory_of_the_pictures(self):
+        tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenario_report.py")
+        with tempfile.TemporaryDirectory() as folder:
+            self.kept(folder, "launcher_pull-1.png", "launcher_pull-2.png")
+            log = os.path.join(folder, "run.log")
+            with open(log, "w", encoding="utf-8") as file:
+                file.write("\n".join(PICTURED) + "\n")
+            page, kept = os.path.join(folder, "page.html"), os.path.join(folder, "run.json")
+            done = subprocess.run([sys.executable, tool, "--pictures", folder, "--html", page, "--json", kept, log],
+                                  capture_output=True, text=True, check=True)
+            self.assertIn("![picture 2]", done.stdout)
+            with open(page, encoding="utf-8") as file:
+                self.assertEqual(file.read().count("<img"), 2)
+            with open(kept, encoding="utf-8") as file:
+                seen = json.load(file)["scenarios"][0]["steps"][1]["seen"]
+            self.assertEqual(seen[-1]["file"], "launcher_pull-2.png")
+
+
+# What a device says for a journey with two pictures: each picture before the line that names it. The screen
+# is two pixels in a row, a red one and a blue one, as runs of equal pixels.
+SENT = ["SCENARIO A pull of the grid", "JOURNEY launcher_pull", "STEP 1 Look at the face",
+        "SCREEN-BEGIN 2 1", "0001F8000001001F", "SCREEN-END 2", "SCREEN 1 step",
+        "STEP 2 Pull the grid", "FAIL MAP is at the centre",
+        "", "SCREEN-BEGIN 2 1", "I (9) wifi: a line of the log", "0001F8000001001F", "SCREEN-END 2", "SCREEN 2 failure",
+        "RESULT A pull of the grid 0 passed 1 failed"]
+
+
+class DevicePictures(unittest.TestCase):
+    def heard(self, said, folder, complaints=None):
+        complain = (complaints if complaints is not None else []).append
+        camera = report.Camera(folder, complain)
+        lines = report.scenario_lines(Console(said), 100, None, Clock(), camera)
+        return lines, sorted(os.listdir(folder))
+
+    def test_a_picture_becomes_the_file_its_line_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            lines, files = self.heard(SENT[:8], folder)
+            self.assertEqual(lines, ["SCENARIO A pull of the grid", "JOURNEY launcher_pull", "STEP 1 Look at the face",
+                                     "SCREEN 1 step", "STEP 2 Pull the grid"])
+            self.assertEqual(files, ["launcher_pull-1.png"])
+            with open(os.path.join(folder, files[0]), "rb") as file:
+                picture = file.read()
+        (rows,) = [d for kind, d in report.png_chunks(picture) if kind == b"IDAT"]
+        self.assertEqual(report.zlib.decompress(rows), b"\x00\xff\x00\x00\x00\x00\xff")
+
+    def test_a_broken_picture_is_said_and_not_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            complaints = []
+            lines, files = self.heard(SENT, folder, complaints)
+            self.assertEqual(files, ["launcher_pull-1.png"])
+            self.assertEqual(len(complaints), 1)
+            self.assertIn("the picture launcher_pull-2.png arrived broken", complaints[0])
+            self.assertEqual([line for line in lines if line.startswith("SCREEN")], ["SCREEN 1 step", "SCREEN 2 failure"])
+            report_of = report.write(report.read(lines), folder)
+            self.assertIn("the screen where it did not hold: picture 2, not kept", report_of)
+
+    def test_a_picture_whose_end_was_lost_takes_no_line_of_the_scenario(self):
+        said = SENT[:5] + SENT[6:8] + ["SCREEN-BEGIN 2 1", "0001F8000001001F", "SCREEN-END 2", "SCREEN 2 step"]
+        with tempfile.TemporaryDirectory() as folder:
+            lines, files = self.heard(said, folder)
+            self.assertEqual(lines[3:], ["SCREEN 1 step", "STEP 2 Pull the grid", "SCREEN 2 step"])
+            self.assertEqual(files, ["launcher_pull-2.png"])  # the first has no end: it names no file
+
+    def test_a_picture_with_no_name_or_no_directory_is_not_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for said in ([SENT[0], *SENT[2:7]], [SENT[0], "JOURNEY ../outside", *SENT[2:7]],
+                         [*SENT[:6], "SCREEN first step"], [*SENT[:3], "SCREEN 1 step"]):
+                self.assertEqual(self.heard(said, folder)[1], [], said)
+            camera = report.Camera()
+            self.assertEqual(report.scenario_lines(Console(SENT[:7]), 100, None, Clock(), camera)[-1], "SCREEN 1 step")
+            self.assertEqual(os.listdir(folder), [])
+
+    def test_a_picture_is_used_once(self):
+        said = [*SENT[:7], "SCREEN 2 step"]
+        with tempfile.TemporaryDirectory() as folder:
+            complaints = []
+            self.assertEqual(self.heard(said, folder, complaints)[1], ["launcher_pull-1.png"])
+            self.assertEqual(complaints, ["the picture launcher_pull-2.png did not arrive\n"])
+
+    def test_a_picture_of_an_earlier_run_is_never_shown_for_one_that_did_not_come(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("launcher_pull-1.png", "launcher_pull-2.png", "launcher_pull-3.png"):
+                with open(os.path.join(folder, name), "wb") as file:
+                    file.write(b"of an earlier run")
+            said = [*SENT, "SCREEN 9 step"]  # 1 arrives, 2 arrives broken, 9 was never sent; 3 is not named
+            self.assertEqual(self.heard(said, folder, [])[1], ["launcher_pull-1.png", "launcher_pull-3.png"])
+            with open(os.path.join(folder, "launcher_pull-1.png"), "rb") as file:
+                self.assertTrue(file.read().startswith(report.PNG_SIGNATURE))
+
+    def test_a_number_that_is_no_plain_digit_names_nothing(self):
+        (pull,) = report.read(PICTURED)
+        for number in ("\u00b2", "\u0663", "1.5", "-1", ""):
+            odd = report.picture_of(pull, f"{number} step", None)
+            self.assertEqual((odd.number, odd.file), (0, ""), number)
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(self.heard([*SENT[:6], "SCREEN \u00b2 step"], folder)[1], [])
+
+
+class Sources(unittest.TestCase):
+    def test_a_directory_is_its_logs_in_the_order_of_their_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, title in (("b.log", "second"), ("a.log", "first"), ("c.txt", "no log")):
+                with open(os.path.join(folder, name), "w", encoding="utf-8") as file:
+                    file.write(f"SCENARIO {title}\nRESULT {title} 0 passed 0 failed\n")
+            os.mkdir(os.path.join(folder, "inner.log"))
+            names = [os.path.basename(path) for path in report.files_of(folder)]
+            self.assertEqual(names, ["a.log", "b.log", "inner.log"])
+            os.rmdir(os.path.join(folder, "inner.log"))
+            single = os.path.join(folder, "c.txt")
+            self.assertEqual(report.files_of(single), [single])
+            titles = [s.name for s in report.read(report.lines_of([folder, single]))]
+            self.assertEqual(titles, ["first", "second", "no log"])
+
+    def test_the_commit_of_a_tree_says_when_files_had_changed(self):
+        clean = {"rev-parse": "6f9b21d8", "status": ""}
+        changed = {"rev-parse": "6f9b21d8", "status": " M file"}
+        self.assertEqual(report.commit_of(".", lambda _, word, *rest: clean[word]), "6f9b21d8")
+        self.assertEqual(report.commit_of(".", lambda _, word, *rest: changed[word]), "6f9b21d8+")
+        self.assertEqual(report.commit_of(".", lambda *_: None), "")
+
+    def test_a_directory_that_is_no_tree_has_no_commit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(report.git(os.path.join(folder, "none"), "rev-parse", "--short", "HEAD"))
+
+    def test_a_tree_says_its_commit_and_whether_files_changed(self):
+        # A tree of its own: the checkout of the tests may be one git refuses to read, as in a container.
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*words):
+                subprocess.run(["git", "-C", folder, "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                                "-c", "commit.gpgsign=false", *words], check=True, capture_output=True)
+            git("init", "-q")
+            with open(os.path.join(folder, "file"), "w", encoding="utf-8") as file:
+                file.write("first\n")
+            git("add", "file")
+            git("commit", "-q", "-m", "first")
+            self.assertRegex(report.commit_of(folder), r"^[0-9a-f]{7,}$")
+            with open(os.path.join(folder, "file"), "w", encoding="utf-8") as file:
+                file.write("changed\n")
+            self.assertRegex(report.commit_of(folder), r"^[0-9a-f]{7,}\+$")
+
+
 class Document(unittest.TestCase):
     def test_the_time_is_written_in_utc(self):
         self.assertEqual(report.started_at(noon), "2026-12-27T10:08:55Z")

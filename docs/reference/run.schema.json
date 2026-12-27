@@ -40,7 +40,11 @@
                     "type": "object",
                     "required": ["kind"],
                     "properties": {
-                      "kind": {"enum": ["expected", "measured"]},
+                      "kind": {"enum": ["expected", "measured", "screen"]},
+                      "number": {"type": "integer", "description": "Of screen: the picture's number in its scenario, from 1."},
+                      "why": {"type": "string", "description": "Of screen: step for the screen as the step left it, failure for the screen where an expectation did not hold."},
+                      "file": {"type": "string", "description": "Of screen: the name of the picture's file, <name>-<number>.png. Left out when the run kept no file."},
+                      "sha256": {"type": "string", "description": "Of screen: the SHA-256 of the file's bytes, in hexadecimal. Left out with the file."},
                       "says": {"type": "string", "description": "Of expected: what the user must see."},
                       "held": {"type": "boolean", "description": "Of expected: whether it held."},
                       "name": {"type": "string", "description": "Of measured: what was measured. The whole line when it holds no whole number, such as a cut one."},
