@@ -46,12 +46,19 @@ add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenario
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   set(runs ${CMAKE_CURRENT_BINARY_DIR}/scenario_runs)
-  file(MAKE_DIRECTORY ${runs})
+  file(MAKE_DIRECTORY ${runs}/at_a_device_frame)
+  # Each takes a picture of the screen as a step left it, and the report after them holds the pictures:
+  # scenario_report/report.html in this directory of the build.
+  set(reported)
   foreach(scenario ${scenarios})
     add_test(NAME watch_scenario_${scenario}
              COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
-                     --log ${runs}/${scenario}.log --run $<TARGET_FILE:watch_scenarios> ${scenario})
+                     --log ${runs}/${scenario}.log --run $<TARGET_FILE:watch_scenarios>
+                     --pictures ${runs}/pictures ${scenario})
+    list(APPEND reported watch_scenario_${scenario})
   endforeach()
+  cppreflectui_scenario_report(watch_scenarios_report RUNS ${runs} PICTURES ${runs}/pictures
+                               OUT ${CMAKE_CURRENT_BINARY_DIR}/scenario_report AFTER ${reported})
   # The journeys a board runs, with the clock stepping as a board's frames do: a wait lasts a frame there,
   # 30 ms and more while the launcher is drawn. The flick is the one that fails with a finger that counts
   # its waits in place of the time.
@@ -60,7 +67,7 @@ if(Python3_FOUND)
                    launcher_follows_finger launcher_finger_way launcher_tap launcher_memory)
     add_test(NAME watch_scenario_${scenario}_at_a_device_frame
              COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
-                     --log ${runs}/${scenario}_at_a_device_frame.log --run $<TARGET_FILE:watch_scenarios>
+                     --log ${runs}/at_a_device_frame/${scenario}.log --run $<TARGET_FILE:watch_scenarios>
                      --frame ${a_device_frame} ${scenario})
   endforeach()
   # A restart: two processes with one file of settings between them, the second after the first.

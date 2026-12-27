@@ -14,6 +14,7 @@
 #include "../town.hpp"
 
 #include <crui/keep.hpp>
+#include <crui/png.hpp>
 #include <crui/signal.hpp>
 
 #include <algorithm>
@@ -133,6 +134,26 @@ bool every_text_is_drawn() {
   return !found;
 }
 
+// Where the pictures of the scenarios go, when the run was asked for them (`--pictures`).
+constinit const char* pictures = nullptr;
+
+std::string picture_path(std::string_view name, int picture) {
+  return std::string{pictures} + "/" + std::string{name} + "-" + std::to_string(picture) + ".png";
+}
+
+// The pictures an earlier run of the scenario left go first: a run that takes fewer of them, or cannot
+// write one, must not be shown with an old one.
+void forget_the_pictures(std::string_view name) {
+  if (pictures == nullptr) return;
+  for (int picture = 1; std::remove(picture_path(name, picture).c_str()) == 0;) ++picture;
+}
+
+// The frame as the display left it, as the file <name>-<picture>.png: what the wearer saw at that moment.
+void take_a_picture(std::string_view name, int picture) {
+  if (!crui::write_png(frame, picture_path(name, picture).c_str()))
+    std::printf("no picture could be written\n");
+}
+
 int run(stage on, std::span<const char* const> names) {
   seen           = &on.display;
   const auto all = every_scenario();
@@ -140,7 +161,12 @@ int run(stage on, std::span<const char* const> names) {
   for (const std::string_view name : names) {
     const auto one = std::ranges::find(all, name, &entry::name);
     if (one == all.end()) return 2;
-    crui::scenario s{one->title, &say};
+    forget_the_pictures(one->name);
+    crui::scenario s{
+      one->title,
+      &say,
+      {.name = one->name, .camera = pictures != nullptr ? &take_a_picture : nullptr}
+    };
     s.throughout("Every text on the way is drawn whole", &every_text_is_drawn);
     if (!crui::spawn(one->run(s, on))) return 3;  // belongs to the whole program: it ends itself
     crui::play(on.app, s, tick, most_steps);
@@ -193,6 +219,10 @@ int main(int argc, char** argv) {
   if (args.size() > 1 && std::string_view{args.front()} == "--kept") {
     keeps.emplace(store.emplace(args[1]), watch::kept);  // before the watch starts, as on a board
     args = args.subspan(2);
+  }
+  if (args.size() > 1 && std::string_view{args.front()} == "--pictures") {
+    pictures = args[1];
+    args     = args.subspan(2);
   }
   if (args.size() > 1 && std::string_view{args.front()} == "--frame") {
     tick = {static_cast<std::uint32_t>(std::atoi(args[1]))};
