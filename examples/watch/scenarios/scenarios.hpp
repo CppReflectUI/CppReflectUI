@@ -45,10 +45,8 @@ struct entry {
   crui::task<> (*run)(crui::scenario&, stage);
 };
 
-// The journeys, each in a file of its own.
+// The journeys that are no crui::journey yet (journeys.hpp), each in a file of its own.
 std::span<const entry> face_scenarios();
-std::span<const entry> launcher_scenarios();
-std::span<const entry> launcher_finger_scenarios();
 std::span<const entry> map_scenarios();
 std::span<const entry> map_finger_scenarios();
 std::span<const entry> route_scenarios();
