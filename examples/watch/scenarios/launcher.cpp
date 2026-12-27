@@ -44,7 +44,7 @@ crui::task<> an_application_comes_to_the_centre(crui::scenario& s, stage on) {
   s.done();
 }
 
-crui::task<> a_pull_and_a_flick(crui::scenario& s, stage on) {
+crui::task<> a_pull(crui::scenario& s, stage on) {
   co_await open_the_launcher(s, on, map);
   s.expect("MAP is at the centre", shows(on, "MAP"));
   s.step("Move a finger to the side at the top edge, which is no part of the grid");
@@ -57,6 +57,12 @@ crui::task<> a_pull_and_a_flick(crui::scenario& s, stage on) {
   co_await pull(on, -1, 0);
   s.expect("MAP is at the centre again", shows(on, "MAP"));
   s.expect("The pull opened nothing", nav.current() == screen::applications);
+  s.done();
+}
+
+crui::task<> a_flick(crui::scenario& s, stage on) {
+  co_await open_the_launcher(s, on, map);
+  s.expect("MAP is at the centre", shows(on, "MAP"));
   s.step("Flick the grid to the left");
   co_await flick(on, -1);
   s.expect("A flick goes two tiles on, to AGENDA", shows(on, "AGENDA"));
@@ -89,7 +95,8 @@ crui::task<> open_and_leave(crui::scenario& s, stage on) {
 
 constexpr entry journeys[] = {
   {"launcher_choice", "An application comes to the centre", &an_application_comes_to_the_centre},
-  {"launcher_pull", "A pull and a flick of the grid", &a_pull_and_a_flick},
+  {"launcher_pull", "A pull of the grid", &a_pull},
+  {"launcher_flick", "A flick of the grid", &a_flick},
   {"launcher_open_and_leave", "A press opens the choice and swipes leave", &open_and_leave},
 };
 
