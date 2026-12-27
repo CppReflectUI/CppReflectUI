@@ -8,7 +8,7 @@
 // The finger and the bezel are the scenarios' own: the touch chip is not read, so a hand on the glass
 // changes nothing.
 
-#include "scenarios/scenarios.hpp"
+#include "scenarios/journeys.hpp"
 #include "shell.hpp"
 
 #include <amoled_175.hpp>
@@ -37,11 +37,6 @@ constexpr char go = 'g';
 // How often the program looks whether it was asked.
 constexpr crui::duration asked_every = 100 * ms;
 
-// The journey the board leaves to the desk. Its flick lasts 50 ms from the press to the release, and a frame
-// of the launcher takes 30 to 45 ms on the board while the grid is dragged: the flick took 88 and 107 ms
-// there and reached the launcher at 905 and 666 px a second in place of 2000 (measured 2026-12-27).
-constexpr std::string_view beyond_a_frame = "launcher_flick";
-
 constinit bool asked = false;
 void ask() { asked = true; }
 
@@ -58,18 +53,17 @@ crui::task<> run_the_journeys(stage on) {
   int held = 0;
   int ran  = 0;
   int left = 0;
-  for (const std::span<const entry> journey : {launcher_scenarios(), launcher_finger_scenarios()})
-    for (const entry& one : journey) {
-      if (one.name == beyond_a_frame) {
-        ++left;
-        continue;
-      }
-      crui::scenario s{one.title, &say};
-      co_await one.run(s, on);
-      co_await crui::sleep(at_rest);
-      held += s.succeeded() ? 1 : 0;
-      ++ran;
+  for (const auto& one : crui::traced_journeys<watch::journeys>) {
+    if (!std::string_view{one.desk_only}.empty()) {  // the journey says why it stays on the desk
+      ++left;
+      continue;
     }
+    crui::scenario s{one.title, &say};
+    co_await one.run(s, on);
+    co_await crui::sleep(at_rest);
+    held += s.succeeded() ? 1 : 0;
+    ++ran;
+  }
   crui::scenario all{"the journeys", &say};
   all.step("Every journey of the test build ran on the board");
   all.measure("journeys", ran, "run");

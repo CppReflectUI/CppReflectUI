@@ -1395,6 +1395,8 @@ Each font is drawn by the compiler in one file of its own, with only the charact
 
 `examples/watch/scenarios/` tells the watch as its wearer meets it, in [scenarios](scenarios.md): the face and its swipes, the launcher, the map and its menu, the route and the way back, a message that arrives, the agenda as its day passes, and the player with a scenario in the platform's place.
 Each step is a sentence and so is each expectation, and each scenario is a test of its own, `watch_scenario_<name>`.
+
+What the watch promises its wearer is written down beside them, in `examples/watch/scenarios/journeys.hpp`: each [feature](features.md) with its use cases and edge cases, and each scenario as a journey that names the cases it verifies. A case that no journey verifies stops the build of the scenarios. The applications are declared so far (eight use cases, five edge cases, nine journeys); the other scenarios follow feature by feature.
 The job's page on CI shows the report of a run.
 
 The same journeys run on the board, in a test image of their own (`-DWATCH_SCENARIOS=ON` in `ports/esp32s3_amoled_175/watch`): the scenario sources are the ones of the desk, the clock is real, and the sentences come over the console into the same report.

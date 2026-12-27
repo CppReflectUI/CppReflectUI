@@ -6,6 +6,7 @@
 // and with tests/editor/api_uses.cpp. The test editor_names runs both.
 
 #include <crui/all.hpp>
+#include <crui/features.hpp>
 #include <crui/host.hpp>
 #include <crui/mcp.hpp>
 #include <crui/png.hpp>

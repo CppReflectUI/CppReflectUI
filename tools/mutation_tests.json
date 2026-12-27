@@ -83,6 +83,10 @@
       "targets": "one_of shown",
       "logic": true
     },
+    "include/crui/features.hpp": {
+      "tests": "^features$|fail_features_|fail_journey_|fail_journeys_",
+      "targets": "features"
+    },
     "include/crui/scenario.hpp": {
       "tests": "^scenario$|^fail_track_one_place$|^glyphs$",
       "targets": "scenario glyphs"

@@ -7,7 +7,7 @@
 //
 // One scenario in a process of its own starts from the watch as it starts.
 
-#include "scenarios.hpp"
+#include "journeys.hpp"
 
 #include "../calendar.hpp"
 #include "../messages.hpp"
@@ -28,6 +28,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Every case of the watch's features has a journey, or says why it has none.
+static_assert(crui::every_case_is_verified<watch::features, watch::journeys>());
 
 namespace {
 
@@ -81,10 +84,10 @@ void say(std::string_view line) {
 
 std::vector<entry> every_scenario() {
   std::vector<entry> all;
+  for (const auto& one : crui::traced_journeys<watch::journeys>)
+    all.push_back({one.name, one.title, one.run});
   for (const std::span<const entry> journey :
        {face_scenarios(),
-        launcher_scenarios(),
-        launcher_finger_scenarios(),
         map_scenarios(),
         map_finger_scenarios(),
         route_scenarios(),

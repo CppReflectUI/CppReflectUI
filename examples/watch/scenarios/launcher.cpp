@@ -1,7 +1,7 @@
 // The launcher: the bezel and a finger bring an application to the centre, a press opens it, and a
 // swipe leaves. The one at the centre is the one whose name the wearer reads.
 
-#include "scenarios.hpp"
+#include "journeys.hpp"
 
 #include "../screens/apps.hpp"
 #include "../screens/pages.hpp"
@@ -22,6 +22,8 @@ crui::task<> pull(stage on, int across_by, int down_by) {
 crui::task<> flick(stage on, int across_by) {
   co_await drag(on, {.from = centre, .across_by = across_by, .moves = flick_reads});
 }
+
+}  // namespace
 
 crui::task<> an_application_comes_to_the_centre(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
@@ -92,16 +94,5 @@ crui::task<> open_and_leave(crui::scenario& s, stage on) {
   s.expect("The applications left downward", name.moved().y > 0 && name.one_way());
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"launcher_choice", "An application comes to the centre", &an_application_comes_to_the_centre},
-  {"launcher_pull", "A pull of the grid", &a_pull},
-  {"launcher_flick", "A flick of the grid", &a_flick},
-  {"launcher_open_and_leave", "A press opens the choice and swipes leave", &open_and_leave},
-};
-
-}  // namespace
-
-std::span<const entry> launcher_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios

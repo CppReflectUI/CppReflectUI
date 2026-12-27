@@ -1,6 +1,6 @@
 // The launcher under a finger: it rests, it drags, it taps.
 
-#include "scenarios.hpp"
+#include "journeys.hpp"
 
 #include "../screens/apps.hpp"
 
@@ -39,6 +39,8 @@ crui::task<> glide(stage on, crui::point from, int across_by, int down_by) {
 constexpr int magnitude(int way) { return way < 0 ? -way : way; }
 
 constexpr int middle_x(const crui::area& a) { return a.x + a.width / 2; }
+
+}  // namespace
 
 crui::task<> a_resting_finger_moves_nothing(crui::scenario& s, stage on) {
   co_await open_the_launcher(s, on);
@@ -134,6 +136,8 @@ crui::task<> a_tap_brings_a_tile_to_the_centre(crui::scenario& s, stage on) {
   s.done();
 }
 
+namespace {
+
 crui::task<> there_and_back(stage on) {
   on.finger.press(beside_it);
   co_await crui::sleep(read_time);
@@ -143,6 +147,8 @@ crui::task<> there_and_back(stage on) {
   on.finger.release();
   co_await crui::sleep(at_rest);
 }
+
+}  // namespace
 
 crui::task<> dragging_keeps_no_memory(crui::scenario& s, stage on) {
   co_await open_the_launcher(s, on);
@@ -159,19 +165,5 @@ crui::task<> dragging_keeps_no_memory(crui::scenario& s, stage on) {
   s.expect("The watch uses no more memory than before", on.app.heap().used <= used);
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"launcher_resting_finger", "A resting finger moves nothing", &a_resting_finger_moves_nothing},
-  {"launcher_follows_finger", "The grid follows the finger", &the_grid_follows_the_finger},
-  {"launcher_finger_way",
-   "The grid goes the way of the finger",
-   &the_grid_goes_the_way_of_the_finger},
-  {"launcher_tap", "A tap brings a tile to the centre", &a_tap_brings_a_tile_to_the_centre},
-  {"launcher_memory", "Dragging keeps no memory", &dragging_keeps_no_memory},
-};
-
-}  // namespace
-
-std::span<const entry> launcher_finger_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios

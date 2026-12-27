@@ -28,6 +28,7 @@
 #include <crui/repeat.hpp>
 #include <crui/resolver.hpp>
 #include <crui/runtime.hpp>
+#include <crui/features.hpp>
 #include <crui/scenario.hpp>
 #include <crui/scaled_font.hpp>
 #include <crui/shown.hpp>
@@ -1175,5 +1176,41 @@ namespace api_uses {
 
 constexpr auto split_picture = crui::image({.src = crui::image_of<"dot">});
 static_assert(std::same_as<decltype(crui::image_of<"dot">), const lv_image_dsc_t* const>);  // C API
+
+}  // namespace api_uses
+
+// The features of a program and the journeys that verify them.
+namespace api_uses {
+
+struct traced_features {
+  struct basket {
+    static constexpr crui::feature about{.title = "The basket", .tells = "What the buyer has chosen."};
+    static constexpr crui::use_case add{.says = "A tap on a thing puts it into the basket"};
+    static constexpr crui::edge_case empty{.says = "An empty basket says so"};
+    static constexpr crui::use_case smell{.says = "The buyer smells the coffee",
+                                          .proof = crui::unverified<"needs a nose">};
+  };
+};
+
+inline void a_sale() {}
+
+struct traced_runs {
+  static constexpr crui::journey<&a_sale, traced_features::basket::add> sale{.title = "A sale"};
+  static constexpr crui::journey<&a_sale, traced_features::basket::empty> nothing{
+    .title = "Nothing chosen", .place = crui::on_desk<"needs a clock that is moved in steps">};
+};
+
+static_assert(crui::every_case_is_verified<traced_features, traced_runs>());
+static_assert(std::same_as<decltype(crui::traced_cases<traced_features>), const std::span<const crui::traced_case>>);
+static_assert(std::same_as<decltype(crui::traced_journeys<traced_runs>[0].name), const char*>);
+static_assert(std::same_as<decltype(crui::traced_journeys<traced_runs>[0].desk_only), const char*>);
+inline void run_the_first() { crui::traced_journey<void (*)()>{"sale", "A sale", &a_sale, ""}.run(); }
+static_assert(std::same_as<
+  decltype(crui::traced_links<traced_features, traced_runs>), const std::span<const crui::traced_link>
+>);
+static_assert(std::same_as<decltype(traced_runs::sale.title), crui::sentence>);
+static_assert(std::same_as<decltype(traced_runs::nothing.place), crui::journey_place>);
+static_assert(std::same_as<decltype(traced_features::basket::smell.proof), crui::case_proof>);
+static_assert(traced_runs::sale.run == &a_sale && crui::sentence{"four"}.view().size() == 4);
 
 }  // namespace api_uses
