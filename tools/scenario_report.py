@@ -26,6 +26,7 @@ The first RUN and the first WAY of the lines read hold for all of them.
     scenario_report.py --html report.html run.log
     scenario_report.py --json run.json --commit 6f9b21d8+ --place desk run.log
     scenario_report.py --json evidence.json --without-steps run.log
+    scenario_report.py --junit junit.xml run.log
 
     scenario_report.py --check --port /dev/cu.usbmodem101 --restart --until start
     scenario_report.py --check --port /dev/cu.usbmodem101 --restart --send g --seconds 300 --until "the journeys"
@@ -46,6 +47,8 @@ nothing else.
 docs/reference/run.schema.json; --without-steps leaves the steps out of it.
 --commit, --place and --way say what the lines of the run do not: a RUN or WAY
 line beats the option. With neither, the commit is empty and the place "desk".
+--junit writes the run as JUnit XML: one test suite named by the place, one test
+case for each scenario.
 
 --check makes the exit status 1 when an expectation failed, when a scenario did
 not say its result (also the one of --until), when no scenario was found, when a scenario expected
@@ -60,6 +63,7 @@ import re
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -70,6 +74,10 @@ DESK = "desk"  # where a run that says no place happened
 UTC_FORM = "%Y-%m-%dT%H:%M:%SZ"
 # A measured line: a name of any words, a whole number, and the unit after it.
 MEASURED = re.compile(r"(.*\S)\s+(-?\d+)(?:\s+(\D+))?")
+
+# What XML 1.0 cannot hold, such as the escape of a console's colour.
+NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+XML_HEAD = '<?xml version="1.0" encoding="utf-8"?>\n'
 
 HELD = "PASS"
 EMPTY = "nothing expected"
@@ -336,6 +344,56 @@ def document(run, started, with_steps=True):
             "scenarios": [scenario_entry(s, run.way, with_steps) for s in run.scenarios]}
 
 
+def xml_text(text):
+    return NOT_XML.sub("", text)
+
+
+def output_of(scenario):
+    """The steps and what was seen, as lines of text."""
+    out = []
+    for number, step in enumerate(scenario.steps, 1):
+        out.append(f"{number}. {step.sentence}")
+        out += [f"   {MARK[kind].strip('*')}: {text}" for kind, text in step.seen]
+    return "\n".join(out)
+
+
+def first_broken(scenario):
+    return next(text for step in scenario.steps for kind, text in step.seen if kind == BROKEN)
+
+
+def outcome_of(scenario):
+    """The element of a test case that says it did not pass, and its message; None when it passed."""
+    if not scenario.ended:
+        return "error", "no result"
+    if scenario.verdict == "failed":
+        return "failure", first_broken(scenario)
+    if scenario.verdict == "skipped":
+        return "skipped", scenario.skipped
+    return ("error", EMPTY) if scenario.verdict == EMPTY else None
+
+
+def test_case(suite, scenario, run):
+    name = scenario.journey or scenario.name
+    name = f"{name} ({run.way})" if run.way else name
+    case = ET.SubElement(suite, "testcase", classname=xml_text(run.place), name=xml_text(name))
+    outcome = outcome_of(scenario)
+    if outcome:
+        ET.SubElement(case, outcome[0], message=xml_text(outcome[1]))
+    ET.SubElement(case, "system-out").text = xml_text(output_of(scenario))
+
+
+def write_junit(run):
+    """The run as JUnit XML. The run is settled first."""
+    outcomes = [outcome[0] for outcome in map(outcome_of, run.scenarios) if outcome]
+    suite = ET.Element("testsuite", name=xml_text(run.place), tests=str(len(run.scenarios)),
+                       failures=str(outcomes.count("failure")), errors=str(outcomes.count("error")),
+                       skipped=str(outcomes.count("skipped")))
+    for scenario in run.scenarios:
+        test_case(suite, scenario, run)
+    ET.indent(suite)
+    return XML_HEAD + ET.tostring(suite, encoding="unicode") + "\n"
+
+
 def run_program(command):
     """What the program printed, and its exit status."""
     done = subprocess.run(command, stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
@@ -424,6 +482,7 @@ def arguments():
     parser.add_argument("--html", help="write the report as an HTML page to this file")
     parser.add_argument("--json", help="write the run as a JSON document to this file")
     parser.add_argument("--without-steps", action="store_true", help="leave the steps out of --json")
+    parser.add_argument("--junit", help="write the run as JUnit XML to this file")
     parser.add_argument("--commit", help="the commit of the program, when no RUN line says it")
     parser.add_argument("--place", help="where the run happened, when no RUN line says it")
     parser.add_argument("--way", help="how the run differs from the plain one, when no WAY line says it")
@@ -476,6 +535,8 @@ def keep(args, run, started):
     if args.json:
         kept = document(run, started, not args.without_steps)
         save(args.json, json.dumps(kept, indent=2, ensure_ascii=False) + "\n")
+    if args.junit:
+        save(args.junit, write_junit(run))
 
 
 def report(scenarios, status, page):

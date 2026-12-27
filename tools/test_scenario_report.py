@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -254,6 +255,39 @@ class Document(unittest.TestCase):
         self.assertEqual(len(faults(kept, schema_of_a_run())), 3)
 
 
+def suite_of(lines, **said):
+    return ET.fromstring(report.write_junit(report.settle(report.read_run(lines), **said)).encode("utf-8"))
+
+
+class JUnit(unittest.TestCase):
+    def test_one_suite_named_by_the_place_and_one_case_for_each_scenario(self):
+        suite = suite_of([*SKIPPED, *RUN, "SCENARIO idle", "RESULT idle 0 passed 0 failed", "SCENARIO cut"])
+        self.assertEqual({k: suite.get(k) for k in ("name", "tests", "failures", "errors", "skipped")},
+                         {"name": "esp32s3_amoled_175", "tests": "5", "failures": "1", "errors": "2", "skipped": "1"})
+        self.assertEqual([(c.get("classname"), c.get("name")) for c in suite][:2],
+                         [("esp32s3_amoled_175", "launcher_flick (frame 30 ms)"),
+                          ("esp32s3_amoled_175", "a tap (frame 30 ms)")])
+
+    def test_what_did_not_pass_says_why(self):
+        suite = suite_of([*SKIPPED, *RUN, "SCENARIO idle", "RESULT idle 0 passed 0 failed", "SCENARIO cut"])
+        said = [[(e.tag, e.get("message")) for e in case if e.tag != "system-out"] for case in suite]
+        self.assertEqual(said, [[("skipped", "a frame takes <too> long")],
+                                [("failure", "The button heard two clicks")], [],
+                                [("error", "nothing expected")], [("error", "no result")]])
+
+    def test_the_steps_are_the_output_of_the_case(self):
+        tap = suite_of(RUN)[0]
+        self.assertEqual(tap.get("name"), "a tap")
+        self.assertEqual(tap.findtext("system-out").splitlines()[:3],
+                         ["1. Tap the button", "   held: The button heard one click",
+                          "   did not hold: The button heard two clicks"])
+
+    def test_what_xml_cannot_hold_is_left_out(self):
+        (case,) = suite_of(["SCENARIO a\x1b[0m", "FAIL red\x00 <&>", "RESULT a 0 passed 1 failed"])
+        self.assertEqual(case.get("name"), "a[0m")
+        self.assertEqual(case.find("failure").get("message"), "red <&>")
+
+
 class Console:
     """A device's console that says the given lines, then nothing."""
 
@@ -383,6 +417,13 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn("steps", evidence["scenarios"][0])
         self.assertEqual(faults(evidence, schema_of_a_run()), [])
         self.assertEqual((done.returncode, done.stderr), (0, ""))
+
+    def test_junit_is_written_to_its_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "junit.xml")
+            done = self.run_tool("\n".join(RUN), "--junit", path, "--place", "board")
+            suite = ET.parse(path).getroot()
+        self.assertEqual((done.returncode, suite.tag, suite.get("name"), len(suite)), (0, "testsuite", "board", 2))
 
     def test_the_html_page_is_written_with_its_text_escaped(self):
         with tempfile.TemporaryDirectory() as folder:
