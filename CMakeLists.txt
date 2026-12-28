@@ -33,6 +33,7 @@ include(cmake/check_fonts.cmake)
 include(cmake/forbid_text.cmake)
 include(cmake/check_allocations.cmake)
 include(cmake/scenario_report.cmake)
+include(cmake/features.cmake)
 
 add_library(cppreflectui INTERFACE)
 add_library(cppreflectui::cppreflectui ALIAS cppreflectui)
