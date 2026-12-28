@@ -48,6 +48,8 @@ constexpr int most_steps      = 100000;  // a thousand seconds: a song pauses fo
 // scenario leaves no task asleep when the program ends.
 constexpr int settling_steps = 500;
 
+std::span<const std::byte> shown() { return frame.bytes(); }
+
 int pixel(crui::point where) {
   constexpr std::size_t pixel_bytes = 2;
   static_assert(decltype(frame)::stride == watch::across * pixel_bytes);
@@ -234,5 +236,5 @@ int main(int argc, char** argv) {
   watch::set_sample_day();
   watch::set_sample_calendar();
   for (int i = 0; i < 5; ++i) app.advance(tick), app.step();  // past the first refresh
-  return run({app, display, finger, knob, panel, &watch::draw_the_town, &pixel}, args);
+  return run({app, display, finger, knob, panel, &watch::draw_the_town, &pixel, &shown}, args);
 }

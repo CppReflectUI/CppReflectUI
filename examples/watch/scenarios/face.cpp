@@ -228,7 +228,7 @@ crui::task<> the_face_before_anything_is_known(crui::scenario& s, stage on) {
 crui::task<> a_swipe_back_during_a_slide(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   const picture before = picture_of(on);
-  s.expect("There is a picture of the face", !before.empty());
+  s.expect("There is a picture of the face", before.has_value());
   constexpr crui::duration waits[] = {settled, 250 * ms, 200 * ms, 150 * ms, 100 * ms, sliding};
   for (const crui::duration wait : waits) {
     s.step("Swipe left, and right again before the slide is over");

@@ -5,7 +5,6 @@
 
 #include "../screens/pages.hpp"
 
-#include <crui/png.hpp>
 
 #include <chrono>
 
@@ -72,18 +71,18 @@ crui::task<> previous(crui::scenario& s, stage on) {
 crui::task<> louder(crui::scenario& s, stage on) {
   co_await open_the_player(s, on);
   const int before = kept.volume.get().value;
-  const auto quiet = crui::encode_png(on.display.screen());
+  const picture quiet = picture_of(on);
   s.step("Turn the bezel two steps");
   co_await turn(on, 2);
   s.expect(
     "The volume is two steps louder", kept.volume.get().value == before + 2 * volume_step.value
   );
-  s.expect("The face shows it", crui::encode_png(on.display.screen()) != quiet);
+  s.expect("The face shows it", differ(picture_of(on), quiet));
   const music_wishes wished = take_music_wishes();
   s.expect("The track stays", !wished.play && wished.steps == 0 && shows(on, "SLOW RIVER"));
   s.step("Turn it back");
   co_await turn(on, -2);
-  s.expect("The face is as it was", crui::encode_png(on.display.screen()) == quiet);
+  s.expect("The face is as it was", same(picture_of(on), quiet));
   s.done();
 }
 

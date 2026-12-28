@@ -15,7 +15,9 @@
 #include <crui/scenario.hpp>
 #include <crui/touch.hpp>
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -34,6 +36,9 @@ struct stage {
   crui::touch<>& panel;
   void (*write_the_tiles)();  // the platform's part: the tiles of what the map now shows
   int (*pixel)(crui::point);  // the platform's part: a pixel of the screen, as RGB565 packs it
+  // The platform's part: the bytes of the pixels the screen shows now, as its panel got them; empty before
+  // the first frame. They stand until the application's next step.
+  std::span<const std::byte> (*shown)();
 };
 
 // The contrast of the lightest and the darkest pixel of an area of the screen, in tenths, as WCAG 2.2 counts
@@ -103,7 +108,10 @@ crui::task<> tap_on(crui::scenario& s, stage on, std::string_view text);
 // Whether the wearer can read `text` on the screen.
 bool shows(stage on, std::string_view text);
 // The screen as a file of pixels, and whether two show the same.
-using picture = std::vector<std::uint8_t>;
+// What the screen shows, as one number of all its pixels: two pictures are the same when no pixel differs,
+// for all a scenario can tell. It is the panel's own frame, so a device compares what its wearer sees, and
+// keeps no copy of the screen.
+using picture = std::optional<std::uint64_t>;
 picture picture_of(stage on);
 // A screen that gave no picture is like nothing and unlike nothing: neither holds then.
 bool same(const picture& a, const picture& b);

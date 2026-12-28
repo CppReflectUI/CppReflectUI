@@ -131,6 +131,6 @@ extern "C" void app_main() {
   board::when_told(go, &ask);
   board::when_told(go, &ask_for);
   // Belongs to the whole program: it ends when what was asked for has run.
-  crui::spawn(run_what_is_asked({app, *display, finger, knob, fingers, &watch::draw_the_town, &pixel}));
+  crui::spawn(run_what_is_asked({app, *display, finger, knob, fingers, &watch::draw_the_town, &pixel, &board::frame_shown}));
   app.run();
 }

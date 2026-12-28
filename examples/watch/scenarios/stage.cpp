@@ -6,10 +6,11 @@
 #include "../screens/pages.hpp"
 #include "../town.hpp"
 
-#include <crui/png.hpp>
-
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <optional>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -133,14 +134,21 @@ crui::task<> tap_on(crui::scenario& s, stage on, std::string_view text) {
   co_await tap(on, {where.x + where.width / 2, where.y + where.height / 2});
 }
 
+// The hash FNV-1a of 64 bits (Fowler, Noll and Vo): its offset basis and its prime.
+constexpr std::uint64_t sum_of_nothing = 14695981039346656037U;
+constexpr std::uint64_t sum_prime      = 1099511628211U;
+
 picture picture_of(stage on) {
-  auto file = crui::encode_png(on.display.screen());
-  return file ? std::move(*file) : picture{};
+  const std::span<const std::byte> pixels = on.shown();
+  if (pixels.empty()) return std::nullopt;
+  std::uint64_t sum = sum_of_nothing;
+  for (const std::byte one : pixels) sum = (sum ^ std::to_integer<std::uint64_t>(one)) * sum_prime;
+  return sum;
 }
 
-bool same(const picture& a, const picture& b) { return !a.empty() && a == b; }
+bool same(const picture& a, const picture& b) { return a && a == b; }
 
-bool differ(const picture& a, const picture& b) { return !a.empty() && !b.empty() && a != b; }
+bool differ(const picture& a, const picture& b) { return a && b && a != b; }
 
 crui::task<> start_at_the_face(crui::scenario& s, stage on) {
   s.step("Look at the watch face");
