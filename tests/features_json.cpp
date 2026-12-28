@@ -22,12 +22,18 @@ struct features {
     static constexpr crui::feature about{.title = "The till", .tells = "Where the buyer pays."};
     static constexpr crui::use_case pay{.says = "The sum is paid"};
   };
+  struct lamp {
+    static constexpr crui::feature about{
+      .title = "The lamp", .tells = "A lamp over the door.", .chapter = crui::no_chapter<"nobody \"uses\" it">};
+    static constexpr crui::use_case lit{.says = "The lamp is lit while the shop is open"};
+  };
 };
 
 int a_sale(int things) { return things; }
 
 struct journeys {
-  static constexpr crui::journey<&a_sale, features::basket::add, features::till::pay> sale{.title = "A sale"};
+  static constexpr crui::journey<&a_sale, features::basket::add, features::till::pay, features::lamp::lit> sale{
+    .title = "A sale"};
   static constexpr crui::journey<&a_sale, features::basket::empty> nothing{.title = "Nothing chosen"};
   static constexpr crui::journey<&a_sale, features::till::pay> fast_sale{
     .title = "A sale in a hurry", .place = crui::on_desk<"faster than a till's frame">};
@@ -47,10 +53,13 @@ constexpr std::string_view expected = R"({
     ]},
     {"id": "till", "title": "The till", "tells": "Where the buyer pays.", "cases": [
       {"id": "till.pay", "kind": "use", "says": "The sum is paid", "scenarios": ["sale", "fast_sale"]}
+    ]},
+    {"id": "lamp", "title": "The lamp", "tells": "A lamp over the door.", "no_chapter": "nobody \"uses\" it", "cases": [
+      {"id": "lamp.lit", "kind": "use", "says": "The lamp is lit while the shop is open", "scenarios": ["sale"]}
     ]}
   ],
   "scenarios": [
-    {"name": "sale", "title": "A sale", "verifies": ["basket.add", "till.pay"], "board": true},
+    {"name": "sale", "title": "A sale", "verifies": ["basket.add", "till.pay", "lamp.lit"], "board": true},
     {"name": "nothing", "title": "Nothing chosen", "verifies": ["basket.empty"], "board": true},
     {"name": "fast_sale", "title": "A sale in a hurry", "verifies": ["till.pay"], "board": false, "why": "faster than a till's frame"}
   ]

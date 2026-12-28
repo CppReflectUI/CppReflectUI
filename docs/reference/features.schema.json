@@ -18,6 +18,7 @@
           "id": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$", "description": "The name of the feature's struct."},
           "title": {"type": "string"},
           "tells": {"type": "string", "description": "What the feature tells of itself."},
+          "no_chapter": {"type": "string", "description": "Why a manual has no chapter for the feature; only on a feature that has none."},
           "cases": {
             "type": "array",
             "items": {

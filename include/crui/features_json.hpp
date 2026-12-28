@@ -113,8 +113,10 @@ inline std::string case_row(const traced_case& one, std::span<const traced_link>
 // A feature and its cases: `its` are the rows of one feature, which stand together in the table.
 inline std::string feature_row(std::span<const traced_case> its, std::span<const traced_link> links) {
   const traced_case& first = its.front();
+  const std::string_view why{first.no_chapter};
   return "    {" + json_member("id", first.feature) + ", " + json_member("title", first.title) + ", " +
-         json_member("tells", first.tells) + ", \"cases\": [\n" +
+         json_member("tells", first.tells) + (why.empty() ? "" : ", " + json_member("no_chapter", why)) +
+         ", \"cases\": [\n" +
          rows_joined(its, ",\n", [&](const traced_case& one) { return case_row(one, links); }) + "\n    ]}";
 }
 

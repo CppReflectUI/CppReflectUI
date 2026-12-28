@@ -1194,7 +1194,8 @@ namespace api_uses {
 
 struct traced_features {
   struct basket {
-    static constexpr crui::feature about{.title = "The basket", .tells = "What the buyer has chosen."};
+    static constexpr crui::feature about{
+      .title = "The basket", .tells = "What the buyer has chosen.", .chapter = crui::no_chapter<"told at the till">};
     static constexpr crui::use_case add{.says = "A tap on a thing puts it into the basket"};
     static constexpr crui::edge_case empty{.says = "An empty basket says so"};
     static constexpr crui::use_case smell{.says = "The buyer smells the coffee",
@@ -1223,6 +1224,8 @@ static_assert(std::same_as<decltype(crui::features_json<traced_features, traced_
 static_assert(std::same_as<decltype(traced_runs::sale.title), crui::sentence>);
 static_assert(std::same_as<decltype(traced_runs::nothing.place), crui::journey_place>);
 static_assert(std::same_as<decltype(traced_features::basket::smell.proof), crui::case_proof>);
+static_assert(std::same_as<decltype(traced_features::basket::about.chapter), crui::feature_chapter>);
+static_assert(std::same_as<decltype(crui::traced_cases<traced_features>[0].no_chapter), const char*>);
 static_assert(traced_runs::sale.run == &a_sale && crui::sentence{"four"}.view().size() == 4);
 
 }  // namespace api_uses

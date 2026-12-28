@@ -31,10 +31,17 @@ struct sentence {
   constexpr std::string_view view() const { return {text, size}; }
 };
 
+/// Why a manual has no chapter for a feature. Made by crui::no_chapter.
+struct feature_chapter {
+  const char* why  = "";
+  std::size_t size = 0;
+};
+
 /// What a feature is called and what it gives its user, as a manual would say it.
 struct feature {
   sentence title;
   sentence tells;
+  feature_chapter chapter{};
 };
 
 /// Why a case has no journey. Made by crui::unverified.
@@ -61,6 +68,10 @@ struct any_function {
   }
 };
 }  // namespace stub
+
+/// crui::no_chapter<"why">: a manual tells its reader nothing of the feature, and this is why.
+template <stub::reason Why>
+inline constexpr feature_chapter no_chapter{.why = Why.text, .size = sizeof(Why.text) - 1};
 
 /// crui::unverified<"why">: the case is part of the program, and nothing verifies it yet.
 template <stub::reason Why>
@@ -102,6 +113,7 @@ struct traced_case {
   const char* feature;
   const char* title;
   const char* tells;
+  const char* no_chapter;
   const char* name;
   const char* says;
   const char* why;
