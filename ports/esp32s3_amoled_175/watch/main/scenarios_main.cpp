@@ -10,6 +10,7 @@
 
 #include "scenarios/journeys.hpp"
 #include "shell.hpp"
+#include "town.hpp"
 
 #include <amoled_175.hpp>
 #include <crui/crui.hpp>
@@ -54,10 +55,8 @@ void take_a_picture(std::string_view, int) {
   sending_ms += board::since_start().ms - before;
 }
 
-// What this board cannot show a scenario yet: the journeys that are built in ask for none of them.
-void no_tiles() {}
-int no_contrast(crui::area) { return 0; }
-int no_pixel(crui::point) { return 0; }
+// A pixel of what the panel shows. A point the panel has not drawn yet reads as black, which is what it shows.
+int pixel(crui::point where) { return board::pixel_shown(where).value_or(0); }
 
 // Every journey once, each on the watch as the one before left it, and then how many held.
 crui::task<> run_the_journeys(stage on) {
@@ -100,6 +99,6 @@ extern "C" void app_main() {
   if (!watch::start(display->screen())) return;
   board::when_told(go, &ask);
   // Belongs to the whole program: it ends when the journeys have run.
-  crui::spawn(run_the_journeys({app, *display, finger, knob, fingers, &no_tiles, &no_contrast, &no_pixel}));
+  crui::spawn(run_the_journeys({app, *display, finger, knob, fingers, &watch::draw_the_town, &pixel}));
   app.run();
 }

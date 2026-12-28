@@ -33,11 +33,12 @@ struct stage {
   crui::encoder<>& knob;
   crui::touch<>& panel;
   void (*write_the_tiles)();  // the platform's part: the tiles of what the map now shows
-  // The platform's part: the contrast of the lightest and the darkest pixel of an area of the screen, in
-  // tenths, as WCAG 2.2 counts it (45 is 4.5 to 1).
-  int (*contrast_in_tenths)(crui::area);
   int (*pixel)(crui::point);  // the platform's part: a pixel of the screen, as RGB565 packs it
 };
+
+// The contrast of the lightest and the darkest pixel of an area of the screen, in tenths, as WCAG 2.2 counts
+// it (45 is 4.5 to 1).
+int contrast_in_tenths(stage on, crui::area where);
 
 struct entry {
   std::string_view name;  // names the test
