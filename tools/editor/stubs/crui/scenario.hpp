@@ -29,12 +29,14 @@ using scenario_sink = void (*)(std::string_view line);
 
 /// Takes a picture of the screen for the report: the `picture`-th of the scenario called `name`.
 using scenario_screenshot = void (*)(std::string_view name, int picture);
+using scenario_screencast = void (*)(std::string_view name, int look);
 
 /// What a scenario may be given besides its title: a name, and a screenshot function that shows the screen as each
 /// step left it and where an expectation did not hold.
 struct scenario_options {
   std::string_view name{};
   scenario_screenshot screenshot = nullptr;
+  scenario_screencast screencast = nullptr;
 };
 
 /// A test as a task whose steps carry sentences. It says each in a line to `out`.

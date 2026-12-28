@@ -70,6 +70,10 @@ inline constexpr std::size_t most_watched = 4;
 // LVGL's heap, let no time pass), or a scenario with screenshots is another scenario.
 using scenario_screenshot = void (*)(std::string_view name, int picture);
 
+// Keeps the screen for a screencast of the scenario called `name`: called at each look() with the look's
+// number, counted from 1. A host keeps the frame its display drew when it differs from the one before.
+using scenario_screencast = void (*)(std::string_view name, int look);
+
 // What a scenario may be given besides its title.
 struct scenario_options {
   // The scenario's name, which joins its run to the list of a program's journeys: an identifier such as
@@ -78,6 +82,10 @@ struct scenario_options {
   // With it, the scenario shows the screen as each step left it and where an expectation did not hold.
   // A scenario that takes screenshots has a name: they are known by it.
   scenario_screenshot screenshot = nullptr;
+  // Called at each look() with the look's number, counted from 1: for a host that keeps every frame its
+  // display drew, to show the whole scenario as it moved. It must leave the
+  // program as a screenshot does. A scenario that is given it has a name.
+  scenario_screencast screencast = nullptr;
 };
 
 namespace detail {
@@ -121,6 +129,7 @@ class scenario {
   std::array<watched, most_watched> watched_{};
   std::size_t watching_ = 0;
   scenario_options with_{};
+  int looks_ = 0;
   int pictures_ = 0;
   bool shown_   = false;  // a picture was taken, and look() was not called since
   std::uint32_t shown_at_ = 0;  // LVGL's clock at the newest picture
@@ -154,6 +163,7 @@ class scenario {
   scenario(std::string_view title, scenario_sink out, scenario_options with)
     pre(out != nullptr)
     pre(with.screenshot == nullptr || !with.name.empty())
+    pre(with.screencast == nullptr || !with.name.empty())
       : scenario(title, out) {
     with_ = with;
     if (!with_.name.empty()) out_((detail::report_line{} << "JOURNEY " << with_.name).text());
@@ -194,6 +204,7 @@ class scenario {
   // steps its application.
   void look() {
     shown_ = false;  // the application has run since the newest picture
+    if (with_.screencast != nullptr) with_.screencast(with_.name, ++looks_);
     for (std::size_t i = 0; i < watching_; ++i)
       if (!watched_[i].broke) watched_[i].broke = !watched_[i].holds();
   }

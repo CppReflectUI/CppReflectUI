@@ -471,6 +471,23 @@ void a_name_alone_takes_no_picture() {
   check(lines[6] == "PASS It holds" && lines[7] == "RESULT no step 1 passed 0 failed");
 }
 
+// A scenario tells each look with its number, and says no line for it; one with no such hook tells nothing.
+void tells_each_look() {
+  lines.clear();
+  taken.clear();
+  crui::scenario s{"looked at", &keep, {.name = "looked", .screencast = &shot}};
+  s.step("Run");
+  s.look();
+  s.look();
+  s.done();  // looks once more itself, at what was watched throughout
+  check(taken == std::vector<std::string>{"looked 1", "looked 2", "looked 3"});
+  check(lines.size() == 4 && lines[3] == "RESULT looked at 0 passed 0 failed");
+  taken.clear();
+  crui::scenario plain{"plain", &keep, {.name = "plain"}};
+  plain.look();
+  check(taken.empty());
+}
+
 // A scenario that is not run here says why in place of its steps, and has neither passed nor failed.
 void says_that_it_is_skipped() {
   lines.clear();
@@ -555,6 +572,7 @@ int main() {
   a_failure_and_the_step_after_it_are_two_screens();
   the_clock_says_that_the_application_ran(app);
   a_name_alone_takes_no_picture();
+  tells_each_look();
   says_that_it_is_skipped();
   says_the_run();
   a_frame_is_a_picture(app, button);
