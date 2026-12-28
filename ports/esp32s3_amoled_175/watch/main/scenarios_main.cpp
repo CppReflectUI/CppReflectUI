@@ -1,8 +1,11 @@
-// The watch's scenarios on the Waveshare ESP32-S3-Touch-AMOLED-1.75: the journeys of examples/watch/scenarios,
+// The watch's scenarios on the Waveshare ESP32-S3-Touch-AMOLED-1.75: the scenarios of examples/watch/scenarios,
 // unchanged, in real time on the board's panel. The image is a test build (-DWATCH_SCENARIOS=ON), never the
 // watch: it starts no Wi-Fi, no link to a phone, no sound and no card, and keeps no setting.
 //
-// It waits for the line `g` of the console, runs every journey once and says each as a scenario:
+// It waits for a line of the console. `g <name>` runs that one scenario on the watch as it started, which is
+// how a scenario is written: tools/scenario_report.py restarts the board before each.
+//   tools/scenario_report.py --check --port <port> --send g --each <name>...
+// `g` alone runs the journeys of journeys.hpp one after another, each on the watch as the one before left it.
 //   tools/scenario_report.py --check --port <port> --restart --send g --until "the journeys"
 //
 // The finger and the bezel are the scenarios' own: the touch chip is not read, so a hand on the glass
@@ -21,6 +24,7 @@
 #include <crui/task.hpp>
 #include <crui/touch.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <span>
@@ -33,13 +37,19 @@ namespace {
 using namespace crui::units;
 using namespace watch::scenarios;
 
-// The line of the console that starts the journeys.
+// The letter of the console's line that starts the scenarios.
 constexpr char go = 'g';
 // How often the program looks whether it was asked.
 constexpr crui::duration asked_every = 100 * ms;
 
+// What was asked for: every journey in a row, or the one scenario of this name.
 constinit bool asked = false;
+constinit char asked_for[64]{};
 void ask() { asked = true; }
+void ask_for(std::string_view name) {
+  name.copy(asked_for, sizeof asked_for - 1);
+  asked = true;
+}
 
 void say(std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); }
 
@@ -58,9 +68,24 @@ void take_a_picture(std::string_view, int) {
 // A pixel of what the panel shows. A point the panel has not drawn yet reads as black, which is what it shows.
 int pixel(crui::point where) { return board::pixel_shown(where).value_or(0); }
 
+// One scenario on the watch as it started. A name the image does not know fails, so that a list that names
+// a scenario of another build is seen in the report.
+crui::task<> run_one(stage on, std::string_view name) {
+  const auto all = every_scenario();
+  const auto one = std::ranges::find(all, name, &entry::name);
+  if (one == all.end()) {
+    crui::scenario s{name, &say};
+    s.step("Ask the test image for the scenario");
+    s.expect("The test image has a scenario of this name", false);
+    co_return s.done();
+  }
+  if (!one->desk_only.empty()) co_return crui::scenario{one->title, &say, {.name = one->name}}.skipped(one->desk_only);
+  crui::scenario s{one->title, &say, {.name = one->name, .screenshot = &take_a_picture}};
+  co_await one->run(s, on);
+}
+
 // Every journey once, each on the watch as the one before left it, and then how many held.
 crui::task<> run_the_journeys(stage on) {
-  while (!asked) co_await crui::sleep(asked_every);
   int held = 0;
   int ran  = 0;
   int left = 0;
@@ -84,6 +109,12 @@ crui::task<> run_the_journeys(stage on) {
   all.done();
 }
 
+crui::task<> run_what_is_asked(stage on) {
+  while (!asked) co_await crui::sleep(asked_every);
+  if (asked_for[0] != 0) co_return co_await run_one(on, asked_for);
+  co_await run_the_journeys(on);
+}
+
 }  // namespace
 
 // ESP-IDF calls the program here, in a task of its own.
@@ -98,7 +129,8 @@ extern "C" void app_main() {
   static crui::touch fingers{*display};
   if (!watch::start(display->screen())) return;
   board::when_told(go, &ask);
-  // Belongs to the whole program: it ends when the journeys have run.
-  crui::spawn(run_the_journeys({app, *display, finger, knob, fingers, &watch::draw_the_town, &pixel}));
+  board::when_told(go, &ask_for);
+  // Belongs to the whole program: it ends when what was asked for has run.
+  crui::spawn(run_what_is_asked({app, *display, finger, knob, fingers, &watch::draw_the_town, &pixel}));
   app.run();
 }
