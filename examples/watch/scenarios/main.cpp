@@ -230,11 +230,7 @@ int main(int argc, char** argv) {
     if (tick.ms == 0) return 5;
     args = args.subspan(2);
   }
-  if (!watch::start(display.screen())) return 4;
-  watch::receive_samples();
-  watch::set_sample_weather();
-  watch::set_sample_day();
-  watch::set_sample_calendar();
+  if (!start_the_watch(display.screen())) return 4;
   for (int i = 0; i < 5; ++i) app.advance(tick), app.step();  // past the first refresh
   return run({app, display, finger, knob, panel, &watch::draw_the_town, &pixel, &shown}, args);
 }

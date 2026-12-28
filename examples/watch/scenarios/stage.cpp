@@ -2,6 +2,8 @@
 
 #include "scenarios.hpp"
 
+#include "../calendar.hpp"
+#include "../messages.hpp"
 #include "../screens/apps.hpp"
 #include "../screens/pages.hpp"
 #include "../town.hpp"
@@ -149,6 +151,15 @@ picture picture_of(stage on) {
 bool same(const picture& a, const picture& b) { return a && a == b; }
 
 bool differ(const picture& a, const picture& b) { return a && b && a != b; }
+
+bool start_the_watch(crui::obj screen) {
+  if (!watch::start(screen)) return false;
+  receive_samples();
+  set_sample_weather();
+  set_sample_day();
+  set_sample_calendar();
+  return true;
+}
 
 crui::task<> start_at_the_face(crui::scenario& s, stage on) {
   s.step("Look at the watch face");

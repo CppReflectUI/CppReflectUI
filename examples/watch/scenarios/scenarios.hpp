@@ -41,6 +41,10 @@ struct stage {
   std::span<const std::byte> (*shown)();
 };
 
+// The watch as every scenario meets it: started on `screen`, with the sample messages, weather, day and
+// calendar. False when the watch did not start.
+bool start_the_watch(crui::obj screen);
+
 // The contrast of the lightest and the darkest pixel of an area of the screen, in tenths, as WCAG 2.2 counts
 // it (45 is 4.5 to 1).
 int contrast_in_tenths(stage on, crui::area where);

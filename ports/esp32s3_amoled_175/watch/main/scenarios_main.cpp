@@ -127,7 +127,7 @@ extern "C" void app_main() {
   static crui::encoder knob{*display};  // before the widgets: they join its focus order
   static crui::pointer finger{*display};
   static crui::touch fingers{*display};
-  if (!watch::start(display->screen())) return;
+  if (!start_the_watch(display->screen())) return;
   board::when_told(go, &ask);
   board::when_told(go, &ask_for);
   // Belongs to the whole program: it ends when what was asked for has run.
