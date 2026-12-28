@@ -1,0 +1,995 @@
+{
+ "$schema": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/run.schema.json",
+ "format": "cppreflectui.run",
+ "version": 1,
+ "commit": "c8c88ab4",
+ "changed_files": false,
+ "place": "esp32s3_amoled_175",
+ "started": "2026-12-28T19:51:46Z",
+ "scenarios": [
+  {
+   "name": "launcher_choice",
+   "title": "An application comes to the centre",
+   "way": "",
+   "verdict": "passed",
+   "held": 7,
+   "failed": 0,
+   "seconds": {
+    "from": 8.2,
+    "to": 15.4
+   }
+  },
+  {
+   "name": "launcher_pull",
+   "title": "A pull of the grid",
+   "way": "",
+   "verdict": "passed",
+   "held": 7,
+   "failed": 0,
+   "seconds": {
+    "from": 23.6,
+    "to": 34.3
+   }
+  },
+  {
+   "name": "launcher_open_and_leave",
+   "title": "A press opens the choice and swipes leave",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 42.5,
+    "to": 53.5
+   }
+  },
+  {
+   "name": "launcher_resting_finger",
+   "title": "A resting finger moves nothing",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 61.7,
+    "to": 73.5
+   }
+  },
+  {
+   "name": "launcher_follows_finger",
+   "title": "The grid follows the finger",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 81.7,
+    "to": 94.7
+   }
+  },
+  {
+   "name": "launcher_finger_way",
+   "title": "The grid goes the way of the finger",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 102.9,
+    "to": 113.0
+   }
+  },
+  {
+   "name": "launcher_tap",
+   "title": "A tap brings a tile to the centre",
+   "way": "",
+   "verdict": "passed",
+   "held": 7,
+   "failed": 0,
+   "seconds": {
+    "from": 121.2,
+    "to": 131.2
+   }
+  },
+  {
+   "name": "launcher_memory",
+   "title": "Dragging keeps no memory",
+   "way": "",
+   "verdict": "passed",
+   "held": 4,
+   "failed": 0,
+   "seconds": {
+    "from": 139.4,
+    "to": 175.2
+   }
+  },
+  {
+   "name": "face_quick_settings",
+   "title": "The quick settings come over the face and leave",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 183.4,
+    "to": 192.1
+   }
+  },
+  {
+   "name": "face_bezel_quick_settings",
+   "title": "The bezel reaches the tiles",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 200.3,
+    "to": 208.9
+   }
+  },
+  {
+   "name": "face_torch",
+   "title": "The torch opens from its tile and goes out",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 217.1,
+    "to": 221.7
+   }
+  },
+  {
+   "name": "face_volume",
+   "title": "The bezel on the face is the volume",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 229.9,
+    "to": 234.9
+   }
+  },
+  {
+   "name": "face_volume_buttons",
+   "title": "The two buttons of the volume",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 243.1,
+    "to": 251.4
+   }
+  },
+  {
+   "name": "face_beside",
+   "title": "The pages beside the face",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 259.6,
+    "to": 269.0
+   }
+  },
+  {
+   "name": "face_weather",
+   "title": "The weather on the face opens its screen",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 277.2,
+    "to": 282.5
+   }
+  },
+  {
+   "name": "face_battery",
+   "title": "The battery on the face, charging and absent",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 290.7,
+    "to": 295.8
+   }
+  },
+  {
+   "name": "face_steps",
+   "title": "The steps on the face, unknown and past the goal",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 304.0,
+    "to": 309.0
+   }
+  },
+  {
+   "name": "face_unknown",
+   "title": "The face before anything is known",
+   "way": "",
+   "verdict": "passed",
+   "held": 4,
+   "failed": 0,
+   "seconds": {
+    "from": 317.2,
+    "to": 320.1
+   }
+  },
+  {
+   "name": "face_swipe_back",
+   "title": "A swipe back during a slide is taken",
+   "way": "",
+   "verdict": "passed",
+   "held": 14,
+   "failed": 0,
+   "seconds": {
+    "from": 328.4,
+    "to": 343.9
+   }
+  },
+  {
+   "name": "map_place",
+   "title": "The map shows the place",
+   "way": "",
+   "verdict": "passed",
+   "held": 7,
+   "failed": 0,
+   "seconds": {
+    "from": 352.1,
+    "to": 365.9
+   }
+  },
+  {
+   "name": "map_tiles",
+   "title": "The map says that tiles have not come",
+   "way": "",
+   "verdict": "passed",
+   "held": 12,
+   "failed": 0,
+   "seconds": {
+    "from": 374.1,
+    "to": 399.6
+   }
+  },
+  {
+   "name": "map_drag",
+   "title": "A finger moves the map",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 407.8,
+    "to": 426.5
+   }
+  },
+  {
+   "name": "map_here",
+   "title": "The menu brings the place back",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 434.8,
+    "to": 459.0
+   }
+  },
+  {
+   "name": "map_zoom",
+   "title": "The bezel zooms the map",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 467.2,
+    "to": 486.0
+   }
+  },
+  {
+   "name": "map_menu",
+   "title": "The menu of the map opens and closes",
+   "way": "",
+   "verdict": "passed",
+   "held": 7,
+   "failed": 0,
+   "seconds": {
+    "from": 494.2,
+    "to": 518.2
+   }
+  },
+  {
+   "name": "map_names",
+   "title": "The wearer chooses the size of the street names",
+   "way": "",
+   "verdict": "passed",
+   "held": 11,
+   "failed": 0,
+   "seconds": {
+    "from": 526.4,
+    "to": 551.2
+   }
+  },
+  {
+   "name": "map_dark",
+   "title": "DARK turns the map and all on it dark",
+   "way": "",
+   "verdict": "passed",
+   "held": 14,
+   "failed": 0,
+   "seconds": {
+    "from": 559.4,
+    "to": 589.1
+   }
+  },
+  {
+   "name": "map_edges",
+   "title": "A swipe from an edge moves no map",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 597.3,
+    "to": 615.5
+   }
+  },
+  {
+   "name": "map_pinch",
+   "title": "A pinch sizes the map",
+   "way": "",
+   "verdict": "passed",
+   "held": 14,
+   "failed": 0,
+   "seconds": {
+    "from": 623.7,
+    "to": 678.9
+   }
+  },
+  {
+   "name": "map_route",
+   "title": "The route moves with the map",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 687.1,
+    "to": 725.3
+   }
+  },
+  {
+   "name": "map_twist",
+   "title": "A twist turns the map",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 733.5,
+    "to": 763.6
+   }
+  },
+  {
+   "name": "route_on_the_map",
+   "title": "The route on the map, paused and stopped there",
+   "way": "",
+   "verdict": "passed",
+   "held": 19,
+   "failed": 0,
+   "seconds": {
+    "from": 771.8,
+    "to": 816.0
+   }
+  },
+  {
+   "name": "route_and_back",
+   "title": "To the route and back to the map",
+   "way": "",
+   "verdict": "passed",
+   "held": 16,
+   "failed": 0,
+   "seconds": {
+    "from": 824.2,
+    "to": 849.4
+   }
+  },
+  {
+   "name": "route_followed",
+   "title": "The route is followed, and left",
+   "way": "",
+   "verdict": "passed",
+   "held": 12,
+   "failed": 0,
+   "seconds": {
+    "from": 857.6,
+    "to": 893.1
+   }
+  },
+  {
+   "name": "route_missing",
+   "title": "What keeps a route away",
+   "way": "",
+   "verdict": "passed",
+   "held": 14,
+   "failed": 0,
+   "seconds": {
+    "from": 901.3,
+    "to": 933.7
+   }
+  },
+  {
+   "name": "route_choices",
+   "title": "The choices over the route end it",
+   "way": "",
+   "verdict": "passed",
+   "held": 19,
+   "failed": 0,
+   "seconds": {
+    "from": 941.9,
+    "to": 970.1
+   }
+  },
+  {
+   "name": "message_dismiss",
+   "title": "The wearer dismisses a message",
+   "way": "",
+   "verdict": "passed",
+   "held": 11,
+   "failed": 0,
+   "seconds": {
+    "from": 978.3,
+    "to": 987.7
+   }
+  },
+  {
+   "name": "message_arrives",
+   "title": "A message arrives over the open screen",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 995.9,
+    "to": 1009.4
+   }
+  },
+  {
+   "name": "message_list",
+   "title": "The list keeps the newest eight",
+   "way": "",
+   "verdict": "passed",
+   "held": 7,
+   "failed": 0,
+   "seconds": {
+    "from": 1017.6,
+    "to": 1024.9
+   }
+  },
+  {
+   "name": "message_silent",
+   "title": "A watch that blinks without sound takes no chime",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 1033.1,
+    "to": 1042.1
+   }
+  },
+  {
+   "name": "message_way_back",
+   "title": "The way back past a message",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 1050.3,
+    "to": 1061.2
+   }
+  },
+  {
+   "name": "message_long",
+   "title": "A message longer than the screen",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 1069.4,
+    "to": 1085.5
+   }
+  },
+  {
+   "name": "message_over_torch",
+   "title": "A message over the torch",
+   "way": "",
+   "verdict": "passed",
+   "held": 11,
+   "failed": 0,
+   "seconds": {
+    "from": 1093.7,
+    "to": 1101.4
+   }
+  },
+  {
+   "name": "button_readable",
+   "title": "The word on a filled button stays readable",
+   "way": "",
+   "verdict": "passed",
+   "held": 4,
+   "failed": 0,
+   "seconds": {
+    "from": 1109.6,
+    "to": 1112.8
+   }
+  },
+  {
+   "name": "music_pause_and_next",
+   "title": "The wearer pauses, goes on and takes the next track",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 1121.0,
+    "to": 1129.2
+   }
+  },
+  {
+   "name": "music_previous",
+   "title": "A swipe to the right is the track before",
+   "way": "",
+   "verdict": "passed",
+   "held": 4,
+   "failed": 0,
+   "seconds": {
+    "from": 1137.4,
+    "to": 1142.1
+   }
+  },
+  {
+   "name": "music_volume",
+   "title": "The bezel is the volume, and the ring shows it",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 1150.3,
+    "to": 1156.4
+   }
+  },
+  {
+   "name": "music_goes_on",
+   "title": "The song goes on after the player is left",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 1164.6,
+    "to": 1169.3
+   }
+  },
+  {
+   "name": "music_none",
+   "title": "The card holds no music",
+   "way": "",
+   "verdict": "passed",
+   "held": 3,
+   "failed": 0,
+   "seconds": {
+    "from": 1177.5,
+    "to": 1182.5
+   }
+  },
+  {
+   "name": "running_song",
+   "title": "A song is on the face, and a tap opens the player",
+   "way": "",
+   "verdict": "passed",
+   "held": 10,
+   "failed": 0,
+   "seconds": {
+    "from": 1190.7,
+    "to": 1204.3
+   }
+  },
+  {
+   "name": "running_paused",
+   "title": "A paused song stays for five minutes",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 1212.5,
+    "to": 1819.8
+   }
+  },
+  {
+   "name": "running_all",
+   "title": "The song, the timer and the stopwatch together",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 1828.0,
+    "to": 1840.7
+   }
+  },
+  {
+   "name": "agenda_passes",
+   "title": "The agenda follows the clock",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 1848.9,
+    "to": 1858.9
+   }
+  },
+  {
+   "name": "agenda_lengths",
+   "title": "Days with many entries, one and none",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 1867.1,
+    "to": 1874.8
+   }
+  },
+  {
+   "name": "agenda_midnight",
+   "title": "The agenda at midnight",
+   "way": "",
+   "verdict": "passed",
+   "held": 4,
+   "failed": 0,
+   "seconds": {
+    "from": 1883.0,
+    "to": 1886.9
+   }
+  },
+  {
+   "name": "agenda_empty",
+   "title": "An agenda with nothing to show says why",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 1895.3,
+    "to": 1900.4
+   }
+  },
+  {
+   "name": "agenda_polish",
+   "title": "A calendar in Polish shows its letters",
+   "way": "",
+   "verdict": "passed",
+   "held": 3,
+   "failed": 0,
+   "seconds": {
+    "from": 1908.6,
+    "to": 1911.4
+   }
+  },
+  {
+   "name": "agenda_now",
+   "title": "The time shows where now stands in the agenda",
+   "way": "",
+   "verdict": "passed",
+   "held": 10,
+   "failed": 0,
+   "seconds": {
+    "from": 1919.7,
+    "to": 1931.2
+   }
+  },
+  {
+   "name": "wifi_join",
+   "title": "A new network is joined with a password typed on the watch",
+   "way": "",
+   "verdict": "passed",
+   "held": 12,
+   "failed": 0,
+   "seconds": {
+    "from": 1939.5,
+    "to": 1958.8
+   }
+  },
+  {
+   "name": "wifi_refused",
+   "title": "A wrong password is said, and typed again",
+   "way": "",
+   "verdict": "passed",
+   "held": 7,
+   "failed": 0,
+   "seconds": {
+    "from": 1967.0,
+    "to": 1985.8
+   }
+  },
+  {
+   "name": "wifi_wrong_group",
+   "title": "A wrong group of letters costs one tap",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 1994.0,
+    "to": 2001.9
+   }
+  },
+  {
+   "name": "wifi_open_and_forget",
+   "title": "An open network needs no password, and a known one can be forgotten",
+   "way": "",
+   "verdict": "passed",
+   "held": 7,
+   "failed": 0,
+   "seconds": {
+    "from": 2010.1,
+    "to": 2018.2
+   }
+  },
+  {
+   "name": "wifi_off",
+   "title": "Wi-Fi that did not start says so",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 2026.4,
+    "to": 2029.5
+   }
+  },
+  {
+   "name": "rest_arm",
+   "title": "The arm goes down and comes up",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 2037.7,
+    "to": 2172.1
+   }
+  },
+  {
+   "name": "rest_touch",
+   "title": "A touch on a dark screen only lights it",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 2180.3,
+    "to": 2212.2
+   }
+  },
+  {
+   "name": "rest_bezel",
+   "title": "The bezel lights a dark screen and does nothing else",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 2220.5,
+    "to": 2254.1
+   }
+  },
+  {
+   "name": "rest_message",
+   "title": "An arriving mail lights the screen for a while",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 2262.4,
+    "to": 2297.8
+   }
+  },
+  {
+   "name": "rest_torch",
+   "title": "The torch keeps its light",
+   "way": "",
+   "verdict": "passed",
+   "held": 4,
+   "failed": 0,
+   "seconds": {
+    "from": 2306.0,
+    "to": 2439.0
+   }
+  },
+  {
+   "name": "rest_alarm",
+   "title": "An alarm lights the screen until it is switched off",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 2447.2,
+    "to": 2604.9
+   }
+  },
+  {
+   "name": "rest_timer",
+   "title": "A timer whose time is up lights the screen until it is answered",
+   "way": "",
+   "verdict": "passed",
+   "held": 10,
+   "failed": 0,
+   "seconds": {
+    "from": 2613.1,
+    "to": 2820.8
+   }
+  },
+  {
+   "name": "rest_pairing",
+   "title": "The code of a phone lights the screen until it is typed",
+   "way": "",
+   "verdict": "passed",
+   "held": 9,
+   "failed": 0,
+   "seconds": {
+    "from": 2829.0,
+    "to": 2985.8
+   }
+  },
+  {
+   "name": "rest_levels",
+   "title": "Each level of the setting",
+   "way": "",
+   "verdict": "passed",
+   "held": 11,
+   "failed": 0,
+   "seconds": {
+    "from": 2994.0,
+    "to": 3325.6
+   }
+  },
+  {
+   "name": "restart_tap",
+   "title": "A tap on RESTART does nothing",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 3333.8,
+    "to": 3339.0
+   }
+  },
+  {
+   "name": "restart_short_hold",
+   "title": "A short hold on RESTART does nothing",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 3347.2,
+    "to": 3356.1
+   }
+  },
+  {
+   "name": "restart_hold",
+   "title": "A full hold on RESTART asks for a restart once",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 3364.3,
+    "to": 3375.6
+   }
+  },
+  {
+   "name": "restart_interrupted",
+   "title": "A message ends a hold on RESTART",
+   "way": "",
+   "verdict": "passed",
+   "held": 5,
+   "failed": 0,
+   "seconds": {
+    "from": 3383.9,
+    "to": 3392.2
+   }
+  },
+  {
+   "name": "restart_bezel",
+   "title": "A held bezel asks for a restart too",
+   "way": "",
+   "verdict": "passed",
+   "held": 4,
+   "failed": 0,
+   "seconds": {
+    "from": 3400.4,
+    "to": 3411.3
+   }
+  },
+  {
+   "name": "call_tile",
+   "title": "The tile chooses how a call is made",
+   "way": "",
+   "verdict": "passed",
+   "held": 8,
+   "failed": 0,
+   "seconds": {
+    "from": 3419.5,
+    "to": 3428.0
+   }
+  },
+  {
+   "name": "call_motor",
+   "title": "A platform with a motor offers vibration",
+   "way": "",
+   "verdict": "passed",
+   "held": 14,
+   "failed": 0,
+   "seconds": {
+    "from": 3436.2,
+    "to": 3448.4
+   }
+  },
+  {
+   "name": "call_alarm_blink",
+   "title": "An alarm that blinks and makes no sound",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 3456.6,
+    "to": 3469.1
+   }
+  },
+  {
+   "name": "call_alarm_sound",
+   "title": "An alarm that sounds and does not blink",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 3477.3,
+    "to": 3489.7
+   }
+  },
+  {
+   "name": "call_timer_both",
+   "title": "A timer that sounds and blinks",
+   "way": "",
+   "verdict": "passed",
+   "held": 6,
+   "failed": 0,
+   "seconds": {
+    "from": 3497.9,
+    "to": 3571.5
+   }
+  }
+ ]
+}
