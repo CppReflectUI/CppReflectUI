@@ -58,6 +58,12 @@ if(Python3_FOUND AND scenarios)  # no test of a scenario before features.json is
   endforeach()
   cppreflectui_scenario_report(watch_scenarios_report RUNS ${runs} SCREENSHOTS ${runs}/screenshots ${shown_frames}
                                OUT ${CMAKE_CURRENT_BINARY_DIR}/scenario_report AFTER ${reported})
+  # The manual tells scenarios of this run and shows its screens. LVGL v10 may draw other pixels.
+  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
+    cppreflectui_manual(watch_manual PAGE manual/README.md FEATURES features.json
+                        RUN ${CMAKE_CURRENT_BINARY_DIR}/scenario_report/run.json SCREENSHOTS ${runs}/screenshots
+                        REPORT watch_scenarios_report)
+  endif()
   # The journeys a board runs, with the clock stepping as a board's frames do: a wait lasts a frame there,
   # 30 ms and more while the launcher is drawn. The flick is the one that fails with a finger that counts
   # its waits in place of the time.
