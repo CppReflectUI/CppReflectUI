@@ -61,7 +61,7 @@
       {"id": "messages.long_one", "kind": "edge", "says": "A message longer than the screen is shown from its title, and dragged to its end", "scenarios": ["message_long"]},
       {"id": "messages.over_torch", "kind": "edge", "says": "A message over the torch leaves the torch as it was", "scenarios": ["message_over_torch"]}
     ]},
-    {"id": "buttons", "title": "The filled buttons", "tells": "The small applications share one filled button.", "cases": [
+    {"id": "buttons", "title": "The filled buttons", "tells": "The small applications share one filled button.", "no_chapter": "a look that several screens share, and nothing the wearer does", "cases": [
       {"id": "buttons.readable", "kind": "use", "says": "The word on a filled button stays readable, also under a finger", "scenarios": ["button_readable"]}
     ]},
     {"id": "music", "title": "The player", "tells": "The player plays the songs of the card. Swipes change the track, and the bezel is the volume.", "cases": [
@@ -102,7 +102,7 @@
       {"id": "rest.pairing", "kind": "use", "says": "The code of a phone lights the screen until it is typed", "scenarios": ["rest_pairing"]},
       {"id": "rest.levels", "kind": "use", "says": "The wearer chooses when the screen rests: while the arm is down, also while it lies still, or never", "scenarios": ["rest_levels"]}
     ]},
-    {"id": "settings", "title": "What the wearer set", "tells": "What the wearer sets on the watch outlives a restart.", "cases": [
+    {"id": "settings", "title": "What the wearer set", "tells": "What the wearer sets on the watch outlives a restart.", "no_chapter": "the chapter of each setting says that the watch keeps it", "cases": [
       {"id": "settings.set", "kind": "use", "says": "Everything a wearer can set is set", "scenarios": ["settings_set"]},
       {"id": "settings.kept", "kind": "use", "says": "What was set is back after a restart", "scenarios": ["settings_kept"]},
       {"id": "settings.was_muted", "kind": "edge", "says": "A watch that was muted stays silent", "scenarios": ["settings_was_muted"]},
