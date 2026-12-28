@@ -1702,6 +1702,8 @@ if(Python3_FOUND)
   add_test(NAME symbols_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_symbols.py)
   add_test(NAME icons_names_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_icons_names.py)
   add_test(NAME scenario_report_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_report.py)
+  # The states of a program's cases, from its features and its runs (tools/features.py).
+  add_test(NAME features_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_features.py)
   add_test(NAME scenario_film_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_film.py)
   add_test(NAME section_budget_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_section_budget.py)
   add_test(NAME board_screen_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_board_screen.py)
