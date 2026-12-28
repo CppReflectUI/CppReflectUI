@@ -16,6 +16,17 @@ constexpr int button_row  = across / 2 + tok.size.target->raw() / 2;
 constexpr crui::point quieter{across / 2 - to_a_button, button_row};
 constexpr crui::point louder{across / 2 + to_a_button, button_row};
 
+// What the watch holds before a platform told it anything.
+void start_with_nothing_known() {
+  clock         = "--:--";
+  date          = "NO TIME YET";
+  weather_known = false;
+  set_steps(std::nullopt);
+  set_battery(std::nullopt);
+}
+
+}  // namespace
+
 crui::task<> the_quick_settings(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   crui::track face{crui::widget_with_text(on.display, date.get())};
@@ -149,26 +160,6 @@ crui::task<> the_pages_beside_the_face(crui::scenario& s, stage on) {
   s.done();
 }
 
-// A swipe to the volume and one back, the second while the pages of the first still slide, a little
-// later each time.
-crui::task<> a_swipe_back_during_a_slide(crui::scenario& s, stage on) {
-  co_await start_at_the_face(s, on);
-  const picture before = picture_of(on);
-  s.expect("There is a picture of the face", !before.empty());
-  constexpr crui::duration waits[] = {settled, 250 * ms, 200 * ms, 150 * ms, 100 * ms, sliding};
-  for (const crui::duration wait : waits) {
-    s.step("Swipe left, and right again before the slide is over");
-    s.measure("the wait before the swipe back", wait.ms, "ms");
-    co_await swipe(on, -1, wait);
-    s.expect("The volume was taken", side.get() == beside::volume);
-    co_await swipe(on, 1);
-    s.expect(
-      "The face is drawn as before", side.get() == beside::face && same(picture_of(on), before)
-    );
-  }
-  s.done();
-}
-
 crui::task<> the_weather_from_the_face(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.expect("The face says how warm it is, and the sky", shows(on, "12°") && shows(on, "CLOUDY"));
@@ -218,15 +209,6 @@ crui::task<> the_steps_on_the_face(crui::scenario& s, stage on) {
   s.done();
 }
 
-// What the watch holds before a platform told it anything.
-void start_with_nothing_known() {
-  clock         = "--:--";
-  date          = "NO TIME YET";
-  weather_known = false;
-  set_steps(std::nullopt);
-  set_battery(std::nullopt);
-}
-
 crui::task<> the_face_before_anything_is_known(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.expect("The face shows the time", shows(on, "10:09"));
@@ -241,22 +223,24 @@ crui::task<> the_face_before_anything_is_known(crui::scenario& s, stage on) {
   s.done();
 }
 
-constexpr entry journeys[] = {
-  {"face_quick_settings", "The quick settings come over the face and leave", &the_quick_settings},
-  {"face_bezel_quick_settings", "The bezel reaches the tiles", &the_bezel_on_the_tiles},
-  {"face_torch", "The torch opens from its tile and goes out", &the_torch_from_its_tile},
-  {"face_volume", "The bezel on the face is the volume", &the_bezel_is_the_volume},
-  {"face_volume_buttons", "The two buttons of the volume", &the_buttons_of_the_volume},
-  {"face_beside", "The pages beside the face", &the_pages_beside_the_face},
-  {"face_weather", "The weather on the face opens its screen", &the_weather_from_the_face},
-  {"face_battery", "The battery on the face, charging and absent", &the_battery_on_the_face},
-  {"face_steps", "The steps on the face, unknown and past the goal", &the_steps_on_the_face},
-  {"face_unknown", "The face before anything is known", &the_face_before_anything_is_known},
-  {"face_swipe_back", "A swipe back during a slide is taken", &a_swipe_back_during_a_slide},
-};
-
-}  // namespace
-
-std::span<const entry> face_scenarios() { return journeys; }
+// A swipe to the volume and one back, the second while the pages of the first still slide, a little
+// later each time.
+crui::task<> a_swipe_back_during_a_slide(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  const picture before = picture_of(on);
+  s.expect("There is a picture of the face", before.has_value());
+  constexpr crui::duration waits[] = {settled, 250 * ms, 200 * ms, 150 * ms, 100 * ms, sliding};
+  for (const crui::duration wait : waits) {
+    s.step("Swipe left, and right again before the slide is over");
+    s.measure("the wait before the swipe back", wait.ms, "ms");
+    co_await swipe(on, -1, wait);
+    s.expect("The volume was taken", side.get() == beside::volume);
+    co_await swipe(on, 1);
+    s.expect(
+      "The face is drawn as before", side.get() == beside::face && same(picture_of(on), before)
+    );
+  }
+  s.done();
+}
 
 }  // namespace watch::scenarios

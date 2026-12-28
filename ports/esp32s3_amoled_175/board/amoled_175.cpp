@@ -332,6 +332,15 @@ bool told_the_program(char letter) {
   return true;
 }
 
+// The same for a line of the letter and a word.
+constinit char word_letter                       = 0;
+constinit void (*word_told)(std::string_view)   = nullptr;
+bool told_the_program_a_word(const char* line) {
+  if (word_told == nullptr || line[0] != word_letter || line[1] != ' ' || line[2] == 0) return false;
+  word_told(std::string_view{line + 2});
+  return true;
+}
+
 // A line of one letter.
 bool told_a_letter(const char* line) {
   if (line[0] == 0 || line[1] != 0) return false;
@@ -368,7 +377,8 @@ bool told_a_swipe(const char* line) {
 
 // Each kind of line knows its own: the first that takes the line ends the search.
 void obey(char* line) {
-  static_cast<void>(told_a_network(line) || told_a_link(line) || take_a_song(line) || told_a_letter(line) ||
+  static_cast<void>(told_the_program_a_word(line) || told_a_network(line) || told_a_link(line) ||
+                    take_a_song(line) || told_a_letter(line) ||
                     told_a_tone(line) || told_two_fingers(line) || told_the_wrist(line) || told_a_swipe(line));
 }
 
@@ -631,6 +641,11 @@ void when_told(char letter, void (*run)()) {
   program_told   = run;
 }
 
+void when_told(char letter, void (*run)(std::string_view word)) {
+  word_letter = letter;
+  word_told   = run;
+}
+
 std::optional<wrist> wrist_told() { return wrist_is_told; }
 
 void* extra_memory(std::size_t bytes, std::size_t alignment) {
@@ -713,6 +728,22 @@ bool send_the_screen() {
   xSemaphoreGive(sender_rests);
   print_the_screen({sending_now.frame.data(), sending_now.stride});
   return true;
+}
+
+std::optional<int> pixel_shown(crui::point where) {
+  if (sending_now.frame.empty() || where.x < 0 || where.y < 0 || where.x >= across || where.y >= across)
+    return std::nullopt;
+  wait_for_the_sender();  // as send_the_screen: the frame is whole and stays until the next is handed over
+  xSemaphoreGive(sender_rests);
+  const screen_lines shown{sending_now.frame.data(), sending_now.stride};
+  return static_cast<int>(shown.pixel_at(static_cast<std::size_t>(where.y) * across + where.x));
+}
+
+std::span<const std::byte> frame_shown() {
+  if (sending_now.frame.empty()) return {};
+  wait_for_the_sender();  // as send_the_screen
+  xSemaphoreGive(sender_rests);
+  return sending_now.frame;
 }
 
 void amoled_175::operator()(crui::drawn_lines lines) {

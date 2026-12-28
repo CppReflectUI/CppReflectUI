@@ -26,6 +26,59 @@ crui::task<> in_the_menu(crui::scenario& s, stage on, std::string_view key) {
   co_await tap_on(s, on, key);
 }
 
+// A pixel as the display of the watch packs it: five, six and five bits.
+constexpr int packed(const auto& colour) {
+  constexpr int red_low = 3, green_low = 2, blue_low = 3, red_at = 11, green_at = 5;
+  return (colour.red >> red_low) << red_at | (colour.green >> green_low) << green_at |
+         colour.blue >> blue_low;
+}
+
+// A point of the face that no plate, mark or dot covers, to the right of the place.
+constexpr crui::point on_a_tile{across * 3 / 4, across * 5 / 8};
+
+// The colour that the town's tile under a point of the face has there, as `rule` shows it.
+int town_under(crui::point at, crui::color_rule rule) {
+  const map_point middle = map_centre();
+  const std::int64_t x = middle.x + at.x - across / 2, y = middle.y + at.y - across / 2;
+  const tile which{
+    .zoom = middle.zoom,
+    .x    = static_cast<std::int32_t>(x / tile_pixels),
+    .y    = static_cast<std::int32_t>(y / tile_pixels),
+  };
+  return packed(
+    rule(town_at(which, static_cast<int>(x % tile_pixels), static_cast<int>(y % tile_pixels)))
+  );
+}
+
+// Half of the padding of a plate at its left: the ground there, beside the letters.
+constexpr int in_the_padding = sig.space._2->raw() / 2;
+
+// The colour of the screen at the left of the text, `over` pixels from where it starts.
+int beside(crui::scenario& s, stage on, std::string_view text, int over) {
+  const crui::obj label = crui::widget_with_text(on.display, text);
+  if (!label) {
+    s.expect("The plate is on the screen", false);
+    return 0;
+  }
+  const crui::area where = crui::track<2>{label}.first().where;
+  return on.pixel({where.x + over, where.y + where.height / 2});
+}
+
+// The piece of rim under the credit, outside its letters.
+constexpr crui::point on_the_rim{across / 2, across - 2};
+
+struct plates {
+  int time;
+  int rim;
+  friend bool operator==(const plates&, const plates&) = default;
+};
+plates plates_now(crui::scenario& s, stage on) {
+  // The time of day stands in a row, whose padding is left of it.
+  return {.time = beside(s, on, clock.get(), -in_the_padding), .rim = on.pixel(on_the_rim)};
+}
+
+}  // namespace
+
 crui::task<> the_map_shows_the_place(crui::scenario& s, stage on) {
   co_await open_the_launcher(s, on, 1);
   s.step("Press the bezel on the map's tile, before any place is told");
@@ -202,77 +255,6 @@ crui::task<> the_names_are_sized(crui::scenario& s, stage on) {
   s.done();
 }
 
-crui::task<> an_edge_swipe_moves_no_map(crui::scenario& s, stage on) {
-  co_await open_the_map(s, on);
-  const map_point before = map_centre();
-  s.step("Swipe down from the top edge");
-  co_await pull_down(on);
-  s.expect("The quick settings are over the map", shows(on, "QUICK SETTINGS"));
-  s.step("Swipe up from the bottom edge");
-  co_await pull_up(on);
-  s.expect("The map is back", nav.current() == screen::map);
-  s.step("Swipe up twice more, and press the bezel");
-  co_await pull_up(on);
-  s.expect("The face is shown", shows(on, date.get()));
-  co_await pull_up(on);
-  s.expect("Then the applications", nav.current() == screen::applications);
-  co_await press_the_bezel(on);
-  s.expect("The map opens again", nav.current() == screen::map);
-  s.expect("Its centre has not moved", map_centre() == before);
-  s.done();
-}
-
-// A pixel as the display of the watch packs it: five, six and five bits.
-constexpr int packed(const auto& colour) {
-  constexpr int red_low = 3, green_low = 2, blue_low = 3, red_at = 11, green_at = 5;
-  return (colour.red >> red_low) << red_at | (colour.green >> green_low) << green_at |
-         colour.blue >> blue_low;
-}
-
-// A point of the face that no plate, mark or dot covers, to the right of the place.
-constexpr crui::point on_a_tile{across * 3 / 4, across * 5 / 8};
-
-// The colour that the town's tile under a point of the face has there, as `rule` shows it.
-int town_under(crui::point at, crui::color_rule rule) {
-  const map_point middle = map_centre();
-  const std::int64_t x = middle.x + at.x - across / 2, y = middle.y + at.y - across / 2;
-  const tile which{
-    .zoom = middle.zoom,
-    .x    = static_cast<std::int32_t>(x / tile_pixels),
-    .y    = static_cast<std::int32_t>(y / tile_pixels),
-  };
-  return packed(
-    rule(town_at(which, static_cast<int>(x % tile_pixels), static_cast<int>(y % tile_pixels)))
-  );
-}
-
-// Half of the padding of a plate at its left: the ground there, beside the letters.
-constexpr int in_the_padding = sig.space._2->raw() / 2;
-
-// The colour of the screen at the left of the text, `over` pixels from where it starts.
-int beside(crui::scenario& s, stage on, std::string_view text, int over) {
-  const crui::obj label = crui::widget_with_text(on.display, text);
-  if (!label) {
-    s.expect("The plate is on the screen", false);
-    return 0;
-  }
-  const crui::area where = crui::track<2>{label}.first().where;
-  return on.pixel({where.x + over, where.y + where.height / 2});
-}
-
-// The piece of rim under the credit, outside its letters.
-constexpr crui::point on_the_rim{across / 2, across - 2};
-
-struct plates {
-  int time;
-  int rim;
-  friend bool operator==(const plates&, const plates&) = default;
-};
-plates plates_now(crui::scenario& s, stage on) {
-  // The time of day stands in a row, whose padding is left of it.
-  return {.time = beside(s, on, clock.get(), -in_the_padding), .rim = on.pixel(on_the_rim)};
-}
-
 crui::task<> dark_turns_the_map_and_back(crui::scenario& s, stage on) {
   co_await open_the_map(s, on);
   co_await crui::sleep(at_rest);
@@ -315,20 +297,24 @@ crui::task<> dark_turns_the_map_and_back(crui::scenario& s, stage on) {
   s.done();
 }
 
-constexpr entry journeys[] = {
-  {"map_place", "The map shows the place", &the_map_shows_the_place},
-  {"map_tiles", "The map says that tiles have not come", &missing_tiles_are_said},
-  {"map_drag", "A finger moves the map", &a_finger_moves_the_map},
-  {"map_here", "The menu brings the place back", &the_menu_brings_the_place_back},
-  {"map_zoom", "The bezel zooms the map", &the_bezel_zooms},
-  {"map_menu", "The menu of the map opens and closes", &the_menu_opens_and_closes},
-  {"map_names", "The wearer chooses the size of the street names", &the_names_are_sized},
-  {"map_dark", "DARK turns the map and all on it dark", &dark_turns_the_map_and_back},
-  {"map_edges", "A swipe from an edge moves no map", &an_edge_swipe_moves_no_map},
-};
-
-}  // namespace
-
-std::span<const entry> map_scenarios() { return journeys; }
+crui::task<> an_edge_swipe_moves_no_map(crui::scenario& s, stage on) {
+  co_await open_the_map(s, on);
+  const map_point before = map_centre();
+  s.step("Swipe down from the top edge");
+  co_await pull_down(on);
+  s.expect("The quick settings are over the map", shows(on, "QUICK SETTINGS"));
+  s.step("Swipe up from the bottom edge");
+  co_await pull_up(on);
+  s.expect("The map is back", nav.current() == screen::map);
+  s.step("Swipe up twice more, and press the bezel");
+  co_await pull_up(on);
+  s.expect("The face is shown", shows(on, date.get()));
+  co_await pull_up(on);
+  s.expect("Then the applications", nav.current() == screen::applications);
+  co_await press_the_bezel(on);
+  s.expect("The map opens again", nav.current() == screen::map);
+  s.expect("Its centre has not moved", map_centre() == before);
+  s.done();
+}
 
 }  // namespace watch::scenarios

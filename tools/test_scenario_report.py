@@ -802,6 +802,108 @@ class Device(unittest.TestCase):
         self.assertEqual(report.scenario_lines(console, 5, "start", Clock()), [])
         self.assertEqual(console.read, 4)
 
+    def each(self, names, said, seconds=100, note=None, starts=None):
+        """What --each reads of a device that says `said[name]` for the scenario it is asked for. `starts`
+        holds, for a name, what the device says at each of its starts before it says `said[name]`."""
+        asked, heard, self.kept, self.complaints = [], [], [], []
+        starts = starts or {}
+
+        class Restarted(Console):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *left):
+                return False
+
+            def write(self, sent):
+                asked.append(sent)
+                name = sent.decode().split()[1]
+                says = starts[name].pop(0) if starts.get(name) else said.get(name, ["I (1) boot"])
+                self.lines = [line.encode() + b"\r\n" for line in says]
+
+        lines = report.lines_of_each(names, lambda: Restarted([]), "g", 0, seconds, heard=heard, clock=lambda: 7,
+                                     now=Clock(), sleep=lambda seconds: None, keep=self.kept.append,
+                                     complain=self.complaints.append, begins=12, note=note)
+        return lines, asked, heard
+
+    def test_each_scenario_is_asked_of_a_device_started_again_and_read_to_its_result(self):
+        said = {"a": ["SCENARIO A", "JOURNEY a", "PASS ok", "RESULT A 1 passed 0 failed", "SCENARIO late"],
+                "b": ["SCENARIO B", "JOURNEY b", "FAIL no", "RESULT B 0 passed 1 failed"]}
+        lines, asked, _ = self.each(["a", "b"], said)
+        self.assertEqual(asked, [b"g a\n", b"g b\n"])
+        self.assertEqual([(s.journey, s.verdict) for s in report.read(lines)], [("a", "passed"), ("b", "failed")])
+
+    def test_a_scenario_the_device_never_began_is_listed_as_one_that_did_not_end(self):
+        lines, _, heard = self.each(["gone", "a"], {"a": ["SCENARIO A", "JOURNEY a", "PASS ok", "RESULT A 1 passed 0 failed"]}, 9)
+        read = report.read(lines)
+        self.assertEqual([(s.journey, s.ended) for s in read], [("gone", False), ("a", True)])
+        self.assertFalse(report.all_passed(read))
+        self.assertEqual([keyword for keyword, _ in heard], ["SCENARIO", "SCENARIO", "RESULT"])
+
+    def test_a_scenario_that_hangs_is_given_up_after_its_seconds_and_the_next_is_asked(self):
+        said = {"hangs": ["SCENARIO H", "JOURNEY hangs", "PASS ok"], "a": ["SCENARIO A", "JOURNEY a", "RESULT A 0 passed 0 failed"]}
+        lines, asked, _ = self.each(["hangs", "a"], said, 9)
+        self.assertEqual(len(asked), 2)
+        self.assertEqual([s.ended for s in report.read(lines)], [False, True])
+
+    def test_a_device_that_spoke_and_began_nothing_is_started_once_more(self):
+        said = {"a": ["rst:0x15 boot:0x2b", "SCENARIO A", "JOURNEY a", "PASS ok", "RESULT A 1 passed 0 failed"]}
+        lines, asked, heard = self.each(["a"], said, starts={"a": [["rst:0x15 boot:0x23", "waiting for download"]]})
+        self.assertEqual(asked, [b"g a\n", b"g a\n"])
+        self.assertEqual([(s.journey, s.verdict) for s in report.read(lines)], [("a", "passed")])
+        self.assertEqual([keyword for keyword, _ in heard], ["SCENARIO", "RESULT"])
+        self.assertIn("began nothing when asked for a, at start 1 of 2", self.complaints[0])
+
+    def test_a_device_that_began_nothing_twice_is_asked_for_the_next_scenario(self):
+        said = {"b": ["SCENARIO B", "JOURNEY b", "RESULT B 0 passed 0 failed"]}
+        lines, asked, _ = self.each(["a", "b"], said)
+        self.assertEqual(asked, [b"g a\n", b"g a\n", b"g b\n"])
+        self.assertEqual([(s.journey, s.ended) for s in report.read(lines)], [("a", False), ("b", True)])
+
+    def test_a_scenario_that_began_gets_its_whole_time(self):
+        lines, asked, _ = self.each(["a"], {"a": ["SCENARIO A", "JOURNEY a"]}, 30)
+        self.assertEqual(asked, [b"g a\n"])
+        self.assertFalse(report.read(lines)[0].ended)
+
+    def test_the_reading_ends_early_only_when_nothing_began(self):
+        quiet, begun = Console(["I (1) boot"]), Console(["SCENARIO A"])
+        report.scenario_lines(quiet, 30, report.ANY, Clock(), begins=4)
+        report.scenario_lines(begun, 30, report.ANY, Clock(), begins=4)
+        self.assertLess(quiet.read, begun.read)
+
+    def test_what_a_start_said_is_kept_beside_its_scenario_as_a_comment(self):
+        said = {"a": ["rst:0x15 boot:0x2b", "I (9) wifi: up", "SCENARIO A", "JOURNEY a", "PASS ok",
+                      "RESULT A 1 passed 0 failed"]}
+        lines, _, _ = self.each(["a"], said, note=re.compile("rst:|RESULT"),
+                                starts={"a": [["rst:0x15 boot:0x23", "waiting for download"]]})
+        self.assertEqual(self.kept[0][:2], ["# a, start 1: rst:0x15 boot:0x23", "# a, start 2: rst:0x15 boot:0x2b"])
+        self.assertEqual(self.kept[0][2:], lines)
+        self.assertEqual(report.read(self.kept[0])[0].verdict, "passed")
+
+    def test_the_lines_of_each_scenario_are_kept_as_it_ends(self):
+        said = {"a": ["SCENARIO A", "JOURNEY a", "RESULT A 0 passed 0 failed"]}
+        lines, _, _ = self.each(["a", "gone"], said, 9)
+        self.assertEqual([len(part) for part in self.kept], [3, 2])
+        self.assertEqual([line for part in self.kept for line in part], lines)
+
+    def test_a_device_that_says_nothing_at_all_is_not_asked_again(self):
+        lines, asked, heard = self.each(["a", "b", "c"], {"a": []}, 9)
+        self.assertEqual(asked, [b"g a\n"])
+        self.assertEqual([(s.journey, s.ended) for s in report.read(lines)], [("a", False), ("b", False), ("c", False)])
+        self.assertEqual(len(heard), 3)
+        self.assertIn("said nothing when asked for a", self.complaints[0])
+
+    def test_the_log_is_emptied_and_then_grows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "run.log")
+            report.save(path, "old\n")
+            add = report.kept_in(path)
+            add(["a", "b"])
+            add(["c"])
+            with open(path, encoding="utf-8") as file:
+                self.assertEqual(file.read(), "a\nb\nc\n")
+        self.assertIsNone(report.kept_in(None))
+
     def test_a_named_scenario_must_have_said_its_result(self):
         cut = report.read(["SCENARIO start", "PASS Wi-Fi started"])
         self.assertFalse(report.said_its_result(cut, "start"))

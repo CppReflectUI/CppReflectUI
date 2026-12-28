@@ -22,7 +22,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <new>
+#include <optional>
 #include <span>
+#include <string_view>
 
 namespace board {
 
@@ -162,6 +164,9 @@ class amoled_175 {
 // a program: the lower-case letters s, c, r, t, p, a, w, n and l are the board's own. A test build starts its
 // work with it, so that an image never starts a test by itself.
 void when_told(char letter, void (*run)());
+// The same for a line of the letter, a space and one word: `run` gets the word. A test build is told which of
+// its tests to run with it.
+void when_told(char letter, void (*run)(std::string_view word));
 
 // Prints what the panel shows, at once: the whole frame the display handed over last, between the lines
 // SCREEN-BEGIN and SCREEN-END, which tools/board_screen.py and tools/scenario_report.py read. It keeps no copy,
@@ -170,6 +175,14 @@ void when_told(char letter, void (*run)());
 // run meanwhile: a program whose time must not jump takes the time of the call off its clock. While pages
 // slide as pictures it is the screen before the slide. False when no whole frame was handed over yet.
 bool send_the_screen();
+
+// A pixel of what the panel shows, as RGB565 packs it: read from the frame the display handed over last, with
+// no copy. Nothing when no whole frame was handed over yet, or the point lies outside the panel.
+std::optional<int> pixel_shown(crui::point where);
+
+// The bytes of the frame the display handed over last, line after line, as the panel got them: empty when no
+// whole frame was handed over yet. They stand until the application's next step.
+std::span<const std::byte> frame_shown();
 
 // The display of the board, made once, with all the memory it works best with: the band in the chip's own RAM,
 // the pictures and the frames in the extra RAM. Null when the panel did not start or the chip has no memory.

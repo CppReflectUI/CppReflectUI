@@ -25,6 +25,18 @@ constexpr message letter{
 // A drag over the face that goes on past the end of a message's page: three reads' way each read.
 constexpr int long_way = 3;
 
+crui::area place_on(stage on, std::string_view text) {
+  return crui::track<2>{crui::widget_with_text(on.display, text)}.first().where;
+}
+
+// Whether the title stands in full below the time of day, as a message that was just opened shows it.
+bool starts_at_its_title(stage on) {
+  const crui::area time = place_on(on, clock.get());
+  return place_on(on, letter.title).y >= time.y + time.height;
+}
+
+}  // namespace
+
 crui::task<> a_message_is_dismissed(crui::scenario& s, stage on) {
   co_await open_the_launcher(s, on, alerts);
   s.step("Tap ALERTS");
@@ -159,48 +171,6 @@ crui::task<> the_way_back_past_a_message(crui::scenario& s, stage on) {
   s.done();
 }
 
-crui::task<> the_torch_under_a_message(crui::scenario& s, stage on) {
-  co_await start_at_the_face(s, on);
-  s.step("Light the torch");
-  nav.go(screen::torch);
-  co_await crui::sleep(settled);
-  s.expect("The torch is lit", torch_on.get());
-  s.step("A mail arrives");
-  receive({mail_id, "EMAIL", "Hello", "See you at ten."}, true);
-  co_await crui::sleep(settled);
-  s.expect("The mail is on the screen", shows(on, "CLOSE"));
-  s.expect("The torch is still lit", torch_on.get());
-  s.step("Tap CLOSE");
-  co_await tap_on(s, on, "CLOSE");
-  s.expect("The torch is back, lit", nav.current() == screen::torch && torch_on.get());
-  s.step("Tap the torch, which puts it out");
-  co_await tap(on, centre);
-  s.expect("The torch is out", !torch_on.get() && shows(on, "TAP FOR LIGHT"));
-  s.step("Another mail arrives, and a swipe up from the bottom edge puts it away");
-  receive({mail_id, "EMAIL", "Hello again", "Or at eleven."}, true);
-  co_await crui::sleep(settled);
-  s.expect("The mail is on the screen", shows(on, "CLOSE"));
-  co_await pull_up(on);
-  s.expect("The torch is back, still out", shows(on, "TAP FOR LIGHT") && !torch_on.get());
-  s.step("Light it again and swipe up from the bottom edge");
-  co_await tap(on, centre);
-  s.expect("The torch is lit", torch_on.get());
-  co_await pull_up(on);
-  s.expect("The face is on the screen", shows(on, date.get()));
-  s.expect("The torch went out", !torch_on.get());
-  s.done();
-}
-
-crui::area place_on(stage on, std::string_view text) {
-  return crui::track<2>{crui::widget_with_text(on.display, text)}.first().where;
-}
-
-// Whether the title stands in full below the time of day, as a message that was just opened shows it.
-bool starts_at_its_title(stage on) {
-  const crui::area time = place_on(on, clock.get());
-  return place_on(on, letter.title).y >= time.y + time.height;
-}
-
 crui::task<> a_long_message_is_read(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("A message longer than the screen arrives");
@@ -236,20 +206,36 @@ crui::task<> a_long_message_is_read(crui::scenario& s, stage on) {
   s.done();
 }
 
-constexpr entry journeys[] = {
-  {"message_dismiss", "The wearer dismisses a message", &a_message_is_dismissed},
-  {"message_arrives", "A message arrives over the open screen", &a_message_arrives},
-  {"message_list", "The list keeps the newest eight", &the_list_keeps_the_newest},
-  {"message_silent",
-   "A watch that blinks without sound takes no chime",
-   &a_silent_watch_takes_no_chime},
-  {"message_way_back", "The way back past a message", &the_way_back_past_a_message},
-  {"message_long", "A message longer than the screen", &a_long_message_is_read},
-  {"message_over_torch", "A message over the torch", &the_torch_under_a_message},
-};
-
-}  // namespace
-
-std::span<const entry> message_scenarios() { return journeys; }
+crui::task<> the_torch_under_a_message(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  s.step("Light the torch");
+  nav.go(screen::torch);
+  co_await crui::sleep(settled);
+  s.expect("The torch is lit", torch_on.get());
+  s.step("A mail arrives");
+  receive({mail_id, "EMAIL", "Hello", "See you at ten."}, true);
+  co_await crui::sleep(settled);
+  s.expect("The mail is on the screen", shows(on, "CLOSE"));
+  s.expect("The torch is still lit", torch_on.get());
+  s.step("Tap CLOSE");
+  co_await tap_on(s, on, "CLOSE");
+  s.expect("The torch is back, lit", nav.current() == screen::torch && torch_on.get());
+  s.step("Tap the torch, which puts it out");
+  co_await tap(on, centre);
+  s.expect("The torch is out", !torch_on.get() && shows(on, "TAP FOR LIGHT"));
+  s.step("Another mail arrives, and a swipe up from the bottom edge puts it away");
+  receive({mail_id, "EMAIL", "Hello again", "Or at eleven."}, true);
+  co_await crui::sleep(settled);
+  s.expect("The mail is on the screen", shows(on, "CLOSE"));
+  co_await pull_up(on);
+  s.expect("The torch is back, still out", shows(on, "TAP FOR LIGHT") && !torch_on.get());
+  s.step("Light it again and swipe up from the bottom edge");
+  co_await tap(on, centre);
+  s.expect("The torch is lit", torch_on.get());
+  co_await pull_up(on);
+  s.expect("The face is on the screen", shows(on, date.get()));
+  s.expect("The torch went out", !torch_on.get());
+  s.done();
+}
 
 }  // namespace watch::scenarios

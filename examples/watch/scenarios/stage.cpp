@@ -2,12 +2,17 @@
 
 #include "scenarios.hpp"
 
+#include "../calendar.hpp"
+#include "../messages.hpp"
 #include "../screens/apps.hpp"
 #include "../screens/pages.hpp"
 #include "../town.hpp"
 
-#include <crui/png.hpp>
-
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <optional>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -26,6 +31,15 @@ constexpr int moves_by(std::uint32_t gone_ms, crui::duration a_move, int moves) 
   const std::uint32_t made = 1 + gone_ms / a_move.ms;
   return made < static_cast<std::uint32_t>(moves) ? static_cast<int>(made) : moves;
 }
+// The relative luminance of a pixel of RGB565, from 0 to 1 (WCAG 2.2, "relative luminance").
+double luminance_of(int packed) {
+  const auto linear = [packed](int low_bit, int most) {
+    const double c = (packed >> low_bit & most) / static_cast<double>(most);
+    return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * linear(11, 31) + 0.7152 * linear(5, 63) + 0.0722 * linear(0, 31);
+}
+
 static_assert(moves_by(0, reads_of(fast), swipe_reads) == 1);
 static_assert(moves_by(one_read.ms, reads_of(fast), swipe_reads) == 2);
 static_assert(
@@ -36,6 +50,19 @@ static_assert(moves_by(reads_of(slow).ms - 1, reads_of(slow), swipe_reads) == 1)
 static_assert(moves_by(100 * one_read.ms, reads_of(fast), swipe_reads) == swipe_reads);
 
 }  // namespace
+
+int contrast_in_tenths(stage on, crui::area where) {
+  double darkest  = 1;
+  double lightest = 0;
+  for (int y = where.y; y < where.y + where.height; ++y)
+    for (int x = where.x; x < where.x + where.width; ++x) {
+      const double one = luminance_of(on.pixel({x, y}));
+      darkest          = std::min(darkest, one);
+      lightest         = std::max(lightest, one);
+    }
+  constexpr double flare = 0.05;  // WCAG's allowance for light the screen reflects
+  return static_cast<int>(10 * (lightest + flare) / (darkest + flare));
+}
 
 // The finger is where the clock says it is: on a device a wait lasts as long as a frame, so the finger
 // goes the same way in the same time in fewer moves, and leaves with the speed it has on a host.
@@ -109,14 +136,30 @@ crui::task<> tap_on(crui::scenario& s, stage on, std::string_view text) {
   co_await tap(on, {where.x + where.width / 2, where.y + where.height / 2});
 }
 
+// The hash FNV-1a of 64 bits (Fowler, Noll and Vo): its offset basis and its prime.
+constexpr std::uint64_t sum_of_nothing = 14695981039346656037U;
+constexpr std::uint64_t sum_prime      = 1099511628211U;
+
 picture picture_of(stage on) {
-  auto file = crui::encode_png(on.display.screen());
-  return file ? std::move(*file) : picture{};
+  const std::span<const std::byte> pixels = on.shown();
+  if (pixels.empty()) return std::nullopt;
+  std::uint64_t sum = sum_of_nothing;
+  for (const std::byte one : pixels) sum = (sum ^ std::to_integer<std::uint64_t>(one)) * sum_prime;
+  return sum;
 }
 
-bool same(const picture& a, const picture& b) { return !a.empty() && a == b; }
+bool same(const picture& a, const picture& b) { return a && a == b; }
 
-bool differ(const picture& a, const picture& b) { return !a.empty() && !b.empty() && a != b; }
+bool differ(const picture& a, const picture& b) { return a && b && a != b; }
+
+bool start_the_watch(crui::obj screen) {
+  if (!watch::start(screen)) return false;
+  receive_samples();
+  set_sample_weather();
+  set_sample_day();
+  set_sample_calendar();
+  return true;
+}
 
 crui::task<> start_at_the_face(crui::scenario& s, stage on) {
   s.step("Look at the watch face");

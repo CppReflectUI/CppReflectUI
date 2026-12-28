@@ -33,6 +33,8 @@ crui::point on_restart(stage on) {
   return {where.x + where.width / 2, where.y + where.height / 2};
 }
 
+}  // namespace
+
 crui::task<> a_tap_does_nothing(crui::scenario& s, stage on) {
   co_await open_the_quick_settings(s, on);
   const picture before = picture_of(on);
@@ -113,17 +115,5 @@ crui::task<> the_bezel_holds_too(crui::scenario& s, stage on) {
   s.expect("A restart is asked, once", asked() == 1);
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"restart_tap", "A tap on RESTART does nothing", &a_tap_does_nothing},
-  {"restart_short_hold", "A short hold on RESTART does nothing", &a_short_hold_does_nothing},
-  {"restart_hold", "A full hold on RESTART asks for a restart once", &a_hold_asks_once},
-  {"restart_interrupted", "A message ends a hold on RESTART", &a_message_ends_the_hold},
-  {"restart_bezel", "A held bezel asks for a restart too", &the_bezel_holds_too},
-};
-
-}  // namespace
-
-std::span<const entry> restart_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios

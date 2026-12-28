@@ -5,8 +5,6 @@
 
 #include "../screens/pages.hpp"
 
-#include <crui/png.hpp>
-
 #include <chrono>
 
 namespace watch::scenarios {
@@ -34,6 +32,8 @@ crui::task<> press_the_button(stage on) {
   const crui::area where = crui::track<2>{crui::widget_with_text(on.display, "0:10")}.first().where;
   co_await tap(on, {across / 2, where.y + where.height + tok.size.target->raw() / 2});
 }
+
+}  // namespace
 
 crui::task<> pause_and_next(crui::scenario& s, stage on) {
   co_await open_the_player(s, on);
@@ -69,19 +69,19 @@ crui::task<> previous(crui::scenario& s, stage on) {
 
 crui::task<> louder(crui::scenario& s, stage on) {
   co_await open_the_player(s, on);
-  const int before = kept.volume.get().value;
-  const auto quiet = crui::encode_png(on.display.screen());
+  const int before    = kept.volume.get().value;
+  const picture quiet = picture_of(on);
   s.step("Turn the bezel two steps");
   co_await turn(on, 2);
   s.expect(
     "The volume is two steps louder", kept.volume.get().value == before + 2 * volume_step.value
   );
-  s.expect("The face shows it", crui::encode_png(on.display.screen()) != quiet);
+  s.expect("The face shows it", differ(picture_of(on), quiet));
   const music_wishes wished = take_music_wishes();
   s.expect("The track stays", !wished.play && wished.steps == 0 && shows(on, "SLOW RIVER"));
   s.step("Turn it back");
   co_await turn(on, -2);
-  s.expect("The face is as it was", crui::encode_png(on.display.screen()) == quiet);
+  s.expect("The face is as it was", same(picture_of(on), quiet));
   s.done();
 }
 
@@ -109,17 +109,5 @@ crui::task<> none(crui::scenario& s, stage on) {
   s.expect("Nothing is asked of the platform", !wished.play && wished.steps == 0);
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"music_pause_and_next", "The wearer pauses, goes on and takes the next track", &pause_and_next},
-  {"music_previous", "A swipe to the right is the track before", &previous},
-  {"music_volume", "The bezel is the volume, and the ring shows it", &louder},
-  {"music_goes_on", "The song goes on after the player is left", &goes_on},
-  {"music_none", "The card holds no music", &none},
-};
-
-}  // namespace
-
-std::span<const entry> music_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios

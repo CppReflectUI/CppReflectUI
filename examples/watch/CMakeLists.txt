@@ -22,7 +22,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 # The watch as its wearer meets it: one test for each scenario of scenarios/, each in a process of its
 # own, so that the tests can run side by side. Each leaves what its scenario said in
 # scenario_runs/<name>.log, which CI makes into the report of the job.
-add_executable(watch_scenarios scenarios/main.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
+add_executable(watch_scenarios scenarios/main.cpp scenarios/all.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
                scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
                scenarios/messages.cpp scenarios/buttons.cpp
                scenarios/music.cpp scenarios/running.cpp scenarios/agenda.cpp scenarios/wifi.cpp scenarios/rest.cpp

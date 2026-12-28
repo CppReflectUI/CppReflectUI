@@ -38,6 +38,38 @@ crui::task<> lower_the_arm(crui::scenario& s) {
   co_await crui::sleep(until_off);
 }
 
+// The switch of the alarm and of the timer lies in the row of buttons, half and a quarter of a target below the
+// middle of the face.
+constexpr crui::point answer{across / 2, across / 2 + tok.size.target->raw() * 3 / 4};
+
+constexpr crui::counter seven{7 * 60};  // in minutes, as the alarm counts
+
+// The runner takes a long sleep for a scenario that hangs, so a minute passes a second at a time.
+crui::task<> minutes(int count) {
+  constexpr int seconds_a_minute = 60;
+  for (int i = 0; i < count * seconds_a_minute; ++i) co_await crui::sleep(1 * sec);
+}
+
+crui::task<> it_stays_lit_until_the_answer(crui::scenario& s, const char* what, bool (*calls)()) {
+  s.expect(what, calls());
+  s.expect("The screen is lit", lit());
+  s.step("Let it wait for two minutes");
+  co_await minutes(2);
+  s.expect("It is still lit", calls() && lit());
+}
+
+crui::task<> it_rests_again(crui::scenario& s, stage on) {
+  co_await crui::sleep(until_dim);
+  s.expect("The screen is dim", dim());
+  co_await crui::sleep(until_off);
+  s.expect("Then it is off", off(on));
+  the_wrist_turns_up();
+}
+
+bool a_code_is_asked() { return *pairing_code.get() != 0; }
+
+}  // namespace
+
 crui::task<> the_arm_goes_down_and_up(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Open the weather");
@@ -153,69 +185,6 @@ crui::task<> the_torch_stays_lit(crui::scenario& s, stage on) {
   s.done();
 }
 
-crui::task<> each_level_of_the_setting(crui::scenario& s, stage on) {
-  co_await start_at_the_face(s, on);
-  s.step("Open the quick settings");
-  co_await pull_down(on);
-  s.expect("A new watch rests while the arm is down", shows(on, "RAISE"));
-  s.step("Lay the watch down for two minutes");
-  the_watch_lies_still();
-  co_await crui::sleep(two_minutes);
-  s.expect("It stays lit", lit());
-  s.step("Tap RAISE");
-  co_await tap_on(s, on, "RAISE");
-  s.expect("It rests also while it lies still", shows(on, "+ STILL"));
-  co_await crui::sleep(nearly_still);
-  s.expect("Nearly a minute after the tap it is lit", lit());
-  co_await crui::sleep(settled);
-  s.expect("After a minute it is dim", dim());
-  co_await crui::sleep(until_off);
-  s.expect("Then it is off", off(on));
-  s.step("Tap to light it, and tap + STILL");
-  co_await tap(on, centre);
-  co_await tap_on(s, on, "+ STILL");
-  s.expect("It rests no more", shows(on, "REST OFF"));
-  s.step("Lower the arm for two minutes");
-  the_arm_goes_down();
-  co_await crui::sleep(two_minutes);
-  s.expect("It stays lit", lit());
-  s.step("Tap REST OFF");
-  co_await tap_on(s, on, "REST OFF");
-  s.expect("It rests while the arm is down", shows(on, "RAISE"));
-  co_await crui::sleep(until_dim);
-  s.expect("The screen is dim", dim());
-  the_wrist_turns_up();
-  s.done();
-}
-
-// The switch of the alarm and of the timer lies in the row of buttons, half and a quarter of a target below the
-// middle of the face.
-constexpr crui::point answer{across / 2, across / 2 + tok.size.target->raw() * 3 / 4};
-
-constexpr crui::counter seven{7 * 60};  // in minutes, as the alarm counts
-
-// The runner takes a long sleep for a scenario that hangs, so a minute passes a second at a time.
-crui::task<> minutes(int count) {
-  constexpr int seconds_a_minute = 60;
-  for (int i = 0; i < count * seconds_a_minute; ++i) co_await crui::sleep(1 * sec);
-}
-
-crui::task<> it_stays_lit_until_the_answer(crui::scenario& s, const char* what, bool (*calls)()) {
-  s.expect(what, calls());
-  s.expect("The screen is lit", lit());
-  s.step("Let it wait for two minutes");
-  co_await minutes(2);
-  s.expect("It is still lit", calls() && lit());
-}
-
-crui::task<> it_rests_again(crui::scenario& s, stage on) {
-  co_await crui::sleep(until_dim);
-  s.expect("The screen is dim", dim());
-  co_await crui::sleep(until_off);
-  s.expect("Then it is off", off(on));
-  the_wrist_turns_up();
-}
-
 crui::task<> an_alarm_wakes(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Set the alarm for seven, a minute from now");
@@ -276,8 +245,6 @@ crui::task<> a_timer_wakes(crui::scenario& s, stage on) {
   s.done();
 }
 
-bool a_code_is_asked() { return *pairing_code.get() != 0; }
-
 crui::task<> a_phone_that_pairs_wakes(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   co_await lower_the_arm(s);
@@ -295,22 +262,39 @@ crui::task<> a_phone_that_pairs_wakes(crui::scenario& s, stage on) {
   s.done();
 }
 
-constexpr entry all[]{
-  {"rest_arm", "The arm goes down and comes up", &the_arm_goes_down_and_up},
-  {"rest_touch", "A touch on a dark screen only lights it", &a_touch_only_wakes},
-  {"rest_bezel", "The bezel lights a dark screen and does nothing else", &the_bezel_only_wakes},
-  {"rest_message", "An arriving mail lights the screen for a while", &a_message_wakes},
-  {"rest_torch", "The torch keeps its light", &the_torch_stays_lit},
-  {"rest_alarm", "An alarm lights the screen until it is switched off", &an_alarm_wakes},
-  {"rest_timer", "A timer whose time is up lights the screen until it is answered", &a_timer_wakes},
-  {"rest_pairing",
-   "The code of a phone lights the screen until it is typed",
-   &a_phone_that_pairs_wakes},
-  {"rest_levels", "Each level of the setting", &each_level_of_the_setting},
-};
-
-}  // namespace
-
-std::span<const entry> rest_scenarios() { return all; }
+crui::task<> each_level_of_the_setting(crui::scenario& s, stage on) {
+  co_await start_at_the_face(s, on);
+  s.step("Open the quick settings");
+  co_await pull_down(on);
+  s.expect("A new watch rests while the arm is down", shows(on, "RAISE"));
+  s.step("Lay the watch down for two minutes");
+  the_watch_lies_still();
+  co_await crui::sleep(two_minutes);
+  s.expect("It stays lit", lit());
+  s.step("Tap RAISE");
+  co_await tap_on(s, on, "RAISE");
+  s.expect("It rests also while it lies still", shows(on, "+ STILL"));
+  co_await crui::sleep(nearly_still);
+  s.expect("Nearly a minute after the tap it is lit", lit());
+  co_await crui::sleep(settled);
+  s.expect("After a minute it is dim", dim());
+  co_await crui::sleep(until_off);
+  s.expect("Then it is off", off(on));
+  s.step("Tap to light it, and tap + STILL");
+  co_await tap(on, centre);
+  co_await tap_on(s, on, "+ STILL");
+  s.expect("It rests no more", shows(on, "REST OFF"));
+  s.step("Lower the arm for two minutes");
+  the_arm_goes_down();
+  co_await crui::sleep(two_minutes);
+  s.expect("It stays lit", lit());
+  s.step("Tap REST OFF");
+  co_await tap_on(s, on, "REST OFF");
+  s.expect("It rests while the arm is down", shows(on, "RAISE"));
+  co_await crui::sleep(until_dim);
+  s.expect("The screen is dim", dim());
+  the_wrist_turns_up();
+  s.done();
+}
 
 }  // namespace watch::scenarios

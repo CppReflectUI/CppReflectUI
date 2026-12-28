@@ -27,6 +27,8 @@ crui::task<> open(screen which) {
   co_await crui::sleep(settled);
 }
 
+}  // namespace
+
 crui::task<> everything_is_set(crui::scenario& s, stage on) {
   set_day(a_wednesday);
   co_await start_at_the_face(s, on);
@@ -124,16 +126,5 @@ crui::task<> sound_stays_on(crui::scenario& s, stage on) {
   s.expect("It calls with sound", shows(on, "SOUND") && !speaker_silent());
   s.done();
 }
-
-constexpr entry all[]{
-  {"settings_set", "Everything a wearer can set, set", &everything_is_set},
-  {"settings_kept", "What was set is back after a restart", &everything_is_back},
-  {"settings_was_muted", "A watch that was muted stays silent", &a_mute_stays_silent},
-  {"settings_was_loud", "A watch that was not muted calls with sound", &sound_stays_on},
-};
-
-}  // namespace
-
-std::span<const entry> settings_scenarios() { return all; }
 
 }  // namespace watch::scenarios

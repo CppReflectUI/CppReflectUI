@@ -18,7 +18,6 @@
 #include <crui/signal.hpp>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -49,6 +48,8 @@ constexpr int most_steps      = 100000;  // a thousand seconds: a song pauses fo
 // scenario leaves no task asleep when the program ends.
 constexpr int settling_steps = 500;
 
+std::span<const std::byte> shown() { return frame.bytes(); }
+
 int pixel(crui::point where) {
   constexpr std::size_t pixel_bytes = 2;
   static_assert(decltype(frame)::stride == watch::across * pixel_bytes);
@@ -58,53 +59,8 @@ int pixel(crui::point where) {
   return std::to_integer<int>(at[0]) | std::to_integer<int>(at[1]) << 8;
 }
 
-// The relative luminance of a pixel of RGB565, from 0 to 1 (WCAG 2.2, "relative luminance").
-double luminance_of(int packed) {
-  const auto linear = [packed](int low_bit, int most) {
-    const double c = (packed >> low_bit & most) / static_cast<double>(most);
-    return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * linear(11, 31) + 0.7152 * linear(5, 63) + 0.0722 * linear(0, 31);
-}
-
-int contrast_in_tenths(crui::area where) {
-  double darkest  = 1;
-  double lightest = 0;
-  for (int y = where.y; y < where.y + where.height; ++y)
-    for (int x = where.x; x < where.x + where.width; ++x) {
-      const double one = luminance_of(pixel({x, y}));
-      darkest          = std::min(darkest, one);
-      lightest         = std::max(lightest, one);
-    }
-  constexpr double flare = 0.05;  // WCAG's allowance for light the screen reflects
-  return static_cast<int>(10 * (lightest + flare) / (darkest + flare));
-}
-
 void say(std::string_view line) {
   std::printf("%.*s\n", static_cast<int>(line.size()), line.data());
-}
-
-std::vector<entry> every_scenario() {
-  std::vector<entry> all;
-  for (const auto& one : crui::traced_journeys<watch::journeys>)
-    all.push_back({one.name, one.title, one.run});
-  for (const std::span<const entry> journey :
-       {face_scenarios(),
-        map_scenarios(),
-        map_finger_scenarios(),
-        route_scenarios(),
-        message_scenarios(),
-        button_scenarios(),
-        music_scenarios(),
-        running_scenarios(),
-        agenda_scenarios(),
-        wifi_scenarios(),
-        rest_scenarios(),
-        settings_scenarios(),
-        restart_scenarios(),
-        call_scenarios()})
-    all.insert(all.end(), journey.begin(), journey.end());
-  return all;
 }
 
 // Whether `names` are the names of all the scenarios, in any order.
@@ -274,13 +230,7 @@ int main(int argc, char** argv) {
     if (tick.ms == 0) return 5;
     args = args.subspan(2);
   }
-  if (!watch::start(display.screen())) return 4;
-  watch::receive_samples();
-  watch::set_sample_weather();
-  watch::set_sample_day();
-  watch::set_sample_calendar();
+  if (!start_the_watch(display.screen())) return 4;
   for (int i = 0; i < 5; ++i) app.advance(tick), app.step();  // past the first refresh
-  return run(
-    {app, display, finger, knob, panel, &watch::draw_the_town, &contrast_in_tenths, &pixel}, args
-  );
+  return run({app, display, finger, knob, panel, &watch::draw_the_town, &pixel, &shown}, args);
 }

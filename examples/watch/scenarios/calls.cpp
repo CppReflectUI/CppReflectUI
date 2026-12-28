@@ -58,6 +58,29 @@ crui::task<> go_round(crui::scenario& s, stage on, std::span<const char* const> 
   s.expect("After the last comes the first", shows(on, words.front()));
 }
 
+// Rings the alarm by `way` at the middle level of light, looks at the panel, and answers.
+crui::task<> an_alarm_calls(crui::scenario& s, stage on, call_by way, lights& seen, bool& rang) {
+  kept.brightness = middle_level;
+  kept.call       = way;
+  kept.alarm      = seven;
+  kept.alarm_on   = true;
+  clock           = "06:59";
+  co_await start_at_the_face(s, on);
+  s.step("It is seven");
+  clock = "07:00";
+  co_await look_at_the_light(seen);
+  s.expect("The alarm is on the screen", shows(on, "WAKE UP"));
+  rang = rings_now();
+  s.step("Tap the switch");
+  co_await tap(on, answer);
+  s.expect("The alarm is answered", !alarm_rings() && !rings_now());
+  lights after{};
+  co_await look_at_the_light(after);
+  s.expect("The panel is steady again", after == steady);
+}
+
+}  // namespace
+
 crui::task<> the_tile_goes_round(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Open the quick settings");
@@ -100,27 +123,6 @@ crui::task<> a_motor_adds_its_ways(crui::scenario& s, stage on) {
   co_await crui::sleep(settled);
   s.expect("It blinks, with no sound", shows(on, "BLINK") && speaker_silent());
   s.done();
-}
-
-// Rings the alarm by `way` at the middle level of light, looks at the panel, and answers.
-crui::task<> an_alarm_calls(crui::scenario& s, stage on, call_by way, lights& seen, bool& rang) {
-  kept.brightness = middle_level;
-  kept.call       = way;
-  kept.alarm      = seven;
-  kept.alarm_on   = true;
-  clock           = "06:59";
-  co_await start_at_the_face(s, on);
-  s.step("It is seven");
-  clock = "07:00";
-  co_await look_at_the_light(seen);
-  s.expect("The alarm is on the screen", shows(on, "WAKE UP"));
-  rang = rings_now();
-  s.step("Tap the switch");
-  co_await tap(on, answer);
-  s.expect("The alarm is answered", !alarm_rings() && !rings_now());
-  lights after{};
-  co_await look_at_the_light(after);
-  s.expect("The panel is steady again", after == steady);
 }
 
 crui::task<> an_alarm_blinks(crui::scenario& s, stage on) {
@@ -166,17 +168,5 @@ crui::task<> a_timer_blinks_and_sounds(crui::scenario& s, stage on) {
   s.expect("The panel is steady again", after == steady);
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"call_tile", "The tile chooses how a call is made", &the_tile_goes_round},
-  {"call_motor", "A platform with a motor offers vibration", &a_motor_adds_its_ways},
-  {"call_alarm_blink", "An alarm that blinks and makes no sound", &an_alarm_blinks},
-  {"call_alarm_sound", "An alarm that sounds and does not blink", &an_alarm_sounds},
-  {"call_timer_both", "A timer that sounds and blinks", &a_timer_blinks_and_sounds},
-};
-
-}  // namespace
-
-std::span<const entry> call_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios

@@ -15,7 +15,9 @@
 #include <crui/scenario.hpp>
 #include <crui/touch.hpp>
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -33,33 +35,29 @@ struct stage {
   crui::encoder<>& knob;
   crui::touch<>& panel;
   void (*write_the_tiles)();  // the platform's part: the tiles of what the map now shows
-  // The platform's part: the contrast of the lightest and the darkest pixel of an area of the screen, in
-  // tenths, as WCAG 2.2 counts it (45 is 4.5 to 1).
-  int (*contrast_in_tenths)(crui::area);
   int (*pixel)(crui::point);  // the platform's part: a pixel of the screen, as RGB565 packs it
+  // The platform's part: the bytes of the pixels the screen shows now, as its panel got them; empty before
+  // the first frame. They stand until the application's next step.
+  std::span<const std::byte> (*shown)();
 };
+
+// The watch as every scenario meets it: started on `screen`, with the sample messages, weather, day and
+// calendar. False when the watch did not start.
+bool start_the_watch(crui::obj screen);
+
+// The contrast of the lightest and the darkest pixel of an area of the screen, in tenths, as WCAG 2.2 counts
+// it (45 is 4.5 to 1).
+int contrast_in_tenths(stage on, crui::area where);
 
 struct entry {
   std::string_view name;  // names the test
   std::string_view title;
   crui::task<> (*run)(crui::scenario&, stage);
+  std::string_view desk_only{};  // why it runs on the desk alone; empty when a device runs it too
 };
 
-// The journeys that are no crui::journey yet (journeys.hpp), each in a file of its own.
-std::span<const entry> face_scenarios();
-std::span<const entry> map_scenarios();
-std::span<const entry> map_finger_scenarios();
-std::span<const entry> route_scenarios();
-std::span<const entry> message_scenarios();
-std::span<const entry> button_scenarios();
-std::span<const entry> music_scenarios();
-std::span<const entry> running_scenarios();
-std::span<const entry> agenda_scenarios();
-std::span<const entry> wifi_scenarios();
-std::span<const entry> rest_scenarios();
-std::span<const entry> settings_scenarios();
-std::span<const entry> restart_scenarios();
-std::span<const entry> call_scenarios();
+// Every scenario of the watch: the journeys of journeys.hpp, in their order.
+std::vector<entry> every_scenario();
 
 // The time between two reads of a finger, past a slide of a page and past the theme's transition of a
 // button, into such a slide, and past a glide of the map or of the launcher.
@@ -114,7 +112,10 @@ crui::task<> tap_on(crui::scenario& s, stage on, std::string_view text);
 // Whether the wearer can read `text` on the screen.
 bool shows(stage on, std::string_view text);
 // The screen as a file of pixels, and whether two show the same.
-using picture = std::vector<std::uint8_t>;
+// What the screen shows, as one number of all its pixels: two pictures are the same when no pixel differs,
+// for all a scenario can tell. It is the panel's own frame, so a device compares what its wearer sees, and
+// keeps no copy of the screen.
+using picture = std::optional<std::uint64_t>;
 picture picture_of(stage on);
 // A screen that gave no picture is like nothing and unlike nothing: neither holds then.
 bool same(const picture& a, const picture& b);
