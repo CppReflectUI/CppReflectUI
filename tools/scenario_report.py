@@ -99,6 +99,8 @@ BAUD = 115200
 READ_S = 0.2  # the longest wait for one line, so that the end of --seconds is noticed
 START_S = 15  # a board starts its parts and its console before it reads a line
 RESTART_S = 0.1  # how long the RTS line is held to restart the chip
+BEGINS_S = 20  # a device that listens begins a scenario within a second of its line: this tells one that does not
+STARTS = 2  # how often a device that spoke and began nothing is started for one scenario
 LISTEN_S = 30.0
 
 
@@ -666,8 +668,11 @@ def send_line(port, line, after, sleep=time.sleep):
     port.write((line + "\n").encode("ascii"))
 
 
+ANY = object()  # for `until`: the first scenario that says its result ends the reading
+
+
 def ends(keyword, rest, until):
-    return keyword == "RESULT" and until is not None and rest.startswith(until + " ")
+    return keyword == "RESULT" and until is not None and (until is ANY or rest.startswith(until + " "))
 
 
 class SentScreens:
@@ -720,15 +725,21 @@ class SentScreens:
             out.write(picture)
 
 
-def scenario_lines(port, seconds, until, now=time.monotonic, sent=None, heard=None, clock=time.time):
+def scenario_lines(port, seconds, until, now=time.monotonic, sent=None, heard=None, clock=time.time, spoke=None,
+                   begins=None):
     """The lines of scenarios that a console says within `seconds`, or until the
     scenario `until` said its result. A picture between them goes to `sent`;
     every other line is dropped unread. `heard`, a list, gets the moment of each line
-    that begins or ends a scenario, as (keyword, seconds since 1970)."""
+    that begins or ends a scenario, as (keyword, seconds since 1970). `spoke`, a list, gets each line the
+    console said at all, so that a device that is silent is told from one that says other things. With
+    `begins`, the reading ends when no scenario began within so many seconds."""
     sent = sent or SentScreens()
     lines, end = [], now() + seconds
-    while now() < end:
+    begun_by = None if begins is None else now() + begins
+    while now() < end and (begun_by is None or lines or now() < begun_by):
         line = port.readline().decode("utf-8", errors="replace").strip()
+        if spoke is not None and line:
+            spoke.append(line)
         keyword, rest = keyword_of(line)
         if keyword is None:
             sent.takes(line)
@@ -740,6 +751,73 @@ def scenario_lines(port, seconds, until, now=time.monotonic, sent=None, heard=No
         if ends(keyword, rest, until):
             break
     return lines
+
+
+def not_begun(name, heard, clock):
+    """The lines of a scenario that a device never began: it is listed as one that did not end."""
+    if heard is not None:
+        heard.append(("SCENARIO", clock()))
+    return [f"SCENARIO {name}", f"JOURNEY {name}"]
+
+
+def begun(lines):
+    return any(keyword_of(line)[0] == "SCENARIO" for line in lines)
+
+
+def notes_of(spoke, name, start, note):
+    """What a device said of a start that the run keeps, as comments of its log: `note` finds the lines, such
+    as a chip's reason for its reset. A line of a scenario is never one."""
+    return [f"# {name}, start {start}: {line}" for line in spoke
+            if note and note.search(line) and keyword_of(line)[0] is None]
+
+
+def lines_of_each(names, port_of, send, after, seconds, sent=None, heard=None, clock=time.time, now=time.monotonic,
+                  sleep=time.sleep, keep=None, complain=sys.stderr.write, begins=BEGINS_S, note=None):
+    """The lines of the scenarios `names`, each asked of a device that was started again for it: `port_of()`
+    gives the console of the restarted device, which gets the line `send` and the name. A scenario is written
+    for a program as it starts, and a device runs it so. `seconds` is what one scenario gets: one that began
+    and said no result is listed as one that did not end, and so is one the device never began. `keep` gets
+    the lines of each scenario as it ends, so that a run that is stopped has kept what it read. A device that
+    says nothing at all after its restart is not asked again: the scenarios left are listed as not ended. One
+    that spoke and began nothing within `begins` seconds is started once more for that scenario. The lines of
+    a start that `note` finds are kept with the scenario's, as comments."""
+    def asked(name):
+        notes = []
+        for start in range(1, STARTS + 1):
+            spoke = []
+            with port_of() as port:
+                send_line(port, f"{send} {name}", after, sleep)
+                said = scenario_lines(port, seconds, ANY, now, sent, heard, clock, spoke, begins)
+            notes += notes_of(spoke, name, start, note)
+            if begun(said) or not spoke:
+                break
+            complain(f"the device began nothing when asked for {name}, at start {start} of {STARTS}\n")
+        return said if begun(said) else [*not_begun(name, heard, clock), *said], spoke, notes
+
+    lines = []
+    for at, name in enumerate(names):
+        said, spoke, notes = asked(name)
+        if not spoke:
+            complain(f"the device said nothing when asked for {name}: the scenarios after it were not asked\n")
+            said += [line for left in names[at + 1:] for line in not_begun(left, heard, clock)]
+        lines += said
+        if keep:
+            keep([*notes, *said])
+        if not spoke:
+            break
+    return lines
+
+
+def kept_in(path):
+    """A function that adds lines to the file `path`, which it empties first; None without a path."""
+    if not path:
+        return None
+    save(path, "")
+
+    def add(lines):
+        with open(path, "a", encoding="utf-8") as file:
+            file.write("".join(line + "\n" for line in lines))
+    return add
 
 
 def stamp(scenarios, heard, zero):
@@ -844,6 +922,12 @@ def arguments():
     parser.add_argument("--after", type=float, default=START_S, help="seconds the device gets to start before --send")
     parser.add_argument("--seconds", type=float, default=LISTEN_S, help="how long --port is read at most")
     parser.add_argument("--until", help="stop reading --port when this scenario said its result")
+    parser.add_argument("--each", nargs="+", metavar="NAME",
+                        help="restart the device of --port for each of these scenarios and send it --send and the "
+                        "name: --seconds is then what one scenario gets")
+    parser.add_argument("--note", type=re.compile, metavar="REGEX",
+                        help="with --each: keep the device's lines that match in --log, as comments beside the "
+                        "scenario they came before, such as a chip's reason for its reset")
     parser.add_argument("--run", nargs=argparse.REMAINDER, help="run this program and read what it prints")
     return parser.parse_args()
 
@@ -863,6 +947,12 @@ def lines_and_status(args, heard):
     console began and ended its scenarios."""
     if args.run:
         return run_program(args.run)
+    if args.port and args.each:
+        if args.screenshots:
+            os.makedirs(args.screenshots, exist_ok=True)
+        return lines_of_each(args.each, lambda: open_port(args.port, args.baud, True), args.send or "", args.after,
+                             args.seconds, sent=SentScreens(args.screenshots), heard=heard,
+                             keep=kept_in(args.log), note=args.note), 0
     if args.port:
         with open_port(args.port, args.baud, args.restart) as port:
             if args.send:
@@ -875,6 +965,7 @@ def lines_and_status(args, heard):
 
 def main():
     args = arguments()
+    zero = time.time()
     started = started_at()
     heard = []
     lines, status = lines_and_status(args, heard)
@@ -883,7 +974,7 @@ def main():
     commit = args.commit or (commit_of(args.commit_of) if args.commit_of else None)
     run = settle(read_run(lines), commit, args.place, args.way)
     scenarios = run.scenarios
-    stamp(scenarios, heard, datetime.strptime(started, UTC_FORM).replace(tzinfo=timezone.utc).timestamp())
+    stamp(scenarios, heard, zero)
     if args.screencast:
         make_clips(scenarios, args.screencast, args.screencasts or args.screencast, args.look_ms)
     if args.films:
