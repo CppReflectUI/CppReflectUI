@@ -512,3 +512,14 @@ Measured while building it:
 - A function pointer, also of a function with internal linkage, is kept in such a row. [verified: GCC 16.2, 2026-12-27]
 
 Not built yet: the name of a scenario in its run lines, `features.json` and `run.json`, the exports, the tool that joins them, the manual, a check by hand, and the screens no feature names.
+
+## What was built next (2026-12-28)
+
+`features.json` and the tool that joins it with runs, as "The list as data" and "What was proved" above describe, with these differences:
+
+- **The runner prints the document** (`watch_scenarios --features`), not a program of its own: the tables hold the scenarios' functions, so a program that prints them links every scenario anyway. [verified: the link of a separate program failed, 2026-12-28]
+- **No `screens`, `file` or `needs`** in the document: the code declares none of them yet.
+- **A scenario says `board` and `why`**, from `crui::on_desk`. A case has no `proof` member: where it is proved follows from its scenarios.
+- **`tools/features.py`** has `list`, `show` and `missing`, and the states proved, proved before, passed with changed files, failed, did not end, not run and left out. "Cannot run there" and "by hand" wait for `.needs` and for the record of a check by hand. The manual, the exports and `VERIFIED-BY` are not built: a run says the scenario's name in its `JOURNEY` line, which is the join.
+- **A run document's commit is checked before git sees it**: only an object name passes. [verified: `tools/test_features.py`, 2026-12-28]
+- The watch's first join, with the board runs of 2026-12-28: 91 cases; on the board 81 proved, 5 left out with a reason, 5 open. [verified: `features.py list`, 2026-12-28]

@@ -28,23 +28,12 @@ add_executable(watch_scenarios scenarios/main.cpp scenarios/all.cpp scenarios/st
                scenarios/music.cpp scenarios/running.cpp scenarios/agenda.cpp scenarios/wifi.cpp scenarios/rest.cpp
                scenarios/settings.cpp scenarios/restart.cpp scenarios/calls.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
-set(scenarios face_quick_settings face_bezel_quick_settings face_torch face_volume face_volume_buttons face_beside face_weather face_battery face_steps face_unknown face_swipe_back
-    launcher_choice launcher_pull launcher_flick launcher_open_and_leave launcher_resting_finger launcher_follows_finger
-    launcher_finger_way launcher_tap launcher_memory map_place map_tiles map_drag map_here map_zoom map_menu map_names map_dark
-    map_edges map_pinch map_twist map_route route_on_the_map route_and_back route_followed route_missing route_choices message_dismiss message_arrives message_list
-    message_silent button_readable message_way_back message_over_torch message_long
-    music_pause_and_next music_previous music_volume music_goes_on music_none
-    running_song running_paused running_all
-    agenda_passes agenda_lengths agenda_midnight agenda_empty agenda_polish agenda_now
-    wifi_join wifi_refused wifi_wrong_group wifi_open_and_forget wifi_off
-    rest_arm rest_touch rest_bezel rest_message rest_torch rest_alarm rest_timer rest_pairing
-    rest_levels
-    restart_tap restart_short_hold restart_hold restart_interrupted restart_bezel
-    call_tile call_motor call_alarm_blink call_alarm_sound call_timer_both)
-add_test(NAME watch_scenarios_listed COMMAND watch_scenarios --listed ${scenarios} settings_set settings_kept
-                                              settings_was_muted settings_was_loud)
+# The features and journeys as data: the file is what the runner prints, and the tests below are made from it.
+cppreflectui_features_data(watch_features_data PROGRAM watch_scenarios ARGUMENT --features DATA features.json)
+# The scenarios of the kept settings run with a file of settings, in an order: they have tests of their own below.
+cppreflectui_feature_scenarios(scenarios DATA features.json EXCEPT "^settings_")
 find_package(Python3 COMPONENTS Interpreter)
-if(Python3_FOUND)
+if(Python3_FOUND AND scenarios)  # no test of a scenario before features.json is written
   set(runs ${CMAKE_CURRENT_BINARY_DIR}/scenario_runs)
   file(MAKE_DIRECTORY ${runs}/at_a_device_frame)
   # Each takes a picture of the screen as a step left it, and the report after them holds the pictures:
@@ -113,7 +102,7 @@ if(Python3_FOUND)
 endif()
 # The list of sample texts that a board's build refuses is written from the sources: this fails for sample
 # code that is not marked as such (sample_texts.cmake).
-if(Python3_FOUND)
+if(Python3_FOUND AND scenarios)  # no test of a scenario before features.json is written
   include(sample_texts.cmake)
   add_test(NAME watch_sample_texts
            COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/list_sample_texts.py

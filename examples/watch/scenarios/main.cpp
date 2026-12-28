@@ -3,7 +3,7 @@
 //
 //   watch_scenarios <name>...   runs the named scenarios, each on the watch as the one before left it
 //   watch_scenarios --kept <file> <name>...   the same, with the watch's settings kept in that file
-//   watch_scenarios --listed <name>...   checks that these are all the scenarios there are
+//   watch_scenarios --features   prints the features and journeys as the document features.json holds
 //
 // One scenario in a process of its own starts from the watch as it starts.
 
@@ -13,6 +13,7 @@
 #include "../messages.hpp"
 #include "../town.hpp"
 
+#include <crui/features_json.hpp>
 #include <crui/keep.hpp>
 #include <crui/png.hpp>
 #include <crui/signal.hpp>
@@ -61,21 +62,6 @@ int pixel(crui::point where) {
 
 void say(std::string_view line) {
   std::printf("%.*s\n", static_cast<int>(line.size()), line.data());
-}
-
-// Whether `names` are the names of all the scenarios, in any order.
-int check_the_list(std::span<const char* const> names) {
-  const auto all = every_scenario();
-  int missing    = 0;
-  for (const entry& one : all)
-    if (std::ranges::find(names, one.name, [](const char* n) { return std::string_view{n}; }) ==
-        names.end()) {
-      std::printf(
-        "no test runs the scenario %.*s\n", static_cast<int>(one.name.size()), one.name.data()
-      );
-      ++missing;
-    }
-  return missing == 0 && names.size() == all.size() ? 0 : 1;
 }
 
 // The display of the scenario that runs.
@@ -204,8 +190,10 @@ class text_file {
 
 int main(int argc, char** argv) {
   std::span<const char* const> args{argv + 1, static_cast<std::size_t>(argc - 1)};
-  if (!args.empty() && std::string_view{args.front()} == "--listed")
-    return check_the_list(args.subspan(1));
+  if (!args.empty() && std::string_view{args.front()} == "--features")
+    return std::fputs(crui::features_json<watch::features, watch::journeys>().c_str(), stdout) < 0
+             ? 1
+             : 0;
   crui::application app;
   crui::display display{app, frame, crui::signal::dark};
   crui::encoder knob{display};  // before the widgets: they join its focus order as they are made

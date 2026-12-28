@@ -75,7 +75,7 @@ A program that runs the journeys, or prints the features, reads them as tables t
 
 | Table | One row for | Holds |
 |---|---|---|
-| `crui::traced_cases<features>` | each case | the feature's name and title, the case's name and sentence, whether it is an edge case, and why it has no journey |
+| `crui::traced_cases<features>` | each case | the feature's name, title and what it tells, the case's name and sentence, whether it is an edge case, and why it has no journey |
 | `crui::traced_journeys<journeys>` | each journey | its name, its title, its function, and why it stays on the desk |
 | `crui::traced_links<features, journeys>` | each case a journey verifies | the journey's name, the feature's name and the case's name |
 
@@ -91,10 +91,53 @@ A runner goes through the journeys, so a new one needs no line in a list of its 
 
 The functions of a program's journeys have one type, because they are run from one list.
 
+## The features as a file
+
+Tools that are no C++ read the same lists as one JSON document. `<crui/features_json.hpp>` makes it from the tables:
+
+<!-- snippet: tests/features_json.cpp document -->
+```cpp
+  const std::string document = crui::features_json<features, journeys>();
+```
+
+A program of the project prints it, the file is committed beside the program, and a test fails when the two differ. So a change of a feature shows in a pull request, and an agent reads the list without a build. Two CMake functions do the rest:
+
+```cmake
+cppreflectui_features_data(watch_features_data PROGRAM watch_scenarios ARGUMENT --features DATA features.json)
+cppreflectui_feature_scenarios(scenarios DATA features.json EXCEPT "^settings_")
+```
+
+The first is the test of the file. The second gives the names of the scenarios in it, from which a project makes one test for each: a new journey then needs no line in a list of tests. The document holds what the code declares and no result of a run. Its form is `docs/reference/features.schema.json`:
+
+| Member | Holds |
+|---|---|
+| `features` | each feature: `id`, `title`, `tells`, and its `cases` |
+| a case | `id` (`launcher.pull`), `kind` (`use` or `edge`), `says`, the `scenarios` that verify it, and `unverified` with the reason when it has none |
+| `scenarios` | each journey: `name`, `title`, the cases it `verifies`, whether it runs on a `board`, and `why` not |
+
+`tools/features.py` joins the file with the run documents that `tools/scenario_report.py --json` writes ([Scenarios](scenarios.md)), and says of each case whether it is proved, on the desk and on a board:
+
+```text
+python3 tools/features.py list examples/watch/features.json --runs <run documents or directories>
+python3 tools/features.py show examples/watch/features.json launcher --runs ...
+python3 tools/features.py missing examples/watch/features.json --board --runs ...
+```
+
+| State | Meaning |
+|---|---|
+| proved | every scenario that verifies the case and runs there passed in its newest run |
+| proved before | with `--repo`: it passed, and something under the paths of `--under` changed since the run's commit |
+| passed with changed files | with `--repo`: it passed in a tree with changed files, or the run names no commit |
+| failed, did not end | one of its scenarios did, in its newest run |
+| not run | one of its scenarios has no run there |
+| left out | the code says why: `crui::unverified`, or every scenario of the case stays on the desk |
+
+`missing` ends with 1 while it lists a case, so a release can ask it. `--json` prints the joined lists for another tool.
+
 ## What it costs
 
-The header is read only by the files of a program's scenarios. The tables are constants: text and function addresses in read-only memory, and nothing is allocated. Compile time: not measured yet.
+The header is read only by the files of a program's scenarios. The tables are constants: text and function addresses in read-only memory, and nothing is allocated. `<crui/features_json.hpp>` allocates the text of the document and is for a program of the desk. Compile time: not measured yet.
 
 ## Names
 
-`crui::feature`, `crui::use_case`, `crui::edge_case`, `crui::unverified`, `crui::case_proof`, `crui::journey`, `crui::on_desk`, `crui::journey_place`, `crui::sentence`, `crui::every_case_is_verified`, `crui::traced_cases`, `crui::traced_journeys`, `crui::traced_links`, `crui::traced_case`, `crui::traced_journey`, `crui::traced_link`.
+`crui::feature`, `crui::use_case`, `crui::edge_case`, `crui::unverified`, `crui::case_proof`, `crui::journey`, `crui::on_desk`, `crui::journey_place`, `crui::sentence`, `crui::every_case_is_verified`, `crui::traced_cases`, `crui::traced_journeys`, `crui::traced_links`, `crui::traced_case`, `crui::traced_journey`, `crui::traced_link`, `crui::features_json`.

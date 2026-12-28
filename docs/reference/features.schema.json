@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/features.schema.json",
+  "title": "The features of a program",
+  "description": "What crui::features_json prints: the features a program declares, their cases, and the scenarios that verify them. It holds no result of a run. A reader skips the members it does not know.",
+  "type": "object",
+  "required": ["format", "version", "features", "scenarios"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "format": {"enum": ["cppreflectui.features"]},
+    "version": {"enum": [1]},
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "tells", "cases"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$", "description": "The name of the feature's struct."},
+          "title": {"type": "string"},
+          "tells": {"type": "string", "description": "What the feature tells of itself."},
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "kind", "says", "scenarios"],
+              "properties": {
+                "id": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$", "description": "The feature's id, a dot and the name of the case."},
+                "kind": {"enum": ["use", "edge"]},
+                "says": {"type": "string", "description": "The sentence of the case."},
+                "scenarios": {"type": "array", "items": {"type": "string"}, "description": "The names of the scenarios that verify it."},
+                "unverified": {"type": "string", "description": "Why no scenario verifies it; only on a case that has none."}
+              }
+            }
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "title", "verifies", "board"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$", "description": "The name of the journey: the name a run says in its JOURNEY line."},
+          "title": {"type": "string"},
+          "verifies": {"type": "array", "items": {"type": "string"}, "description": "The ids of the cases it verifies."},
+          "board": {"type": "boolean", "description": "Whether it runs on a device too."},
+          "why": {"type": "string", "description": "Why it stays on the desk; only when board is false."}
+        }
+      }
+    }
+  }
+}
