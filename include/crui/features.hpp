@@ -70,10 +70,22 @@ struct sentence {
   constexpr std::string_view view() const { return {text, size}; }
 };
 
+// Why a manual has no chapter for a feature. Made by crui::no_chapter.
+struct feature_chapter {
+  const char* why  = "";
+  std::size_t size = 0;
+};
+
+// crui::no_chapter<"why">: the feature is part of the program, and its user is told nothing of it: a look
+// that several screens share, or a rule that other chapters tell. The reason is printed with the features.
+template <detail::fixed Why>
+inline constexpr feature_chapter no_chapter{.why = Why.s, .size = Why.sv().size()};
+
 // What a feature is called and what it gives its user, as a manual would say it.
 struct feature {
   sentence title;
   sentence tells;
+  feature_chapter chapter{};
 };
 
 // Why a case has no journey. Made by crui::unverified.
@@ -155,6 +167,7 @@ struct traced_case {
   const char* feature;  // the struct's name
   const char* title;    // the feature's title
   const char* tells;    // what the feature tells of itself
+  const char* no_chapter;  // why a manual has no chapter for the feature; empty when it has one
   const char* name;     // the case's name
   const char* says;
   const char* why;  // why no journey verifies it; empty when one does
@@ -300,6 +313,7 @@ consteval std::span<const traced_case> trace_cases(std::meta::info features) {
   for (const found_case& one : cases_in(features))
     rows.push_back({constant_text(std::meta::identifier_of(one.feature)), constant_text(about_of(one.feature).title.view()),
                     constant_text(about_of(one.feature).tells.view()),
+                    constant_text({about_of(one.feature).chapter.why, about_of(one.feature).chapter.size}),
                     constant_text(std::meta::identifier_of(one.member)), constant_text(one.says),
                     constant_text({one.proof.why, one.proof.size}), one.edge, one.proof.unverified});
   return std::define_static_array(rows);

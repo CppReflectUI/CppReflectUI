@@ -523,3 +523,15 @@ Not built yet: the name of a scenario in its run lines, `features.json` and `run
 - **`tools/features.py`** has `list`, `show` and `missing`, and the states proved, proved before, passed with changed files, failed, did not end, not run and left out. "Cannot run there" and "by hand" wait for `.needs` and for the record of a check by hand. The manual, the exports and `VERIFIED-BY` are not built: a run says the scenario's name in its `JOURNEY` line, which is the join.
 - **A run document's commit is checked before git sees it**: only an object name passes. [verified: `tools/test_features.py`, 2026-12-28]
 - The watch's first join, with the board runs of 2026-12-28: 91 cases; on the board 81 proved, 5 left out with a reason, 5 open. [verified: `features.py list`, 2026-12-28]
+
+## The manual (2026-12-28)
+
+Built as the owner chose on 2026-12-27 ("Scenarios plus agent prose", Markdown and HTML, pictures from the desk on sample data): `tools/manual.py`, `cmake/manual.cmake`, `docs/manual.md`, the watch's page `examples/watch/manual/README.md`. Mark: built and measured here.
+
+- **The page chooses, the tool fills.** A first idea was one marked scenario for each feature. It did not hold for the watch: a chapter needs several scenarios (the map has six) and only some steps of each, because the first steps bring the program to its start. So the page names scenarios and step ranges, and the features data only says which feature has no chapter.
+- **Pictures are compared by pixels.** The same screen compressed by two zlib versions differs in bytes, so a byte compare of a committed picture with a run's would fail on another machine.
+- **Measured on the watch:** 12 chapters, 24 blocks of steps, 83 pictures, 920 KB beside the page; the HTML file with the pictures inside is about 1 MB.
+- **Not built:** PDF (the owner chose none), a manual in a second language, pictures from a device.
+- **A screen cannot show everything.** A screenshot holds no brightness, so the row of the arm that goes down showed the same screen three times and was left out; the row of the tile that chooses how the watch calls ends where it began. A manual needs a step whose screen differs.
+- **Open:** some step sentences of the watch still say test setup ("with a place told"); they are reworded in the scenarios, one pull request at a time.
+

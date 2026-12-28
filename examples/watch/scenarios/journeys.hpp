@@ -176,7 +176,9 @@ struct features {
   };
   struct buttons {
     static constexpr crui::feature about{
-      .title = "The filled buttons", .tells = "The small applications share one filled button."
+      .title   = "The filled buttons",
+      .tells   = "The small applications share one filled button.",
+      .chapter = crui::no_chapter<"a look that several screens share, and nothing the wearer does">
     };
     static constexpr crui::use_case readable{
       .says = "The word on a filled button stays readable, also under a finger"
@@ -288,8 +290,9 @@ struct features {
   };
   struct settings {
     static constexpr crui::feature about{
-      .title = "What the wearer set",
-      .tells = "What the wearer sets on the watch outlives a restart."
+      .title   = "What the wearer set",
+      .tells   = "What the wearer sets on the watch outlives a restart.",
+      .chapter = crui::no_chapter<"the chapter of each setting says that the watch keeps it">
     };
     static constexpr crui::use_case set{.says = "Everything a wearer can set is set"};
     static constexpr crui::use_case kept{.says = "What was set is back after a restart"};
