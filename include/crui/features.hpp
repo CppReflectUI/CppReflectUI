@@ -154,6 +154,7 @@ struct journey {
 struct traced_case {
   const char* feature;  // the struct's name
   const char* title;    // the feature's title
+  const char* tells;    // what the feature tells of itself
   const char* name;     // the case's name
   const char* says;
   const char* why;  // why no journey verifies it; empty when one does
@@ -298,6 +299,7 @@ consteval std::span<const traced_case> trace_cases(std::meta::info features) {
   std::vector<traced_case> rows;
   for (const found_case& one : cases_in(features))
     rows.push_back({constant_text(std::meta::identifier_of(one.feature)), constant_text(about_of(one.feature).title.view()),
+                    constant_text(about_of(one.feature).tells.view()),
                     constant_text(std::meta::identifier_of(one.member)), constant_text(one.says),
                     constant_text({one.proof.why, one.proof.size}), one.edge, one.proof.unverified});
   return std::define_static_array(rows);

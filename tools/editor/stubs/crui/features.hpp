@@ -101,6 +101,7 @@ struct journey {
 struct traced_case {
   const char* feature;
   const char* title;
+  const char* tells;
   const char* name;
   const char* says;
   const char* why;

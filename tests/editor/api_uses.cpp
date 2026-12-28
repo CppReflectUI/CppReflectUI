@@ -29,6 +29,7 @@
 #include <crui/resolver.hpp>
 #include <crui/runtime.hpp>
 #include <crui/features.hpp>
+#include <crui/features_json.hpp>
 #include <crui/scenario.hpp>
 #include <crui/scaled_font.hpp>
 #include <crui/shown.hpp>
@@ -1217,6 +1218,8 @@ inline void run_the_first() { crui::traced_journey<void (*)()>{"sale", "A sale",
 static_assert(std::same_as<
   decltype(crui::traced_links<traced_features, traced_runs>), const std::span<const crui::traced_link>
 >);
+static_assert(std::same_as<decltype(crui::traced_cases<traced_features>[0].tells), const char*>);
+static_assert(std::same_as<decltype(crui::features_json<traced_features, traced_runs>()), std::string>);
 static_assert(std::same_as<decltype(traced_runs::sale.title), crui::sentence>);
 static_assert(std::same_as<decltype(traced_runs::nothing.place), crui::journey_place>);
 static_assert(std::same_as<decltype(traced_features::basket::smell.proof), crui::case_proof>);

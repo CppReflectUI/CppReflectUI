@@ -84,8 +84,12 @@
       "logic": true
     },
     "include/crui/features.hpp": {
-      "tests": "^features$|fail_features_|fail_journey_|fail_journeys_",
-      "targets": "features"
+      "tests": "^features$|^features_json$|fail_features_|fail_journey_|fail_journeys_",
+      "targets": "features features_json"
+    },
+    "include/crui/features_json.hpp": {
+      "tests": "^features_json$",
+      "targets": "features_json"
     },
     "include/crui/scenario.hpp": {
       "tests": "^scenario$|^fail_track_one_place$|^glyphs$",

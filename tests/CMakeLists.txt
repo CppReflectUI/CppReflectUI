@@ -226,6 +226,8 @@ foreach(case twice two no_time)
 endforeach()
 # The features of a program as the compiler reads them: cases, journeys and the check that each case has one.
 cppreflectui_test(features)
+# The same as one JSON document, for the tools that are no C++ (crui/features_json.hpp).
+cppreflectui_test(features_json)
 # A screen with a history: crui::navigator, its pages and the gesture that goes back.
 cppreflectui_test(navigator)
 foreach(case close_home close_no_screen go_no_screen replace_no_screen home_no_screen state_page_on_left)

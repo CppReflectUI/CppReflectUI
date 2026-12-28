@@ -7,6 +7,7 @@
 
 #include <crui/all.hpp>
 #include <crui/features.hpp>
+#include <crui/features_json.hpp>
 #include <crui/host.hpp>
 #include <crui/mcp.hpp>
 #include <crui/png.hpp>
