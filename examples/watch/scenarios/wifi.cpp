@@ -58,6 +58,8 @@ crui::task<> type_a_password(crui::scenario& s, stage on) {
   co_await type(s, on, "0 ", "SPACE");
 }
 
+}  // namespace
+
 crui::task<> join_a_new_one(crui::scenario& s, stage on) {
   co_await open_the_networks(s, on);
   s.step("Tap the new network");
@@ -162,19 +164,5 @@ crui::task<> the_radio_does_not_run(crui::scenario& s, stage on) {
   s.expect("It wants nothing of the radio", !take_wifi_wishes().look);
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"wifi_join", "A new network is joined with a password typed on the watch", &join_a_new_one},
-  {"wifi_refused", "A wrong password is said, and typed again", &a_wrong_password},
-  {"wifi_wrong_group", "A wrong group of letters costs one tap", &a_wrong_group},
-  {"wifi_open_and_forget",
-   "An open network needs no password, and a known one can be forgotten",
-   &open_and_forget},
-  {"wifi_off", "Wi-Fi that did not start says so", &the_radio_does_not_run},
-};
-
-}  // namespace
-
-std::span<const entry> wifi_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios

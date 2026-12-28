@@ -61,29 +61,6 @@ void say(std::string_view line) {
   std::printf("%.*s\n", static_cast<int>(line.size()), line.data());
 }
 
-std::vector<entry> every_scenario() {
-  std::vector<entry> all;
-  for (const auto& one : crui::traced_journeys<watch::journeys>)
-    all.push_back({one.name, one.title, one.run});
-  for (const std::span<const entry> journey :
-       {face_scenarios(),
-        map_scenarios(),
-        map_finger_scenarios(),
-        route_scenarios(),
-        message_scenarios(),
-        button_scenarios(),
-        music_scenarios(),
-        running_scenarios(),
-        agenda_scenarios(),
-        wifi_scenarios(),
-        rest_scenarios(),
-        settings_scenarios(),
-        restart_scenarios(),
-        call_scenarios()})
-    all.insert(all.end(), journey.begin(), journey.end());
-  return all;
-}
-
 // Whether `names` are the names of all the scenarios, in any order.
 int check_the_list(std::span<const char* const> names) {
   const auto all = every_scenario();
@@ -257,7 +234,5 @@ int main(int argc, char** argv) {
   watch::set_sample_day();
   watch::set_sample_calendar();
   for (int i = 0; i < 5; ++i) app.advance(tick), app.step();  // past the first refresh
-  return run(
-    {app, display, finger, knob, panel, &watch::draw_the_town, &pixel}, args
-  );
+  return run({app, display, finger, knob, panel, &watch::draw_the_town, &pixel}, args);
 }

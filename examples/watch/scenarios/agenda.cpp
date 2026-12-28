@@ -43,6 +43,22 @@ crui::task<> open_the_agenda(crui::scenario& s, stage on) {
   co_await crui::sleep(settled);
 }
 
+// How far below the middle of the face the wearer sees the time, and whether it stands in the strip at
+// the right edge, beside the entries.
+constexpr char the_time[] = "10:00";
+int time_below_the_middle(stage on) {
+  const crui::area where =
+    crui::track<2>{crui::widget_with_text(on.display, the_time)}.first().where;
+  return where.y + where.height / 2 - across / 2;
+}
+bool time_is_beside_the_entries(stage on) {
+  const crui::area where =
+    crui::track<2>{crui::widget_with_text(on.display, the_time)}.first().where;
+  return where.x >= across - tok.layout.side->raw();
+}
+
+}  // namespace
+
 crui::task<> a_day_that_passes(crui::scenario& s, stage on) {
   set_calendar(calendar_is::read, a_calendar);
   set_wall_time(monday + 9h + 10min);
@@ -142,20 +158,6 @@ crui::task<> polish_letters(crui::scenario& s, stage on) {
   s.done();
 }
 
-// How far below the middle of the face the wearer sees the time, and whether it stands in the strip at
-// the right edge, beside the entries.
-constexpr char the_time[] = "10:00";
-int time_below_the_middle(stage on) {
-  const crui::area where =
-    crui::track<2>{crui::widget_with_text(on.display, the_time)}.first().where;
-  return where.y + where.height / 2 - across / 2;
-}
-bool time_is_beside_the_entries(stage on) {
-  const crui::area where =
-    crui::track<2>{crui::widget_with_text(on.display, the_time)}.first().where;
-  return where.x >= across - tok.layout.side->raw();
-}
-
 // The time of day shows where now stands among the entries, and brings the wearer back to it.
 crui::task<> the_time_marks_now(crui::scenario& s, stage on) {
   constexpr int a_row      = tok.layout.pitch->raw();
@@ -191,18 +193,5 @@ crui::task<> the_time_marks_now(crui::scenario& s, stage on) {
   s.expect("The tap moved nothing", agenda_entry() == 0 && shows(on, "08:00 Train"));
   s.done();
 }
-
-constexpr entry all[]{
-  {"agenda_passes", "The agenda follows the clock", &a_day_that_passes},
-  {"agenda_lengths", "Days with many entries, one and none", &days_of_other_lengths},
-  {"agenda_midnight", "The agenda at midnight", &midnight},
-  {"agenda_empty", "An agenda with nothing to show says why", &nothing_to_show},
-  {"agenda_polish", "A calendar in Polish shows its letters", &polish_letters},
-  {"agenda_now", "The time shows where now stands in the agenda", &the_time_marks_now},
-};
-
-}  // namespace
-
-std::span<const entry> agenda_scenarios() { return all; }
 
 }  // namespace watch::scenarios

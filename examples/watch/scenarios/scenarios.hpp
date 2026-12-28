@@ -44,23 +44,11 @@ struct entry {
   std::string_view name;  // names the test
   std::string_view title;
   crui::task<> (*run)(crui::scenario&, stage);
+  std::string_view desk_only{};  // why it runs on the desk alone; empty when a device runs it too
 };
 
-// The journeys that are no crui::journey yet (journeys.hpp), each in a file of its own.
-std::span<const entry> face_scenarios();
-std::span<const entry> map_scenarios();
-std::span<const entry> map_finger_scenarios();
-std::span<const entry> route_scenarios();
-std::span<const entry> message_scenarios();
-std::span<const entry> button_scenarios();
-std::span<const entry> music_scenarios();
-std::span<const entry> running_scenarios();
-std::span<const entry> agenda_scenarios();
-std::span<const entry> wifi_scenarios();
-std::span<const entry> rest_scenarios();
-std::span<const entry> settings_scenarios();
-std::span<const entry> restart_scenarios();
-std::span<const entry> call_scenarios();
+// Every scenario of the watch: the journeys of journeys.hpp, in their order.
+std::vector<entry> every_scenario();
 
 // The time between two reads of a finger, past a slide of a page and past the theme's transition of a
 // button, into such a slide, and past a glide of the map or of the launcher.

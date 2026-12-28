@@ -8,6 +8,8 @@ namespace {
 
 constexpr int readable = 45;  // WCAG 2.2, 1.4.3: 4.5 to 1
 
+}  // namespace
+
 // The dice's button stands for the filled buttons: they share one look.
 crui::task<> the_word_under_a_finger(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
@@ -30,13 +32,5 @@ crui::task<> the_word_under_a_finger(crui::scenario& s, stage on) {
   on.finger.release();
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"button_readable", "The word on a filled button stays readable", &the_word_under_a_finger},
-};
-
-}  // namespace
-
-std::span<const entry> button_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios

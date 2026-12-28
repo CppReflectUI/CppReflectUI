@@ -35,6 +35,8 @@ crui::task<> press_the_button(stage on) {
   co_await tap(on, {across / 2, where.y + where.height + tok.size.target->raw() / 2});
 }
 
+}  // namespace
+
 crui::task<> pause_and_next(crui::scenario& s, stage on) {
   co_await open_the_player(s, on);
   s.step("Press pause");
@@ -109,17 +111,5 @@ crui::task<> none(crui::scenario& s, stage on) {
   s.expect("Nothing is asked of the platform", !wished.play && wished.steps == 0);
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"music_pause_and_next", "The wearer pauses, goes on and takes the next track", &pause_and_next},
-  {"music_previous", "A swipe to the right is the track before", &previous},
-  {"music_volume", "The bezel is the volume, and the ring shows it", &louder},
-  {"music_goes_on", "The song goes on after the player is left", &goes_on},
-  {"music_none", "The card holds no music", &none},
-};
-
-}  // namespace
-
-std::span<const entry> music_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios

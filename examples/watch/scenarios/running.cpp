@@ -48,6 +48,8 @@ crui::task<> start(stage on, screen which, crui::point button) {
   co_await pull_up(on);
 }
 
+}  // namespace
+
 crui::task<> the_song(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.expect("Nothing runs, and the face shows its numbers", shows(on, "STEPS"));
@@ -132,15 +134,5 @@ crui::task<> all_at_once(crui::scenario& s, stage on) {
   s.expect("The stopwatch is open", shows(on, "STOPWATCH") && nav.current() == screen::stopwatch);
   s.done();
 }
-
-constexpr entry journeys[] = {
-  {"running_song", "A song is on the face, and a tap opens the player", &the_song},
-  {"running_paused", "A paused song stays for five minutes", &a_paused_song},
-  {"running_all", "The song, the timer and the stopwatch together", &all_at_once},
-};
-
-}  // namespace
-
-std::span<const entry> running_scenarios() { return journeys; }
 
 }  // namespace watch::scenarios
