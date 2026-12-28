@@ -117,6 +117,7 @@ class Scenario:
     ended: bool = False
     journey: str = ""  # the name of the JOURNEY line
     skipped: str | None = None  # why it was not run
+    clip: str = ""  # the file of the scenario as a moving picture, when the run kept its frames
 
     @property
     def verdict(self):
@@ -296,6 +297,8 @@ def seen_line(scenario, kind, text, pictures):
 
 def write_scenario(scenario, pictures=None):
     out = [f"## {scenario.label}: {scenario.result}", ""]
+    if scenario.clip:
+        out += [f"[The whole scenario as it moved]({scenario.clip})", ""]
     for number, step in enumerate(scenario.steps, 1):
         out.append(f"{number}. {step.sentence}")
         out += [seen_line(scenario, kind, text, pictures) for kind, text in step.seen]
@@ -323,7 +326,7 @@ table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .8em;tex
 .FAIL,.failed,.did,.nothing{color:#b00020;font-weight:600}.PASS,.passed{color:#1b6e2e}.MEASURE,.skipped{color:#555}
 li.SCREEN{list-style:none;margin:.4em 0}figure{margin:0;display:inline-block}figcaption{color:#555;font-size:13px}
 figure img{width:15em;height:auto;display:block;background:#000;border:1px solid #ccc}
-figure.failure img{border:3px solid #b00020}"""
+figure.failure img{border:3px solid #b00020}figure.clip{display:block;margin:.6em 0}"""
 
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -371,6 +374,84 @@ def smaller(file):
     return again if len(again) < len(file) else file
 
 
+PNG_HEAD = b"IHDR"
+MOVING = b"acTL"  # the three chunks of a moving PNG (APNG): how many frames, a frame's place and time, its data
+FRAME = b"fcTL"
+FRAME_DATA = b"fdAT"
+LOOK_MS = 10  # the step of a scenario's clock on a host, as the watch's runner has it
+END_MS = 1000  # how long the last frame stands
+FOR_EVER = 0  # how often a moving PNG plays: 0 is without end
+LONGEST_MS = 65535  # a frame's time is 16 bits of milliseconds
+A_SECOND_MS = 1000
+FRAME_FILE = re.compile(r"-frame-([0-9]+)\.png")
+
+
+def frame_files(scenario, frames):
+    """The frames a run kept of a scenario, in the order they were drawn: (the look's number, the path)."""
+    if not frames or not NAME.fullmatch(scenario.journey) or not os.path.isdir(frames):
+        return []
+    found = []
+    for file in os.listdir(frames):
+        number = FRAME_FILE.fullmatch(file[len(scenario.journey):]) if file.startswith(scenario.journey) else None
+        if number:
+            found.append((int(number.group(1)), os.path.join(frames, file)))
+    return sorted(found)
+
+
+def frame_of(file):
+    """A frame's head and its picture data, compressed as far as zlib goes."""
+    chunks = list(png_chunks(file))
+    head = next(d for kind, d in chunks if kind == PNG_HEAD)
+    return head, zlib.compress(zlib.decompress(b"".join(d for kind, d in chunks if kind == PNG_DATA)), SMALLEST)
+
+
+def stills(frames):
+    """The frames as a moving picture holds them, [data, ms]: equal neighbours are one, and a frame that
+    stands longer than a frame may is shown again."""
+    kept = []
+    for data, ms in frames:
+        if kept and kept[-1][0] == data and kept[-1][1] + ms <= LONGEST_MS:
+            kept[-1][1] += ms
+            continue
+        while ms > LONGEST_MS:
+            kept.append([data, LONGEST_MS])
+            ms -= LONGEST_MS
+        kept.append([data, ms])
+    return kept
+
+
+def timed(numbered, look_ms):
+    """The frames with the milliseconds each stands: a run keeps a frame only when the screen changed, so a
+    frame stands until the look of the next. The last stands for END_MS, a rest before the picture starts again.
+    `numbered` is (the look's number, the frame's data) in order."""
+    looks = [number for number, _ in numbered]
+    return [(data, (later - number) * look_ms) for (number, data), later in zip(numbered, looks[1:])] + [
+        (data, END_MS) for _, data in numbered[-1:]]
+
+
+def moving(numbered, look_ms):
+    """One moving PNG of the frames in `numbered`: (the look's number, the file's bytes) in order, a look
+    being `look_ms`. Raises ValueError for a frame that is no PNG or has another size than the first; None for
+    no frame."""
+    heads, datas = zip(*(frame_of(file) for _, file in numbered)) if numbered else ((), ())
+    if len(set(heads)) > 1:
+        raise ValueError("the frames differ in size or form")
+    if not heads:
+        return None
+    width, height = struct.unpack(">II", heads[0][:8])
+    kept = stills(timed([(number, data) for (number, _), data in zip(numbered, datas)], look_ms))
+    out, sequence = [png_chunk(PNG_HEAD, heads[0]), png_chunk(MOVING, struct.pack(">II", len(kept), FOR_EVER))], 0
+    for index, (data, ms) in enumerate(kept):
+        out.append(png_chunk(FRAME, struct.pack(">IIIIIHHBB", sequence, width, height, 0, 0, ms, A_SECOND_MS, 0, 0)))
+        sequence += 1
+        if index == 0:
+            out.append(png_chunk(PNG_DATA, data))
+        else:
+            out.append(png_chunk(FRAME_DATA, struct.pack(">I", sequence) + data))
+            sequence += 1
+    return PNG_SIGNATURE + b"".join(out) + png_chunk(PNG_END, b"")
+
+
 def html_seen(scenario, kind, text, pictures):
     """One thing a step saw, as an item of the page. A picture is part of the page, not a link."""
     if kind != SHOWN:
@@ -384,10 +465,20 @@ def html_seen(scenario, kind, text, pictures):
             f"<img src='data:image/png;base64,{data}' alt='{caption}'><figcaption>{caption}</figcaption></figure></li>")
 
 
-def html_scenario(scenario, pictures=None):
+def html_clip(scenario, beside):
+    """The scenario as it moved: a file beside the page, since a page with every clip inside is too large."""
+    if not scenario.clip:
+        return []
+    file = html.escape(os.path.relpath(scenario.clip, beside or "."), quote=True)
+    return [f"<figure class='clip'><a href='{file}'><img src='{file}' loading='lazy' alt='The whole scenario'></a>"
+            "<figcaption>The whole scenario as it moved</figcaption></figure>"]
+
+
+def html_scenario(scenario, pictures=None, beside=None):
     cls = scenario.verdict.split()[0]
     result = html.escape(scenario.result)
-    out = [f"<h2>{html.escape(scenario.label)}: <span class='{cls}'>{result}</span></h2>", "<ol>"]
+    out = [f"<h2>{html.escape(scenario.label)}: <span class='{cls}'>{result}</span></h2>",
+           *html_clip(scenario, beside), "<ol>"]
     for step in scenario.steps:
         out.append(f"<li>{html.escape(step.sentence)}<ul>")
         out += [html_seen(scenario, kind, text, pictures) for kind, text in step.seen]
@@ -395,8 +486,9 @@ def html_scenario(scenario, pictures=None):
     return out + ["</ol>"]
 
 
-def write_html(scenarios, pictures=None):
-    """The report as one HTML page that needs no other file: its pictures are inside it."""
+def write_html(scenarios, pictures=None, beside=None):
+    """The report as one HTML page whose pictures are inside it. Only the moving picture of a scenario is a
+    file of its own, named from `beside`, the page's directory."""
     out = ["<!doctype html>", "<meta charset='utf-8'>", "<title>Scenarios</title>",
            f"<style>{PAGE_STYLE}</style>", "<h1>Scenarios</h1>",
            "<table><tr><th>Scenario</th><th>Result</th><th>Held</th><th>Did not hold</th></tr>"]
@@ -406,7 +498,7 @@ def write_html(scenarios, pictures=None):
                    f"<td>{held}</td><td>{failed}</td></tr>")
     out.append("</table>")
     for s in scenarios:
-        out += html_scenario(s, pictures)
+        out += html_scenario(s, pictures, beside)
     return "\n".join(out) + "\n"
 
 
@@ -460,6 +552,9 @@ def scenario_entry(scenario, way, with_steps, pictures=None):
              "held": scenario.passed, "failed": scenario.failed}
     if verdict == "skipped":
         entry["reason"] = scenario.skipped
+    if scenario.clip:
+        with open(scenario.clip, "rb") as file:
+            entry["screencast"] = {"file": os.path.basename(scenario.clip), "sha256": hashlib.sha256(file.read()).hexdigest()}
     if with_steps:
         entry["steps"] = [step_entry(scenario, step, pictures) for step in scenario.steps]
     return entry
@@ -557,7 +652,7 @@ def ends(keyword, rest, until):
     return keyword == "RESULT" and until is not None and rest.startswith(until + " ")
 
 
-class Camera:
+class SentScreens:
     """The pictures a device sends between the lines of its scenarios: each is the lines from SCREEN-BEGIN to
     SCREEN-END, as tools/board_screen.py reads them, before the SCREEN line that says which picture it is.
     A picture becomes the file <name>-<number>.png in the directory `pictures`; without one nothing is kept."""
@@ -607,19 +702,19 @@ class Camera:
             out.write(picture)
 
 
-def scenario_lines(port, seconds, until, now=time.monotonic, camera=None):
+def scenario_lines(port, seconds, until, now=time.monotonic, sent=None):
     """The lines of scenarios that a console says within `seconds`, or until the
-    scenario `until` said its result. A picture between them goes to the camera;
+    scenario `until` said its result. A picture between them goes to `sent`;
     every other line is dropped unread."""
-    camera = camera or Camera()
+    sent = sent or SentScreens()
     lines, end = [], now() + seconds
     while now() < end:
         line = port.readline().decode("utf-8", errors="replace").strip()
         keyword, rest = keyword_of(line)
         if keyword is None:
-            camera.takes(line)
+            sent.takes(line)
             continue
-        camera.hears(keyword, rest)
+        sent.hears(keyword, rest)
         lines.append(without_prefix(line))
         if ends(keyword, rest, until):
             break
@@ -694,8 +789,13 @@ def arguments():
     parser.add_argument("--json", help="write the run as a JSON document to this file")
     parser.add_argument("--without-steps", action="store_true", help="leave the steps out of --json")
     parser.add_argument("--junit", help="write the run as JUnit XML to this file")
-    parser.add_argument("--pictures", help="the directory of the pictures the scenarios took: the page holds them, "
+    parser.add_argument("--screenshots", help="the directory of the pictures the scenarios took: the page holds them, "
                         "and the pictures a device of --port sends are written there")
+    parser.add_argument("--screencast", help="the directory of the frames a run kept of its scenarios, as "
+                        "<name>-frame-<number>.png: each scenario becomes one moving picture")
+    parser.add_argument("--look-ms", type=int, default=LOOK_MS,
+                        help="the time between two looks of the run that kept --screencast, whose numbers the frames carry")
+    parser.add_argument("--screencasts", help="where the moving pictures go; --screencast when left out")
     parser.add_argument("--commit", help="the commit of the program, when no RUN line says it")
     parser.add_argument("--commit-of", help="take --commit from the git tree in this directory")
     parser.add_argument("--place", help="where the run happened, when no RUN line says it")
@@ -718,9 +818,9 @@ def lines_and_status(args):
         with open_port(args.port, args.baud, args.restart) as port:
             if args.send:
                 send_line(port, args.send, args.after)
-            if args.pictures:
-                os.makedirs(args.pictures, exist_ok=True)
-            return scenario_lines(port, args.seconds, args.until, camera=Camera(args.pictures)), 0
+            if args.screenshots:
+                os.makedirs(args.screenshots, exist_ok=True)
+            return scenario_lines(port, args.seconds, args.until, sent=SentScreens(args.screenshots)), 0
     return lines_of(args.files), 0
 
 
@@ -733,12 +833,33 @@ def main():
     commit = args.commit or (commit_of(args.commit_of) if args.commit_of else None)
     run = settle(read_run(lines), commit, args.place, args.way)
     scenarios = run.scenarios
-    report(scenarios, status, args.html, args.pictures)
+    if args.screencast:
+        make_clips(scenarios, args.screencast, args.screencasts or args.screencast, args.look_ms)
+    report(scenarios, status, args.html, args.screenshots)
     keep(args, run, started)
     if not said_its_result(scenarios, args.until):
         sys.stdout.write(f"\nThe scenario {args.until} did not say its result.\n")
         status = status or 1
     return check(scenarios, status) if args.check else 0
+
+
+def make_clips(scenarios, frames, clips, look_ms, complain=sys.stderr.write):
+    """Writes each scenario whose frames a run kept in `frames` as the moving picture <name>.png in `clips`."""
+    os.makedirs(clips, exist_ok=True)
+    for scenario in scenarios:
+        files = []
+        for number, path in frame_files(scenario, frames):
+            with open(path, "rb") as file:
+                files.append((number, file.read()))
+        try:
+            clip = moving(files, look_ms)
+        except (ValueError, StopIteration, zlib.error, struct.error) as error:
+            complain(f"the frames of {scenario.journey} make no moving picture: {error}\n")
+            continue
+        if clip:
+            scenario.clip = os.path.join(clips, f"{scenario.journey}.png")
+            with open(scenario.clip, "wb") as file:
+                file.write(clip)
 
 
 def check(scenarios, status):
@@ -750,7 +871,7 @@ def check(scenarios, status):
 def keep(args, run, started):
     """Writes the run in the forms that other tools read."""
     if args.json:
-        kept = document(run, started, not args.without_steps, args.pictures)
+        kept = document(run, started, not args.without_steps, args.screenshots)
         save(args.json, json.dumps(kept, indent=2, ensure_ascii=False) + "\n")
     if args.junit:
         save(args.junit, write_junit(run))
@@ -761,7 +882,7 @@ def report(scenarios, status, page, pictures=None):
     if status != 0:
         sys.stdout.write(f"\nThe program ended with status {status}.\n")
     if page:
-        save(page, write_html(scenarios, pictures))
+        save(page, write_html(scenarios, pictures, os.path.dirname(page)))
 
 
 if __name__ == "__main__":

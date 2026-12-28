@@ -59,15 +59,15 @@ RESULT a tap 1 passed 1 failed
 
 `--port <serial port>` reads a device's console in place of a file (it needs pyserial): for `--seconds`, 30 unless given, or until the scenario named by `--until` said its result. `--restart` restarts the device first, by the RTS line as the boards of Espressif take it. Only the lines of scenarios are taken from the console, so nothing else that a device says is printed or kept. `--until` also fails the run when that scenario never said its result: a program that says how it started as a scenario is checked after each install with `scenario_report.py --check --port <serial port> --restart --until start`, as [the watch on its board](targets.md) is. `--send <line>` sends the device a line first, `--after` seconds after the port was opened (15 unless given): a test build waits for such a line, so that an image never starts a test by itself.
 
-## Pictures as evidence
+## Screenshots and a screencast
 
-A sentence that held is a claim; the screen at that moment is evidence. A scenario that is given a camera shows the screen as each step left it, and once more where an expectation did not hold:
+A sentence that held is a claim; the screen at that moment is evidence. A scenario that is given a screenshot function shows the screen as each step left it, and once more where an expectation did not hold:
 
 ```cpp
-crui::scenario s{"A pull of the grid", &say, {.name = "launcher_pull", .camera = &take_a_picture}};
+crui::scenario s{"A pull of the grid", &say, {.name = "launcher_pull", .screenshot = &take_a_picture}};
 ```
 
-The camera is a function of the program, `void (std::string_view name, int picture)`, and the scenario says a line for each picture it asked for:
+It is a function of the program, `void (std::string_view name, int picture)`, and the scenario says a line for each picture it asked for:
 
 ```text
 SCENARIO A pull of the grid
@@ -80,13 +80,15 @@ FAIL ALERTS is at the centre
 SCREEN 2 failure
 ```
 
-A camera must leave the program as it found it: draw nothing, take nothing from LVGL's heap, let no time pass, and cost nothing between two pictures. On a host that is `crui::write_png(frame, path)` of `<crui/png.hpp>`, which writes what the display last drew into its `crui::frame`; a picture made of the widgets (`crui::write_png(screen, path)`) draws them again and allocates, so it is not for a camera. The picture's file is `<name>-<picture>.png`, which is why a scenario with a camera has a name. A step whose screen was shown already, because nothing ran since the newest picture, gets no second one.
+A screenshot must leave the program as it found it: draw nothing, take nothing from LVGL's heap, let no time pass, and cost nothing between two pictures. On a host that is `crui::write_png(frame, path)` of `<crui/png.hpp>`, which writes what the display last drew into its `crui::frame`; a picture made of the widgets (`crui::write_png(screen, path)`) draws them again and allocates, so it is not for a scenario. The picture's file is `<name>-<picture>.png`, which is why a scenario with a camera has a name. A step whose screen was shown already, because nothing ran since the newest picture, gets no second one.
 
-`python3 tools/scenario_report.py --pictures <directory> --html report.html run.log` puts the pictures into the page itself, so the page is one file that can be sent; the Markdown report links them, and the JSON document of `--json` names each by its file and the SHA-256 of its bytes. A picture whose file is not there is said to be "not kept". The watch's desk runner takes them with `watch_scenarios --pictures <directory> <scenario>`.
+`python3 tools/scenario_report.py --screenshots <directory> --html report.html run.log` puts the pictures into the page itself, so the page is one file that can be sent; the Markdown report links them, and the JSON document of `--json` names each by its file and the SHA-256 of its bytes. A picture whose file is not there is said to be "not kept". The watch's desk runner takes them with `watch_scenarios --screenshots <directory> <scenario>`.
 
-A device sends its pictures over the console: the camera prints the screen between the lines `SCREEN-BEGIN` and `SCREEN-END`, as runs of equal pixels, before the scenario says the `SCREEN` line, and `scenario_report.py --port <serial port> --pictures <directory>` writes each as the file its line names. Sending a screen takes seconds, in which the wearer's ten seconds of a resting screen would pass: the device's camera takes the time it needed off the program's clock, so that a journey with pictures is the journey without them. A picture that arrives broken is said and not kept. On the board of the watch that is `board::keep_the_screen()` once and `board::send_the_screen()` in the camera (`ports/esp32s3_amoled_175/watch/main/scenarios_main.cpp`).
+A device sends its pictures over the console: its screenshot function prints the screen between the lines `SCREEN-BEGIN` and `SCREEN-END`, as runs of equal pixels, before the scenario says the `SCREEN` line, and `scenario_report.py --port <serial port> --screenshots <directory>` writes each as the file its line names. Sending a screen takes seconds, in which the wearer's ten seconds of a resting screen would pass: the device's camera takes the time it needed off the program's clock, so that a journey with pictures is the journey without them. A picture that arrives broken is said and not kept. On the board of the watch that is `board::keep_the_screen()` once and `board::send_the_screen()` in the camera (`ports/esp32s3_amoled_175/watch/main/scenarios_main.cpp`).
 
-A build writes the report itself after its scenario tests, whether they passed or not: `cppreflectui_scenario_report(<name> RUNS <directory> OUT <directory> PICTURES <directory> AFTER <test>...)` adds a test that reads every `.log` the tests kept in `RUNS` and writes `report.html`, `run.json` and `run.xml` into `OUT`, with the commit of the source tree. The watch's is `examples/watch/scenario_report/report.html` in the build directory.
+A scenario can also be shown as it moved. `.screencast` of `crui::scenario_options` is called at each `look()` with the look's number, and a host keeps the display's frame there when it differs from the one it kept last, as the file `<name>-frame-<look>.png`. `scenario_report.py --screencast <directory> --screencasts <directory>` makes one moving picture (an animated PNG, which a browser plays) of each scenario's frames, in which a frame stands until the look of the next; `--look-ms` is the time between two looks, 10 unless given. A clip is a file beside the page, since a page with every clip inside is too large, and the JSON document names it by file and SHA-256. The watch's 83 desk scenarios are 3,183 frames and 28 MB of clips, recorded in 8 minutes (a Mac, 2026-12-27); `-DWATCH_SCENARIO_SCREENCASTS=ON` makes its build's report show them.
+
+A build writes the report itself after its scenario tests, whether they passed or not: `cppreflectui_scenario_report(<name> RUNS <directory> OUT <directory> SCREENSHOTS <directory> SCREENCAST <directory> AFTER <test>...)` adds a test that reads every `.log` the tests kept in `RUNS` and writes `report.html`, `run.json` and `run.xml` into `OUT`, with the commit of the source tree. The watch's is `examples/watch/scenario_report/report.html` in the build directory.
 
 `JOURNEY` says the scenario's name in the program's list of journeys ([Features and journeys](features.md)). `s.skipped("why")` says `SKIPPED why` in place of the steps for a scenario that is not run in this place, and `crui::say_run(&say, commit, place)` says `RUN <commit> <place>` once before the scenarios.
 

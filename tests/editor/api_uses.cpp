@@ -820,8 +820,9 @@ int use_application() {
   static_cast<void>(crui::widget_at(plain, crui::point{}) == plain.screen());
   static_cast<void>(crui::widget_with_text(plain, "text") == plain.screen());
   static_assert(crui::longest_scenario_line > 0 && crui::most_watched > 0);
-  const crui::scenario_camera camera = [](std::string_view, int) {};
-  crui::scenario pictured{"pictured", quiet, crui::scenario_options{.name = "pictured", .camera = camera}};
+  const crui::scenario_screenshot shot = [](std::string_view, int) {};
+  const crui::scenario_screencast cast = [](std::string_view, int) {};
+  crui::scenario pictured{"pictured", quiet, crui::scenario_options{.name = "pictured", .screenshot = shot, .screencast = cast}};
   static_assert(std::same_as<decltype(pictured.steps()), int>);
   if (pictured.was_skipped()) pictured.skipped("not here");
   crui::say_run(quiet, "commit", "desk");

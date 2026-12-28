@@ -3,6 +3,9 @@
 
 import json
 import os
+import hashlib
+import zlib
+import struct
 import subprocess
 import sys
 import tempfile
@@ -328,7 +331,7 @@ class Pictures(unittest.TestCase):
             with open(log, "w", encoding="utf-8") as file:
                 file.write("\n".join(PICTURED) + "\n")
             page, kept = os.path.join(folder, "page.html"), os.path.join(folder, "run.json")
-            done = subprocess.run([sys.executable, tool, "--pictures", folder, "--html", page, "--json", kept, log],
+            done = subprocess.run([sys.executable, tool, "--screenshots", folder, "--html", page, "--json", kept, log],
                                   capture_output=True, text=True, check=True)
             self.assertIn("![picture 2]", done.stdout)
             with open(page, encoding="utf-8") as file:
@@ -347,11 +350,96 @@ SENT = ["SCENARIO A pull of the grid", "JOURNEY launcher_pull", "STEP 1 Look at 
         "RESULT A pull of the grid 0 passed 1 failed"]
 
 
+def frame(shade, width=2, height=1):
+    """A PNG of one grey shade, as a frame of a scenario."""
+    rows = (b"\0" + bytes([shade]) * width) * height
+    head = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    return report.PNG_SIGNATURE + b"".join(report.png_chunk(kind, data) for kind, data in (
+        (b"IHDR", head), (b"IDAT", zlib.compress(rows)), (b"IEND", b"")))
+
+
+class Clips(unittest.TestCase):
+    def kinds(self, clip):
+        return [kind for kind, _ in report.png_chunks(clip)]
+
+    def test_frames_become_one_moving_picture(self):
+        clip = report.moving([(3, frame(1)), (6, frame(2)), (9, frame(3))], 10)
+        self.assertEqual(self.kinds(clip), [b"IHDR", b"acTL", b"fcTL", b"IDAT", b"fcTL", b"fdAT", b"fcTL", b"fdAT",
+                                            b"IEND"])
+        chunks = list(report.png_chunks(clip))
+        self.assertEqual(struct.unpack(">II", chunks[1][1]), (3, 0))  # three frames, played without end
+        # The sequence numbers run through the frame heads and the data after the first frame.
+        self.assertEqual([struct.unpack(">I", d[:4])[0] for k, d in chunks if k in (b"fcTL", b"fdAT")], [0, 1, 2, 3, 4])
+        self.assertEqual(struct.unpack(">IIIIIHHBB", chunks[2][1])[1:7], (2, 1, 0, 0, 30, 1000))
+        self.assertEqual(zlib.decompress(chunks[5][1][4:]), b"\0\2\2")
+
+    def test_a_frame_stands_until_the_look_of_the_next_and_the_last_for_a_rest(self):
+        self.assertEqual(report.timed([(3, b"a"), (6, b"b"), (30, b"c")], 10),
+                         [(b"a", 30), (b"b", 240), (b"c", report.END_MS)])
+        self.assertEqual(report.timed([], 10), [])
+
+    def test_equal_neighbours_are_one_frame_with_their_time(self):
+        self.assertEqual(report.stills([(b"a", 30), (b"a", 60), (b"b", 30), (b"a", 30)]),
+                         [[b"a", 90], [b"b", 30], [b"a", 30]])
+
+    def test_a_frame_that_stands_longer_than_a_frame_may_is_shown_again(self):
+        longest = report.LONGEST_MS
+        self.assertEqual(report.stills([(b"a", 2 * longest + 5)]), [[b"a", longest], [b"a", longest], [b"a", 5]])
+        self.assertEqual(report.stills([(b"a", longest), (b"a", 1)]), [[b"a", longest], [b"a", 1]])
+
+    def test_no_frame_is_no_picture_and_odd_frames_are_refused(self):
+        self.assertIsNone(report.moving([], 10))
+        with self.assertRaises(ValueError):
+            report.moving([(3, frame(1)), (6, frame(1, width=3))], 10)
+
+    def test_frames_are_found_by_name_in_the_order_drawn(self):
+        (pull,) = report.read(PICTURED)
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("launcher_pull-frame-12.png", "launcher_pull-frame-3.png", "launcher_pull-2.png",
+                         "launcher_pull_more-frame-3.png", "launcher_pull-frame-x.png"):
+                with open(os.path.join(folder, name), "wb") as file:
+                    file.write(frame(1))
+            found = [(number, os.path.basename(path)) for number, path in report.frame_files(pull, folder)]
+            self.assertEqual(found, [(3, "launcher_pull-frame-3.png"), (12, "launcher_pull-frame-12.png")])
+            self.assertEqual(report.frame_files(pull, None), [])
+            self.assertEqual(report.frame_files(pull, os.path.join(folder, "none")), [])
+
+    def test_a_clip_is_a_file_beside_the_page_and_named_in_the_document(self):
+        (pull,) = scenarios = report.read(PICTURED)
+        with tempfile.TemporaryDirectory() as folder:
+            for look in (3, 6):
+                with open(os.path.join(folder, f"launcher_pull-frame-{look}.png"), "wb") as file:
+                    file.write(frame(look))
+            clips, complaints = os.path.join(folder, "clips"), []
+            report.make_clips(scenarios, folder, clips, 10, complaints.append)
+            self.assertEqual((pull.clip, complaints), (os.path.join(clips, "launcher_pull.png"), []))
+            with open(pull.clip, "rb") as file:
+                made = file.read()
+            self.assertEqual(self.kinds(made).count(b"fcTL"), 2)
+            page = report.write_html(scenarios, None, folder)
+            self.assertIn("<img src='clips/launcher_pull.png'", page)
+            entry = report.scenario_entry(pull, "", False)
+            self.assertEqual(entry["screencast"], {"file": "launcher_pull.png", "sha256": hashlib.sha256(made).hexdigest()})
+            self.assertIn("[The whole scenario as it moved]", report.write(scenarios))
+
+    def test_frames_that_are_no_pictures_are_said_and_make_no_clip(self):
+        (pull,) = scenarios = report.read(PICTURED)
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "launcher_pull-frame-3.png"), "wb") as file:
+                file.write(b"no picture")
+            complaints = []
+            report.make_clips(scenarios, folder, folder, 10, complaints.append)
+            self.assertEqual(pull.clip, "")
+            self.assertEqual(len(complaints), 1)
+            self.assertNotIn("screencast", report.scenario_entry(pull, "", False))
+            self.assertNotIn("class='clip'", report.write_html(scenarios))
+
+
 class DevicePictures(unittest.TestCase):
     def heard(self, said, folder, complaints=None):
         complain = (complaints if complaints is not None else []).append
-        camera = report.Camera(folder, complain)
-        lines = report.scenario_lines(Console(said), 100, None, Clock(), camera)
+        sent = report.SentScreens(folder, complain)
+        lines = report.scenario_lines(Console(said), 100, None, Clock(), sent)
         return lines, sorted(os.listdir(folder))
 
     def test_a_picture_becomes_the_file_its_line_names(self):
@@ -388,8 +476,8 @@ class DevicePictures(unittest.TestCase):
             for said in ([SENT[0], *SENT[2:7]], [SENT[0], "JOURNEY ../outside", *SENT[2:7]],
                          [*SENT[:6], "SCREEN first step"], [*SENT[:3], "SCREEN 1 step"]):
                 self.assertEqual(self.heard(said, folder)[1], [], said)
-            camera = report.Camera()
-            self.assertEqual(report.scenario_lines(Console(SENT[:7]), 100, None, Clock(), camera)[-1], "SCREEN 1 step")
+            sent = report.SentScreens()
+            self.assertEqual(report.scenario_lines(Console(SENT[:7]), 100, None, Clock(), sent)[-1], "SCREEN 1 step")
             self.assertEqual(os.listdir(folder), [])
 
     def test_a_picture_is_used_once(self):

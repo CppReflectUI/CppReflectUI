@@ -49,15 +49,25 @@ if(Python3_FOUND)
   file(MAKE_DIRECTORY ${runs}/at_a_device_frame)
   # Each takes a picture of the screen as a step left it, and the report after them holds the pictures:
   # scenario_report/report.html in this directory of the build.
+  # With WATCH_SCENARIO_SCREENCASTS each also keeps its frames, and the report shows every scenario as it moved.
+  # Off by default: the report then takes minutes to write.
+  option(WATCH_SCENARIO_SCREENCASTS "The report of the watch's scenarios shows each as a moving picture" OFF)
+  set(kept_frames)
+  set(shown_frames)
+  if(WATCH_SCENARIO_SCREENCASTS)
+    file(MAKE_DIRECTORY ${runs}/screencast)
+    set(kept_frames --screencast ${runs}/screencast)
+    set(shown_frames SCREENCAST ${runs}/screencast)
+  endif()
   set(reported)
   foreach(scenario ${scenarios})
     add_test(NAME watch_scenario_${scenario}
              COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
                      --log ${runs}/${scenario}.log --run $<TARGET_FILE:watch_scenarios>
-                     --pictures ${runs}/pictures ${scenario})
+                     --screenshots ${runs}/screenshots ${kept_frames} ${scenario})
     list(APPEND reported watch_scenario_${scenario})
   endforeach()
-  cppreflectui_scenario_report(watch_scenarios_report RUNS ${runs} PICTURES ${runs}/pictures
+  cppreflectui_scenario_report(watch_scenarios_report RUNS ${runs} SCREENSHOTS ${runs}/screenshots ${shown_frames}
                                OUT ${CMAKE_CURRENT_BINARY_DIR}/scenario_report AFTER ${reported})
   # The journeys a board runs, with the clock stepping as a board's frames do: a wait lasts a frame there,
   # 30 ms and more while the launcher is drawn. The flick is the one that fails with a finger that counts

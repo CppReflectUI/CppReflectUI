@@ -386,16 +386,16 @@ void finds_text_that_cannot_be_drawn(crui::application& app, crui::display& disp
 
 }  // namespace
 
-// The pictures a camera was asked for: the scenario's name and the picture's number.
+// The screenshots a scenario asked for: the scenario's name and the picture's number.
 std::vector<std::string> taken;
-void camera(std::string_view name, int picture) { taken.push_back(std::string{name} + " " + std::to_string(picture)); }
+void shot(std::string_view name, int picture) { taken.push_back(std::string{name} + " " + std::to_string(picture)); }
 
-// With a camera a scenario shows the screen as each step left it and where an expectation did not hold, and
+// With a screenshot function a scenario shows the screen as each step left it and where an expectation did not hold, and
 // says its name after its title. It takes no second picture of a screen it has shown.
-void shows_the_screen_with_a_camera() {
+void shows_the_screen_in_screenshots() {
   lines.clear();
   taken.clear();
-  crui::scenario s{"with pictures", &keep, {.name = "pictured", .camera = &camera}};
+  crui::scenario s{"with pictures", &keep, {.name = "pictured", .screenshot = &shot}};
   s.step("Look");
   check(s.expect("It is there", true));
   s.look();  // the application ran
@@ -427,7 +427,7 @@ void shows_the_screen_with_a_camera() {
 void a_failure_and_the_step_after_it_are_two_screens() {
   lines.clear();
   taken.clear();
-  crui::scenario s{"two screens", &keep, {.name = "two", .camera = &camera}};
+  crui::scenario s{"two screens", &keep, {.name = "two", .screenshot = &shot}};
   s.step("Touch");
   s.expect("It moved", false);
   s.look();  // the application ran on
@@ -441,7 +441,7 @@ void a_failure_and_the_step_after_it_are_two_screens() {
 void the_clock_says_that_the_application_ran(crui::application& app) {
   lines.clear();
   taken.clear();
-  crui::scenario s{"by the clock", &keep, {.name = "clock", .camera = &camera}};
+  crui::scenario s{"by the clock", &keep, {.name = "clock", .screenshot = &shot}};
   s.step("Look");
   s.step("Touch");  // shows what Look left
   check(taken.size() == 1);
@@ -455,20 +455,37 @@ void the_clock_says_that_the_application_ran(crui::application& app) {
   check(taken.size() == 3 && lines.back() == "RESULT by the clock 0 passed 0 failed");
 }
 
-// A name with no camera is said, and nothing is shown; a scenario with no step shows nothing at its end.
+// A name with no screenshot function is said, and nothing is shown; a scenario with no step shows nothing at its end.
 void a_name_alone_takes_no_picture() {
   lines.clear();
   taken.clear();
   crui::scenario named{"named", &keep, {.name = "only_named"}};
   named.step("Look");
   named.done();
-  crui::scenario still{"no step", &keep, {.name = "still", .camera = &camera}};
+  crui::scenario still{"no step", &keep, {.name = "still", .screenshot = &shot}};
   check(still.expect("It holds", true));
   still.done();
   check(taken.empty());
   check(lines.size() == 8 && lines[1] == "JOURNEY only_named" && lines[2] == "STEP 1 Look");
   check(lines[3] == "RESULT named 0 passed 0 failed" && lines[5] == "JOURNEY still");
   check(lines[6] == "PASS It holds" && lines[7] == "RESULT no step 1 passed 0 failed");
+}
+
+// A scenario tells each look with its number, and says no line for it; one with no such hook tells nothing.
+void tells_each_look() {
+  lines.clear();
+  taken.clear();
+  crui::scenario s{"looked at", &keep, {.name = "looked", .screencast = &shot}};
+  s.step("Run");
+  s.look();
+  s.look();
+  s.done();  // looks once more itself, at what was watched throughout
+  check(taken == std::vector<std::string>{"looked 1", "looked 2", "looked 3"});
+  check(lines.size() == 4 && lines[3] == "RESULT looked at 0 passed 0 failed");
+  taken.clear();
+  crui::scenario plain{"plain", &keep, {.name = "plain"}};
+  plain.look();
+  check(taken.empty());
 }
 
 // A scenario that is not run here says why in place of its steps, and has neither passed nor failed.
@@ -551,10 +568,11 @@ int main() {
   the_end_looks_once_more();
   play_looks_after_each_step(app);
   finds_text_that_cannot_be_drawn(app, display);
-  shows_the_screen_with_a_camera();
+  shows_the_screen_in_screenshots();
   a_failure_and_the_step_after_it_are_two_screens();
   the_clock_says_that_the_application_ran(app);
   a_name_alone_takes_no_picture();
+  tells_each_look();
   says_that_it_is_skipped();
   says_the_run();
   a_frame_is_a_picture(app, button);
