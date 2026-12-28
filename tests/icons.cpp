@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstring>
 #include <initializer_list>
+#include <string>
 #include <string_view>
 
 namespace {
@@ -44,6 +45,17 @@ static_assert(crui::detail::nearest_icons("the-gear-icon-at-the-top-right-corner
 // The characters of a font of several icons, in the order named.
 static_assert(crui::glyphs<"arrow-left", "check"> == "\xee\x81\x98\xee\x86\x82"sv);
 static_assert(crui::glyphs<"gear"> == std::string_view{crui::glyph<"gear">});
+
+// The names of a typography token, with spaces between them: each word is one icon, extra spaces are none.
+consteval bool icons_named(std::string_view names, std::initializer_list<std::string_view> each) {
+  std::string expected;
+  for (const std::string_view name : each) expected += crui::detail::glyph_text(name);
+  return crui::detail::text_of_icons<void>(names) == expected;
+}
+static_assert(icons_named("", {}));
+static_assert(icons_named("gear", {"gear"}));
+static_assert(icons_named("arrow-left check gear", {"arrow-left", "check", "gear"}));
+static_assert(icons_named("  arrow-left   check  ", {"arrow-left", "check"}));
 
 // The text of an icon is what a label shows.
 constexpr auto ui = crui::label({.text = crui::glyph<"gear">});

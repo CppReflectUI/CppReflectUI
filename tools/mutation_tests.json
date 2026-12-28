@@ -24,7 +24,7 @@
       "logic": true
     },
     "include/crui/style.hpp": {
-      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$|^bind_layout$|fail_on_bound|fail_bind_style|fail_each_style|fail_on_overridden_bound|fail_theme_overridden_bound|^glyphs$|fail_glyphs_",
+      "tests": "^no_flex$|fail_no_flex_row$|^concepts$|^styles$|^style_selectors$|fail_part_style|fail_style|^start_style$|^style_add$|^mounted_storage$|^bind_layout$|fail_on_bound|fail_bind_style|fail_each_style|fail_on_overridden_bound|fail_theme_overridden_bound|^glyphs$|fail_glyphs_|^fail_touch_statement_in_on$|^fail_contrast_statement_in_on$",
       "targets": "no_flex concepts styles style_selectors start_style style_add mounted_storage bind_layout glyphs",
       "logic": true
     },
@@ -312,7 +312,7 @@
       "targets": "handlers l1_views"
     },
     "include/crui/font.hpp": {
-      "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$|^sized_font$|^fail_font_sizes_backwards$|^glyphs$|fail_glyphs_",
+      "tests": "^concepts$|^font$|^font_bytes$|^look$|^fail_font_bitmap_too_large$|^fail_font_glyph_too_large$|^fail_font_glyph_too_tall$|^fail_font_lacks_table$|^fail_font_needs_token$|^fail_font_no_glyph$|^fail_font_ascii_plus|^font_extra$|^fail_font_latin1_plus|^icons_font$|^sized_font$|^fail_font_sizes_backwards$|^glyphs$|fail_glyphs_|^fail_font_token_not_utf8$",
       "targets": "concepts font font_bytes look font_extra icons_font sized_font glyphs"
     },
     "include/crui/host.hpp": {
@@ -388,11 +388,11 @@
       "targets": "task app_loop gesture"
     },
     "include/crui/theme.hpp": {
-      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$|^contrast_themes$|^touch_size$|^glyphs$|fail_glyphs_statement",
+      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$|^contrast_themes$|^touch_size$|^glyphs$|fail_glyphs_statement|^fail_contrast_statement_in_theme$|^fail_touch_statement_in_theme$",
       "targets": "look start_style style_selectors signal mode_look theme theme_follow theme_restyle contrast_themes touch_size glyphs"
     },
     "include/crui/token_types.hpp": {
-      "tests": "^tokens$|^concepts$|^glyphs$",
+      "tests": "^tokens$|^concepts$|^glyphs$|^fail_glyphs_icon$",
       "targets": "tokens concepts glyphs"
     },
     "include/crui/ui_scheduler.hpp": {

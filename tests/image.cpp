@@ -8,6 +8,8 @@
 #include "check.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <meta>
@@ -56,6 +58,45 @@ constexpr unsigned char chunked_png[] = {
 constexpr unsigned char solid_png[] = {
 #embed "images/solid.png"
 };  // RGBA with every alpha at 255
+
+// Each colour of a picture goes through the rule, also one that differs from the colour before in
+// one channel only, up or down. Red, green and blue of each pixel, its alpha is full.
+constexpr unsigned char steps[][3]{{0, 0, 0}, {9, 0, 0}, {3, 0, 0}, {3, 9, 0},
+                                  {3, 3, 0}, {3, 3, 9}, {3, 3, 3}, {3, 0, 3}};
+constexpr std::size_t pixels = std::size(steps);
+constexpr std::size_t channels = std::size(steps[0]);  // red, green and blue
+constexpr std::size_t bytes_per_pixel = channels + 1;  // and the alpha
+constexpr std::size_t filter_bytes = 1;  // each row starts with the byte of its filter
+constexpr std::size_t row_bytes = filter_bytes + pixels * bytes_per_pixel;
+constexpr unsigned char full = 255;
+constexpr std::array<unsigned char, row_bytes> row_of_steps = [] {
+  std::array<unsigned char, row_bytes> out{};
+  for (std::size_t x = 0; x < pixels; ++x) {
+    const std::size_t at = filter_bytes + x * bytes_per_pixel;
+    for (std::size_t i = 0; i < channels; ++i) out[at + i] = steps[x][i];
+    out[at + channels] = full;
+  }
+  return out;
+}();
+constexpr lv_color_t inverted(lv_color_t c) {
+  return {.blue = static_cast<std::uint8_t>(full - c.blue),
+          .green = static_cast<std::uint8_t>(full - c.green),
+          .red = static_cast<std::uint8_t>(full - c.red)};
+}
+consteval bool every_pixel_is_ruled() {
+  const crui::detail::png_reader::picture p{
+      .w = pixels, .h = 1, .colour = crui::detail::rgba_colour, .step = bytes_per_pixel,
+      .rows = row_of_steps.data(), .palette = {}, .transparency = {}};
+  const auto out = crui::detail::rows_by<row_bytes>(p, &inverted);
+  for (std::size_t x = 0; x < pixels; ++x) {
+    const std::size_t at = filter_bytes + x * bytes_per_pixel;
+    for (std::size_t i = 0; i < channels; ++i)
+      if (out[at + i] != full - steps[x][i]) return false;
+    if (out[at + channels] != full) return false;
+  }
+  return true;
+}
+static_assert(every_pixel_is_ruled());
 
 constexpr std::size_t most = 128 * 128;
 

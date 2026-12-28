@@ -23,6 +23,11 @@ namespace {
 using namespace crui::units;
 using crui::signal::mode;
 
+// A display starts with the first theme the program declares, whatever its width; a width of nothing reads none.
+static_assert(!crui::detail::theme_of_the_program<1>().empty());
+static_assert(crui::detail::theme_of_the_program<0>().empty());
+static_assert(crui::detail::theme_of_the_program<-1>().empty());
+
 constexpr auto ui = crui::column({.size = {160 * px, 120 * px}},
                                crui::button({.id = "start", .ext_click_area = 24}, crui::label({.text = "Start"})),
                                crui::arc({.id = "ring", .size = {60 * px, 60 * px}, .value = 60}),

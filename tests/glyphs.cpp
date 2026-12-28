@@ -18,7 +18,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <initializer_list>
 #include <string_view>
+#include <vector>
 
 struct in_a_themed_program;
 struct says_nothing;
@@ -219,6 +221,92 @@ static_assert(tells<other_place>("a page of another file is checked in its own f
 
 constexpr auto two_of_them = crui::column(polish, crui::label({.text = "się"}), polish);
 static_assert(tells<two_of_them>("the label 'się'", 2));
+
+// ---- the list of characters ----------------------------------------------------------------------
+
+struct bounds {
+  std::uint32_t first, last;
+};
+
+// Whether the ranges are exactly `expected`, after `add_range` was given each of `added`.
+consteval bool same_ranges(const std::vector<glyphs::range>& got, std::initializer_list<bounds> expected) {
+  if (got.size() != expected.size()) return false;
+  std::size_t i = 0;
+  for (const bounds& b : expected) {
+    if (got[i].first != b.first || got[i].last != b.last) return false;
+    ++i;
+  }
+  return true;
+}
+consteval bool joins(std::initializer_list<bounds> added, std::initializer_list<bounds> expected) {
+  std::vector<glyphs::range> got;
+  for (const bounds& b : added) glyphs::add_range(got, b.first, b.last);
+  return same_ranges(got, expected);
+}
+static_assert(joins({{10, 10}, {11, 11}}, {{10, 11}}));                  // the next character joins
+static_assert(joins({{10, 20}, {15, 16}}, {{10, 20}}));                  // one inside does not shorten
+static_assert(joins({{10, 10}, {10, 12}}, {{10, 12}}));                  // one that starts where another does joins
+static_assert(joins({{10, 10}, {12, 12}}, {{10, 10}, {12, 12}}));        // a gap stays
+static_assert(joins({{20, 20}, {10, 10}}, {{10, 10}, {20, 20}}));        // an earlier one goes first
+
+// ---- the maps of a font ----------------------------------------------------------------------------
+
+constexpr std::uint32_t first_code = 'a';
+constexpr std::uint8_t full_places[]{0, 0, 1, 0, 2};  // the second and the fourth character have no glyph
+constexpr std::uint16_t sparse_places[]{0, 3};
+constexpr std::uint16_t full_length = std::size(full_places);
+constexpr std::uint16_t tiny_length = 2;
+
+constexpr lv_font_fmt_txt_cmap_t full_map{.range_start = first_code, .range_length = full_length, .glyph_id_start = 0, .unicode_list = nullptr, .glyph_id_ofs_list = full_places, .list_length = 0, .type = LV_FONT_FMT_TXT_CMAP_FORMAT0_FULL};
+constexpr lv_font_fmt_txt_cmap_t tiny_map{.range_start = 'A', .range_length = tiny_length, .glyph_id_start = 0, .unicode_list = nullptr, .glyph_id_ofs_list = nullptr, .list_length = 0, .type = LV_FONT_FMT_TXT_CMAP_FORMAT0_TINY};
+constexpr lv_font_fmt_txt_cmap_t sparse_map{.range_start = '0', .range_length = 4, .glyph_id_start = 0, .unicode_list = sparse_places, .glyph_id_ofs_list = nullptr, .list_length = std::size(sparse_places), .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY};
+
+consteval bool maps_to(const lv_font_fmt_txt_cmap_t& map, std::initializer_list<bounds> expected) {
+  std::vector<glyphs::range> got;
+  glyphs::add_map(got, map);
+  return same_ranges(got, expected);
+}
+// The first character of a full map counts even with no place, one with no place does not.
+static_assert(maps_to(full_map, {{'a', 'a'}, {'c', 'c'}, {'e', 'e'}}));
+static_assert(maps_to(tiny_map, {{'A', 'B'}}));
+static_assert(maps_to(sparse_map, {{'0', '0'}, {'3', '3'}}));
+
+// A font with two maps, as LVGL's converter writes one: both are read.
+constexpr lv_font_fmt_txt_cmap_t two_maps[]{tiny_map, sparse_map};
+constexpr lv_font_fmt_txt_dsc_t two_map_descriptor{.glyph_bitmap = nullptr, .glyph_dsc = nullptr, .cmaps = two_maps, .kern_dsc = nullptr, .kern_scale = 0, .cmap_num = std::size(two_maps)};
+constexpr lv_font_t of_two_maps{.dsc = &two_map_descriptor};
+static_assert(glyphs::holds(glyphs::facts_of<&of_two_maps>, 'B') && glyphs::holds(glyphs::facts_of<&of_two_maps>, '3'));
+
+// A font of a range of sizes holds the characters of its first size.
+constexpr lv_font_t of_capitals{.dsc = &two_map_descriptor};
+constexpr lv_font_t of_nothing{.dsc = &two_map_descriptor};
+constexpr const lv_font_t* sizes_in_order[]{&of_capitals, &of_nothing};
+constexpr crui::sized_font two_sizes{.fonts = sizes_in_order, .from = 0, .step = 1, .count = std::size(sizes_in_order)};
+constexpr crui::detail::sized_source of_two_sizes{.font = &two_sizes, .source = nullptr, .ops = nullptr};
+constexpr const void* two_sizes_source = &of_two_sizes;
+static_assert(glyphs::is_same(glyphs::sized_facts<two_sizes_source, crui::override>, &glyphs::facts_of<&of_capitals>));
+
+// A font whose characters nobody knows holds none.
+static_assert(!glyphs::holds(glyphs::on_device, 'a'));
+
+// ---- the states of a widget ------------------------------------------------------------------------
+
+consteval bool keeps_states(std::size_t states) {
+  glyphs::fonts f;
+  for (std::size_t i = 0; i < states; ++i) f.add(static_cast<lv_style_selector_t>(states - i), &glyphs::on_device);
+  return f.states == states && f.state[0] == states && f.state[states - 1] == 1;
+}
+static_assert(keeps_states(2));
+static_assert(keeps_states(glyphs::fonts::most));
+
+// ---- LVGL's own font by its address ----------------------------------------------------------------
+
+static_assert(glyphs::is_montserrat("&lv_font_montserrat_10"));
+static_assert(glyphs::is_montserrat("&lv_font_montserrat_190"));
+static_assert(!glyphs::is_montserrat("&lv_font_montserrat_"));
+static_assert(!glyphs::is_montserrat("&lv_font_montserrat_1/"));
+static_assert(!glyphs::is_montserrat("&lv_font_montserrat_14x"));
+static_assert(!glyphs::is_montserrat("&lv_font_unscii_8"));
 
 // ---- the same as LVGL says -----------------------------------------------------------------------
 
