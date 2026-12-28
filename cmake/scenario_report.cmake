@@ -7,8 +7,8 @@
 # <name> is a test that reads every .log of RUNS, the lines the tests kept with `--log`, and writes
 # report.html, run.json and run.xml into OUT. It runs after the tests of AFTER, whether they passed or
 # not, and also when only some of them were asked for: the report is of the newest run of each scenario.
-# It judges nothing, the tests do. SCREENSHOTS is where the scenarios wrote their pictures; the page holds
-# them. SCREENCAST is where the scenarios kept their frames, as <name>-frame-<number>.png: each scenario becomes a
+# It judges no scenario, the tests do. SCREENSHOTS is where the scenarios wrote their pictures; the page holds
+# them, and the test fails when a picture a scenario said it took is not there. SCREENCAST is where the scenarios kept their frames, as <name>-frame-<number>.png: each scenario becomes a
 # moving picture in OUT/screencasts, which the page shows; LOOK_MS is the time between two looks of the run, whose numbers the frames carry. PLACE is where the run happened, `desk` unless given. The commit is the one of the source tree,
 # with a `+` when files had changed.
 
@@ -27,13 +27,13 @@ function(cppreflectui_scenario_report name)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
   endif()
   set(options)
-  if(arg_PICTURES)
-    file(MAKE_DIRECTORY ${arg_PICTURES})
-    list(APPEND options --screenshots ${arg_PICTURES})
+  if(arg_SCREENSHOTS)
+    file(MAKE_DIRECTORY ${arg_SCREENSHOTS})
+    list(APPEND options --screenshots ${arg_SCREENSHOTS})
   endif()
-  if(arg_FRAMES)
-    file(MAKE_DIRECTORY ${arg_FRAMES})
-    list(APPEND options --screencast ${arg_FRAMES} --screencasts ${arg_OUT}/screencasts)
+  if(arg_SCREENCAST)
+    file(MAKE_DIRECTORY ${arg_SCREENCAST})
+    list(APPEND options --screencast ${arg_SCREENCAST} --screencasts ${arg_OUT}/screencasts)
     if(arg_LOOK_MS)
       list(APPEND options --look-ms ${arg_LOOK_MS})
     endif()

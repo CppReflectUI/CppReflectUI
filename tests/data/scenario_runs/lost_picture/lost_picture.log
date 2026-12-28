@@ -1,0 +1,6 @@
+SCENARIO A picture that is lost
+JOURNEY lost_picture
+STEP 1 Look at the screen
+PASS It shows the time
+SCREEN 1 step
+RESULT A picture that is lost 1 passed 0 failed
