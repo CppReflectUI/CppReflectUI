@@ -117,7 +117,9 @@ class Scenario:
     ended: bool = False
     journey: str = ""  # the name of the JOURNEY line
     skipped: str | None = None  # why it was not run
-    clip: str = ""  # the file of the scenario as a moving picture, when the run kept its frames
+    seconds: tuple | None = None  # when it began and ended, in seconds since the tool began reading a console
+    clip: str = ""
+    film: str = ""  # a film of the device during the scenario, a file beside the page  # the file of the scenario as a moving picture, when the run kept its frames
 
     @property
     def verdict(self):
@@ -299,6 +301,8 @@ def write_scenario(scenario, pictures=None):
     out = [f"## {scenario.label}: {scenario.result}", ""]
     if scenario.clip:
         out += [f"[The whole scenario as it moved]({scenario.clip})", ""]
+    if scenario.film:
+        out += [f"[The device, filmed]({scenario.film})", ""]
     for number, step in enumerate(scenario.steps, 1):
         out.append(f"{number}. {step.sentence}")
         out += [seen_line(scenario, kind, text, pictures) for kind, text in step.seen]
@@ -326,7 +330,7 @@ table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .8em;tex
 .FAIL,.failed,.did,.nothing{color:#b00020;font-weight:600}.PASS,.passed{color:#1b6e2e}.MEASURE,.skipped{color:#555}
 li.SCREEN{list-style:none;margin:.4em 0}figure{margin:0;display:inline-block}figcaption{color:#555;font-size:13px}
 figure img{width:15em;height:auto;display:block;background:#000;border:1px solid #ccc}
-figure.failure img{border:3px solid #b00020}figure.clip{display:block;margin:.6em 0}"""
+figure.failure img{border:3px solid #b00020}figure.clip,figure.film{display:block;margin:.6em 0}figure.film video{max-width:100%;border:1px solid #ccc}"""
 
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -474,11 +478,20 @@ def html_clip(scenario, beside):
             "<figcaption>The whole scenario as it moved</figcaption></figure>"]
 
 
+def html_film(scenario, beside):
+    """The device as a camera saw it during the scenario: a file beside the page, as a screencast is."""
+    if not scenario.film:
+        return []
+    file = html.escape(os.path.relpath(scenario.film, beside or "."), quote=True)
+    return [f"<figure class='film'><video src='{file}' controls preload='metadata'></video>"
+            "<figcaption>The device, filmed</figcaption></figure>"]
+
+
 def html_scenario(scenario, pictures=None, beside=None):
     cls = scenario.verdict.split()[0]
     result = html.escape(scenario.result)
     out = [f"<h2>{html.escape(scenario.label)}: <span class='{cls}'>{result}</span></h2>",
-           *html_clip(scenario, beside), "<ol>"]
+           *html_clip(scenario, beside), *html_film(scenario, beside), "<ol>"]
     for step in scenario.steps:
         out.append(f"<li>{html.escape(step.sentence)}<ul>")
         out += [html_seen(scenario, kind, text, pictures) for kind, text in step.seen]
@@ -552,9 +565,14 @@ def scenario_entry(scenario, way, with_steps, pictures=None):
              "held": scenario.passed, "failed": scenario.failed}
     if verdict == "skipped":
         entry["reason"] = scenario.skipped
+    if scenario.seconds:
+        entry["seconds"] = {"from": scenario.seconds[0], "to": scenario.seconds[1]}
     if scenario.clip:
         with open(scenario.clip, "rb") as file:
             entry["screencast"] = {"file": os.path.basename(scenario.clip), "sha256": hashlib.sha256(file.read()).hexdigest()}
+    if scenario.film:
+        with open(scenario.film, "rb") as file:
+            entry["film"] = {"file": os.path.basename(scenario.film), "sha256": hashlib.sha256(file.read()).hexdigest()}
     if with_steps:
         entry["steps"] = [step_entry(scenario, step, pictures) for step in scenario.steps]
     return entry
@@ -702,10 +720,11 @@ class SentScreens:
             out.write(picture)
 
 
-def scenario_lines(port, seconds, until, now=time.monotonic, sent=None):
+def scenario_lines(port, seconds, until, now=time.monotonic, sent=None, heard=None, clock=time.time):
     """The lines of scenarios that a console says within `seconds`, or until the
     scenario `until` said its result. A picture between them goes to `sent`;
-    every other line is dropped unread."""
+    every other line is dropped unread. `heard`, a list, gets the moment of each line
+    that begins or ends a scenario, as (keyword, seconds since 1970)."""
     sent = sent or SentScreens()
     lines, end = [], now() + seconds
     while now() < end:
@@ -715,10 +734,26 @@ def scenario_lines(port, seconds, until, now=time.monotonic, sent=None):
             sent.takes(line)
             continue
         sent.hears(keyword, rest)
+        if heard is not None and keyword in ("SCENARIO", "RESULT"):
+            heard.append((keyword, clock()))
         lines.append(without_prefix(line))
         if ends(keyword, rest, until):
             break
     return lines
+
+
+def stamp(scenarios, heard, zero):
+    """Gives each scenario the seconds at which a console said it began and ended, counted from `zero`: so that
+    a film of the device can be cut where the scenario is. A scenario whose end was not heard gets none."""
+    spans = []
+    for keyword, moment in heard:
+        if keyword == "SCENARIO":
+            spans.append([moment, None])
+        elif spans and spans[-1][1] is None:
+            spans[-1][1] = moment
+    for scenario, (began, ended) in zip(scenarios, spans):
+        if ended is not None:
+            scenario.seconds = (round(began - zero, 1), round(ended - zero, 1))
 
 
 def said_its_result(scenarios, name):
@@ -795,6 +830,8 @@ def arguments():
                         "<name>-frame-<number>.png: each scenario becomes one moving picture")
     parser.add_argument("--look-ms", type=int, default=LOOK_MS,
                         help="the time between two looks of the run that kept --screencast, whose numbers the frames carry")
+    parser.add_argument("--films", help="the directory of the films tools/scenario_film.py cut of a device, as "
+                        "<name>.mp4: the page shows each beside its scenario, as a file beside the page")
     parser.add_argument("--screencasts", help="where the moving pictures go; --screencast when left out")
     parser.add_argument("--commit", help="the commit of the program, when no RUN line says it")
     parser.add_argument("--commit-of", help="take --commit from the git tree in this directory")
@@ -811,7 +848,19 @@ def arguments():
     return parser.parse_args()
 
 
-def lines_and_status(args):
+def take_films(scenarios, films):
+    """Gives each scenario the film tools/scenario_film.py cut for it, when `films` holds one: <name>.mp4."""
+    for scenario in scenarios:
+        if not NAME.fullmatch(scenario.journey):
+            continue  # a name is what a device said: only a plain one is looked for as a file
+        path = os.path.join(films, f"{scenario.journey}.mp4")
+        if os.path.isfile(path):
+            scenario.film = path
+
+
+def lines_and_status(args, heard):
+    """The lines of the run and the status of the program that said them. `heard` gets the moments at which a
+    console began and ended its scenarios."""
     if args.run:
         return run_program(args.run)
     if args.port:
@@ -820,21 +869,25 @@ def lines_and_status(args):
                 send_line(port, args.send, args.after)
             if args.screenshots:
                 os.makedirs(args.screenshots, exist_ok=True)
-            return scenario_lines(port, args.seconds, args.until, sent=SentScreens(args.screenshots)), 0
+            return scenario_lines(port, args.seconds, args.until, sent=SentScreens(args.screenshots), heard=heard), 0
     return lines_of(args.files), 0
 
 
 def main():
     args = arguments()
     started = started_at()
-    lines, status = lines_and_status(args)
+    heard = []
+    lines, status = lines_and_status(args, heard)
     if args.log:
         save(args.log, "".join(line + "\n" for line in lines))
     commit = args.commit or (commit_of(args.commit_of) if args.commit_of else None)
     run = settle(read_run(lines), commit, args.place, args.way)
     scenarios = run.scenarios
+    stamp(scenarios, heard, datetime.strptime(started, UTC_FORM).replace(tzinfo=timezone.utc).timestamp())
     if args.screencast:
         make_clips(scenarios, args.screencast, args.screencasts or args.screencast, args.look_ms)
+    if args.films:
+        take_films(scenarios, args.films)
     report(scenarios, status, args.html, args.screenshots)
     keep(args, run, started)
     if not said_its_result(scenarios, args.until):

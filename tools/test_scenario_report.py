@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import hashlib
 import zlib
 import struct
@@ -136,9 +137,10 @@ class NewLines(unittest.TestCase):
 SCHEMA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "reference", "run.schema.json")
 
 # The keywords of JSON Schema that the schema of a run uses: these are checked, or say nothing to check.
-CHECKED = {"type", "required", "enum", "items", "properties"}
+CHECKED = {"type", "required", "enum", "items", "properties", "additionalProperties", "pattern"}
 SAYS_NOTHING = {"$schema", "$id", "title", "description"}
-TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int, "null": type(None)}
+TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int, "number": (int, float),
+         "null": type(None)}
 
 
 def is_of(value, name):
@@ -155,6 +157,8 @@ def type_faults(value, schema, at):
 
 def member_faults(value, schema, at):
     found = [f"{at}: no {name}" for name in schema.get("required", []) if name not in value]
+    if schema.get("additionalProperties") is False:
+        found += [f"{at}: {name} is not known" for name in value if name not in schema.get("properties", {})]
     for name, rule in schema.get("properties", {}).items():
         if name in value:
             found += faults(value[name], rule, f"{at}.{name}")
@@ -169,6 +173,8 @@ def faults(value, schema, at="run"):
     found = type_faults(value, schema, at)
     if "enum" in schema and value not in schema["enum"]:
         found.append(f"{at}: {value!r} is not one of {schema['enum']}")
+    if "pattern" in schema and isinstance(value, str) and not re.search(schema["pattern"], value):
+        found.append(f"{at}: {value!r} is not of the form {schema['pattern']}")
     if isinstance(value, dict):
         found += member_faults(value, schema, at)
     if isinstance(value, list) and "items" in schema:
@@ -435,6 +441,72 @@ class Clips(unittest.TestCase):
             self.assertNotIn("class='clip'", report.write_html(scenarios))
 
 
+class Moments(unittest.TestCase):
+    def test_a_console_says_when_each_scenario_began_and_ended(self):
+        ticks = iter([100.0, 104.5, 104.6, 110.25])
+        heard = []
+        said = ["boot noise", "SCENARIO A pull", "STEP 1 Look", "RESULT A pull 0 passed 0 failed",
+                "SCENARIO A flick", "RESULT A flick 0 passed 0 failed"]
+        lines = report.scenario_lines(Console(said), 100, None, Clock(), None, heard, lambda: next(ticks))
+        self.assertEqual(heard, [("SCENARIO", 100.0), ("RESULT", 104.5), ("SCENARIO", 104.6), ("RESULT", 110.25)])
+        scenarios = report.read(lines)
+        report.stamp(scenarios, heard, 98.0)
+        self.assertEqual([s.seconds for s in scenarios], [(2.0, 6.5), (6.6, 12.2)])
+        self.assertEqual(report.scenario_entry(scenarios[0], "", False)["seconds"], {"from": 2.0, "to": 6.5})
+
+    def test_a_scenario_whose_end_was_not_heard_has_no_seconds(self):
+        scenarios = report.read(["SCENARIO A pull", "RESULT A pull 0 passed 0 failed", "SCENARIO A flick"])
+        report.stamp(scenarios, [("SCENARIO", 1.0), ("RESULT", 2.0), ("SCENARIO", 3.0)], 0.0)
+        self.assertEqual([s.seconds for s in scenarios], [(1.0, 2.0), None])
+        self.assertNotIn("seconds", report.scenario_entry(scenarios[1], "", False))
+
+    def test_lines_that_were_not_heard_from_a_console_have_no_seconds(self):
+        scenarios = report.read(["SCENARIO A pull", "RESULT A pull 0 passed 0 failed"])
+        report.stamp(scenarios, [], 0.0)
+        self.assertIsNone(scenarios[0].seconds)
+        report.stamp(scenarios, [("RESULT", 2.0)], 0.0)  # an end with no beginning
+        self.assertIsNone(scenarios[0].seconds)
+
+
+class DeviceFilms(unittest.TestCase):
+    LINES = ["SCENARIO A pull", "JOURNEY launcher_pull", "RESULT A pull 0 passed 0 failed",
+             "SCENARIO A tap", "JOURNEY launcher_tap", "RESULT A tap 0 passed 0 failed",
+             "SCENARIO the journeys", "RESULT the journeys 0 passed 0 failed"]
+
+    def test_a_scenario_shows_the_film_cut_for_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            films = os.path.join(folder, "films")
+            os.makedirs(films)
+            with open(os.path.join(films, "launcher_pull.mp4"), "wb") as file:
+                file.write(b"a film")
+            with open(os.path.join(films, ".mp4"), "wb") as file:  # no scenario without a name takes it
+                file.write(b"nobody's")
+            scenarios = report.read(self.LINES)
+            report.take_films(scenarios, films)
+            self.assertEqual([os.path.basename(s.film) for s in scenarios], ["launcher_pull.mp4", "", ""])
+            page = report.write_html(scenarios, None, folder)
+            self.assertEqual(page.count("<video src='films/launcher_pull.mp4' controls"), 1)
+            self.assertEqual(page.count("<video"), 1)
+            self.assertIn("[The device, filmed](", report.write(scenarios))
+            entry = report.scenario_entry(scenarios[0], "", False)
+            self.assertEqual(entry["film"], {"file": "launcher_pull.mp4", "sha256": hashlib.sha256(b"a film").hexdigest()})
+            self.assertNotIn("film", report.scenario_entry(scenarios[1], "", False))
+
+
+class FilmsOfOtherPlaces(unittest.TestCase):
+    def test_a_name_that_is_a_path_finds_no_film(self):
+        with tempfile.TemporaryDirectory() as folder:
+            films = os.path.join(folder, "films")
+            os.makedirs(films)
+            outside = os.path.join(folder, "outside.mp4")
+            with open(outside, "wb") as file:
+                file.write(b"not a film of this run")
+            for name in ("../outside", outside.removesuffix(".mp4"), "a/b", ""):
+                scenarios = report.read(["SCENARIO A pull", f"JOURNEY {name}", "RESULT A pull 0 passed 0 failed"])
+                report.take_films(scenarios, films)
+                self.assertEqual(scenarios[0].film, "", name)
+
+
 class DevicePictures(unittest.TestCase):
     def heard(self, said, folder, complaints=None):
         complain = (complaints if complaints is not None else []).append
@@ -606,6 +678,27 @@ class Document(unittest.TestCase):
             self.assertEqual(faults(kept, schema_of_a_run()), [])
             self.assertEqual(["steps" in s for s in kept["scenarios"]], [with_steps] * len(run.scenarios))
         self.assertEqual(kept["$schema"], schema_of_a_run()["$id"])
+
+    def test_a_document_with_a_screencast_a_film_and_seconds_conforms(self):
+        run = report.settle(report.read_run(RUN))
+        with tempfile.TemporaryDirectory() as folder:
+            for member, name in (("clip", "moved.png"), ("film", "filmed.mp4")):
+                setattr(run.scenarios[0], member, os.path.join(folder, name))
+                with open(os.path.join(folder, name), "wb") as file:
+                    file.write(name.encode())
+            run.scenarios[0].seconds = (2.0, 6.5)
+            kept = report.document(run, report.started_at(noon))
+        first = kept["scenarios"][0]
+        self.assertEqual((first["screencast"]["file"], first["film"]["file"], first["seconds"]),
+                         ("moved.png", "filmed.mp4", {"from": 2.0, "to": 6.5}))
+        self.assertEqual(faults(kept, schema_of_a_run()), [])
+        first["film"]["sha256"] = "not a hash"
+        first["screencast"]["path"] = "/a/place/on/a/machine"
+        first["seconds"]["to"] = "late"
+        self.assertEqual(faults(kept, schema_of_a_run()),
+                         ["run.scenarios[0].seconds.to: not of type number",
+                          "run.scenarios[0].screencast: path is not known",
+                          "run.scenarios[0].film.sha256: 'not a hash' is not of the form ^[0-9a-f]{64}$"])
 
     def test_the_schema_refuses_what_is_wrong_and_takes_what_is_new(self):
         kept = document_of(RUN)

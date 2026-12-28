@@ -24,9 +24,23 @@
           "way": {"type": "string", "description": "How the run differs from the plain one, empty for the plain one."},
           "verdict": {"enum": ["passed", "failed", "skipped", "nothing expected", "no result"]},
           "reason": {"type": "string", "description": "Why it was skipped; only with the verdict skipped."},
+          "seconds": {
+            "type": "object",
+            "description": "When a console said the scenario began and ended, in seconds since `started`; only for a run read from a device.",
+            "additionalProperties": false,
+            "required": ["from", "to"],
+            "properties": {"from": {"type": "number"}, "to": {"type": "number"}}
+          },
           "screencast": {
             "type": "object",
             "description": "The scenario as a moving picture (APNG), when the run kept its frames.",
+            "additionalProperties": false,
+            "required": ["file", "sha256"],
+            "properties": {"file": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+          },
+          "film": {
+            "type": "object",
+            "description": "A film of the device during the scenario, cut by tools/scenario_film.py. The file itself may be kept where the document is not.",
             "additionalProperties": false,
             "required": ["file", "sha256"],
             "properties": {"file": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
