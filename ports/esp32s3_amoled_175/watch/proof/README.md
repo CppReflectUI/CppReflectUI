@@ -6,7 +6,11 @@ Every scenario of `examples/watch`, each on a watch that just started, run on th
 |---|---|---|---|---|---|
 | 87 | 82 | 5 | 0 | 0 | 651 |
 
-`run-2026-12-28.json` is the run document without its steps (`docs/reference/run.schema.json`).
+`run-2026-12-28.json` is the run document without its steps (`docs/reference/run.schema.json`). Ask it which cases are proved:
+
+```text
+python3 tools/features.py list examples/watch/features.json --runs ports/esp32s3_amoled_175/watch/proof
+```
 
 - `running_paused` waits ten minutes and was cut by the limit of 600 s a scenario in the run of all; its entry is of a run of its own, 900 s, right after, from the same image. Its `started` says so.
 - No start of the board needed a second try in these runs. Two earlier runs of that day stopped at a start that began nothing, after which the console was silent until the board was plugged in again; the cause is not known.
