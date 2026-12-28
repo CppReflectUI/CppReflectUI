@@ -87,11 +87,10 @@ class Counted(unittest.TestCase):
               "extern const crui::page map_page;\n")
         self.assertEqual(nb.counted("count.watch_screens", self.root), 2)
 
-    def test_watch_scenarios_are_the_listed_ones_and_those_beside_the_list(self):
-        write(self.root, "examples/watch/CMakeLists.txt",
-              "set(scenarios face_torch map_drag\n    wifi_off)\n"
-              "add_test(NAME listed COMMAND watch_scenarios --listed ${scenarios} settings_set settings_kept)\n")
-        self.assertEqual(nb.counted("count.watch_scenarios", self.root), 5)
+    def test_watch_scenarios_are_those_of_the_features_file(self):
+        write(self.root, "examples/watch/features.json",
+              '{"features": [], "scenarios": [{"name": "face_torch"}, {"name": "map_drag"}, {"name": "wifi_off"}]}')
+        self.assertEqual(nb.counted("count.watch_scenarios", self.root), 3)
 
     def test_an_unknown_counted_key_has_no_value(self):
         for key in ("count.examples", "migration.qt.planned", "migration.flutter.works"):

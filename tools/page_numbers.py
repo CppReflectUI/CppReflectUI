@@ -19,8 +19,8 @@ The text between them belongs to this tool. The keys are:
   (the C++ files at the top of tests/, rounded down to a multiple of SOURCES_STEP and below the count), `reference_pictures` (tests/ref/*.png), `cost_probes` (the
   compile probes of tools/metrics/probes.json), `presets_push` and `presets_nightly` (the presets of
   CMakePresets.json that .github/workflows/ci.yml and nightly.yml name), `watch_screens` (the pages that
-  examples/watch/screens/pages.hpp declares), `watch_scenarios` (the scenarios that
-  examples/watch/CMakeLists.txt runs; its test watch_scenarios_listed holds that these are all).
+  examples/watch/screens/pages.hpp declares), `watch_scenarios` (the scenarios of
+  examples/watch/features.json, which the test watch_features_data holds to what the program declares).
 - `migration.<toolkit>.works` and `migration.<toolkit>.concepts`: the concepts of a toolkit in
   docs/migration/coverage.json that work, and all of them, as tools/migration_matrix.py counts them.
 - Any other key is a field of tools/metrics/numbers.json: `arm_m4.<program>.<field>` from the
@@ -96,10 +96,8 @@ def watch_screens(root: pathlib.Path) -> int:
 
 
 def watch_scenarios(root: pathlib.Path) -> int:
-    cmake = (root / "examples" / "watch" / "CMakeLists.txt").read_text(encoding="utf-8")
-    names = re.search(r"^set\(scenarios\s+([^)]*)\)", cmake, re.M)[1].split()
-    # The ones outside the list, such as the two halves of a restart, are named where the list is checked.
-    return len(names) + len(re.search(r"--listed \$\{scenarios\}([^)]*)\)", cmake)[1].split())
+    features = (root / "examples" / "watch" / "features.json").read_text(encoding="utf-8")
+    return len(json.loads(features)["scenarios"])
 
 
 COUNTED = {
