@@ -38,6 +38,13 @@
             "required": ["file", "sha256"],
             "properties": {"file": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
           },
+          "film": {
+            "type": "object",
+            "description": "A film of the device during the scenario, cut by tools/scenario_film.py. The file itself may be kept where the document is not.",
+            "additionalProperties": false,
+            "required": ["file", "sha256"],
+            "properties": {"file": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+          },
           "held": {"type": "integer", "description": "The expectations that held."},
           "failed": {"type": "integer", "description": "The expectations that did not hold."},
           "steps": {

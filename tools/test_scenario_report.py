@@ -468,6 +468,45 @@ class Moments(unittest.TestCase):
         self.assertIsNone(scenarios[0].seconds)
 
 
+class DeviceFilms(unittest.TestCase):
+    LINES = ["SCENARIO A pull", "JOURNEY launcher_pull", "RESULT A pull 0 passed 0 failed",
+             "SCENARIO A tap", "JOURNEY launcher_tap", "RESULT A tap 0 passed 0 failed",
+             "SCENARIO the journeys", "RESULT the journeys 0 passed 0 failed"]
+
+    def test_a_scenario_shows_the_film_cut_for_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            films = os.path.join(folder, "films")
+            os.makedirs(films)
+            with open(os.path.join(films, "launcher_pull.mp4"), "wb") as file:
+                file.write(b"a film")
+            with open(os.path.join(films, ".mp4"), "wb") as file:  # no scenario without a name takes it
+                file.write(b"nobody's")
+            scenarios = report.read(self.LINES)
+            report.take_films(scenarios, films)
+            self.assertEqual([os.path.basename(s.film) for s in scenarios], ["launcher_pull.mp4", "", ""])
+            page = report.write_html(scenarios, None, folder)
+            self.assertEqual(page.count("<video src='films/launcher_pull.mp4' controls"), 1)
+            self.assertEqual(page.count("<video"), 1)
+            self.assertIn("[The device, filmed](", report.write(scenarios))
+            entry = report.scenario_entry(scenarios[0], "", False)
+            self.assertEqual(entry["film"], {"file": "launcher_pull.mp4", "sha256": hashlib.sha256(b"a film").hexdigest()})
+            self.assertNotIn("film", report.scenario_entry(scenarios[1], "", False))
+
+
+class FilmsOfOtherPlaces(unittest.TestCase):
+    def test_a_name_that_is_a_path_finds_no_film(self):
+        with tempfile.TemporaryDirectory() as folder:
+            films = os.path.join(folder, "films")
+            os.makedirs(films)
+            outside = os.path.join(folder, "outside.mp4")
+            with open(outside, "wb") as file:
+                file.write(b"not a film of this run")
+            for name in ("../outside", outside.removesuffix(".mp4"), "a/b", ""):
+                scenarios = report.read(["SCENARIO A pull", f"JOURNEY {name}", "RESULT A pull 0 passed 0 failed"])
+                report.take_films(scenarios, films)
+                self.assertEqual(scenarios[0].film, "", name)
+
+
 class DevicePictures(unittest.TestCase):
     def heard(self, said, folder, complaints=None):
         complain = (complaints if complaints is not None else []).append
@@ -640,24 +679,26 @@ class Document(unittest.TestCase):
             self.assertEqual(["steps" in s for s in kept["scenarios"]], [with_steps] * len(run.scenarios))
         self.assertEqual(kept["$schema"], schema_of_a_run()["$id"])
 
-    def test_a_document_with_a_screencast_and_seconds_conforms(self):
+    def test_a_document_with_a_screencast_a_film_and_seconds_conforms(self):
         run = report.settle(report.read_run(RUN))
         with tempfile.TemporaryDirectory() as folder:
-            run.scenarios[0].clip = os.path.join(folder, "moved.png")
-            with open(run.scenarios[0].clip, "wb") as file:
-                file.write(b"moved")
+            for member, name in (("clip", "moved.png"), ("film", "filmed.mp4")):
+                setattr(run.scenarios[0], member, os.path.join(folder, name))
+                with open(os.path.join(folder, name), "wb") as file:
+                    file.write(name.encode())
             run.scenarios[0].seconds = (2.0, 6.5)
             kept = report.document(run, report.started_at(noon))
         first = kept["scenarios"][0]
-        self.assertEqual((first["screencast"]["file"], first["seconds"]), ("moved.png", {"from": 2.0, "to": 6.5}))
+        self.assertEqual((first["screencast"]["file"], first["film"]["file"], first["seconds"]),
+                         ("moved.png", "filmed.mp4", {"from": 2.0, "to": 6.5}))
         self.assertEqual(faults(kept, schema_of_a_run()), [])
-        first["screencast"]["sha256"] = "not a hash"
+        first["film"]["sha256"] = "not a hash"
         first["screencast"]["path"] = "/a/place/on/a/machine"
         first["seconds"]["to"] = "late"
         self.assertEqual(faults(kept, schema_of_a_run()),
                          ["run.scenarios[0].seconds.to: not of type number",
                           "run.scenarios[0].screencast: path is not known",
-                          "run.scenarios[0].screencast.sha256: 'not a hash' is not of the form ^[0-9a-f]{64}$"])
+                          "run.scenarios[0].film.sha256: 'not a hash' is not of the form ^[0-9a-f]{64}$"])
 
     def test_the_schema_refuses_what_is_wrong_and_takes_what_is_new(self):
         kept = document_of(RUN)
