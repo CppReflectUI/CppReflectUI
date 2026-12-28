@@ -557,7 +557,7 @@ def ends(keyword, rest, until):
     return keyword == "RESULT" and until is not None and rest.startswith(until + " ")
 
 
-class Camera:
+class SentScreens:
     """The pictures a device sends between the lines of its scenarios: each is the lines from SCREEN-BEGIN to
     SCREEN-END, as tools/board_screen.py reads them, before the SCREEN line that says which picture it is.
     A picture becomes the file <name>-<number>.png in the directory `pictures`; without one nothing is kept."""
@@ -607,19 +607,19 @@ class Camera:
             out.write(picture)
 
 
-def scenario_lines(port, seconds, until, now=time.monotonic, camera=None):
+def scenario_lines(port, seconds, until, now=time.monotonic, sent=None):
     """The lines of scenarios that a console says within `seconds`, or until the
-    scenario `until` said its result. A picture between them goes to the camera;
+    scenario `until` said its result. A picture between them goes to `sent`;
     every other line is dropped unread."""
-    camera = camera or Camera()
+    sent = sent or SentScreens()
     lines, end = [], now() + seconds
     while now() < end:
         line = port.readline().decode("utf-8", errors="replace").strip()
         keyword, rest = keyword_of(line)
         if keyword is None:
-            camera.takes(line)
+            sent.takes(line)
             continue
-        camera.hears(keyword, rest)
+        sent.hears(keyword, rest)
         lines.append(without_prefix(line))
         if ends(keyword, rest, until):
             break
@@ -694,7 +694,7 @@ def arguments():
     parser.add_argument("--json", help="write the run as a JSON document to this file")
     parser.add_argument("--without-steps", action="store_true", help="leave the steps out of --json")
     parser.add_argument("--junit", help="write the run as JUnit XML to this file")
-    parser.add_argument("--pictures", help="the directory of the pictures the scenarios took: the page holds them, "
+    parser.add_argument("--screenshots", help="the directory of the pictures the scenarios took: the page holds them, "
                         "and the pictures a device of --port sends are written there")
     parser.add_argument("--commit", help="the commit of the program, when no RUN line says it")
     parser.add_argument("--commit-of", help="take --commit from the git tree in this directory")
@@ -718,9 +718,9 @@ def lines_and_status(args):
         with open_port(args.port, args.baud, args.restart) as port:
             if args.send:
                 send_line(port, args.send, args.after)
-            if args.pictures:
-                os.makedirs(args.pictures, exist_ok=True)
-            return scenario_lines(port, args.seconds, args.until, camera=Camera(args.pictures)), 0
+            if args.screenshots:
+                os.makedirs(args.screenshots, exist_ok=True)
+            return scenario_lines(port, args.seconds, args.until, sent=SentScreens(args.screenshots)), 0
     return lines_of(args.files), 0
 
 
@@ -733,7 +733,7 @@ def main():
     commit = args.commit or (commit_of(args.commit_of) if args.commit_of else None)
     run = settle(read_run(lines), commit, args.place, args.way)
     scenarios = run.scenarios
-    report(scenarios, status, args.html, args.pictures)
+    report(scenarios, status, args.html, args.screenshots)
     keep(args, run, started)
     if not said_its_result(scenarios, args.until):
         sys.stdout.write(f"\nThe scenario {args.until} did not say its result.\n")
@@ -750,7 +750,7 @@ def check(scenarios, status):
 def keep(args, run, started):
     """Writes the run in the forms that other tools read."""
     if args.json:
-        kept = document(run, started, not args.without_steps, args.pictures)
+        kept = document(run, started, not args.without_steps, args.screenshots)
         save(args.json, json.dumps(kept, indent=2, ensure_ascii=False) + "\n")
     if args.junit:
         save(args.junit, write_junit(run))

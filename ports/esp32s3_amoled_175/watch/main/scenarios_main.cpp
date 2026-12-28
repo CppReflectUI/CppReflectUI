@@ -71,7 +71,7 @@ crui::task<> run_the_journeys(stage on) {
       ++left;
       continue;
     }
-    crui::scenario s{one.title, &say, {.name = one.name, .camera = &take_a_picture}};
+    crui::scenario s{one.title, &say, {.name = one.name, .screenshot = &take_a_picture}};
     co_await one.run(s, on);
     co_await crui::sleep(at_rest);
     held += s.succeeded() ? 1 : 0;

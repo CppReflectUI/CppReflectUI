@@ -328,7 +328,7 @@ class Pictures(unittest.TestCase):
             with open(log, "w", encoding="utf-8") as file:
                 file.write("\n".join(PICTURED) + "\n")
             page, kept = os.path.join(folder, "page.html"), os.path.join(folder, "run.json")
-            done = subprocess.run([sys.executable, tool, "--pictures", folder, "--html", page, "--json", kept, log],
+            done = subprocess.run([sys.executable, tool, "--screenshots", folder, "--html", page, "--json", kept, log],
                                   capture_output=True, text=True, check=True)
             self.assertIn("![picture 2]", done.stdout)
             with open(page, encoding="utf-8") as file:
@@ -350,8 +350,8 @@ SENT = ["SCENARIO A pull of the grid", "JOURNEY launcher_pull", "STEP 1 Look at 
 class DevicePictures(unittest.TestCase):
     def heard(self, said, folder, complaints=None):
         complain = (complaints if complaints is not None else []).append
-        camera = report.Camera(folder, complain)
-        lines = report.scenario_lines(Console(said), 100, None, Clock(), camera)
+        sent = report.SentScreens(folder, complain)
+        lines = report.scenario_lines(Console(said), 100, None, Clock(), sent)
         return lines, sorted(os.listdir(folder))
 
     def test_a_picture_becomes_the_file_its_line_names(self):
@@ -388,8 +388,8 @@ class DevicePictures(unittest.TestCase):
             for said in ([SENT[0], *SENT[2:7]], [SENT[0], "JOURNEY ../outside", *SENT[2:7]],
                          [*SENT[:6], "SCREEN first step"], [*SENT[:3], "SCREEN 1 step"]):
                 self.assertEqual(self.heard(said, folder)[1], [], said)
-            camera = report.Camera()
-            self.assertEqual(report.scenario_lines(Console(SENT[:7]), 100, None, Clock(), camera)[-1], "SCREEN 1 step")
+            sent = report.SentScreens()
+            self.assertEqual(report.scenario_lines(Console(SENT[:7]), 100, None, Clock(), sent)[-1], "SCREEN 1 step")
             self.assertEqual(os.listdir(folder), [])
 
     def test_a_picture_is_used_once(self):

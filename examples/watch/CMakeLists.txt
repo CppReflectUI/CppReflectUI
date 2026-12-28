@@ -54,10 +54,10 @@ if(Python3_FOUND)
     add_test(NAME watch_scenario_${scenario}
              COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
                      --log ${runs}/${scenario}.log --run $<TARGET_FILE:watch_scenarios>
-                     --pictures ${runs}/pictures ${scenario})
+                     --screenshots ${runs}/screenshots ${scenario})
     list(APPEND reported watch_scenario_${scenario})
   endforeach()
-  cppreflectui_scenario_report(watch_scenarios_report RUNS ${runs} PICTURES ${runs}/pictures
+  cppreflectui_scenario_report(watch_scenarios_report RUNS ${runs} SCREENSHOTS ${runs}/screenshots
                                OUT ${CMAKE_CURRENT_BINARY_DIR}/scenario_report AFTER ${reported})
   # The journeys a board runs, with the clock stepping as a board's frames do: a wait lasts a frame there,
   # 30 ms and more while the launcher is drawn. The flick is the one that fails with a finger that counts

@@ -134,7 +134,7 @@ bool every_text_is_drawn() {
   return !found;
 }
 
-// Where the pictures of the scenarios go, when the run was asked for them (`--pictures`).
+// Where the pictures of the scenarios go, when the run was asked for them (`--screenshots`).
 constinit const char* pictures = nullptr;
 
 std::string picture_path(std::string_view name, int picture) {
@@ -165,7 +165,7 @@ int run(stage on, std::span<const char* const> names) {
     crui::scenario s{
       one->title,
       &say,
-      {.name = one->name, .camera = pictures != nullptr ? &take_a_picture : nullptr}
+      {.name = one->name, .screenshot = pictures != nullptr ? &take_a_picture : nullptr}
     };
     s.throughout("Every text on the way is drawn whole", &every_text_is_drawn);
     if (!crui::spawn(one->run(s, on))) return 3;  // belongs to the whole program: it ends itself
@@ -220,7 +220,7 @@ int main(int argc, char** argv) {
     keeps.emplace(store.emplace(args[1]), watch::kept);  // before the watch starts, as on a board
     args = args.subspan(2);
   }
-  if (args.size() > 1 && std::string_view{args.front()} == "--pictures") {
+  if (args.size() > 1 && std::string_view{args.front()} == "--screenshots") {
     pictures = args[1];
     args     = args.subspan(2);
   }

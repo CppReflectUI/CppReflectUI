@@ -30,7 +30,7 @@
 //   SKIPPED <reason>           the scenario is not run here
 //   RUN <commit> <place>       once, before the scenarios: what runs, and where
 //
-// A scenario given a camera (crui::scenario_options) shows the screen as each step left it and where an
+// A scenario given a screenshot function (crui::scenario_options) shows the screen as each step left it and where an
 // expectation did not hold, so that a report is evidence and not a claim.
 //
 // What must hold at every step is said once, s.throughout(sentence, &check): crui::play looks after each
@@ -67,17 +67,17 @@ inline constexpr std::size_t most_watched = 4;
 // Takes a picture of the screen for the report: the `picture`-th of the scenario called `name`, counted from 1.
 // The platform's part: a host writes the frame its display drew into as a file, a device keeps its screen and
 // sends it after the scenario. It must leave the program as it found it (draw nothing, take nothing from
-// LVGL's heap, let no time pass), or a scenario with a camera is another scenario.
-using scenario_camera = void (*)(std::string_view name, int picture);
+// LVGL's heap, let no time pass), or a scenario with screenshots is another scenario.
+using scenario_screenshot = void (*)(std::string_view name, int picture);
 
 // What a scenario may be given besides its title.
 struct scenario_options {
   // The scenario's name, which joins its run to the list of a program's journeys: an identifier such as
   // launcher_pull. It must outlive the scenario, as the title must.
   std::string_view name{};
-  // With a camera, the scenario shows the screen as each step left it and where an expectation did not hold.
-  // A scenario with a camera has a name: its pictures are known by it.
-  scenario_camera camera = nullptr;
+  // With it, the scenario shows the screen as each step left it and where an expectation did not hold.
+  // A scenario that takes screenshots has a name: they are known by it.
+  scenario_screenshot screenshot = nullptr;
 };
 
 namespace detail {
@@ -126,14 +126,14 @@ class scenario {
   std::uint32_t shown_at_ = 0;  // LVGL's clock at the newest picture
   bool skipped_ = false;
 
-  // Shows the screen as it stands, if the scenario has a camera, and says which picture it is and why it was
+  // Shows the screen as it stands, if the scenario takes screenshots, and says which picture it is and why it was
   // taken: `step` for what a step left, `failure` for what did not hold. What a step left is not shown a
   // second time when nothing ran since the newest picture; what did not hold always has its picture.
   void show(std::string_view why, bool again = false) {
-    if (with_.camera == nullptr || (still_shown() && !again)) return;
-    with_.camera(with_.name, ++pictures_);
+    if (with_.screenshot == nullptr || (still_shown() && !again)) return;
+    with_.screenshot(with_.name, ++pictures_);
     shown_    = true;
-    shown_at_ = lv_tick_get();  // after the camera: a device's camera takes its own time off the clock
+    shown_at_ = lv_tick_get();  // after the screenshot: a device takes the time of sending one off the clock
     out_((detail::report_line{} << "SCREEN " << pictures_ << " " << why).text());
   }
 
@@ -150,10 +150,10 @@ class scenario {
     out_((detail::report_line{} << "SCENARIO " << name_).text());
   }
 
-  // The same, with a name and a camera. After the title it says the name, when it has one.
+  // The same, with what the options give it. After the title it says the name, when it has one.
   scenario(std::string_view title, scenario_sink out, scenario_options with)
     pre(out != nullptr)
-    pre(with.camera == nullptr || !with.name.empty())
+    pre(with.screenshot == nullptr || !with.name.empty())
       : scenario(title, out) {
     with_ = with;
     if (!with_.name.empty()) out_((detail::report_line{} << "JOURNEY " << with_.name).text());
