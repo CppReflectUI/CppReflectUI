@@ -289,6 +289,13 @@ def picture_of(scenario, text, pictures):
     return Picture(int(number) if counted else 0, why, file, path if os.path.isfile(path) else "")
 
 
+def lost_pictures(scenarios, pictures):
+    """The pictures the scenarios said they took and the directory `pictures` does not hold, each as a line."""
+    return [f"{scenario.journey or scenario.title}, picture {picture.number} is not in {pictures}\n"
+            for scenario in scenarios for step in scenario.steps for kind, text in step.seen if kind == SHOWN
+            for picture in [picture_of(scenario, text, pictures)] if not picture.path]
+
+
 def seen_line(scenario, kind, text, pictures):
     """One thing a step saw, as a line of Markdown."""
     if kind != SHOWN:
@@ -903,7 +910,8 @@ def arguments():
     parser.add_argument("--without-steps", action="store_true", help="leave the steps out of --json")
     parser.add_argument("--junit", help="write the run as JUnit XML to this file")
     parser.add_argument("--screenshots", help="the directory of the pictures the scenarios took: the page holds them, "
-                        "and the pictures a device of --port sends are written there")
+                        "the pictures a device of --port sends are written there, and the run ends with 1 when "
+                        "a picture a scenario said it took is not there")
     parser.add_argument("--screencast", help="the directory of the frames a run kept of its scenarios, as "
                         "<name>-frame-<number>.png: each scenario becomes one moving picture")
     parser.add_argument("--look-ms", type=int, default=LOOK_MS,
@@ -971,20 +979,43 @@ def main():
     lines, status = lines_and_status(args, heard)
     if args.log:
         save(args.log, "".join(line + "\n" for line in lines))
-    commit = args.commit or (commit_of(args.commit_of) if args.commit_of else None)
-    run = settle(read_run(lines), commit, args.place, args.way)
-    scenarios = run.scenarios
-    stamp(scenarios, heard, zero)
+    run = settle(read_run(lines), commit_named(args), args.place, args.way)
+    stamp(run.scenarios, heard, zero)
+    show_as_moved(args, run.scenarios)
+    report(run.scenarios, status, args.html, args.screenshots)
+    keep(args, run, started)
+    return judged(args, run.scenarios, status)
+
+
+def commit_named(args):
+    """The commit of the program as the arguments name it, or None."""
+    return args.commit or (commit_of(args.commit_of) if args.commit_of else None)
+
+
+def show_as_moved(args, scenarios):
+    """Gives the scenarios the moving pictures and the films the arguments name."""
     if args.screencast:
         make_clips(scenarios, args.screencast, args.screencasts or args.screencast, args.look_ms)
     if args.films:
         take_films(scenarios, args.films)
-    report(scenarios, status, args.html, args.screenshots)
-    keep(args, run, started)
+
+
+def judged(args, scenarios, status):
+    """The status the run ends with: of --check when it was asked for, and 1 for a picture that is lost."""
     if not said_its_result(scenarios, args.until):
         sys.stdout.write(f"\nThe scenario {args.until} did not say its result.\n")
         status = status or 1
-    return check(scenarios, status) if args.check else 0
+    verdict = check(scenarios, status) if args.check else 0
+    return verdict or lost_evidence(scenarios, args.screenshots)
+
+
+def lost_evidence(scenarios, pictures, complain=sys.stderr.write):
+    """1 when the run was given the directory of its pictures and one is not there, with a line for each: a
+    step whose picture is lost has no evidence, whatever its expectations said."""
+    lost = lost_pictures(scenarios, pictures) if pictures else []
+    for line in lost:
+        complain(line)
+    return 1 if lost else 0
 
 
 def make_clips(scenarios, frames, clips, look_ms, complain=sys.stderr.write):
