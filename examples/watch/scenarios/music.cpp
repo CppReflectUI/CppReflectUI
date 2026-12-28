@@ -5,7 +5,6 @@
 
 #include "../screens/pages.hpp"
 
-
 #include <chrono>
 
 namespace watch::scenarios {
@@ -70,7 +69,7 @@ crui::task<> previous(crui::scenario& s, stage on) {
 
 crui::task<> louder(crui::scenario& s, stage on) {
   co_await open_the_player(s, on);
-  const int before = kept.volume.get().value;
+  const int before    = kept.volume.get().value;
   const picture quiet = picture_of(on);
   s.step("Turn the bezel two steps");
   co_await turn(on, 2);
