@@ -732,6 +732,24 @@ class SentScreens:
             out.write(picture)
 
 
+def is_read_on(now, end, begun_by, lines):
+    """Whether a console is read on: until `end`, and only until `begun_by` while no scenario has begun."""
+    return now() < end and (begun_by is None or bool(lines) or now() < begun_by)
+
+
+def said_by(line, sent, heard, clock):
+    """The keyword of a console's line and what follows it, or None for a line of no scenario, which goes to
+    `sent` as a part of a picture. `heard` gets the moment of a line that begins or ends a scenario."""
+    keyword, rest = keyword_of(line)
+    if keyword is None:
+        sent.takes(line)
+        return None
+    sent.hears(keyword, rest)
+    if heard is not None and keyword in ("SCENARIO", "RESULT"):
+        heard.append((keyword, clock()))
+    return keyword, rest
+
+
 def scenario_lines(port, seconds, until, now=time.monotonic, sent=None, heard=None, clock=time.time, spoke=None,
                    begins=None):
     """The lines of scenarios that a console says within `seconds`, or until the
@@ -743,19 +761,15 @@ def scenario_lines(port, seconds, until, now=time.monotonic, sent=None, heard=No
     sent = sent or SentScreens()
     lines, end = [], now() + seconds
     begun_by = None if begins is None else now() + begins
-    while now() < end and (begun_by is None or lines or now() < begun_by):
+    while is_read_on(now, end, begun_by, lines):
         line = port.readline().decode("utf-8", errors="replace").strip()
         if spoke is not None and line:
             spoke.append(line)
-        keyword, rest = keyword_of(line)
-        if keyword is None:
-            sent.takes(line)
+        said = said_by(line, sent, heard, clock)
+        if said is None:
             continue
-        sent.hears(keyword, rest)
-        if heard is not None and keyword in ("SCENARIO", "RESULT"):
-            heard.append((keyword, clock()))
         lines.append(without_prefix(line))
-        if ends(keyword, rest, until):
+        if ends(*said, until):
             break
     return lines
 
@@ -955,20 +969,23 @@ def lines_and_status(args, heard):
     console began and ended its scenarios."""
     if args.run:
         return run_program(args.run)
-    if args.port and args.each:
-        if args.screenshots:
-            os.makedirs(args.screenshots, exist_ok=True)
-        return lines_of_each(args.each, lambda: open_port(args.port, args.baud, True), args.send or "", args.after,
-                             args.seconds, sent=SentScreens(args.screenshots), heard=heard,
-                             keep=kept_in(args.log), note=args.note), 0
     if args.port:
-        with open_port(args.port, args.baud, args.restart) as port:
-            if args.send:
-                send_line(port, args.send, args.after)
-            if args.screenshots:
-                os.makedirs(args.screenshots, exist_ok=True)
-            return scenario_lines(port, args.seconds, args.until, sent=SentScreens(args.screenshots), heard=heard), 0
+        return lines_of_a_device(args, heard), 0
     return lines_of(args.files), 0
+
+
+def lines_of_a_device(args, heard):
+    """The lines the device of --port says: of each scenario of --each alone, or of one reading."""
+    if args.screenshots:
+        os.makedirs(args.screenshots, exist_ok=True)
+    sent = SentScreens(args.screenshots)
+    if args.each:
+        return lines_of_each(args.each, lambda: open_port(args.port, args.baud, True), args.send or "", args.after,
+                             args.seconds, sent=sent, heard=heard, keep=kept_in(args.log), note=args.note)
+    with open_port(args.port, args.baud, args.restart) as port:
+        if args.send:
+            send_line(port, args.send, args.after)
+        return scenario_lines(port, args.seconds, args.until, sent=sent, heard=heard)
 
 
 def main():
