@@ -49,6 +49,8 @@ A journey names a case as an object. So a case that is renamed or taken away doe
 
 `.place = crui::on_desk<"why">` marks a journey that only runs where the clock is moved in steps. A runner on a device leaves it out, and the reason is in the list.
 
+`.chapter = crui::no_chapter<"why">` on a feature says that a manual tells its reader nothing of it, such as a look that several screens share. Every other feature is owed a chapter in the [manual](manual.md).
+
 ## What the compiler checks
 
 `crui::every_case_is_verified<features, journeys>()` is true, or the build stops and names every case that has no journey:
@@ -140,4 +142,4 @@ The header is read only by the files of a program's scenarios. The tables are co
 
 ## Names
 
-`crui::feature`, `crui::use_case`, `crui::edge_case`, `crui::unverified`, `crui::case_proof`, `crui::journey`, `crui::on_desk`, `crui::journey_place`, `crui::sentence`, `crui::every_case_is_verified`, `crui::traced_cases`, `crui::traced_journeys`, `crui::traced_links`, `crui::traced_case`, `crui::traced_journey`, `crui::traced_link`, `crui::features_json`.
+`crui::feature`, `crui::use_case`, `crui::edge_case`, `crui::unverified`, `crui::case_proof`, `crui::journey`, `crui::on_desk`, `crui::journey_place`, `crui::no_chapter`, `crui::feature_chapter`, `crui::sentence`, `crui::every_case_is_verified`, `crui::traced_cases`, `crui::traced_journeys`, `crui::traced_links`, `crui::traced_case`, `crui::traced_journey`, `crui::traced_link`, `crui::features_json`.
