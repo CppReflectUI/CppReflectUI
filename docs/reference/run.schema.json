@@ -24,6 +24,13 @@
           "way": {"type": "string", "description": "How the run differs from the plain one, empty for the plain one."},
           "verdict": {"enum": ["passed", "failed", "skipped", "nothing expected", "no result"]},
           "reason": {"type": "string", "description": "Why it was skipped; only with the verdict skipped."},
+          "screencast": {
+            "type": "object",
+            "description": "The scenario as a moving picture (APNG), when the run kept its frames.",
+            "additionalProperties": false,
+            "required": ["file", "sha256"],
+            "properties": {"file": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+          },
           "held": {"type": "integer", "description": "The expectations that held."},
           "failed": {"type": "integer", "description": "The expectations that did not hold."},
           "steps": {
