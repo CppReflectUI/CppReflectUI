@@ -80,6 +80,9 @@ bool every_text_is_drawn() {
 // Where the pictures of the scenarios go, when the run was asked for them (`--screenshots`).
 constinit const char* pictures = nullptr;
 
+// A step whose picture could not be written has no evidence: the run then fails, whatever its scenarios said.
+constinit bool lost_a_picture = false;
+
 std::string picture_path(std::string_view name, int picture) {
   return std::string{pictures} + "/" + std::string{name} + "-" + std::to_string(picture) + ".png";
 }
@@ -130,8 +133,9 @@ void forget_the_frames(std::string_view name) {
 
 // The frame as the display left it, as the file <name>-<picture>.png: what the wearer saw at that moment.
 void take_a_picture(std::string_view name, int picture) {
-  if (!crui::write_png(frame, picture_path(name, picture).c_str()))
-    std::printf("no picture could be written\n");
+  if (crui::write_png(frame, picture_path(name, picture).c_str())) return;
+  std::printf("no picture could be written\n");
+  lost_a_picture = true;
 }
 
 int run(stage on, std::span<const char* const> names) {
@@ -156,7 +160,7 @@ int run(stage on, std::span<const char* const> names) {
     failed += s.succeeded() ? 0 : 1;
     for (int i = 0; i < settling_steps; ++i) on.app.advance(tick), on.app.step();
   }
-  return failed == 0 ? 0 : 1;
+  return failed == 0 && !lost_a_picture ? 0 : 1;
 }
 
 }  // namespace
@@ -208,6 +212,9 @@ int main(int argc, char** argv) {
   if (args.size() > 1 && std::string_view{args.front()} == "--screenshots") {
     pictures = args[1];
     args     = args.subspan(2);
+    std::error_code
+      failed;  // a directory that cannot be made loses the first picture, which fails the run
+    std::filesystem::create_directories(pictures, failed);
   }
   if (args.size() > 1 && std::string_view{args.front()} == "--screencast") {
     frames = args[1];

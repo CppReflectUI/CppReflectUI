@@ -258,6 +258,26 @@ class Pictures(unittest.TestCase):
             self.assertIn("   - the screen where it did not hold: picture 2, not kept", text)
         self.assertIn("   - the screen as the step left it: picture 1, not kept", report.write(report.read(PICTURED)))
 
+    def test_a_picture_that_is_not_there_is_lost_evidence(self):
+        said = []
+        with tempfile.TemporaryDirectory() as folder:
+            self.kept(folder, "launcher_pull-1.png")
+            self.assertEqual(report.lost_evidence(report.read(PICTURED), folder, said.append), 1)
+            self.assertEqual(said, [f"launcher_pull, picture 2 is not in {folder}\n"])
+            self.kept(folder, "launcher_pull-2.png")
+            self.assertEqual(report.lost_evidence(report.read(PICTURED), folder, said.append), 0)
+        self.assertEqual(len(said), 1)  # nothing more was said once both were there
+
+    def test_a_run_that_was_given_no_directory_has_lost_no_picture(self):
+        said = []
+        self.assertEqual(report.lost_evidence(report.read(PICTURED), None, said.append), 0)
+        self.assertEqual(said, [])
+
+    def test_a_scenario_that_took_no_picture_has_lost_none(self):
+        quiet = [line for line in PICTURED if not line.startswith("SCREEN")]
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(report.lost_pictures(report.read(quiet), folder), [])
+
     def test_the_html_page_holds_its_pictures(self):
         with tempfile.TemporaryDirectory() as folder:
             self.kept(folder, "launcher_pull-1.png", "launcher_pull-2.png")

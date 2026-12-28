@@ -1703,6 +1703,13 @@ if(Python3_FOUND)
   add_test(NAME symbols_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_symbols.py)
   add_test(NAME icons_names_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_icons_names.py)
   add_test(NAME scenario_report_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_report.py)
+  # A report that was given the scenarios' screenshots says which picture is not there, and fails.
+  cppreflectui_scenario_report(scenario_report_lost_picture
+                               RUNS ${CMAKE_CURRENT_SOURCE_DIR}/data/scenario_runs/lost_picture
+                               SCREENSHOTS ${CMAKE_CURRENT_BINARY_DIR}/scenario_report_lost/screenshots
+                               OUT ${CMAKE_CURRENT_BINARY_DIR}/scenario_report_lost AFTER scenario_report_tools)
+  set_tests_properties(scenario_report_lost_picture
+                       PROPERTIES PASS_REGULAR_EXPRESSION "lost_picture, picture 1 is not in ")
   # The states of a program's cases, from its features and its runs (tools/features.py).
   add_test(NAME features_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_features.py)
   add_test(NAME scenario_film_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_film.py)
