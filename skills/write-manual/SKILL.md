@@ -25,7 +25,7 @@ The manual is one Markdown page. You write the prose; [tools/manual.py](../../to
 ## After each change
 
 1. `python3 tools/manual.py sync <page> --features ... --run ... --screenshots ...`
-2. Look at every row you changed: `python3 tools/manual.py html <page> --out manual.html` and open the file. A screen that does not show what its sentence says is a finding about the scenario or the program, and is reported, not hidden by another range.
+2. Look at every row you changed: `python3 tools/manual.py html <page> --out manual.html` and look at the page: open the file, or as an agent take a picture of it with a browser that runs without a window and read the picture. `html` writes the page as it stands, also one that `check` refuses, so run `check` first. A screen that does not show what its sentence says is a finding about the scenario or the program, and is reported, not hidden by another range.
 3. `python3 tools/manual.py check` with the same arguments must print nothing.
 
 The pictures come from the desk run on sample data. Never put a capture of a device that shows a person's own data into the manual.

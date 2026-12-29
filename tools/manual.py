@@ -48,7 +48,7 @@ FEATURE = "feature"
 STEPS = "steps"
 NAME = r"[A-Za-z0-9_]+"
 FEATURE_OPENS = re.compile(rf"<!-- feature: ({NAME}) -->")
-STEPS_OPEN = re.compile(rf"<!-- steps: ({NAME})(?: ([0-9]+)-([0-9]+))? -->")
+STEPS_OPEN = re.compile(rf"<!-- steps: ({NAME})(?: ([0-9]+)(?:-([0-9]+))?)? -->")
 CLOSES = re.compile(r"<!-- /(feature|steps) -->")
 A_MARK = re.compile(r"<!-- /?(feature|steps)\b")  # a line that means to be a mark, well formed or not
 # A picture's file as scenario_report.py names it. A run document is a file from outside, and what it names
@@ -105,6 +105,11 @@ class Block:
         return f"line {self.opens + 1}"
 
 
+def ends_of(first, last):
+    """The first and the last step a mark names: both for a range, one number for that step alone, none for all."""
+    return (int(first), int(last or first)) if first else ()
+
+
 class Marks:
     """Reads the marks of a page line by line: the blocks in their order, and what is wrong with the marks."""
 
@@ -129,12 +134,13 @@ class Marks:
         if feature:
             self.begins(Block(FEATURE, feature[1], at))
         elif steps:
-            self.begins(Block(STEPS, steps[1], at, *(int(end) for end in steps.groups()[1:] if end)))
+            self.begins(Block(STEPS, steps[1], at, *ends_of(steps[2], steps[3])))
         elif closes:
             self.ends(at, closes[1])
         elif A_MARK.match(line):
             self.problems.append(f"line {at + 1}: a mark is <!-- feature: name -->, <!-- steps: name --> or "
-                                 "<!-- steps: name 2-4 -->, and <!-- /feature --> or <!-- /steps --> closes it")
+                                 "<!-- steps: name 2-4 --> (or one step, <!-- steps: name 2 -->), and <!-- /feature --> or "
+                                 "<!-- /steps --> closes it")
 
 
 def blocks_of(lines):
@@ -293,6 +299,13 @@ def tell_steps(out, index, block, scenarios):
 
 def by(key, rows):
     return {row[key]: row for row in rows}
+
+
+def none_ran(blocks, run):
+    """Whether the page shows scenarios and the run holds not one of them: the scenarios did not run, which is
+    one thing to say and not one for each block and picture."""
+    shown_ones = {block.name for block in blocks if block.kind == STEPS}
+    return bool(shown_ones) and not shown_ones & {scenario["name"] for scenario in run["scenarios"]}
 
 
 def written(blocks, features, run):
@@ -495,7 +508,11 @@ def main(given=None):
         fail(f"{args.page} cannot be read: {error}")
     blocks, problems = blocks_of(lines)
     problems += placed(blocks, features)
-    told = written(blocks, features, document(args.run, RUN_FORMAT) if args.run else None)
+    run = document(args.run, RUN_FORMAT) if args.run else None
+    if run is not None and none_ran(blocks, run):
+        fail(f"{args.run} holds none of the scenarios {args.page} shows: run the scenarios and write their "
+             "report first, then this again")
+    told = written(blocks, features, run)
     return (synced if args.command == "sync" else checked)(args, lines, blocks, told, problems)
 
 
