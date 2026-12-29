@@ -80,10 +80,9 @@ constexpr auto navigation = crui::group(
     }),
     crui::group(
       {
-        .clickable = false,
-        .hidden    = crui::bind(no_number),
-        .size      = {crui::size_content, crui::size_content},
-        .style     = crui::look<"reading-row">,
+        .hidden = crui::bind(no_number),
+        .size   = {crui::size_content, crui::size_content},
+        .style  = crui::look<"reading-row">,
       },
       crui::label({.text = crui::bind(number), .style = distance_text}),
       crui::label({.text = crui::bind(unit), .style = crui::look<"unit"> | label_text})

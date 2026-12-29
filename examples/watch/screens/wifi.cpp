@@ -29,9 +29,8 @@ constexpr auto network_row = crui::button(
   },
   crui::group(
     {
-      .clickable = false,  // a tap on the words is one on the row
-      .height    = crui::size_content,
-      .style     = crui::look<"network-words">,
+      .height = crui::size_content,
+      .style  = crui::look<"network-words">,
     },
     crui::label({
       .long_mode = "dots",
