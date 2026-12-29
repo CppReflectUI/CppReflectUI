@@ -132,4 +132,10 @@ if(coffee_7_tests)
   set(coffee_7_report ${CMAKE_CURRENT_BINARY_DIR}/coffee_7_report)
   cppreflectui_scenario_report(coffee_7_scenario_report RUNS ${coffee_7_runs} OUT ${coffee_7_report}
                                SCREENSHOTS ${coffee_7_pictures} AFTER ${coffee_7_tests})
+  # LVGL v10 may draw other pixels than the manual's pictures.
+  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
+    cppreflectui_manual(coffee_7_manual PAGE 7-service/manual/README.md FEATURES 7-service/features.json
+                        RUN ${coffee_7_report}/run.json SCREENSHOTS ${coffee_7_pictures}
+                        REPORT coffee_7_scenario_report)
+  endif()
 endif()
