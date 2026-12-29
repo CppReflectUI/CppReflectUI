@@ -66,6 +66,12 @@ struct any_function {
   constexpr operator Function() const {  // NOLINT: implicit on purpose
     __builtin_unreachable();
   }
+  /// A runner calls a journey's function: one.run(scenario, stage). What it gives stands for the task; GCC
+  /// checks the arguments.
+  template <class... Given>
+  constexpr any_function operator()(Given&&...) const {
+    __builtin_unreachable();
+  }
 };
 }  // namespace stub
 

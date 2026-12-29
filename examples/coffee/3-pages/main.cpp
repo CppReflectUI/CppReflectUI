@@ -226,10 +226,14 @@ constexpr auto tile() {
     },
     crui::image({.src = photos[std::to_underlying(D)]}),
     crui::group(
-      {.size = {crui::size_content, crui::size_content}, .style = crui::look<"tile-text">},
+      {.clickable = false,
+       .size      = {crui::size_content, crui::size_content},
+       .style     = crui::look<"tile-text">},
       crui::label({.text = names[std::to_underlying(D)], .style = label_text}),
       crui::group(
-        {.size = {crui::size_content, crui::size_content}, .style = crui::look<"price-row">},
+        {.clickable = false,
+         .size      = {crui::size_content, crui::size_content},
+         .style     = crui::look<"price-row">},
         crui::label({.text = prices[std::to_underlying(D)], .style = price_text}),
         crui::label({.text = "€", .style = crui::look<"currency"> | currency_text})
       )
@@ -329,7 +333,9 @@ constexpr auto summary = crui::group(
   ),
   crui::group({.style = crui::look<"spacer">}),
   crui::group(
-    {.size = {crui::size_content, crui::size_content}, .style = crui::look<"price-row">},
+    {.clickable = false,
+     .size      = {crui::size_content, crui::size_content},
+     .style     = crui::look<"price-row">},
     crui::label({.text = crui::bind(price), .style = numeral_text}),
     crui::label({.text = "€", .style = crui::look<"unit"> | body_text})
   )

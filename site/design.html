@@ -409,16 +409,23 @@ inline <span class="t">crui::task</span>&lt;&gt; rise(<span class="t">crui::view
     },
     <span class="t">crui::image</span>({.src = photos[<span class="t">std::to_underlying</span>(D)]}),
     <span class="t">crui::group</span>(
-      {.size = {<span class="t">crui::size_content</span>, <span class="t">crui::size_content</span>}, .style = <span class="t">crui::look</span>&lt;<span class="s">&quot;tile-text&quot;</span>&gt;},
+      {.clickable = false,
+       .size      = {<span class="t">crui::size_content</span>, <span class="t">crui::size_content</span>},
+       .style     = <span class="t">crui::look</span>&lt;<span class="s">&quot;tile-text&quot;</span>&gt;},
       <span class="t">crui::label</span>({.text = names[<span class="t">std::to_underlying</span>(D)], .style = label_text}),
       <span class="t">crui::group</span>(
-        {.size = {<span class="t">crui::size_content</span>, <span class="t">crui::size_content</span>}, .style = <span class="t">crui::look</span>&lt;<span class="s">&quot;price-row&quot;</span>&gt;},
+        {.clickable = false,
+         .size      = {<span class="t">crui::size_content</span>, <span class="t">crui::size_content</span>},
+         .style     = <span class="t">crui::look</span>&lt;<span class="s">&quot;price-row&quot;</span>&gt;},
         <span class="t">crui::label</span>({.text = prices[<span class="t">std::to_underlying</span>(D)], .style = price_text}),
         <span class="t">crui::label</span>({.text = <span class="s">&quot;€&quot;</span>, .style = <span class="t">crui::look</span>&lt;<span class="s">&quot;currency&quot;</span>&gt; | currency_text})
       )
     ),
     <span class="t">crui::group</span>(
-      {.floating = true, .hidden = <span class="t">crui::bind</span>(not_picked&lt;D&gt;), .look = <span class="t">crui::mode_look</span>&lt;<span class="s">&quot;tick&quot;</span>&gt;},
+      {.clickable = false,
+       .floating  = true,
+       .hidden    = <span class="t">crui::bind</span>(not_picked&lt;D&gt;),
+       .look      = <span class="t">crui::mode_look</span>&lt;<span class="s">&quot;tick&quot;</span>&gt;},
       <span class="t">crui::icon</span>&lt;<span class="s">&quot;check&quot;</span>&gt;({.style = mark_text})
     )
   );

@@ -106,3 +106,36 @@ coffee_picture(7 coffee_7 coffee-7.png)
 coffee_picture(7 coffee_7_service coffee-7-service.png)
 coffee_picture(7 coffee_7_service_display coffee-7-service-display.png)
 coffee_picture(7 coffee_7_service_dark coffee-7-service-dark.png)
+
+# The scenarios of step 7 and what is made of them: the features as a file, one test for each
+# journey, their report and the user manual (docs/features.md, docs/scenarios.md, docs/manual.md).
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+add_executable(coffee_7_scenarios 7-service/scenarios/main.cpp 7-service/scenarios/user.cpp
+               7-service/scenarios/drinks.cpp 7-service/scenarios/brewing.cpp 7-service/scenarios/service.cpp)
+target_link_libraries(coffee_7_scenarios PRIVATE coffee_7_pages)
+cppreflectui_settings(coffee_7_scenarios 7-service/cppreflectui.json)
+cppreflectui_features_data(coffee_7_features PROGRAM coffee_7_scenarios ARGUMENT --features
+                           DATA 7-service/features.json)
+cppreflectui_feature_scenarios(coffee_7_journeys DATA 7-service/features.json)
+set(coffee_7_runs ${CMAKE_CURRENT_BINARY_DIR}/coffee_7_runs)
+set(coffee_7_pictures ${coffee_7_runs}/screenshots)
+file(MAKE_DIRECTORY ${coffee_7_pictures})
+set(coffee_7_tests)
+foreach(journey IN LISTS coffee_7_journeys)
+  add_test(NAME coffee_7_scenario_${journey}
+           COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
+                   --log ${coffee_7_runs}/${journey}.log --screenshots ${coffee_7_pictures}
+                   --run $<TARGET_FILE:coffee_7_scenarios> --screenshots ${coffee_7_pictures} ${journey})
+  list(APPEND coffee_7_tests coffee_7_scenario_${journey})
+endforeach()
+if(coffee_7_tests)
+  set(coffee_7_report ${CMAKE_CURRENT_BINARY_DIR}/coffee_7_report)
+  cppreflectui_scenario_report(coffee_7_scenario_report RUNS ${coffee_7_runs} OUT ${coffee_7_report}
+                               SCREENSHOTS ${coffee_7_pictures} AFTER ${coffee_7_tests})
+  # LVGL v10 may draw other pixels than the manual's pictures.
+  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
+    cppreflectui_manual(coffee_7_manual PAGE 7-service/manual/README.md FEATURES 7-service/features.json
+                        RUN ${coffee_7_report}/run.json SCREENSHOTS ${coffee_7_pictures}
+                        REPORT coffee_7_scenario_report)
+  endif()
+endif()
