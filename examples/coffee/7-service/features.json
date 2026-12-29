@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/CppReflectUI/CppReflectUI/main/docs/reference/features.schema.json",
+  "format": "cppreflectui.features",
+  "version": 1,
+  "features": [
+    {"id": "drinks", "title": "Choosing a drink", "tells": "The machine offers four drinks, each with its price.", "cases": [
+      {"id": "drinks.choose", "kind": "use", "says": "A tap on a drink chooses it", "scenarios": ["choose_drink"]},
+      {"id": "drinks.next", "kind": "use", "says": "NEXT goes on to your cup", "scenarios": ["choose_drink"]}
+    ]},
+    {"id": "cup", "title": "Your cup", "tells": "Set how strong the coffee is and how much of it you get.", "cases": [
+      {"id": "cup.adjust", "kind": "use", "says": "Plus and minus set the strength and the size", "scenarios": ["set_cup"]},
+      {"id": "cup.limits", "kind": "edge", "says": "A strength or a size stops at its limit", "scenarios": ["limits"]},
+      {"id": "cup.back", "kind": "use", "says": "A swipe to the right goes back to the drinks", "scenarios": ["set_cup"]}
+    ]},
+    {"id": "brewing", "title": "Brewing", "tells": "The machine brews your cup and tells you when it is ready.", "cases": [
+      {"id": "brewing.serve", "kind": "use", "says": "BREW brews the cup and the machine says READY", "scenarios": ["brew"]},
+      {"id": "brewing.home", "kind": "use", "says": "The drinks come back by themselves afterwards", "scenarios": ["brew"]},
+      {"id": "brewing.cancel", "kind": "use", "says": "A finger held on the ring stops the brewing", "scenarios": ["stop_brewing"]},
+      {"id": "brewing.lifted", "kind": "edge", "says": "A finger lifted sooner stops nothing", "scenarios": ["stop_brewing"]},
+      {"id": "brewing.swipe", "kind": "edge", "says": "A swipe while the cup brews does nothing", "scenarios": ["swipe_brewing"]}
+    ]},
+    {"id": "service", "title": "Service", "tells": "The settings of the machine, the dark screen among them.", "cases": [
+      {"id": "service.open", "kind": "use", "says": "The gear opens the service page", "scenarios": ["open_service"]},
+      {"id": "service.dark", "kind": "use", "says": "DARK turns the screen dark, and DAY back", "scenarios": ["dark_screen"]}
+    ]}
+  ],
+  "scenarios": [
+    {"name": "choose_drink", "title": "Choosing a cappuccino", "verifies": ["drinks.choose", "drinks.next"], "board": true},
+    {"name": "set_cup", "title": "A stronger, larger cup", "verifies": ["cup.adjust", "cup.back"], "board": true},
+    {"name": "limits", "title": "As strong and as small as it gets", "verifies": ["cup.limits"], "board": true},
+    {"name": "brew", "title": "An espresso, to the end", "verifies": ["brewing.serve", "brewing.home"], "board": true},
+    {"name": "stop_brewing", "title": "Stopping a brewing", "verifies": ["brewing.cancel", "brewing.lifted"], "board": true},
+    {"name": "swipe_brewing", "title": "A swipe while it brews", "verifies": ["brewing.swipe"], "board": true},
+    {"name": "open_service", "title": "Opening the service page", "verifies": ["service.open"], "board": true},
+    {"name": "dark_screen", "title": "A dark screen", "verifies": ["service.dark"], "board": true}
+  ]
+}
