@@ -633,6 +633,61 @@ inline bool watch_root(lv_obj_t* w, build_state& st) {
   return st.watched;
 }
 
+// A handler of a click or a press, by its name: on_clicked, on_long_pressed.
+consteval bool for_a_press(std::string_view name) {
+  return has_prefix(name, "on_"sv) && (name.contains("click"sv) || name.contains("press"sv));
+}
+
+// What a group says to keep a press for itself: a handler, whether it is clickable, how it scrolls.
+consteval bool keeps_a_press(std::string_view name) {
+  return has_prefix(name, "on_"sv) || name == "clickable"sv || has_prefix(name, "scroll"sv);
+}
+
+// Whether the node of `Tree` at Path sets a property whose name `wanted` takes.
+template <const auto& Tree, std::size_t... Path>
+consteval bool sets_one(bool (*wanted)(std::string_view)) {
+  constexpr auto W = std::remove_cvref_t<decltype(descend<Path...>(Tree))>::kind;
+  for (const std::size_t i : set_members<Tree, Path...>)
+    if (wanted(std::meta::identifier_of(members_of_kept<W>[i]))) return true;
+  return false;
+}
+
+// A widget that a finger presses for what it does: a button, or one with a handler of a click or a press.
+template <const auto& Tree, std::size_t... Path>
+consteval bool pressed_for_itself() {
+  using node_type = std::remove_cvref_t<decltype(descend<Path...>(Tree))>;
+  if constexpr (is_structural<node_type>) return false;
+  else return node_type::kind.sv() == "button"sv || sets_one<Tree, Path...>(&for_a_press);
+}
+
+template <const auto& Tree, std::size_t... Path>
+inline constexpr bool takes_presses = pressed_for_itself<Tree, Path...>();
+
+// Whether a node above the one at Path, in its tree, is pressed for itself.
+template <const auto& Tree, std::size_t... Path>
+struct pressed_above {
+  template <std::size_t... First>
+  static consteval bool at(std::index_sequence<First...>) {
+    return takes_presses<Tree, Path...[First]...>;
+  }
+  template <std::size_t... Length>
+  static consteval bool some(std::index_sequence<Length...>) {
+    return (at(std::make_index_sequence<Length>{}) || ...);
+  }
+  static constexpr bool value = some(std::make_index_sequence<sizeof...(Path)>{});
+};
+
+// A crui::group, crui::row or crui::column inside a widget that is pressed for itself hands the press to
+// it: LVGL makes every object clickable, and the box around a button's text would take the finger. It
+// keeps the press when it says so: a handler, .clickable, a scroll property, or an id, by which a task
+// may wait on it.
+template <const auto& Tree, std::size_t... Path>
+consteval bool hands_the_press_on() {
+  if constexpr (!descend<Path...>(Tree).id().empty()) return false;
+  else if constexpr (!pressed_above<Tree, Path...>::value) return false;
+  else return !sets_one<Tree, Path...>(&keeps_a_press);
+}
+
 // The start of a node's widget, then its own properties. False when LVGL's heap had no room for
 // a style. The root of a tree is watched first, before anything can run a handler.
 template <const auto& Tree, std::size_t... Path>
@@ -640,7 +695,11 @@ bool style_widget(lv_obj_t* o, build_state& st) {
   if constexpr (sizeof...(Path) == 0) {
     if (!watch_root(o, st)) return false;
   }
-  return start_widget<descend<Path...>(Tree).how>(o) && apply_node<Tree, Path...>(o, st);
+  if (!start_widget<descend<Path...>(Tree).how>(o)) return false;
+  if constexpr (descend<Path...>(Tree).how != start::plain) {
+    if constexpr (hands_the_press_on<Tree, Path...>()) lv_obj_set_clickable(o, false);
+  }
+  return apply_node<Tree, Path...>(o, st);
 }
 
 template <const auto& Tree, std::size_t... Path>
