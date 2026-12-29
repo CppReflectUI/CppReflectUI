@@ -33,7 +33,7 @@ crui::task<> stand_at(int north, int east) {
 // The map with a receiver that knows the place, GO HERE, and the service's answer.
 crui::task<> to_a_route(crui::scenario& s, stage on) {
   co_await the_key_of_the_route(s, on, "GO HERE");
-  s.step("The receiver knows the place, and the service answers");
+  s.step("Wait for the way");
   co_await stand_at(0, 0);
   s.expect("The watch says that it asks", shows(on, "Asking for a route"));
   const std::optional<route_request> asked = take_a_route_request();

@@ -18,7 +18,7 @@ constexpr music_told second{"SECOND SONG", "Another Invented Band", 0s, 180s, tr
 
 crui::task<> open_the_player(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
-  s.step("Open the player, with a platform that plays a track");
+  s.step("Open the player while a track plays");
   set_music(first);
   nav.go(screen::media);
   co_await crui::sleep(settled);
