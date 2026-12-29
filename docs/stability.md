@@ -4,12 +4,12 @@ What may change between two releases of CppReflectUI, and what the project promi
 
 ## Today: a preview
 
-CppReflectUI is at 0.2.0, a public preview. A name, a signature or a file form can change in any release.
+CppReflectUI is at 0.3.0, a public preview. A name, a signature or a file form can change in any release.
 
 - Every change of a public name is in the [changelog](https://github.com/CppReflectUI/CppReflectUI/blob/main/CHANGELOG.md), with the new name beside the old one.
 - A release that breaks a program raises the second number: 0.2.0 followed 0.1.0 because names changed.
 - No old name is kept as an alias before 1.0.
-- A program that needs a fixed state fetches a release tag, such as `v0.2.0`, and not `main`.
+- A program that needs a fixed state fetches a release tag, such as `v0.3.0`, and not `main`.
 
 ## What 1.0 needs
 

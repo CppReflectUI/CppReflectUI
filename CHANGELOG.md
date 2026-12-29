@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-29 - A watch on a real board
+
+A public preview, as 0.2.0 was: names and signatures can still change. This release is the watch of `examples/watch` on a real board, the Waveshare ESP32-S3-Touch-AMOLED-1.75 (`ports/esp32s3_amoled_175`), and what it took to get there.
+
+- **Input:** a bezel (`crui::encoder`), swipes and holds, a drag that moves states, two fingers that scale and turn (`crui::touch`), and a navigator with history.
+- **Screens:** pages that slide as pictures, a window over a long list, a widget the program paints, page memory sized by the compiler, a screen that rests.
+- **Checks in the compiler:** contrast of a text on its ground, the size of what a finger presses, the letters a font can draw, and a feature's case that no test verifies.
+- **Evidence:** scenarios that say each step as a sentence and take a picture after it, on the desk and on the board; a program's features as data (`features.json`); a user manual written from the scenarios that passed.
+
+Every item below is in this release.
+
 - `tools/manual.py` and `cppreflectui_manual` (`docs/manual.md`, skill `write-manual`): a program's manual is a Markdown page whose blocks are filled from the features and from scenarios that passed, with the screens the run took, and a test fails when the page no longer matches the run. `examples/watch/manual/README.md` is the watch's manual. Experimental.
 - Fixed: `cppreflectui_scenario_report` ignored `SCREENSHOTS` and `SCREENCAST` since they were renamed, so a build's report held no picture and no moving picture. `tools/scenario_report.py --screenshots <directory>` now ends with 1 and names each picture a scenario said it took that is not there, so a report without its evidence fails its test.
 - `crui::feature` takes `.chapter = crui::no_chapter<"why">` (`crui::feature_chapter`): a feature that a manual tells nothing of says why, and `features.json` carries it as `no_chapter`. `crui::traced_case` has the member `no_chapter`.
