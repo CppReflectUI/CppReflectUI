@@ -1,6 +1,6 @@
 // The watch's scenarios on the Waveshare ESP32-S3-Touch-AMOLED-1.75: the scenarios of examples/watch/scenarios,
 // unchanged, in real time on the board's panel. The image is a test build (-DWATCH_SCENARIOS=ON), never the
-// watch: it starts no Wi-Fi, no link to a phone, no sound and no card, and keeps no setting.
+// watch: for the scenarios it starts no Wi-Fi, no link to a phone, no sound and no card, and keeps no setting.
 //
 // It waits for a line of the console. `g <name>` runs that one scenario on the watch as it started, which is
 // how a scenario is written: tools/scenario_report.py restarts the board before each.
@@ -8,9 +8,15 @@
 // `g` alone runs the journeys of journeys.hpp one after another, each on the watch as the one before left it.
 //   tools/scenario_report.py --check --port <port> --restart --send g --until "the journeys"
 //
+// `g hardware` checks the board's own parts (hardware_checks.hpp): the power and motion chips, the card, the satellite
+// receiver, the saved Wi-Fi network and the link to a phone. It starts them, which `g` never does, so a run of
+// scenarios begins on a board that was restarted.
+//   tools/scenario_report.py --check --port <port> --restart --send "g hardware" --until "the hardware"
+//
 // The finger and the bezel are the scenarios' own: the touch chip is not read, so a hand on the glass
 // changes nothing.
 
+#include "hardware_checks.hpp"
 #include "scenarios/journeys.hpp"
 #include "shell.hpp"
 #include "town.hpp"
@@ -39,6 +45,8 @@ using namespace watch::scenarios;
 
 // The letter of the console's line that starts the scenarios.
 constexpr char go = 'g';
+// The word after the letter that starts the checks of the board's parts in place of a scenario.
+constexpr std::string_view parts = "hardware";
 // How often the program looks whether it was asked.
 constexpr crui::duration asked_every = 100 * ms;
 
@@ -111,6 +119,7 @@ crui::task<> run_the_journeys(stage on) {
 
 crui::task<> run_what_is_asked(stage on) {
   while (!asked) co_await crui::sleep(asked_every);
+  if (asked_for == parts) co_return co_await hardware::check_the_parts(&say);
   if (asked_for[0] != 0) co_return co_await run_one(on, asked_for);
   co_await run_the_journeys(on);
 }

@@ -1401,8 +1401,9 @@ What the watch promises its wearer is written down beside them, in `examples/wat
 The job's page on CI shows the report of a run.
 
 The same journeys run on the board, in a test image of their own (`-DWATCH_SCENARIOS=ON` in `ports/esp32s3_amoled_175/watch`): the scenario sources are the ones of the desk, the clock is real, and the sentences come over the console into the same report.
-The test image starts no network, no phone link and no sound and keeps no setting, and it waits for the console line `g`, so the image a watch ships holds no test and no image starts one by itself.
-It runs the launcher's journeys so far, with a finger and a bezel of its own in place of the touch chip; the other journeys need sample data, pictures of the screen or kept settings, and stay on the desk until the test image has them.
+For the journeys the test image starts no network, no phone link and no sound and keeps no setting, and it waits for the console line `g`, so the image a watch ships holds no test and no image starts one by itself.
+It runs them with a finger and a bezel of its own in place of the touch chip, on sample data; `ports/esp32s3_amoled_175/watch/proof` holds the runs and names the few journeys that stay on the desk, each with its reason.
+The console line `g hardware` checks the board's own parts instead, each as a scenario in the same report: the power chip and the motion chip answer, the card keeps a file of the check's own name (written, read back and deleted), the satellite receiver talks, the board gets an address on the network it keeps, and the link to a phone starts. It makes no sound, and says of the network only whether the board joined and how long that took.
 A flick stays on the desk as well: it lasts 50 ms from the press to the release, and the board takes 30 to 45 ms for one frame of the launcher while the grid is dragged.
 
 `examples/watch/main.cpp` is the test `example_watch`: it turns a knob and swipes a finger through the screens and writes the pictures, and it checks the screens that have no scenario yet (the small applications).

@@ -15,7 +15,7 @@ if(WATCH_SCENARIOS)
   file(GLOB scenario_files ${journeys}/*.cpp)
   list(FILTER scenario_files EXCLUDE REGEX "/scenarios/main\\.cpp$")  # the host's runner
   # The sample calendar is no source of the watch: only the scenarios start with it.
-  target_sources(${COMPONENT_LIB} PRIVATE scenarios_main.cpp ${scenario_files} ${journeys}/../sample_calendar.cpp)
+  target_sources(${COMPONENT_LIB} PRIVATE scenarios_main.cpp hardware_checks.cpp ${scenario_files} ${journeys}/../sample_calendar.cpp)
 endif()
 # The settings of the watch: the facts of this chip.
 cppreflectui_settings(${COMPONENT_LIB} ../cppreflectui.json)
