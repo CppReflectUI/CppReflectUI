@@ -123,7 +123,10 @@ The first is the test of the file. The second gives the names of the scenarios i
 python3 tools/features.py list examples/watch/features.json --runs <run documents or directories>
 python3 tools/features.py show examples/watch/features.json launcher --runs ...
 python3 tools/features.py missing examples/watch/features.json --board --runs ...
+python3 tools/features.py missing examples/watch/features.json --desk --runs ...
 ```
+
+`missing` asks about one place, `--desk` or `--board`, and exits 1 while a case is not proved there.
 
 | State | Meaning |
 |---|---|

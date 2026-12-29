@@ -18,7 +18,7 @@ A tap on a thing puts it into the basket.
 <!-- /steps -->
 ```
 
-`<!-- feature: name -->` opens the chapter of a feature, and the tool writes the feature's `.tells` into it. `<!-- steps: name -->` shows a scenario: a table with what the user does in the first row and the screen under it, four steps to a row. `2-4` shows those steps only, counted from 1 in the page, so a chapter can leave out the steps that only bring the program to its start. The lines between the blocks are the writer's and the tool never changes them.
+`<!-- feature: name -->` opens the chapter of a feature, and the tool writes the feature's `.tells` into it. `<!-- steps: name -->` shows a scenario: a table with what the user does in the first row and the screen under it, four steps to a row. `2-4` shows those steps only and `2` that step alone, and the page counts the steps it shows from 1 again, so a chapter can leave out the steps that only bring the program to its start. The lines between the blocks are the writer's and the tool never changes them.
 
 `python3 tools/manual.py new <page> --features features.json --title "..."` writes a first page with a chapter for each feature and its first scenario.
 

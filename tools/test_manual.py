@@ -227,6 +227,19 @@ class Tool(unittest.TestCase):
         self.assertEqual(self.page.read_bytes(), before)
         self.assertFalse((self.page.parent / "pictures").exists())
 
+    def test_one_number_shows_that_step_alone(self):
+        self.page.write_text(PAGE.replace("paid 2-2", "paid 2"), encoding="utf-8")
+        self.assertEqual(self.tool("sync")[0], 0)
+        lines = self.lines()
+        self.assertEqual(lines[lines.index("<!-- steps: paid 2 -->") + 1], "| 1. Tap PAY |")
+
+    def test_a_run_with_none_of_the_scenarios_says_so_once(self):
+        self.tool("sync")
+        self.write("run.json", a_run() | {"scenarios": []})
+        status, said = self.tool("check")
+        self.assertIn("holds none of the scenarios", str(status))
+        self.assertEqual(said, "")
+
     def test_a_scenario_the_run_does_not_hold_is_said(self):
         self.write("run.json", a_run() | {"scenarios": a_run()["scenarios"][:1]})
         self.assertIn("line 20: the run holds no scenario paid", self.tool("sync")[1])
@@ -309,7 +322,7 @@ class Tool(unittest.TestCase):
         self.assertIn("line 22: the block of sale is not closed", said)
 
     def test_a_mark_of_another_form_is_said_and_an_ordinary_comment_is_not(self):
-        said = self.problems_of(PAGE + "<!-- steps: sale 2 -->\n<!-- note to myself -->\n<!--feature-->\n")
+        said = self.problems_of(PAGE + "<!-- steps: sale 2- -->\n<!-- note to myself -->\n<!--feature-->\n")
         self.assertIn("line 22: a mark is <!-- feature: name -->", said)
         self.assertEqual(said.count("a mark is"), 1)
 
