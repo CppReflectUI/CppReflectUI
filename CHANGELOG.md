@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Watch:** a stored map tile that is a week old is asked for with `If-None-Match` and the MD5 of its file, which the tile server answers with 304 and no bytes when nothing changed. It was asked for with `If-Modified-Since`, which the server answered with the whole file each time.
+
 ## 0.3.0 - 2026-12-29 - A watch on a real board
 
 A public preview, as 0.2.0 was: names and signatures can still change. This release is the watch of `examples/watch` on a real board, the Waveshare ESP32-S3-Touch-AMOLED-1.75 (`ports/esp32s3_amoled_175`), and what it took to get there.

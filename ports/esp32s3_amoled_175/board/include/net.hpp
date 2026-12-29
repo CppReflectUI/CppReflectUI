@@ -6,7 +6,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <ctime>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -54,10 +53,10 @@ class session {
   session& operator=(const session&) = delete;
 
   // Fetches `url` into `into` and says how many bytes came. Nothing when the board is not online, the
-  // server does not say 200, or the answer does not fit. With `since` the server is asked to send the file
-  // only if it changed after that time: one that did not is answered with 304 and no bytes.
-  std::optional<std::size_t> get(const char* url, std::span<std::uint8_t> into,
-                                 std::optional<std::time_t> since = std::nullopt);
+  // server does not say 200, or the answer does not fit. With `unless` (the mark of the file that is held,
+  // HTTP's ETag with its quotes) the server is asked to send the file only if its own has another mark: one
+  // that has the same is answered with 304 and no bytes.
+  std::optional<std::size_t> get(const char* url, std::span<std::uint8_t> into, std::string_view unless = {});
 
   // Sends `json` to `url` and takes the answer as `get` does. What is secret belongs in `json`, never in `url`.
   std::optional<std::size_t> post(const char* url, std::string_view json, std::span<std::uint8_t> into);
@@ -72,10 +71,10 @@ class session {
  private:
   void forget();  // ends the connection
   // One request: with `json` it is sent, without it is asked for.
-  std::optional<std::size_t> ask(const char* url, std::span<std::uint8_t> into, std::optional<std::time_t> since,
+  std::optional<std::size_t> ask(const char* url, std::span<std::uint8_t> into, std::string_view unless,
                                  std::string_view json);
   std::optional<std::size_t> ask_again_if_closed(const char* url, std::span<std::uint8_t> into,
-                                                 std::optional<std::time_t> since, std::string_view json);
+                                                 std::string_view unless, std::string_view json);
 
   const char* agent_;
   void* client_ = nullptr;

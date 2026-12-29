@@ -469,18 +469,18 @@ void say_the_signal() {
   ESP_LOGW(tag, "no answer; the network is heard at %d dBm", network.rssi);
 }
 
-// The time as HTTP writes it, or no header at all.
-void ask_for_changes_since(esp_http_client_handle_t client, std::optional<std::time_t> since) {
-  constexpr const char* header = "If-Modified-Since";
-  constexpr std::size_t longest = 32;
-  std::tm utc{};
-  char when[longest];
-  if (!since || gmtime_r(&*since, &utc) == nullptr ||
-      std::strftime(when, sizeof when, "%a, %d %b %Y %H:%M:%S GMT", &utc) == 0) {
+// The mark as a header, or no header at all: for none, and for one too long to be a mark.
+void ask_unless_marked(esp_http_client_handle_t client, std::string_view unless) {
+  constexpr const char* header  = "If-None-Match";
+  constexpr std::size_t longest = 80;
+  char mark[longest];
+  if (unless.empty() || unless.size() >= sizeof mark) {
     esp_http_client_delete_header(client, header);
     return;
   }
-  esp_http_client_set_header(client, header, when);
+  std::memcpy(mark, unless.data(), unless.size());
+  mark[unless.size()] = 0;
+  esp_http_client_set_header(client, header, mark);
 }
 
 // The body of the request, which the client reads while it sends, or none. A public service asks a program that
@@ -524,15 +524,15 @@ void session::forget() {
 
 session::~session() { forget(); }
 
-std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t> into,
-                                        std::optional<std::time_t> since, std::string_view json) {
+std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t> into, std::string_view unless,
+                                        std::string_view json) {
   status_ = 0;
   if (!online()) return std::nullopt;
   if (client_ == nullptr) client_ = client_for(url, agent_, this);
   const auto client = static_cast<esp_http_client_handle_t>(client_);
   if (client == nullptr || esp_http_client_set_url(client, url) != ESP_OK) return std::nullopt;
   into_ = into, came_ = 0, fits_ = true;
-  ask_for_changes_since(client, since);
+  ask_unless_marked(client, unless);
   send_along(client, json, agent_);
   status_ = status_of(client);
   ESP_LOGI(tag, "an answer of %u bytes, status %d", static_cast<unsigned>(came_), status_);
@@ -541,21 +541,20 @@ std::optional<std::size_t> session::ask(const char* url, std::span<std::uint8_t>
 }
 
 std::optional<std::size_t> session::ask_again_if_closed(const char* url, std::span<std::uint8_t> into,
-                                                        std::optional<std::time_t> since, std::string_view json) {
+                                                        std::string_view unless, std::string_view json) {
   // A kept connection that the server closed meanwhile gives no answer: a new one is tried once.
   const bool was_kept = client_ != nullptr;
-  auto came           = ask(url, into, since, json);
-  if (!came && was_kept && client_ == nullptr) came = ask(url, into, since, json);
+  auto came           = ask(url, into, unless, json);
+  if (!came && was_kept && client_ == nullptr) came = ask(url, into, unless, json);
   return came;
 }
 
-std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into,
-                                        std::optional<std::time_t> since) {
-  return ask_again_if_closed(url, into, since, {});
+std::optional<std::size_t> session::get(const char* url, std::span<std::uint8_t> into, std::string_view unless) {
+  return ask_again_if_closed(url, into, unless, {});
 }
 
 std::optional<std::size_t> session::post(const char* url, std::string_view json, std::span<std::uint8_t> into) {
-  return ask_again_if_closed(url, into, std::nullopt, json);
+  return ask_again_if_closed(url, into, {}, json);
 }
 
 }  // namespace board

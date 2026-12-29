@@ -9,6 +9,7 @@
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_rom_md5.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/task.h"
@@ -29,6 +30,7 @@
 #include <mutex>
 #include <optional>
 #include <span>
+#include <string_view>
 
 namespace {
 
@@ -148,12 +150,12 @@ bool have_stored(const watch::tile& which) {
   return came.has_value();
 }
 
-// Asks the server for the tile, into `arrived`; with `since` only for one that changed after that time.
-std::optional<std::size_t> ask(board::session& osm, const watch::tile& which, std::optional<std::time_t> since) {
+// Asks the server for the tile, into `arrived`; with `unless` only for a file with another mark.
+std::optional<std::size_t> ask(board::session& osm, const watch::tile& which, std::string_view unless = {}) {
   char address[longest_address];
   std::snprintf(address, sizeof address, tile_address, which.zoom, static_cast<long>(which.x),
                 static_cast<long>(which.y));
-  return osm.get(address, {arrived, largest_file}, since);
+  return osm.get(address, {arrived, largest_file}, unless);
 }
 
 // Drops the tile from memory, for a newer file of it to take its place.
@@ -172,14 +174,24 @@ void take(const watch::tile& which, std::size_t bytes) {
   if (!stored->keep(which, {arrived, bytes}, now())) ESP_LOGW(tag, "a tile was not stored on the card");
 }
 
+// The mark of the tile's file in memory, as the server marks files. A tile that is not in memory gets the mark
+// of no bytes, which no file of the server has: it then comes whole.
+tile_store::file_mark mark_of_kept(const watch::tile& which) {
+  std::array<std::uint8_t, tile_store::digest_bytes> md5{};
+  md5_context_t sum{};
+  esp_rom_md5_init(&sum);
+  if (const kept* held = kept_of(which)) esp_rom_md5_update(&sum, held->file, static_cast<std::uint32_t>(held->bytes));
+  esp_rom_md5_final(md5.data(), &sum);
+  return tile_store::mark_of(md5);
+}
+
 // Asks whether a stored tile that is a week old has changed. A changed one shows when it is next decoded.
 // False when the server was asked and did not answer.
 bool refresh(board::session& osm, const watch::tile& which) {
   const auto due = stored->due(which, now());
   if (!due) return true;
-  const std::optional<std::time_t> since =
-    *due == 0 ? std::nullopt : std::optional<std::time_t>{static_cast<std::time_t>(*due)};
-  if (const auto came = ask(osm, which, since)) return take(which, *came), true;
+  const tile_store::file_mark held = mark_of_kept(which);
+  if (const auto came = ask(osm, which, held)) return take(which, *came), true;
   if (osm.answered() != not_modified) return false;
   stored->renewed(which, now());
   return true;
@@ -188,7 +200,7 @@ bool refresh(board::session& osm, const watch::tile& which) {
 // Whether the tile is kept and not too old, fetching it when neither memory nor the card has it.
 bool have(board::session& osm, const watch::tile& which) {
   if (have_stored(which)) return refresh(osm, which);
-  const auto came = ask(osm, which, std::nullopt);
+  const auto came = ask(osm, which);
   if (came) take(which, *came);
   return came.has_value();
 }

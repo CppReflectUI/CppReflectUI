@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string_view>
 
 namespace tile_store {
 
@@ -21,6 +22,18 @@ using seconds = std::uint32_t;
 // How long a stored tile is shown before the server is asked whether it changed: the time OpenStreetMap's
 // tile policy asks a tile to be kept when nothing else says.
 inline constexpr seconds fresh_for = std::chrono::seconds{std::chrono::days{7}}.count();
+
+// The mark OpenStreetMap's servers give a tile's file (HTTP's ETag): the MD5 of the file as 32 small hex
+// digits in quotes. A stored file needs no kept mark: it is worked out from the file when the server is asked.
+inline constexpr std::size_t digest_bytes = 16;
+inline constexpr std::size_t mark_length  = 2 * digest_bytes + 2;
+struct file_mark {
+  char text[mark_length];
+  // A view of a mark that has a name: one of a temporary would outlive it.
+  operator std::string_view() const& { return {text, mark_length}; }
+  operator std::string_view() const&& = delete;
+};
+file_mark mark_of(std::span<const std::uint8_t, digest_bytes> md5);
 
 // What the index keeps of one tile.
 struct entry {
@@ -50,8 +63,9 @@ class store {
   // tiles shown longest ago go until it fits. False when a step fails, as with no card.
   bool keep(const watch::tile& which, std::span<const std::uint8_t> file, seconds now);
 
-  // The time to ask the server about, when the stored tile is due for asking: fetched more than `fresh_for`
-  // ago, or at a time that is not known (then 0). Nothing while it is fresh, not stored, or `now` is unknown.
+  // When the stored tile is due for asking the server whether it has another file: the time it was fetched,
+  // more than `fresh_for` ago, or 0 for a time that is not known. Nothing while it is fresh, not stored, or
+  // `now` is unknown.
   std::optional<seconds> due(const watch::tile& which, seconds now) const;
 
   // The tile is on the screen: it is not the next to go. For one that is shown from memory, with no read.

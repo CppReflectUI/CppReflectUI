@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdio>
 #include <cstdlib>
+#include <string_view>
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -73,6 +74,21 @@ void for_each_number(const char* folder, Each each) {
 }
 
 }  // namespace
+
+file_mark mark_of(std::span<const std::uint8_t, digest_bytes> md5) {
+  constexpr std::string_view digits = "0123456789abcdef";
+  constexpr int bits_a_digit        = 4;
+  constexpr std::uint8_t low_digit  = 0x0f;
+  file_mark out{};
+  char* at = out.text;
+  *at++    = '"';
+  for (const std::uint8_t byte : md5) {
+    *at++ = digits[byte >> bits_a_digit];
+    *at++ = digits[byte & low_digit];
+  }
+  *at = '"';
+  return out;
+}
 
 entry* store::find(const watch::tile& which) const {
   const auto used  = room_.first(count_);
