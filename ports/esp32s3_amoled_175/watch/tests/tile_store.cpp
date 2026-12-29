@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdio>
 #include <filesystem>
+#include <string_view>
 
 namespace {
 
@@ -67,6 +68,14 @@ int lists_a_file_it_did_not_know() {
   return 0;
 }
 
+// A tile fetched from OpenStreetMap on 2026-12-29: its ETag was the MD5 of its file, written like this.
+int writes_the_mark_as_the_server_does() {
+  constexpr std::array<std::uint8_t, tile_store::digest_bytes> md5{0x27, 0x2c, 0xd1, 0x0b, 0xc9, 0x99, 0x68, 0xd4,
+                                                                  0x86, 0xda, 0x38, 0x00, 0x93, 0x1d, 0x40, 0xb1};
+  const tile_store::file_mark mark = tile_store::mark_of(md5);
+  return std::string_view{mark} == R"("272cd10bc99968d486da3800931d40b1")" ? 0 : 41;
+}
+
 int lets_the_tile_shown_longest_ago_go() {
   std::array<entry, 8> index{};
   tile_store::store store{root, index, room_for_two};
@@ -90,6 +99,7 @@ int main() {
   if (const int wrong = asks_again_after_a_week()) return wrong;
   if (const int wrong = lists_a_file_it_did_not_know()) return wrong;
   if (const int wrong = lets_the_tile_shown_longest_ago_go()) return wrong;
+  if (const int wrong = writes_the_mark_as_the_server_does()) return wrong;
   std::array<entry, 2> index{};
   tile_store::store nowhere{"board_tile_store_no/such/folder", index, room_for_two};
   if (nowhere.keep(one, first, then)) return 30;
