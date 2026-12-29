@@ -18,6 +18,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "nvs.h"
+#include "nvs_flash.h"
 
 #include <algorithm>
 #include <atomic>
@@ -94,6 +95,8 @@ bool read_the_one(nvs_handle_t store) {
 }
 
 void read_the_known() {
+  // Wi-Fi may be the first part to read what the board keeps: nothing can be opened before this.
+  if (nvs_flash_init() != ESP_OK) return;
   nvs_handle_t store = 0;
   if (nvs_open(kept_in, NVS_READONLY, &store) != ESP_OK) return;
   const bool listed = read_the_list(store);
