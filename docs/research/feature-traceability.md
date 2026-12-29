@@ -532,6 +532,6 @@ Built as the owner chose on 2026-12-27 ("Scenarios plus agent prose", Markdown a
 - **Pictures are compared by pixels.** The same screen compressed by two zlib versions differs in bytes, so a byte compare of a committed picture with a run's would fail on another machine.
 - **Measured on the watch:** 12 chapters, 24 blocks of steps, 83 pictures, 920 KB beside the page; the HTML file with the pictures inside is about 1 MB.
 - **Not built:** PDF (the owner chose none), a manual in a second language, pictures from a device.
-- **A screen cannot show everything.** A screenshot holds no brightness, so the row of the arm that goes down showed the same screen three times and was left out; the row of the tile that chooses how the watch calls ends where it began. A manual needs a step whose screen differs.
-- **Open:** some step sentences of the watch still say test setup ("with a place told"); they are reworded in the scenarios, one pull request at a time.
+- **A screen cannot show everything.** A screenshot holds no brightness, so the row of the arm that goes down showed the same screen three times and was left out; the row of the tile that chooses how the watch calls ended where it began, until each tap became a step. A manual needs a step whose screen differs.
+- **Step sentences are manual text** (2026-12-29): three sentences of the watch said test setup ("with a place told", "The receiver knows the place, and the service answers") and were reworded in the scenarios, and the call tile got a step for each tap so that each screen differs. The manual's test failed on the change and passed after a sync, as designed.
 

@@ -179,7 +179,7 @@ crui::task<> open_the_launcher(crui::scenario& s, stage on, int further) {
 
 crui::task<> open_the_map(crui::scenario& s, stage on) {
   co_await open_the_launcher(s, on, map);
-  s.step("Press the bezel on the map's tile, with a place told");
+  s.step("Press the bezel on the map's tile");
   co_await press_the_bezel(on);
   set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
   set_map_signal({.heard = 9, .fix = true});

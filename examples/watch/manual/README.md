@@ -159,9 +159,9 @@ The watch asks a service for a way from the wearer's place, and guides along it 
 The route begins at the menu of the map: a finger rests on the map, and a tap on the key of the route asks for the way. The navigation shows the street of the next turn, and the map draws the way. PAUSE and STOP are in the same menu while a route runs; a paused route is drawn grey.
 
 <!-- steps: route_on_the_map 5-7 -->
-| 1. The receiver knows the place, and the service answers | 2. Go back to the map | 3. Hold a finger on the map and tap PAUSE |
+| 1. Wait for the way | 2. Go back to the map | 3. Hold a finger on the map and tap PAUSE |
 |:-:|:-:|:-:|
-| <img src="pictures/route_on_the_map-5.png" width="176" alt="The screen after step 1: The receiver knows the place, and the service answers"> | <img src="pictures/route_on_the_map-6.png" width="176" alt="The screen after step 2: Go back to the map"> | <img src="pictures/route_on_the_map-7.png" width="176" alt="The screen after step 3: Hold a finger on the map and tap PAUSE"> |
+| <img src="pictures/route_on_the_map-5.png" width="176" alt="The screen after step 1: Wait for the way"> | <img src="pictures/route_on_the_map-6.png" width="176" alt="The screen after step 2: Go back to the map"> | <img src="pictures/route_on_the_map-7.png" width="176" alt="The screen after step 3: Hold a finger on the map and tap PAUSE"> |
 <!-- /steps -->
 
 While the wearer walks, the navigation counts down to the turn and then to the end. It says when the route was left.
@@ -286,10 +286,12 @@ The tile RAISE in the quick settings chooses when the screen rests: while the ar
 The wearer chooses how an alarm and a timer call: with sound, with a blinking screen, or with both.
 <!-- /feature -->
 
-<!-- steps: call_tile 2-4 -->
-| 1. Open the quick settings | 2. Tap the tile through its ways | 3. Tap it once, and look, and go round again |
+The tile in the quick settings says the way, and each tap goes to the next one.
+
+<!-- steps: call_tile 3-5 -->
+| 1. Tap SOUND | 2. Tap BLINK | 3. Tap BOTH |
 |:-:|:-:|:-:|
-| <img src="pictures/call_tile-2.png" width="176" alt="The screen after step 1: Open the quick settings"> | <img src="pictures/call_tile-3.png" width="176" alt="The screen after step 2: Tap the tile through its ways"> | <img src="pictures/call_tile-4.png" width="176" alt="The screen after step 3: Tap it once, and look, and go round again"> |
+| <img src="pictures/call_tile-3.png" width="176" alt="The screen after step 1: Tap SOUND"> | <img src="pictures/call_tile-4.png" width="176" alt="The screen after step 2: Tap BLINK"> | <img src="pictures/call_tile-5.png" width="176" alt="The screen after step 3: Tap BOTH"> |
 <!-- /steps -->
 
 ## The restart

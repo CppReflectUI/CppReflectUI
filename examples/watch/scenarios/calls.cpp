@@ -86,8 +86,15 @@ crui::task<> the_tile_goes_round(crui::scenario& s, stage on) {
   s.step("Open the quick settings");
   co_await pull_down(on);
   s.expect("A new watch calls with sound", kept.call.get() == call_by::sound && shows(on, "SOUND"));
-  s.step("Tap the tile through its ways");
-  co_await go_round(s, on, without_a_motor);
+  s.step("Tap SOUND");
+  co_await tap_on(s, on, "SOUND");
+  s.expect("The tile says BLINK, and the word fits it", fits(on, "BLINK"));
+  s.step("Tap BLINK");
+  co_await tap_on(s, on, "BLINK");
+  s.expect("The tile says BOTH, and the word fits it", fits(on, "BOTH"));
+  s.step("Tap BOTH");
+  co_await tap_on(s, on, "BOTH");
+  s.expect("After the last comes the first", fits(on, "SOUND"));
   const picture first = picture_of(on);
   s.step("Tap it once, and look, and go round again");
   co_await tap_on(s, on, "SOUND");
