@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Input:** a `crui::group`, `crui::row` or `crui::column` inside a button, or inside a widget with a handler of a click or a press, hands the press to it. LVGL makes every object clickable, so the box around a card's text took the finger and the card heard no click; `.clickable = false` on such a box is no longer needed. A box with an `.id`, a handler, `.clickable` or a scroll property keeps the press.
 - **Watch:** a stored map tile that is a week old is asked for with `If-None-Match` and the MD5 of its file, which the tile server answers with 304 and no bytes when nothing changed. It was asked for with `If-Modified-Since`, which the server answered with the whole file each time.
 
 ## 0.3.0 - 2026-12-29 - A watch on a real board

@@ -19,8 +19,8 @@
       "targets": "concepts computed mode_look_checked sized_font gesture"
     },
     "include/crui/tree.hpp": {
-      "tests": "^concepts$|^handlers$|^l2_tree$|^call_form$|^mounted_storage$|^mount_gone$|mounted_storage_violation|fail_part_tree_node|fail_unknown_id|fail_duplicate_id|fail_mount|fail_place|fail_storage_kind|^look$|^start_style$|^options$|fail_options|^shown$|^shown_kept$|fail_shown_sibling|fail_children_",
-      "targets": "concepts handlers l2_tree call_form mounted_storage mount_gone look start_style options shown shown_kept",
+      "tests": "^concepts$|^handlers$|^l2_tree$|^call_form$|^mounted_storage$|^mount_gone$|mounted_storage_violation|fail_part_tree_node|fail_unknown_id|fail_duplicate_id|fail_mount|fail_place|fail_storage_kind|^look$|^start_style$|^options$|fail_options|^shown$|^shown_kept$|fail_shown_sibling|fail_children_|^press_through$",
+      "targets": "concepts handlers l2_tree call_form mounted_storage mount_gone look start_style options shown shown_kept press_through",
       "logic": true
     },
     "include/crui/style.hpp": {
@@ -176,8 +176,8 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/crui/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^dragged_two$|^touch$|^signal_gesture$|^pointer_parts|^scenario$|^navigator$|^watch_page_memory$|^screen_rest$",
-      "targets": "pointer window_app app_loop concepts gesture dragged dragged_two touch signal_gesture pointer_parts scenario navigator screen_rest"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^dragged_two$|^touch$|^signal_gesture$|^pointer_parts|^scenario$|^navigator$|^watch_page_memory$|^screen_rest$|^press_through$",
+      "targets": "pointer window_app app_loop concepts gesture dragged dragged_two touch signal_gesture pointer_parts scenario navigator screen_rest press_through"
     },
     "include/crui/encoder.hpp": {
       "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$|^watch_page_memory$|^screen_rest$",
