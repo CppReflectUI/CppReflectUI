@@ -183,6 +183,8 @@ std::optional<int> pixel_shown(crui::point where);
 // The bytes of the frame the display handed over last, line after line, as the panel got them: empty when no
 // whole frame was handed over yet. They stand until the application's next step.
 std::span<const std::byte> frame_shown();
+// How many frames the panel was handed since the start: whole frames LVGL drew, and frames of sliding pictures.
+long long frames_handed();
 
 // The display of the board, made once, with all the memory it works best with: the band in the chip's own RAM,
 // the pictures and the frames in the extra RAM. Null when the panel did not start or the chip has no memory.

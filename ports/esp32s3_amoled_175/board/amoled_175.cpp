@@ -739,6 +739,9 @@ std::optional<int> pixel_shown(crui::point where) {
   return static_cast<int>(shown.pixel_at(static_cast<std::size_t>(where.y) * across + where.x));
 }
 
+constinit long long handed = 0;
+long long frames_handed() { return handed; }
+
 std::span<const std::byte> frame_shown() {
   if (sending_now.frame.empty()) return {};
   wait_for_the_sender();  // as send_the_screen
@@ -749,6 +752,7 @@ std::span<const std::byte> frame_shown() {
 void amoled_175::operator()(crui::drawn_lines lines) {
   if (!started_) return;
   wait_for_the_sender();
+  ++handed;
   sending_now = lines;
   xSemaphoreGive(frame_waits);
 }
@@ -774,6 +778,7 @@ void amoled_175::operator()(std::span<const crui::placed_picture> pictures) {
   if (!started_) return;
   if (sender_rests != nullptr) wait_for_the_sender();
   wait_for_a_scan();
+  ++handed;
   const std::size_t line = static_cast<std::size_t>(across) * bytes_a_pixel;
   for (int y = 0, lines = 0; y < across; y += lines) {
     lines = lines_of_a_part(y, std::min<int>(most_lines, across - y), counter_turns_at);
