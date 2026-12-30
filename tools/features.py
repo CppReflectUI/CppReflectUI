@@ -9,6 +9,9 @@ It joins two documents: features.json, which a program prints with crui::feature
 and the run documents that tools/scenario_report.py --json writes (docs/scenarios.md). A directory of --runs
 is searched for *.json files of the run format. Of several runs of a scenario at a place the newest counts.
 
+A case that no scenario can prove on a board is checked there by hand: a document of hand checks
+(tools/hand_checks.py) among --runs says which were, and such a case is "checked by hand".
+
 A case is proved at a place when every scenario that verifies it and runs there passed in its newest run.
 With --repo the proof also needs a run of a clean tree, and no change since the run's commit under the
 paths of --under: a case that passed before a change is "proved before". `missing` ends with 1 when it
@@ -24,6 +27,7 @@ import sys
 
 FEATURES_FORMAT = "cppreflectui.features"
 RUN_FORMAT = "cppreflectui.run"
+HAND_FORMAT = "cppreflectui.hand-checks"
 VERSION = 1
 # A commit as a run document may name it. The document is a file from outside, and what it names goes to git:
 # anything but an object name could be read there as an option.
@@ -39,6 +43,7 @@ UNCLEAN = "passed with changed files"
 BEFORE = "proved before"
 PROVED = "proved"
 LEFT_OUT = "left out"
+BY_HAND = "checked by hand"  # left out on a board, and a hand check of the case is on record
 WORST_FIRST = (FAILED, NO_END, NOT_RUN, UNCLEAN, BEFORE, PROVED)
 OPEN = (FAILED, NO_END, NOT_RUN, UNCLEAN, BEFORE)  # the states that leave a case to be proved
 
@@ -58,21 +63,47 @@ def document(path, form):
     return read
 
 
-def is_run(path):
-    """Whether a file of a directory is a run document: other JSON files may lie beside them."""
+def format_of(path):
+    """The format a JSON file names, or None: other files may lie beside the documents of a directory."""
     try:
         read = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return False
-    return isinstance(read, dict) and read.get("format") == RUN_FORMAT
+        return None
+    return read.get("format") if isinstance(read, dict) else None
+
+
+def is_run(path):
+    """Whether a file of a directory is a run document: other JSON files may lie beside them."""
+    return format_of(path) == RUN_FORMAT
 
 
 def run_files(paths):
-    """The run documents `paths` name: a file is one, a directory holds them at any depth."""
+    """The run documents `paths` name: a file is one unless it says it holds hand checks, a directory holds
+    them at any depth."""
     files = []
     for path in map(pathlib.Path, paths):
-        files += sorted(file for file in path.rglob("*.json") if is_run(file)) if path.is_dir() else [path]
+        if path.is_dir():
+            files += sorted(file for file in path.rglob("*.json") if is_run(file))
+        elif format_of(path) != HAND_FORMAT:
+            files.append(path)
     return files
+
+
+def hand_files(paths):
+    """The documents of hand checks `paths` name: such a file, or the ones a directory holds at any depth."""
+    files = []
+    for path in map(pathlib.Path, paths):
+        found = sorted(path.rglob("*.json")) if path.is_dir() else [path]
+        files += [file for file in found if format_of(file) == HAND_FORMAT]
+    return files
+
+
+def newest_hands(documents):
+    """For each case the newest hand check of the documents."""
+    found = {}
+    for check in sorted((check for one in documents for check in one["checks"]), key=lambda check: check["date"]):
+        found[check["case"]] = check
+    return found
 
 
 @dataclasses.dataclass(frozen=True)
@@ -138,19 +169,29 @@ def case_state(case, side, scenarios, entries, changed):
     return min(states, key=WORST_FIRST.index), ""
 
 
-def joined(features, runs, changed=None):
+def by_hand(place, check, changed):
+    """What a board's place says of a case that was left out there and has a hand check: checked by hand, or
+    proved before when a repository was named and something changed since the check's commit."""
+    old = changed is not None and changed(check.get("commit", ""))
+    return {**place, "state": BEFORE if old else BY_HAND,
+            "hand": {key: check[key] for key in ("date", "by") if key in check}}
+
+
+def joined(features, runs, changed=None, hands=()):
     """The features with the state of each case on the desk and on a board."""
     scenarios = {one["name"]: one for one in features["scenarios"]}
     entries = newest(runs)
+    checked = newest_hands(hands)
     rows = []
     for feature in features["features"]:
         cases = []
         for case in feature["cases"]:
             states = {side: case_state(case, side, scenarios, entries, changed) for side in (DESK, BOARD)}
+            places = {side: {"state": state, **({"why": why} if why else {})} for side, (state, why) in states.items()}
+            if places[BOARD]["state"] == LEFT_OUT and case["id"] in checked:
+                places[BOARD] = by_hand(places[BOARD], checked[case["id"]], changed)
             cases.append({"id": case["id"], "kind": case["kind"], "says": case["says"],
-                          "scenarios": case["scenarios"],
-                          **{side: {"state": state, **({"why": why} if why else {})}
-                             for side, (state, why) in states.items()}})
+                          "scenarios": case["scenarios"], **places})
         rows.append({"id": feature["id"], "title": feature["title"], "cases": cases})
     return rows
 
@@ -158,7 +199,7 @@ def joined(features, runs, changed=None):
 def counts(cases, side):
     """How many cases have each state at a side, as words: `3 proved, 1 not run`."""
     found = [case[side]["state"] for case in cases]
-    return ", ".join(f"{found.count(state)} {state}" for state in (*WORST_FIRST, LEFT_OUT) if state in found)
+    return ", ".join(f"{found.count(state)} {state}" for state in (*WORST_FIRST, BY_HAND, LEFT_OUT) if state in found)
 
 
 def listed(rows):
@@ -200,7 +241,8 @@ def arguments(given):
     parser.add_argument("command", choices=("list", "show", "missing"))
     parser.add_argument("features", help="the document crui::features_json printed")
     parser.add_argument("feature", nargs="?", help="with show: the feature's id")
-    parser.add_argument("--runs", nargs="+", default=[], metavar="PATH", help="run documents, or directories of them")
+    parser.add_argument("--runs", nargs="+", default=[], metavar="PATH",
+                        help="run documents and documents of hand checks, or directories of them")
     parser.add_argument("--repo", help="the git tree of the program: a proof then needs an unchanged tree")
     parser.add_argument("--under", nargs="+", default=["."], metavar="PATH",
                         help="with --repo: the paths whose changes end a proof")
@@ -220,7 +262,8 @@ def main(given=None):
     args = arguments(given)
     features = document(args.features, FEATURES_FORMAT)
     runs = [document(path, RUN_FORMAT) for path in run_files(args.runs)]
-    rows = joined(features, runs, changed_since(args.repo, args.under) if args.repo else None)
+    hands = [document(path, HAND_FORMAT) for path in hand_files(args.runs)]
+    rows = joined(features, runs, changed_since(args.repo, args.under) if args.repo else None, hands)
     if args.command == "missing":
         open_cases = missing(rows, args.side)
         print(json.dumps(open_cases, indent=2) if args.json else missing_lines(open_cases, args.side))

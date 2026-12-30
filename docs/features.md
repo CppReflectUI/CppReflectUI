@@ -136,8 +136,31 @@ python3 tools/features.py missing examples/watch/features.json --desk --runs ...
 | failed, did not end | one of its scenarios did, in its newest run |
 | not run | one of its scenarios has no run there |
 | left out | the code says why: `crui::unverified`, or every scenario of the case stays on the desk |
+| checked by hand | on a board: the case is left out there, and a hand check of it is on record (below) |
 
 `missing` ends with 1 while it lists a case, so a release can ask it. `--json` prints the joined lists for another tool.
+
+## What a hand checks on a board
+
+A case that is left out on a board cannot be proved there by a run: a flick is shorter than a frame of the board, or the test program keeps no setting. Such a case is checked on the board by hand. `tools/hand_checks.py` writes the list and keeps the record:
+
+```text
+python3 tools/hand_checks.py list examples/watch/features.json --runs <directory of the board's documents>
+python3 tools/hand_checks.py record examples/watch/features.json <checks.json> settings.kept --kind camera --evidence <file> --image <firmware file> --place <board> --by agent --commit <commit>
+python3 tools/hand_checks.py verify <checks.json> <files of evidence>
+```
+
+`list` prints a Markdown list to tick: each case with the reason it gives, the scenarios to follow by hand, and its check when one is on record. `list --open` exits 1 while a case has no check that counts, so a release can ask it, and `--json` prints the cases for another tool. `record` adds a check to a document of hand checks (`docs/reference/hand-checks.schema.json`) and refuses a case that a scenario can prove on a board: for such a case a hand check is no proof.
+
+| Member of a check | Holds |
+|---|---|
+| `case`, `date`, `commit` | which case, the day, and the commit of the program that ran |
+| `by` | `person`, or `agent`: an agent may check when it keeps evidence a person can inspect |
+| `image` | the firmware file that ran: its name and SHA-256 |
+| `evidence` | the kind of the file that shows the check (`camera`, `screen`, `recording`, `console`) and its SHA-256 |
+| `note` | one sentence a reader of the record needs |
+
+The document holds no path and no name of the evidence, so it can be committed when the evidence cannot: a camera frame or a capture of a screen with a wearer's data stays with whoever checked, and `verify` says for such files which checks they are the evidence of. A document of hand checks lies beside the run documents; `tools/features.py` reads it from `--runs` and counts its cases as checked by hand. With `--repo`, a check counts until something under the paths of `--under` changes after its commit: the case is then "proved before", and the list asks for it again.
 
 ## What it costs
 
