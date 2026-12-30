@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Input:** a screen of a `crui::navigator` may stay under the gesture that goes back: `crui::is<screen::menu>(menu, {.no_back_swipe = true})`. The strip still takes the press, and `nav.back()` still goes back.
+- **Input:** a screen of a `crui::navigator` may stay under the gesture that goes back: `crui::is<screen::menu>(menu, {.no_back_swipe = true})`. The strip still takes the press, and `nav.back()` still goes back. In `examples/watch` the swipe up that brings the applications, made again over them, sent them away; now it does nothing, and they are left downward as before.
 - **Pages:** a hidden or fully transparent widget beside the pages of `crui::shown` no longer stops them sliding as pictures. A strip of the program that only takes a swipe needs `.opa = 0` to count; the strip of a navigator's way back is transparent by itself. In the watch this had kept every page change off the fast path: its slide goes from 21 to 52 frames a second on the ESP32-S3-Touch-AMOLED-1.75.
 - **Tools:** the resource report says what each row is made of: `resources.json` gives each row of a region `parts`, its largest object files and their largest symbols, adding up to the row, and `resources.md` ends with the parts of the largest rows.
 - **Tokens:** a program no longer stores its token file. A text of the file (a font family, a stroke style, the characters of a font, a value of the vendor data) was a view into the embedded file, so a program that read one token at run time kept the whole file in its image: the watch's map carried 61 KB of JSON. Each text is now an object of its own (the test `token_symbols`).

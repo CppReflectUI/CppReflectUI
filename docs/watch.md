@@ -46,7 +46,7 @@ A rotary encoder is the bezel, and a pointer is the finger.
 | Wi-Fi password | ![Keys of three or four letters each](media/watch-wifi-password.png) | Nothing |
 
 The face is home, with the notifications to its left and the volume to its right: a swipe to the side goes from one to the next.
-A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge goes back from every screen.
+A swipe down that starts at the top edge of any screen brings the quick settings over it, and a swipe up from the bottom edge goes back from every screen but the applications, which that swipe brought: over them it does nothing, and a swipe down from the top edge sends them back.
 On the face that swipe brings the launcher, which a swipe down from the top edge sends back too. An application takes the launcher's place, so the way back from it is the face; a message comes over the open screen, so the way back from it is that screen.
 The quick settings hold what acts for the whole watch: the link to the phone, whether a new notification shows at once, how an alarm and a timer call, the torch, how bright the panel is, the Wi-Fi, when the screen goes dark, and RESTART.
 
@@ -154,8 +154,9 @@ inline void from_the_top() {
   nav.go(screen::quick_settings);
 }
 
-// A swipe up that starts at the bottom edge goes back from every screen. On the home screens
-// nothing is before, and it brings the applications.
+// A swipe up that starts at the bottom edge goes back from every screen but the applications. On
+// the home screens nothing is before, and it brings the applications; made again over them it
+// does nothing, and they are left the way they came, downward.
 inline void open_the_applications() { nav.go(screen::applications); }
 ```
 
@@ -239,7 +240,7 @@ constexpr auto ui = crui::group(
     crui::is<screen::about>(about_page), crui::is<screen::wifi>(wifi_page),
     crui::is<screen::wifi_network>(wifi_network_page),
     crui::is<screen::wifi_password>(wifi_password_page), crui::is<screen::home>(home),
-    crui::is<screen::applications>(applications_page)
+    crui::is<screen::applications>(applications_page, {.no_back_swipe = true})
   )
 );
 ```

@@ -88,8 +88,9 @@ inline void from_the_top() {
   nav.go(screen::quick_settings);
 }
 
-// A swipe up that starts at the bottom edge goes back from every screen. On the home screens
-// nothing is before, and it brings the applications.
+// A swipe up that starts at the bottom edge goes back from every screen but the applications. On
+// the home screens nothing is before, and it brings the applications; made again over them it
+// does nothing, and they are left the way they came, downward.
 inline void open_the_applications() { nav.go(screen::applications); }
 //! [screens]
 

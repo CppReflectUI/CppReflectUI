@@ -79,7 +79,7 @@ constexpr auto ui = crui::group(
     crui::is<screen::about>(about_page), crui::is<screen::wifi>(wifi_page),
     crui::is<screen::wifi_network>(wifi_network_page),
     crui::is<screen::wifi_password>(wifi_password_page), crui::is<screen::home>(home),
-    crui::is<screen::applications>(applications_page)
+    crui::is<screen::applications>(applications_page, {.no_back_swipe = true})
   )
 );
 //! [pages]

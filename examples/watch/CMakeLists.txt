@@ -69,7 +69,8 @@ if(Python3_FOUND AND scenarios)  # no test of a scenario before features.json is
   # its waits in place of the time.
   set(a_device_frame 30)
   foreach(scenario launcher_choice launcher_pull launcher_flick launcher_open_and_leave launcher_resting_finger
-                   launcher_follows_finger launcher_finger_way launcher_tap launcher_memory)
+                   launcher_follows_finger launcher_finger_way launcher_tap launcher_memory
+                   launcher_second_swipe)
     add_test(NAME watch_scenario_${scenario}_at_a_device_frame
              COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
                      --log ${runs}/at_a_device_frame/${scenario}.log --run $<TARGET_FILE:watch_scenarios>
