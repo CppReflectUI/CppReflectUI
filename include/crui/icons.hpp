@@ -120,8 +120,10 @@ template <class D>
 consteval std::string text_of_icons(std::string_view names) {
   std::string out;
   for (std::size_t at = 0; at < names.size();) {
-    const std::size_t space = names.find(' ', at);
-    const std::size_t end = space == std::string_view::npos ? names.size() : space;
+    // A loop, not find(): the text of a token is an object of its own, and under a sanitizer GCC 16.2 does not
+    // compare an address inside one with null, which find() does.
+    std::size_t end = at;
+    while (end < names.size() && names[end] != ' ') ++end;
     if (end > at) out += glyph_text(names.substr(at, end - at));
     at = end + 1;
   }
