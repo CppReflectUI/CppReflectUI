@@ -2070,6 +2070,7 @@ cppreflectui_compile_fail_message(journeys_two_run_types constexpr "crui: the jo
 cppreflectui_compile_fail_message(journeys_none constexpr "crui: the struct journeys holds no journey. Give it members: static constexpr crui::journey<&a_pull, features::launcher::pull> launcher_pull{.title = \"...\"};")
 # .on_left, and crui::navigator (crui/navigator.hpp).
 cppreflectui_compile_fail_message(shown_on_left_state static_assert "crui::shown: .on_left runs when a screen leaves the history of a crui::navigator, and a state has no history. Show a crui::navigator (crui/navigator.hpp), or follow the state with a crui::effect.")
+cppreflectui_compile_fail_message(shown_no_back_swipe_state static_assert "crui::shown: .no_back_swipe is about the gesture that goes back in a crui::navigator, and a state has none. Show a crui::navigator (crui/navigator.hpp), or leave the option out.")
 cppreflectui_compile_fail_message(navigator_no_back static_assert "crui::shown(nav, ...) needs the gesture that goes back, one for every screen: crui::shown(nav, {.back = crui::swipe_from(\"bottom\", tok.layout.edge)}, ...).")
 cppreflectui_compile_fail_message(navigator_no_options deleted "crui::shown(nav, ...) needs the gesture that goes back, one for every screen: crui::shown(nav, {.back = crui::swipe_from(\"bottom\", tok.layout.edge)}, ...).")
 cppreflectui_compile_fail_message(navigator_missing_screen static_assert "crui::shown does not cover: home. Add an arm for each; crui::is<value>() shows nothing for it.")

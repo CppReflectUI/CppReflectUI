@@ -79,6 +79,8 @@ struct arm_options {
   shown_hook on_front;
   /// Under a crui::navigator: called when the screen leaves the history, not when another lies over it.
   void (*on_left)() = nullptr;
+  /// Under a crui::navigator: the gesture that goes back does nothing while this screen is the current one.
+  bool no_back_swipe = false;
   /// How this page comes in and goes, in place of the ones of crui::shown: crui::is<page::service>(ui, {.enter = from_top}).
   transition_spec enter{};
   transition_spec leave{};

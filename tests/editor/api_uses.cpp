@@ -582,7 +582,7 @@ void open_popup() { nav.go(screen_page::popup_page); }
 constexpr auto history_ui = crui::group(crui::shown(
     nav,
     {.alive = 2, .back = crui::swipe_from("bottom", 24 * px), .enter = slide_in, .leave = slide_out, .on_back_at_home = &open_popup},
-    crui::is<screen_page::main>(ui), crui::is<screen_page::popup_page>(popup, {.on_left = &popup_left}), crui::otherwise()));
+    crui::is<screen_page::main>(ui), crui::is<screen_page::popup_page>(popup, {.on_left = &popup_left, .no_back_swipe = true}), crui::otherwise()));
 constinit const crui::page popup_page_left = crui::page_of<popup, {.on_left = &popup_left}>;
 void navigate() {
   nav.go(screen_page::popup_page);

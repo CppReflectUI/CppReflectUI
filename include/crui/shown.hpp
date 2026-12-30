@@ -136,6 +136,9 @@ struct arm_options {
   // Called when the screen leaves the history of a crui::navigator (crui/navigator.hpp), not when another
   // one lies over it. It takes no handle: a screen under another one has no widgets.
   void (*on_left)() = nullptr;
+  // The gesture that goes back in a crui::navigator does nothing while this screen is the current one: the
+  // screen is left another way. The strip still takes the press, and nav.back() still goes back.
+  bool no_back_swipe = false;
   // How this page comes in and goes, in place of the ones of crui::shown: a page that comes from
   // the top while the others slide sideways. Left out, the page takes the transitions of
   // crui::shown. The ones for a change back are .enter and .leave when left out here.
@@ -1449,9 +1452,18 @@ struct shown_node {
     return {};
   }
 
+  // .no_back_swipe of an arm where no gesture goes back, as an error, or nothing.
+  template <std::size_t K, const auto& Tree, std::size_t... Path>
+  static consteval std::string back_swipe_problem() {
+    if (!arm<K, Tree, Path...>().options.no_back_swipe || is_navigator<S>) return {};
+    return "crui::shown: .no_back_swipe is about the gesture that goes back in a crui::navigator, and a state has none. "
+           "Show a crui::navigator (crui/navigator.hpp), or leave the option out.";
+  }
+
   template <std::size_t K, const auto& Tree, std::size_t... Path>
   static consteval std::string hook_problem() {
     if (const auto left = left_problem<K, Tree, Path...>(); !left.empty()) return left;
+    if (const auto swipe = back_swipe_problem<K, Tree, Path...>(); !swipe.empty()) return swipe;
     const auto shown = one_hook_problem<K, ^^arm_options::on_shown, Tree, Path...>(".on_shown");
     return shown.empty() ? one_hook_problem<K, ^^arm_options::on_front, Tree, Path...>(".on_front") : shown;
   }

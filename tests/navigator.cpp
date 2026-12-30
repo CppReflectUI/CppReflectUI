@@ -253,6 +253,13 @@ constexpr auto window_from = crui::group(
     crui::shown(nav, {.back = crui::swipe_from(Edge.s, depth * px)}, crui::is<screen::map>(map_ui),
                 crui::is<screen::timer>(timer_ui), crui::is<screen::home>(home_ui), crui::otherwise(about_ui)));
 
+// The same with a screen that is left another way: on the map the gesture does nothing.
+constexpr auto window_with_a_stop = crui::group(
+    {.size = {width * px, height * px}},
+    crui::shown(nav, {.back = crui::swipe_from("bottom", depth * px), .enter = from_below, .leave = to_above},
+                crui::is<screen::map>(map_ui, {.no_back_swipe = true}), crui::is<screen::timer>(timer_ui),
+                crui::is<screen::home>(home_ui), crui::otherwise(about_ui)));
+
 constinit crui::frame<width, height> frame;
 
 // The panel counts the pieces LVGL draws.
@@ -483,6 +490,37 @@ void the_gesture_goes_back_from_every_page(crui::application& app, crui::pointer
   drag(app, finger, at_the_bottom, 0, -fast);  // nothing is before the home screen: the program's
   check(at_home_calls == 1 && nav.current() == screen::home);
   check(home_swipes == 0 && clicks == 0);  // no page saw any of it
+}
+
+// A screen with .no_back_swipe stays under the gesture, at rest and while it still comes in. The strip takes
+// the press as on every screen, the screens after it go back as before, and so does nav.back().
+void a_screen_may_stay_under_the_gesture(crui::application& app, crui::pointer<>& finger, crui::obj on) {
+  nav.home();
+  auto w = crui::mount<window_with_a_stop>(on);
+  run(app, 2);
+  nav.go(screen::map);
+  drag(app, finger, at_the_bottom, 0, -fast);  // the map still slides in
+  run(app, steps_past_a_slide);
+  check(nav.current() == screen::map && page_in(w.root().raw()) == "map");
+  home_swipes = clicks = 0;
+  drag(app, finger, at_the_bottom, 0, -fast);
+  tap(app, finger, at_the_bottom);
+  run(app, steps_past_a_slide);
+  check(nav.current() == screen::map && page_in(w.root().raw()) == "map");
+  check(home_swipes == 0 && clicks == 0);  // the page saw none of it
+  nav.go(screen::timer);
+  run(app, steps_past_a_slide);
+  drag(app, finger, at_the_bottom, 0, -fast);
+  run(app, steps_past_a_slide);
+  check(nav.current() == screen::map);
+  nav.go(screen::about);  // a screen of crui::otherwise, which says nothing: it goes back
+  run(app, steps_past_a_slide);
+  drag(app, finger, at_the_bottom, 0, -fast);
+  run(app, steps_past_a_slide);
+  check(nav.current() == screen::map);
+  nav.back();
+  run(app, steps_past_a_slide);
+  check(nav.current() == screen::home && page_in(w.root().raw()) == "home");
 }
 
 void only_the_gesture_goes_back(crui::application& app, crui::pointer<>& finger, crui::obj on) {
@@ -728,6 +766,7 @@ int main(int argc, char** argv) {
   no_room_for_the_strip(on);
   the_gesture_goes_back_from_every_page(app, finger, on);
   only_the_gesture_goes_back(app, finger, on);
+  a_screen_may_stay_under_the_gesture(app, finger, on);
   the_strip_keeps_to_its_edge(app, finger, on);
   a_swipe_back_during_a_slide_is_taken(app, finger, on);
   a_swipe_at_home_before_the_next_frame_does_nothing(app, finger, on);
