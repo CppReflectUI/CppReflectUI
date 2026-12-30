@@ -151,7 +151,38 @@ struct picture_room {
   void* panel = nullptr;
   const void* user = nullptr;  // the node that slides pictures now, or null
   bool muted = false;          // while pictures are shown, what LVGL draws does not reach the panel
+  unsigned shown = 0;          // screens of pictures handed over since the display was made
+  // A display that lays the pictures into its own frame lays them again after a refresh in which LVGL drew, because
+  // LVGL draws what was marked before the slide into that same frame. `spoiled` says that it drew, `again` is how
+  // the display asks the node that slides for the pictures, and `relays` that the display does so.
+  bool relays = false;
+  bool spoiled = false;
+  void (*again)(const void* user) = nullptr;
+  void (*start)(void* panel) = nullptr;  // run once by slide_with(), or null
 };
+
+// What of `p` lies on a screen `width` wide, as the first column and the one after the last.
+struct picture_span {
+  std::int32_t from;
+  std::int32_t to;
+};
+inline picture_span on_the_screen(std::int32_t at, std::int32_t size, std::int32_t limit) {
+  return {at < 0 ? 0 : at, at + size > limit ? limit : at + size};
+}
+
+// Lays one picture into a frame of `stride` bytes a line and `pixel` bytes a pixel: the part that lies on it.
+inline void lay_picture(std::byte* frame, std::size_t stride, std::int32_t width, std::int32_t height, std::size_t pixel,
+                        const placed_picture& p) {
+  const picture_span columns = on_the_screen(p.where.x, p.where.width, width);
+  const picture_span lines = on_the_screen(p.where.y, p.where.height, height);
+  if (columns.from >= columns.to) return;
+  const std::size_t bytes = static_cast<std::size_t>(columns.to - columns.from) * pixel;
+  for (std::int32_t y = lines.from; y < lines.to; ++y)
+    std::memcpy(frame + static_cast<std::size_t>(y) * stride + static_cast<std::size_t>(columns.from) * pixel,
+                p.pixels.data() + static_cast<std::size_t>(y - p.where.y) * p.stride +
+                    static_cast<std::size_t>(columns.from - p.where.x) * pixel,
+                bytes);
+}
 
 }  // namespace detail
 
@@ -321,6 +352,9 @@ class display {
   display(application&, frame<W, H>& memory, theme_styles look = detail::theme_of_the_program<W>())
       : display(W, H, memory.memory, LV_DISPLAY_RENDER_MODE_DIRECT) {
     use(look);
+    room_.show = &lay_in_the_frame;
+    room_.start = &lay_after_each_refresh;
+    room_.panel = this;
   }
 
   template <std::int32_t W, std::int32_t H>
@@ -398,8 +432,10 @@ class display {
   }
 
   // Gives the display memory for pictures. The pages of a crui::shown that fills the screen then slide as
-  // pictures taken when the slide starts, if the panel is a crui::picture_panel; what is on them stands still
-  // until the slide ends. The room must outlive the display.
+  // pictures taken when the slide starts; what is on them stands still until the slide ends. A panel that is a
+  // crui::picture_panel is handed the pictures. A display of a crui::frame whose panel is none lays them into
+  // its frame itself and tells the panel that the whole frame changed, so a host and a test take the same way
+  // as a board. A display of a crui::band needs such a panel. The room must outlive the display.
   template <std::int32_t W, std::int32_t H, std::size_t N>
   void slide_with(pictures<W, H, N>& room) {
     room_.memory = room.memory[0];
@@ -407,7 +443,15 @@ class display {
     room_.width = W;
     room_.height = H;
     room_.count = N;
+    if (room_.start != nullptr) room_.start(room_.panel);
   }
+
+  // Whether page changes can slide as pictures here: the display was given room, and it or its panel shows them.
+  bool slides_pictures() const noexcept { return room_.memory != nullptr && room_.show != nullptr; }
+
+  // How many screens of pictures the display has shown since it was made. A test reads it around a page change:
+  // a change that added none was redrawn by LVGL.
+  unsigned pictures_shown() const noexcept { return room_.shown; }
 
   // Gives the display memory for whole frames. A display that draws in a band then hands its panel each frame
   // in one piece, if the panel is a crui::whole_frame_panel: the panel gets no single band any more. The room
@@ -505,6 +549,7 @@ class display {
     }
     if constexpr (picture_panel<P>) {
       room_.show = &show_pictures<P>;
+      room_.start = nullptr;
       room_.panel = &panel;
     }
     if constexpr (whole_frame_panel<P>) {
@@ -547,6 +592,31 @@ class display {
   template <class P, class Picture = placed_picture>
   static void show_pictures(void* p, const Picture* pictures, std::size_t count) {
     (*static_cast<P*>(p))(std::span<const Picture>{pictures, count});
+  }
+  // From slide_with() of a display that lays pictures into its frame: after each refresh it looks whether LVGL drew.
+  static void lay_after_each_refresh(void* self) {
+    auto& d = *static_cast<display*>(self);
+    if (d.room_.relays) return;
+    d.room_.relays = true;
+    [[maybe_unused]] const auto* lays = lv_display_add_event_cb(d.raw_, &lay_again, LV_EVENT_REFR_READY, self);
+    contract_assert(lays != nullptr);  // LVGL's heap is too small for a display
+  }
+  static void lay_again(lv_event_t* e) {
+    auto& room = static_cast<display*>(lv_event_get_user_data(e))->room_;
+    const bool lay = room.spoiled && room.muted && room.user != nullptr;
+    room.spoiled = false;
+    if (lay) room.again(room.user);
+  }
+  // The pictures of one screen, laid into the frame: black where none lies, the later over the earlier.
+  static void lay_in_the_frame(void* self, const placed_picture* pictures, std::size_t count) {
+    auto& d = *static_cast<display*>(self);
+    const lv_draw_buf_t* frame = lv_display_get_buf_active(d.raw_);
+    const std::size_t pixel = lv_color_format_get_size(lv_display_get_color_format(d.raw_));
+    auto* bytes = reinterpret_cast<std::byte*>(frame->data);
+    std::memset(bytes, 0, static_cast<std::size_t>(frame->header.stride) * static_cast<std::size_t>(d.height()));
+    for (std::size_t i = 0; i < count; ++i)
+      detail::lay_picture(bytes, frame->header.stride, d.width(), d.height(), pixel, pictures[i]);
+    if (d.call_ != nullptr) d.call_(d, {0, 0, d.width(), d.height()}, {});
   }
   template <class P>
   static void show_lines(void* p, drawn_lines lines) {
@@ -626,7 +696,10 @@ class display {
   // LVGL has drawn `where`. In a frame `pixels` is the frame; in a band it is the piece.
   static void drawn(lv_display_t* raw, const lv_area_t* where, std::uint8_t* pixels) {
     auto& self = *static_cast<display*>(lv_display_get_driver_data(raw));
-    if (self.room_.muted) return lv_display_flush_ready(raw);
+    if (self.room_.muted) {
+      self.room_.spoiled = true;  // in a frame, LVGL drew over the pictures
+      return lv_display_flush_ready(raw);
+    }
     if (self.call_ != nullptr) self.call_(self, self.area_of(*where), self.piece(*where, pixels));
     lv_display_flush_ready(raw);
   }

@@ -70,7 +70,13 @@ A device passes its own clock, `crui::application app{{.clock = &since_start}}`.
 
 A page that slides is drawn again for every frame, all of it, and a small chip does not draw a full screen 60 times a second. Give the display room for two pictures, `crui::pictures_for<screen> room;` and `display.slide_with(room);`, where `screen` is the type of the display's frame or band, and a panel that can show pictures: an object with `void operator()(std::span<const crui::placed_picture>)` beside its other call. The pages of a `crui::shown` that fills the screen then slide as pictures of themselves. When a slide starts the display takes a picture of the page that leaves and of the one that enters, and for each frame it hands the panel the pictures and where each stands; LVGL draws nothing until the slide ends, and then the pages are back. No tree changes for it.
 
-What is on a page stands still while it slides. The pictures are in the display's color format, so the panel copies lines; where no picture covers the screen it is black. A transition that changes something else than `.x`, `.y`, `.translate_x` or `.translate_y`, a screen that shows more than the pages, and a panel without the call all slide the pages themselves, as before. A page whose root has no background of its own has a black one in its picture.
+What is on a page stands still while it slides. The pictures are in the display's color format, so the panel copies lines; where no picture covers the screen it is black. A transition that changes something else than `.x`, `.y`, `.translate_x` or `.translate_y`, a screen that shows more than the pages, and a display of a band whose panel lacks the call all slide the pages themselves, as before. A page whose root has no background of its own has a black one in its picture.
+
+A display of a `crui::frame` needs no such panel: it lays the pictures into its frame and tells its panel that the whole frame changed, so the desk window and the tests of a program slide its pages the way its board does.
+
+While pages slide as pictures their widgets are hidden, so a picture of the screen's widgets taken then (`crui::write_png(screen, ...)`) shows no page. A test that wants the slide reads the frame, which holds what the panel shows.
+
+`display.pictures_shown()` is the number of screens of pictures the display has shown. A test reads it before and after a page change: a change that added none was drawn by LVGL, page by page, which is the slow way on a small chip. `display.slides_pictures()` says whether the display has room and a way to show pictures at all.
 
 The room has no initializer, so a board can place it in memory that is not loaded with the program. A picture of 466 x 466 pixels of 16 bits is 434 KB.
 
