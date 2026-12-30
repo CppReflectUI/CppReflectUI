@@ -146,6 +146,21 @@ class MappingMatchesTheTests(unittest.TestCase):
             for target in chosen["targets"].split():
                 self.assertIn(target, targets, header)
 
+    def test_a_test_the_pattern_names_is_built(self):
+        # A shard builds only its targets. A test whose program is not among them does not run, the
+        # unchanged header then fails its own tests, and the shard stops before its first mutant
+        # (pixels.hpp without color_rule, tokens.hpp without resolved_tokens_values).
+        _, targets = registered_tests()
+        targets -= {"watch_page_memory"}  # exists only with CPPREFLECTUI_PAGE_MEMORY, which no shard sets
+        config = json.loads(plan.CONFIG.read_text())
+        missing = {}
+        for header, chosen in config["headers"].items():
+            built = set(chosen["targets"].split())
+            lacks = sorted(t for t in targets if re.search(chosen["tests"], t) and t not in built)
+            if lacks:
+                missing[header] = lacks
+        self.assertEqual(missing, {}, "the pattern of a header runs tests that its shard does not build")
+
     def test_a_test_that_includes_a_header_judges_its_mutants(self):
         # A mutant that only a test outside the list kills is reported as a survivor. The umbrella
         # headers name a few tests on purpose, a heavy test (ports, examples) costs too much for

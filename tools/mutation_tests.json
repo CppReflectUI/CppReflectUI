@@ -55,7 +55,7 @@
     },
     "include/crui/tokens.hpp": {
       "tests": "^tokens$|^tokens_over|fail_token|^look$|^resolved_tokens|fail_tokens_font_|^glyphs$",
-      "targets": "tokens tokens_over tokens_over_values look resolved_tokens glyphs",
+      "targets": "tokens tokens_over tokens_over_values look resolved_tokens resolved_tokens_values glyphs",
       "parts": 4
     },
     "include/crui/look.hpp": {
@@ -201,7 +201,7 @@
     },
     "include/crui/pixels.hpp": {
       "tests": "^color_rule$|^color_rule_violation_|^pixels_violation_|^pixels$|^painted$|^collage$|^collage_cache$|missing_header_pixel|fail_pixel|^fail_collage_image_|^example_pixels",
-      "targets": "pixels painted collage collage_cache example_pixels"
+      "targets": "color_rule pixels painted collage collage_cache example_pixels"
     },
     "include/crui/image.hpp": {
       "tests": "^color_rule$|^painted$|^image$|^image_alone$|fail_image|^image_144$|^example_images_split",
