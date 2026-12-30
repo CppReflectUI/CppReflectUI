@@ -1722,6 +1722,8 @@ if(Python3_FOUND)
                        PROPERTIES PASS_REGULAR_EXPRESSION "lost_picture, picture 1 is not in ")
   # The states of a program's cases, from its features and its runs (tools/features.py).
   add_test(NAME features_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_features.py)
+  # The cases a hand checks on a board, and the record of each check (tools/hand_checks.py).
+  add_test(NAME hand_checks_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_hand_checks.py)
   add_test(NAME manual_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_manual.py)
   add_test(NAME scenario_film_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_film.py)
   add_test(NAME section_budget_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_section_budget.py)
