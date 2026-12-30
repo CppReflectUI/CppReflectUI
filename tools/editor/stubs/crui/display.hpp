@@ -184,9 +184,14 @@ class display {
   bool visible() const noexcept;
   /// What the platform says: its window was hidden or minimised (false), shown or restored (true).
   void set_visible(bool now);
-  /// Gives the display memory for pictures: pages of a crui::shown then slide as pictures, if the panel shows them.
+  /// Gives the display memory for pictures: pages of a crui::shown then slide as pictures, shown by a panel that
+  /// takes pictures or laid into the display's own frame.
   template <std::int32_t W, std::int32_t H, std::size_t N>
   void slide_with(pictures<W, H, N>& room) {}
+  /// Whether page changes can slide as pictures here.
+  bool slides_pictures() const noexcept;
+  /// How many screens of pictures the display has shown: a page change that added none was drawn by LVGL.
+  unsigned pictures_shown() const noexcept;
   /// Gives the display memory for whole frames: the panel then gets each frame in one piece, if it takes them.
   template <std::int32_t W, std::int32_t H>
   void keep_frames(kept_frames<W, H>& room) {}

@@ -39,6 +39,8 @@ namespace {
 using namespace watch::scenarios;
 
 constinit crui::frame<watch::across, watch::across> frame;
+// Room for two pictures of the screen: the pages slide as pictures, as they do on the board.
+crui::pictures_for<crui::frame<watch::across, watch::across>> page_pictures;
 
 // One step of the clock, and the steps after which a scenario that has not ended is given up. `--frame`
 // names another step: a device that takes 30 ms for a frame steps its clock by 30 ms for each wait, and a
@@ -200,6 +202,7 @@ int main(int argc, char** argv) {
              : 0;
   crui::application app;
   crui::display display{app, frame, crui::signal::dark};
+  display.slide_with(page_pictures);
   crui::encoder knob{display};  // before the widgets: they join its focus order as they are made
   crui::pointer finger{display};
   crui::touch panel{display};  // a second pointer, which knows two fingers

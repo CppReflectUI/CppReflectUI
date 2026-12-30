@@ -238,6 +238,7 @@ foreach(case close_home close_no_screen go_no_screen replace_no_screen home_no_s
 endforeach()
 # On a display with room for pictures and a panel that shows them, pages slide as pictures.
 cppreflectui_test(shown_pictures)
+cppreflectui_test(frame_pictures)
 # A display with room for whole frames hands its panel each frame in one piece.
 cppreflectui_test(whole_frames)
 # A wrong call on a slot ends the program: unmount() of an empty slot, the handle of a tree

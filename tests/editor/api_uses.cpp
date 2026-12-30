@@ -675,6 +675,7 @@ int use_application() {
   picture_listener on_pictures;
   crui::display sliding{app, frame, on_pictures};
   sliding.slide_with(picture_room);
+  static_cast<void>(sliding.slides_pictures() ? sliding.pictures_shown() : 0u);
   static_cast<void>(plain.width() + plain.height());
   static_cast<void>(plain.raw());
   static_cast<void>(frame.bytes());

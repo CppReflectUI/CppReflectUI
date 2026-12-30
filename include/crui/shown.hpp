@@ -1145,12 +1145,15 @@ inline void show_pictures(shown_core& c) {
                      .where = place_of(c, t)};
     }
   c.room->show(c.room->panel, placed, n);
+  ++c.room->shown;
 }
 
 inline void paint_pictures(deferred_node& d) {
   shown_core& c = *static_cast<picture_painter&>(d).core;
   if (c.room != nullptr) show_pictures(c);
 }
+
+inline void show_pictures_again(const void* core) { show_pictures(*const_cast<shown_core*>(static_cast<const shown_core*>(core))); }
 
 inline void picture_moved(shown_core& c) {
   if (c.room != nullptr) defer(c.painter, c.holder);
@@ -1215,6 +1218,7 @@ inline void drop_pictures(shown_core& c) {
 inline void begin_pictures(shown_core& c, picture_room& room) {
   c.room = &room;
   room.user = &c;
+  room.again = &show_pictures_again;
   room.muted = true;
   c.painter.core = &c;
   c.painter.run = &paint_pictures;
