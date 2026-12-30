@@ -108,8 +108,8 @@
       "targets": "screen_rest pointer touch encoder encoder_internals"
     },
     "include/crui/navigator.hpp": {
-      "tests": "^navigator$|^example_navigation$|navigator_violation|fail_navigator_|fail_missing_header_navigator$|fail_missing_header_swipe_from$|^contrast$",
-      "targets": "navigator example_navigation contrast"
+      "tests": "^navigator$|^example_navigation$|navigator_violation|fail_navigator_|fail_missing_header_navigator$|fail_missing_header_swipe_from$|^contrast$|^shown_pictures$",
+      "targets": "navigator example_navigation contrast shown_pictures"
     },
     "include/crui/shown.hpp": {
       "tests": "^shown$|^shown_transitions$|^shown_direction$|^shown_kept$|^shown_pictures$|fail_shown|fail_when|fail_page_of|^example_pages$|^printer_cost$|^encoder$|^navigator$|navigator_violation|fail_navigator_page|^contrast$|^touch_size$|^glyphs$|^gesture$",

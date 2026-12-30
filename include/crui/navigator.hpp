@@ -389,6 +389,7 @@ inline bool make_strip(navigated_core& c) {
   c.strip = lv_obj_create(c.holder);
   if (c.strip == nullptr) return false;
   lv_obj_remove_style_all(c.strip);
+  lv_obj_set_style_opa(c.strip, LV_OPA_TRANSP, LV_PART_MAIN);  // nothing to see: the pages may slide as pictures
   lv_obj_set_ignore_layout(c.strip, true);
   lv_obj_set_scroll_chain(c.strip, false);    // no widget around the pages scrolls with it
   lv_obj_set_gesture_bubble(c.strip, false);  // LVGL sends a swipe to a widget that keeps it
