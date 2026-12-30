@@ -309,6 +309,15 @@ class Files(unittest.TestCase):
         self.assertIn("overwrite the port file", errors)
 
 
+class Page(unittest.TestCase):
+    def test_the_page_states_the_bounds_of_the_tool(self):
+        page = (pathlib.Path(__file__).parent.parent / "docs/resources.md").read_text()
+        for stated in (f"at most {report.MAX_OBJECTS} objects", f"at most {report.MAX_SYMBOLS} of its largest",
+                       f"cut at {report.SYMBOL_LIMIT} characters", f"of the {report.PAGE_ROWS} largest rows",
+                       f"with {report.PAGE_SYMBOLS} symbols"):
+            self.assertIn(stated, page)
+
+
 def watch_sources():
     """The sources of the watch's main component, as its CMakeLists.txt names them."""
     main = PORT / "main"
