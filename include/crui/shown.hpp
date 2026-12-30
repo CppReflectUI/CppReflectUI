@@ -1006,17 +1006,31 @@ inline void shown_changed(watch_node& w) {
 // A page that slides is drawn again for each frame, the whole of it. A display that was given room for pictures
 // (display.slide_with) and whose panel shows pictures by itself (crui::picture_panel) gets, for the time of a
 // slide, a picture of each page and where it stands; LVGL draws nothing until the slide ends. It needs every
-// page that moves to move along x or y only, and the node to be all that the display shows.
+// page that moves to move along x or y only, and the node to be all that can be seen on the display.
 
-// Whether the holder is the only widget of its display: its layers are empty, and each widget from the holder
-// up to the screen that is shown is an only child.
+// Whether LVGL draws nothing of the widget, of its children and of what a handler paints on it: it is hidden or
+// fully transparent. A look, a ground or a handler is not asked: LVGL's public API does not say whether a handler
+// paints, so only what LVGL itself skips counts.
+inline bool unseen(lv_obj_t* o) { return lv_obj_is_hidden(o) || lv_obj_get_style_opa(o, LV_PART_MAIN) <= LV_OPA_MIN; }
+
+// Whether no child of `parent` but `one` can be seen.
+inline bool alone_in(lv_obj_t* parent, lv_obj_t* one) {
+  for (std::uint32_t i = 0; i < lv_obj_get_child_count(parent); ++i) {
+    lv_obj_t* child = lv_obj_get_child(parent, static_cast<std::int32_t>(i));
+    if (child != one && !unseen(child)) return false;
+  }
+  return true;
+}
+
+// Whether the holder is all that can be seen on its display: nothing in sight on the layers above the screens,
+// and none beside each widget from the holder up to the screen that is shown. A widget beside them that is
+// hidden or fully transparent, such as a strip that only takes a swipe, would not be in the pictures either.
 inline bool alone_on_its_display(lv_obj_t* holder) {
   lv_display_t* d = lv_obj_get_display(holder);
-  if (lv_obj_get_child_count(lv_display_get_layer_top(d)) != 0 || lv_obj_get_child_count(lv_display_get_layer_sys(d)) != 0)
-    return false;
+  if (!alone_in(lv_display_get_layer_top(d), nullptr) || !alone_in(lv_display_get_layer_sys(d), nullptr)) return false;
   if (lv_obj_get_screen(holder) != lv_display_get_screen_active(d)) return false;
   for (lv_obj_t* o = holder; lv_obj_get_parent(o) != nullptr; o = lv_obj_get_parent(o))
-    if (lv_obj_get_child_count(lv_obj_get_parent(o)) != 1) return false;
+    if (!alone_in(lv_obj_get_parent(o), o)) return false;
   return true;
 }
 

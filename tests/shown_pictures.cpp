@@ -2,6 +2,7 @@
 // pages slide, the panel gets a picture of each page and where it stands, and nothing that LVGL draws.
 
 #include <crui/crui.hpp>
+#include <crui/navigator.hpp>
 #include <crui/shown.hpp>
 
 #include "check.hpp"
@@ -55,6 +56,20 @@ constexpr auto pages = crui::group(
                 crui::is<step::one>(page_one), crui::is<step::two>(page_two), crui::is<step::faded>(page_faded, {.enter = fade_in}),
                 crui::is<step::above>(page_above, {.enter = from_above})));
 
+// The same pages as one screen of a navigator, whose strip for the way back lies beside them.
+enum class place { home, other };
+constinit crui::navigator where{place::home};
+constexpr auto page_other = page_of_color<red>("other");
+constexpr auto to_below = crui::transition({.y = {0 * px, height * px}}, slide_ms * ms);
+constexpr auto journey = crui::group(
+    {.size = {width * px, height * px}},
+    crui::shown(where,
+                {.back = crui::swipe_from("bottom", 10 * px),
+                 .enter = from_above,
+                 .leave = to_below,
+                 .on_back_at_home = [] {}},  // so the strip stays on the home screen too
+                crui::is<place::home>(pages), crui::is<place::other>(page_other)));
+
 // What the panel was given: each screen of pictures, and how many pieces LVGL drew.
 struct shown_screen {
   std::vector<crui::area> places;
@@ -96,6 +111,18 @@ std::string_view text_of_the_page(lv_obj_t* holder) {
     if (lv_obj_get_child_count(root) > 0) return lv_label_get_text(lv_obj_get_child(root, 0));
   }
   return {};
+}
+
+// A widget of LVGL's with nothing of a theme on it, over the top of the screen.
+lv_obj_t* a_widget(lv_obj_t* parent) {
+  lv_obj_t* made = lv_obj_create(parent);
+  lv_obj_remove_style_all(made);
+  lv_obj_set_size(made, width, height / 4);
+  return made;
+}
+
+void make_transparent(lv_obj_t* widget, bool on) {
+  lv_obj_set_style_opa(widget, on ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
 }
 
 // The page that is left when a slide has ended: it stands at the origin and can be seen.
@@ -196,6 +223,8 @@ void changes_at_any_moment_leave_one_page_and_a_drawing_display(crui::applicatio
   constexpr step values[] = {step::one, step::two, step::above};
   current = step::one;
   auto w = crui::mount<pages>(screen);
+  // A widget beside the pages that is in sight in some rounds and transparent in the others.
+  lv_obj_t* beside = a_widget(screen.raw());
   run(app, 3);
   unsigned seed = 12345;
   const auto next = [&seed](unsigned bound) {
@@ -204,6 +233,7 @@ void changes_at_any_moment_leave_one_page_and_a_drawing_display(crui::applicatio
   };
   for (int round = 0; round < 200; ++round) {
     for (int change = 0; change < 4; ++change) {
+      make_transparent(beside, next(2) == 0);
       current = values[next(3)];
       run(app, static_cast<int>(next(steps_past_a_slide / 2)) + 1);
     }
@@ -213,8 +243,9 @@ void changes_at_any_moment_leave_one_page_and_a_drawing_display(crui::applicatio
     lv_obj_invalidate(screen.raw());
     run(app, 3);
     check(panel.drawn > drawn_before);  // the display is LVGL's again: a frozen display draws nothing
-    if (failures != 0) return;
+    if (failures != 0) break;
   }
+  lv_obj_delete(beside);
 }
 
 // A page that fades changes more than its place: LVGL draws the slide.
@@ -231,16 +262,95 @@ void a_fade_is_drawn_by_lvgl(crui::application& app, crui::obj screen, recorder&
   one_page_stands(w.root().raw());
 }
 
-// Another widget beside the pages would be lost under the pictures: LVGL draws the slide.
-void a_screen_with_more_than_the_pages_is_drawn_by_lvgl(crui::application& app, crui::obj screen, recorder& panel) {
+// Slides from the first page to the second with `beside` on the screen, and says whether the panel got pictures.
+bool slides_as_pictures(crui::application& app, crui::obj screen, recorder& panel, lv_obj_t* beside) {
   current = step::one;
   auto w = crui::mount<pages>(screen);
-  lv_obj_t* beside = lv_obj_create(screen.raw());
+  lv_obj_move_foreground(beside);
   run(app, 3);
   panel.screens.clear();
   current = step::two;
   run(app, steps_past_a_slide);
-  check(panel.screens.empty());
+  one_page_stands(w.root().raw());
+  return !panel.screens.empty();
+}
+
+// Another widget beside the pages would be lost under the pictures: LVGL draws the slide.
+void a_screen_with_more_than_the_pages_is_drawn_by_lvgl(crui::application& app, crui::obj screen, recorder& panel) {
+  lv_obj_t* beside = a_widget(screen.raw());
+  check(!slides_as_pictures(app, screen, panel, beside));
+  lv_obj_delete(beside);
+}
+
+// A transparent widget beside the pages (a strip that only takes a swipe) is not lost under the pictures.
+void a_transparent_widget_leaves_the_pictures(crui::application& app, crui::obj screen, recorder& panel) {
+  lv_obj_t* beside = a_widget(screen.raw());
+  make_transparent(beside, true);
+  check(slides_as_pictures(app, screen, panel, beside));
+  lv_obj_delete(beside);
+}
+
+// Nor is one that is hidden.
+void a_hidden_widget_leaves_the_pictures(crui::application& app, crui::obj screen, recorder& panel) {
+  lv_obj_t* beside = a_widget(screen.raw());
+  lv_obj_set_hidden(beside, true);
+  check(slides_as_pictures(app, screen, panel, beside));
+  lv_obj_delete(beside);
+}
+
+// A widget with no ground that paints in a handler, as the parent of crui::painted does, is seen.
+void a_widget_that_paints_itself_is_drawn_by_lvgl(crui::application& app, crui::obj screen, recorder& panel) {
+  lv_obj_t* beside = a_widget(screen.raw());
+  lv_obj_add_event_cb(beside, [](lv_event_t*) {}, LV_EVENT_DRAW_MAIN_END, nullptr);
+  check(!slides_as_pictures(app, screen, panel, beside));
+  lv_obj_delete(beside);
+}
+
+// The same holds on the layer above every screen.
+void a_widget_on_the_top_layer_is_drawn_by_lvgl(crui::application& app, crui::obj screen, recorder& panel) {
+  lv_obj_t* above = a_widget(lv_display_get_layer_top(lv_obj_get_display(screen.raw())));
+  check(!slides_as_pictures(app, screen, panel, above));
+  make_transparent(above, true);
+  check(slides_as_pictures(app, screen, panel, above));
+  lv_obj_delete(above);
+}
+
+// Pages inside a screen of a navigator slide as pictures, and so do the navigator's screens: the strip that takes
+// the swipe back, which the library lays beside them, is nothing to see.
+void pages_in_a_navigator_slide_as_pictures(crui::application& app, crui::obj screen, recorder& panel) {
+  current = step::one;
+  auto w = crui::mount<journey>(screen);
+  check(w.has_value());
+  run(app, 3);
+  panel.screens.clear();
+  current = step::two;
+  run(app, steps_past_a_slide);
+  check(!panel.screens.empty());
+  panel.screens.clear();
+  where.go(place::other);
+  run(app, steps_past_a_slide);
+  check(!panel.screens.empty());
+  where.back();
+  run(app, steps_past_a_slide);
+}
+
+// A widget that comes into sight while the pictures slide is drawn when they have ended: the display is LVGL's
+// again and the whole screen is marked.
+void a_widget_that_appears_in_a_slide_is_drawn_at_its_end(crui::application& app, crui::obj screen, recorder& panel) {
+  lv_obj_t* beside = a_widget(screen.raw());
+  make_transparent(beside, true);
+  current = step::one;
+  auto w = crui::mount<pages>(screen);
+  lv_obj_move_foreground(beside);
+  run(app, 3);
+  panel.screens.clear();
+  current = step::two;
+  run(app, 4 + steps_into_a_slide);
+  check(!panel.screens.empty());
+  const int drawn_in_the_slide = panel.drawn;
+  make_transparent(beside, false);
+  run(app, steps_past_a_slide);
+  check(panel.drawn > drawn_in_the_slide);
   one_page_stands(w.root().raw());
   lv_obj_delete(beside);
 }
@@ -294,6 +404,12 @@ int main() {
   changes_at_any_moment_leave_one_page_and_a_drawing_display(app, screen, panel);
   a_fade_is_drawn_by_lvgl(app, screen, panel);
   a_screen_with_more_than_the_pages_is_drawn_by_lvgl(app, screen, panel);
+  a_transparent_widget_leaves_the_pictures(app, screen, panel);
+  a_hidden_widget_leaves_the_pictures(app, screen, panel);
+  a_widget_that_paints_itself_is_drawn_by_lvgl(app, screen, panel);
+  a_widget_on_the_top_layer_is_drawn_by_lvgl(app, screen, panel);
+  pages_in_a_navigator_slide_as_pictures(app, screen, panel);
+  a_widget_that_appears_in_a_slide_is_drawn_at_its_end(app, screen, panel);
   a_tree_that_ends_in_a_slide_gives_the_display_back(app, screen, panel);
   return failures == 0 ? 0 : 1;
 }
