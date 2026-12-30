@@ -693,6 +693,11 @@ add_library(page_symbols OBJECT page_symbols.cpp)
 target_link_libraries(page_symbols PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
 # As a device builds it: without optimisation the compiler stores every constant that code reads.
 target_compile_options(page_symbols PRIVATE -Os)
+# A text token is no view into its token file, so a stored struct of tokens does not keep the file (the test
+# token_symbols).
+add_library(token_symbols OBJECT token_symbols.cpp)
+target_link_libraries(token_symbols PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+target_compile_options(token_symbols PRIVATE -Os)
 add_executable(encoded_image encoded_image.cpp)
 target_link_libraries(encoded_image PRIVATE cppreflectui::cppreflectui cppreflectui_warnings cppreflectui_test_data)
 add_test(NAME encoded_image COMMAND encoded_image A:${CMAKE_CURRENT_SOURCE_DIR}/ref/encoded_image.png)
@@ -1701,6 +1706,8 @@ if(Python3_FOUND)
                                       --budget ${CPPREFLECTUI_SYMBOL_BUDGET} $<TARGET_OBJECTS:image_symbols>)
   add_test(NAME page_symbols COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_symbols.py
                                      --absent kept_out $<TARGET_OBJECTS:page_symbols>)
+  add_test(NAME token_symbols COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_symbols.py
+                                      --absent kept_out $<TARGET_OBJECTS:token_symbols>)
   add_test(NAME symbols_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_symbols.py)
   add_test(NAME icons_names_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_icons_names.py)
   add_test(NAME scenario_report_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_scenario_report.py)

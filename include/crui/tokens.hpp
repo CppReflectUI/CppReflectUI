@@ -508,11 +508,15 @@ consteval std::int32_t read_token(read_as<std::int32_t>, const token_scope& root
   token_fail_in(root, v.text(), {"the font weight '", v.string(), "' is not a number, normal or bold."});
 }
 
+// A text of a token file as an object of its own. A view into the file would make a program that stores its
+// tokens store the whole file.
+consteval std::string_view kept_text(std::string_view text) { return {std::define_static_string(text), text.size()}; }
+
 consteval std::string_view read_token(read_as<std::string_view>, const token_scope&, json::value v) {
   // A font family may be a list of fallbacks: the first one is used.
-  if (v.is(json::kind::array)) return v.at(0).string();
+  if (v.is(json::kind::array)) return kept_text(v.at(0).string());
   if (v.is(json::kind::object)) return "custom";  // a strokeStyle written as an object
-  return v.string();
+  return kept_text(v.string());
 }
 
 consteval bezier read_token(read_as<bezier>, const token_scope& root, json::value v) {
@@ -680,7 +684,7 @@ consteval G fill_vendor(json::value object) {
   auto walk = object.members().begin();
   template for (constexpr auto m : std::define_static_array(std::meta::nonstatic_data_members_of(
                     ^^G, std::meta::access_context::unchecked()))) {
-    out.[:m:] = {json::value{(*walk).text}.string(), from_design_tokens{}};
+    out.[:m:] = {kept_text(json::value{(*walk).text}.string()), from_design_tokens{}};
     ++walk;
   }
   return out;
@@ -710,7 +714,7 @@ consteval void put_font_words(const token_scope& root, json::value words, typogr
     bool known = false;
     for (const word& w : {word{"characters", &typography_token::characters}, word{"extra_characters", &typography_token::extra_characters},
                           word{"icons", &typography_token::icons}})
-      if (w.key == m.key) out.*w.to = said.string(), known = true;
+      if (w.key == m.key) out.*w.to = kept_text(said.string()), known = true;
     if (!known)
       token_fail_in(root, m.text, {"a typography token has no '", m.key, "' in $extensions '", vendor_key,
                                    "'. It says which characters the font holds: \"characters\", \"extra_characters\" or \"icons\"."});
@@ -747,7 +751,7 @@ consteval G fill_tokens(json::value group, token_type inherited) {
     if constexpr (is_named(m, vendor_member)) {
       out.[:m:] = fill_vendor<M>(vendor_object(group));
     } else if constexpr (is_named(m, extends_member)) {
-      out.[:m:] = {group["$extends"].is(json::kind::string) ? group["$extends"].string() : std::string_view{}};
+      out.[:m:] = {group["$extends"].is(json::kind::string) ? kept_text(group["$extends"].string()) : std::string_view{}};
     } else {
       while (!token_member_used(root, *walk, inherited)) ++walk;
       const json::member member = *walk;
