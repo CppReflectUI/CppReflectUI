@@ -8,7 +8,7 @@ The sizes are esp-idf-size's (--sizes takes its raw JSON instead of running it).
 what is a region and its capacity, which object files make a screen or a shared part, and which
 symbols or objects belong to a library feature; docs/resources.md describes it. The tool writes
 resources.json and resources.md into --out. It fails instead of writing a report whose rows do not
-add up to the linker's own totals.
+add up to the linker's own totals, or whose parts of a row do not add up to the row.
 """
 import argparse
 import bisect
@@ -45,6 +45,15 @@ PERCENT = 100
 PERCENT_PLACES = 1
 HEX = 16
 JSON_INDENT = 2
+TOOL_ROWS = (MERGED_ROW, PADDING_ROW)  # made by the tool from no one object, so they have no parts
+OTHERS = "others"  # the one entry for the objects past the bound; an object's key has a ':'
+MAX_OBJECTS = 12   # of a row, in resources.json: a screen has fewer, and LVGL's row has hundreds
+MAX_SYMBOLS = 8    # of an object, in resources.json: what is worth a look in one object
+SYMBOL_LIMIT = 256       # characters of a symbol in resources.json: a mangled name can have thousands
+PAGE_ROWS = 5            # rows of a region whose parts resources.md lists, the largest
+PAGE_SYMBOLS = 3         # symbols of an object in a cell of resources.md
+PAGE_SYMBOL_LIMIT = 80   # characters of a symbol in resources.md, so that a cell stays readable
+ELLIPSIS = "..."
 
 
 class ReportError(Exception):
@@ -183,6 +192,52 @@ def attribute(sizes, port):
     return rows
 
 
+def row_objects(sizes, port):
+    """{(section, kind, row): objects}. Call after attribute, which refuses an object of no one row."""
+    found = collections.defaultdict(list)
+    for item in sizes.items:
+        found[(item.section, *owner(item, port))].append(item)
+    return found
+
+
+def cut(name, limit):
+    return name if len(name) <= limit else name[:limit - len(ELLIPSIS)] + ELLIPSIS
+
+
+def largest(held):
+    """(name, bytes) of what has bytes, the largest first, then by name."""
+    return sorted(((n, b) for n, b in held.items() if b), key=lambda r: (-r[1], r[0]))
+
+
+def object_part(key, bytes_, symbols):
+    """The symbols are the size tool's: aliases share bytes, so they need not add up to the object."""
+    return {"object": key, "bytes": bytes_,
+            "symbols": [{"symbol": cut(n, SYMBOL_LIMIT), "bytes": b} for n, b in largest(symbols)[:MAX_SYMBOLS]]}
+
+
+def row_parts(items):
+    """The objects of one row in one region, at most MAX_OBJECTS and one entry for the rest."""
+    sizes, symbols = collections.Counter(), collections.defaultdict(collections.Counter)
+    for item in items:
+        sizes[item.key] += item.size
+        symbols[item.key].update(item.symbols)
+    ordered = largest(sizes)
+    parts = [object_part(key, bytes_, symbols[key]) for key, bytes_ in ordered[:MAX_OBJECTS]]
+    rest = ordered[MAX_OBJECTS:]
+    if rest:
+        parts.append({"object": OTHERS, "bytes": sum(b for _, b in rest), "count": len(rest)})
+    return parts
+
+
+def check_parts(region_name, listed):
+    """The parts of every row that is made of objects add up to the row."""
+    for row in listed:
+        total = sum(p["bytes"] for p in row["parts"])
+        if row["name"] not in TOOL_ROWS and total != row["bytes"]:
+            raise ReportError(f"{region_name}: the parts of {row['name']} add up to {total}, "
+                              f"the row has {row['bytes']}")
+
+
 def check_totals(sizes):
     """The linker's own sum of each memory type agrees with its sections."""
     for name, kind in sizes.memory.items():
@@ -229,7 +284,16 @@ def subtotals(listed):
     return dict(held)
 
 
-def region_report(region, sizes, rows):
+def with_parts(region, listed, objects):
+    """Each row with its parts. A row of the tool's own has none."""
+    inside = collections.defaultdict(list)
+    for (section, kind, name), items in objects.items():
+        if section in region["sections"]:
+            inside[(kind, name)] += items
+    return [row | {"parts": row_parts(inside.get((row["kind"], row["name"]), []))} for row in listed]
+
+
+def region_report(region, sizes, rows, objects):
     used = sum(sizes.sections.get(s, 0) for s in region["sections"])
     listed = region_rows(region, rows)
     total = sum(r["bytes"] for r in listed)
@@ -238,6 +302,8 @@ def region_report(region, sizes, rows):
     if region.get("equals") == "image_size" and used != sizes.image_size:
         raise ReportError(f"{region['name']}: {used} is not the image size {sizes.image_size}")
     capacity = capacity_of(region, sizes)
+    listed = with_parts(region, listed, objects)
+    check_parts(region["name"], listed)
     return {"name": region["name"], "used": used, "capacity": capacity, "percent": percent(used, capacity),
             "source": region["source"], "subtotals": subtotals(listed), "rows": listed}
 
@@ -274,7 +340,8 @@ def build_report(sizes, port, map_text):
     check_totals(sizes)
     check_listed(sizes, port["regions"])
     rows = attribute(sizes, port | {"excess": merged_excess(map_text)})
-    return {"regions": [region_report(r, sizes, rows) for r in port["regions"]],
+    objects = row_objects(sizes, port)
+    return {"regions": [region_report(r, sizes, rows, objects) for r in port["regions"]],
             "features": feature_report(sizes, port)}
 
 
@@ -324,6 +391,35 @@ def feature_section(report):
             + table(["Feature", *names], lines))
 
 
+def code(name):
+    """A symbol in a code span of a table cell: no control character, backtick or bare bar."""
+    plain = "".join(c for c in name if c.isprintable() and c != "`")
+    return "`" + cut(plain, PAGE_SYMBOL_LIMIT).replace("|", "\\|") + "`"
+
+
+def part_line(row_name, part):
+    if part["object"] == OTHERS:
+        return [row_name, f"{OTHERS} ({part['count']} objects)", part["bytes"], ""]
+    symbols = [f"{code(s['symbol'])} {s['bytes']}" for s in part["symbols"][:PAGE_SYMBOLS]]
+    return [row_name, part["object"], part["bytes"], "<br>".join(symbols)]
+
+
+def parts_details(region):
+    held = sorted((r for r in region["rows"] if r["parts"]), key=lambda r: (-r["bytes"], r["name"]))
+    lines = [part_line(r["name"], part) for r in held[:PAGE_ROWS] for part in r["parts"]]
+    return (f"<details>\n<summary>{region['name']}</summary>\n\n"
+            + table(["Row", "Object", "Bytes", "Largest symbols"], lines) + "\n</details>\n")
+
+
+def parts_section(report):
+    return "\n".join([
+        "## Parts of the largest rows\n",
+        f"The object files of the {PAGE_ROWS} largest rows of each region, and the largest symbols of each. "
+        "Symbols may share bytes, so they need not add up to their object. resources.json has every row.\n",
+        *[parts_details(r) for r in report["regions"] if any(row["parts"] for row in r["rows"])],
+    ])
+
+
 def markdown(report):
     tools = ", ".join(f"{name} {value}" for name, value in report["toolchain"].items() if value)
     capacity = [[r["name"], r["used"], r["capacity"], r["percent"], r["source"]] for r in report["regions"]]
@@ -336,6 +432,7 @@ def markdown(report):
         capacity_chart(report["regions"]),
         *[region_section(r) for r in report["regions"]],
         feature_section(report),
+        parts_section(report),
     ]
     return "\n".join(parts)
 
