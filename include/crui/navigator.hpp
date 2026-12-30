@@ -49,6 +49,8 @@
 //     out of the depth of the strip.
 //   - On the home screen there is nothing to go back to: the gesture calls `.on_back_at_home`, and
 //     without one the strip is out of the way and the home page gets the presses there.
+//   - A screen that is left another way says `.no_back_swipe = true` in its arm: the gesture does
+//     nothing while it is the current one, the strip still takes the press, and nav.back() goes back.
 //
 // Cleaning up
 //
@@ -311,6 +313,7 @@ struct navigator_options {
 // What a navigator's crui::shown knows at compile time beside its shown_plan.
 struct navigated_plan {
   void (*const* left_hooks)();                               // .on_left of each arm with a tree of its own file, or null
+  const bool* no_back_swipe;                                 // .no_back_swipe of each arm
   void (*mark)(const void* source, unsigned char* marks);    // marks the arm of each screen in the history
   bool (*at_home)(const void* source);
   void (*back)(const void* source);
@@ -377,6 +380,7 @@ inline void navigated_run(deferred_node& d) {
 inline void strip_swiped_cb(lv_event_t* e) {
   auto& c = *static_cast<navigated_core*>(lv_event_get_user_data(e));
   if (lv_indev_get_gesture_dir(lv_indev_active()) != c.history->gesture.edge.away) return;
+  if (const std::size_t arm = c.plan->arm_now(c.plan->source); arm < c.plan->arms && c.history->no_back_swipe[arm]) return;
   if (!c.history->at_home(c.plan->source))
     c.history->back(c.plan->source);
   else if (c.history->on_back_at_home != nullptr)
@@ -441,7 +445,11 @@ struct navigated_node : shown_node<S, Arms...> {
     static constexpr std::array<void (*)(), pages::arm_count> left_hooks = []<std::size_t... K>(std::index_sequence<K...>) {
       return std::array<void (*)(), pages::arm_count>{pages::template arm<K, Tree, Path...>().options.on_left...};
     }(std::make_index_sequence<pages::arm_count>{});
+    static constexpr std::array<bool, pages::arm_count> no_back_swipe = []<std::size_t... K>(std::index_sequence<K...>) {
+      return std::array<bool, pages::arm_count>{pages::template arm<K, Tree, Path...>().options.no_back_swipe...};
+    }(std::make_index_sequence<pages::arm_count>{});
     static constexpr navigated_plan plan{left_hooks.data(),
+                                         no_back_swipe.data(),
                                          &mark<Tree, Path...>,
                                          &at_home,
                                          &go_back,

@@ -77,6 +77,8 @@ The strip along that edge belongs to the library and lies over every page, insid
 
 On the home screen nothing is before. The gesture calls `.on_back_at_home` there; without that handler the strip is gone while the home screen stands, and the home page gets the presses at its edge.
 
+A screen that is left another way says so in its arm: `crui::is<screen::menu>(menu, {.no_back_swipe = true})`. While it is the current screen the gesture does nothing, also while its page still slides in. The strip takes the press there as on every other screen, so the edge behaves the same everywhere, and `nav.back()` still goes back. The watch's applications come up with the gesture from the home screen; over them the same swipe would send them away again, so they say it and are left downward.
+
 Leave `.back` out, and the build stops:
 
 <!-- message: navigator_no_back -->
@@ -124,7 +126,7 @@ A handler, an effect or an `.on_left` may navigate while a change is being told.
 - no gesture goes back (`navigator_no_back`, `navigator_no_options`), or its edge is none of the four (`navigator_unknown_edge`) or has no depth (`navigator_no_depth`);
 - the home screen of a constant navigator is no enumerator (`navigator_home_no_screen`);
 - a property is bound to the navigator itself (`navigator_bound`);
-- `.on_left` in a `crui::shown` of a state, which has no history (`shown_on_left_state`).
+- `.on_left` or `.no_back_swipe` in a `crui::shown` of a state, which has no history and no way back (`shown_on_left_state`, `shown_no_back_swipe_state`).
 
 It does not check that something on the screen opens each screen: a handler's body is not visible to it. A [scenario](scenarios.md) that visits every screen shows that.
 

@@ -95,4 +95,24 @@ crui::task<> open_and_leave(crui::scenario& s, stage on) {
   s.done();
 }
 
+// The swipe that brought the applications, made again: over them it means nothing, at rest and
+// while they still come up. They are left the way they came, downward.
+crui::task<> a_second_swipe_up_changes_nothing(crui::scenario& s, stage on) {
+  co_await open_the_launcher(s, on);
+  const picture at_first = picture_of(on);
+  s.step("Swipe up from the bottom edge again");
+  co_await pull_up(on);
+  s.expect("The watch still shows the applications", nav.current() == screen::applications);
+  s.expect("The screen looks as it did before", same(picture_of(on), at_first));
+  s.step("Swipe down from the top edge");
+  co_await pull_down(on);
+  s.expect("The face is back", nav.current() == screen::home && shows(on, date.get()));
+  s.step("Swipe up from the bottom edge, and again while the applications come up");
+  co_await pull_up(on, sliding);
+  co_await pull_up(on);
+  s.expect("The watch shows the applications", nav.current() == screen::applications);
+  s.expect("The face is gone", !shows(on, date.get()));
+  s.done();
+}
+
 }  // namespace watch::scenarios

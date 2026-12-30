@@ -11,12 +11,13 @@
       {"id": "launcher.flick", "kind": "use", "says": "A flick carries the grid two applications on", "scenarios": ["launcher_flick"]},
       {"id": "launcher.follows", "kind": "use", "says": "The grid stays under the finger that drags it", "scenarios": ["launcher_resting_finger", "launcher_follows_finger"]},
       {"id": "launcher.press", "kind": "use", "says": "A press of the bezel opens the application at the centre", "scenarios": ["launcher_open_and_leave"]},
-      {"id": "launcher.leave", "kind": "use", "says": "A swipe down from the top edge goes back to the face", "scenarios": ["launcher_open_and_leave"]},
+      {"id": "launcher.leave", "kind": "use", "says": "A swipe down from the top edge goes back to the face", "scenarios": ["launcher_open_and_leave", "launcher_second_swipe"]},
       {"id": "launcher.tile_edge", "kind": "edge", "says": "A tap on the edge of a tile counts for that tile", "scenarios": ["launcher_choice"]},
       {"id": "launcher.outside", "kind": "edge", "says": "A finger at the top edge, outside the grid, moves nothing", "scenarios": ["launcher_pull"]},
       {"id": "launcher.resting", "kind": "edge", "says": "A finger that rests on a tile moves and opens nothing", "scenarios": ["launcher_resting_finger"]},
       {"id": "launcher.turns", "kind": "edge", "says": "A drag that turns goes the way of the finger, not to a side", "scenarios": ["launcher_finger_way"]},
-      {"id": "launcher.memory", "kind": "edge", "says": "Dragging the grid again and again uses no more memory", "scenarios": ["launcher_memory"]}
+      {"id": "launcher.memory", "kind": "edge", "says": "Dragging the grid again and again uses no more memory", "scenarios": ["launcher_memory"]},
+      {"id": "launcher.again", "kind": "edge", "says": "A second swipe up from the bottom edge leaves the applications as they are", "scenarios": ["launcher_second_swipe"]}
     ]},
     {"id": "face", "title": "The watch face", "tells": "The face shows the time, the date, the weather, the battery and the steps. Swipes and the bezel reach what lies beside it.", "cases": [
       {"id": "face.quick_settings", "kind": "use", "says": "The quick settings come over the face and leave again", "scenarios": ["face_quick_settings"]},
@@ -133,6 +134,7 @@
     {"name": "launcher_finger_way", "title": "The grid goes the way of the finger", "verifies": ["launcher.turns"], "board": true},
     {"name": "launcher_tap", "title": "A tap brings a tile to the centre", "verifies": ["launcher.tap"], "board": true},
     {"name": "launcher_memory", "title": "Dragging keeps no memory", "verifies": ["launcher.memory"], "board": true},
+    {"name": "launcher_second_swipe", "title": "A second swipe up changes nothing", "verifies": ["launcher.again", "launcher.leave"], "board": true},
     {"name": "face_quick_settings", "title": "The quick settings come over the face and leave", "verifies": ["face.quick_settings"], "board": true},
     {"name": "face_bezel_quick_settings", "title": "The bezel reaches the tiles", "verifies": ["face.bezel_on_tiles"], "board": true},
     {"name": "face_torch", "title": "The torch opens from its tile and goes out", "verifies": ["face.torch"], "board": true},

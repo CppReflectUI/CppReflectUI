@@ -57,6 +57,9 @@ struct features {
     static constexpr crui::edge_case memory{
       .says = "Dragging the grid again and again uses no more memory"
     };
+    static constexpr crui::edge_case again{
+      .says = "A second swipe up from the bottom edge leaves the applications as they are"
+    };
   };
   struct face {
     static constexpr crui::feature about{
@@ -339,6 +342,7 @@ crui::task<> the_grid_follows_the_finger(crui::scenario&, stage);
 crui::task<> the_grid_goes_the_way_of_the_finger(crui::scenario&, stage);
 crui::task<> a_tap_brings_a_tile_to_the_centre(crui::scenario&, stage);
 crui::task<> dragging_keeps_no_memory(crui::scenario&, stage);
+crui::task<> a_second_swipe_up_changes_nothing(crui::scenario&, stage);
 
 // The watch face (face.cpp).
 crui::task<> the_quick_settings(crui::scenario&, stage);
@@ -475,6 +479,9 @@ struct journeys {
   static constexpr crui::journey<&scenarios::dragging_keeps_no_memory, the::memory> launcher_memory{
     .title = "Dragging keeps no memory"
   };
+  static constexpr crui::journey<
+    &scenarios::a_second_swipe_up_changes_nothing, the::again, the::leave>
+    launcher_second_swipe{.title = "A second swipe up changes nothing"};
 
   static constexpr crui::journey<&scenarios::the_quick_settings, features::face::quick_settings>
     face_quick_settings{.title = "The quick settings come over the face and leave"};
