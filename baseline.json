@@ -10,10 +10,9 @@
   "value": 45967521398
  },
  "esp32s3_flash": {
-  "accepted": "The watch builds with page memory, its page blocks static in the external RAM (#514); the map's index and tile rooms became static storage, about 1.1 MB that was heap at start (#515); owner accepted 2026-12-26",
-  "commit": "a0bc6d08baa51c8357bbc7a568ed9809ca4d04b7",
-  "date": "2026-12-26",
-  "value": 2831885
+  "commit": "a9af6e01d497bbc9fdbc07ac61f10677c9b33312",
+  "date": "2026-12-30",
+  "value": 2772193
  },
  "esp32s3_psram": {
   "accepted": "The watch builds with page memory, its page blocks static in the external RAM (#514); the map's index and tile rooms became static storage, about 1.1 MB that was heap at start (#515); owner accepted 2026-12-26",
