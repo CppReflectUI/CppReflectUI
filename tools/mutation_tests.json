@@ -280,8 +280,8 @@
       "targets": "task app_loop"
     },
     "include/crui/detail/theme_styles.hpp": {
-      "tests": "^theme$|^signal$|^theme_restyle$|^theme_follow$",
-      "targets": "theme signal theme_restyle theme_follow"
+      "tests": "^theme$|^theme_held$|^signal$|^theme_restyle$|^theme_follow$",
+      "targets": "theme theme_held signal theme_restyle theme_follow"
     },
     "include/crui/detail/ttf.hpp": {
       "tests": "^font$",
@@ -392,8 +392,8 @@
       "targets": "task app_loop gesture"
     },
     "include/crui/theme.hpp": {
-      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_follow$|^theme_restyle$|^contrast_themes$|^touch_size$|^glyphs$|fail_glyphs_statement|^fail_contrast_statement_in_theme$|^fail_touch_statement_in_theme$",
-      "targets": "look start_style style_selectors signal mode_look theme theme_follow theme_restyle contrast_themes touch_size glyphs"
+      "tests": "^look$|^start_style$|^style_selectors$|^signal$|^fail_theme_bound_font$|^fail_theme_needs_token$|^fail_theme_not_a_value$|^fail_theme_on_in_part_slot$|^mode_look$|^theme$|^theme_held$|^theme_follow$|^theme_restyle$|^contrast_themes$|^touch_size$|^glyphs$|fail_glyphs_statement|^fail_contrast_statement_in_theme$|^fail_touch_statement_in_theme$",
+      "targets": "look start_style style_selectors signal mode_look theme theme_held theme_follow theme_restyle contrast_themes touch_size glyphs"
     },
     "include/crui/token_types.hpp": {
       "tests": "^tokens$|^concepts$|^glyphs$|^fail_glyphs_icon$",

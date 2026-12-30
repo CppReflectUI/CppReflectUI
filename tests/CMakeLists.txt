@@ -388,6 +388,7 @@ cppreflectui_test(glyphs)
 target_sources(glyphs PRIVATE glyphs_font.cpp)
 target_link_libraries(glyphs PRIVATE cppreflectui_test_data)
 cppreflectui_test(theme)
+cppreflectui_test(theme_held)
 # One theme's styles take the place of another's in the widgets that exist.
 cppreflectui_test(theme_restyle)
 # A display that follows a state: Signal's day and dark, with the pictures of both, and two themes of different shapes.
