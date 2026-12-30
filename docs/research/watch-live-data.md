@@ -276,3 +276,23 @@ Marks: `measured` on the board (Waveshare ESP32-S3-Touch-AMOLED-1.75, ESP-IDF 6.
 - LVGL's heap peaked at 52 KB of the 500 KB the board gives it (110 KB and four pools of 96 KB), over the face, the launcher and the map. `measured` (`lv_mem_monitor`).
 - The main task used 5.5 KB of its 16 KB stack in that run. `measured` (`uxTaskGetSystemState`).
 
+
+## Frames under a finger, 2026-12-30
+
+Marks: `measured` on the board (Waveshare ESP32-S3-Touch-AMOLED-1.75, ESP-IDF 6.3) with the test image and the journey `motion_follows`: a driven finger, the frames the panel was handed, counted between the first and the last frame of each motion. Two runs of each image gave the same numbers.
+
+| Motion | Frames a second | Frames | Mark |
+|---|---|---|---|
+| A page slides sideways, redrawn by LVGL (main of that day) | 21 | 6 | `measured` |
+| A page slides sideways as pictures (pull request 542) | 52 | 14 | `measured` |
+| The applications come up from the bottom edge, as pictures | 54 | 14 | `measured` |
+| The grid of applications follows a drag | 28 to 32 | 23 to 26 | `measured` |
+| The map of nine tiles follows a drag | 18 | 7 | `measured` |
+
+- The first frame of a slide comes 97 ms after the swipe when LVGL redraws the pages, and 150 to 161 ms after it when two pictures are taken first.
+- The pages did not slide as pictures on the watch although `display.slide_with` was set: a hidden pairing screen, the strip of the top edge and the navigator's strip for the way back stood beside the pages, and the rule counted widgets. Nothing said so. A print of the rule's inputs on the board (`usable 1 top 0 sys 0`, each level `3 (1 hidden)`) named it in one run.
+- LVGL's period of 33 ms (`LV_DEF_REFR_PERIOD`, which nothing sets) is not the limit: the same image with 16 ms gave the same numbers. Sending a whole frame takes about 15 ms and never holds the drawing back. The grid and the map are limited by drawing: 33.9 ms between frames of the grid (215 changed lines), 46 to 54 ms for the map.
+- A counter that divides the frames by the whole time of the gesture, with the wait before the first frame in it, said 18, 30 and 17: it errs low, and most for a short motion.
+- The first frame of the applications coming up comes 185 ms after the swipe (two runs: 185 and 186 ms).
+- A check for the fallback, `measured` on the desk and on the board: the journey expects `display.pictures_shown()` to rise in each page change. With the navigator's strip made visible again it fails on the desk (12 passed, 1 failed), and it passes on the board (16 passed, twice). A display of a plain frame lays the pictures into its frame (pull request 546), so the desk takes the same path.
+- Not measured: the quick settings coming down from the top edge, which take the same path.

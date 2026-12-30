@@ -187,6 +187,17 @@ struct features {
       .says = "The word on a filled button stays readable, also under a finger"
     };
   };
+  struct motion {
+    static constexpr crui::feature about{
+      .title = "How the watch moves",
+      .tells =
+        "What is under a finger follows it, and the device says how many frames it drew meanwhile.",
+      .chapter = crui::no_chapter<"a measure of the device, and nothing the wearer does">
+    };
+    static constexpr crui::use_case follows{
+      .says = "A page, the grid of applications and the map move with the finger"
+    };
+  };
   struct music {
     static constexpr crui::feature about{
       .title = "The player",
@@ -389,6 +400,8 @@ crui::task<> the_way_back_past_a_message(crui::scenario&, stage);
 crui::task<> a_long_message_is_read(crui::scenario&, stage);
 crui::task<> the_torch_under_a_message(crui::scenario&, stage);
 
+// How the watch moves (motion.cpp).
+crui::task<> what_moves_under_a_finger(crui::scenario&, stage);
 // The filled buttons (buttons.cpp).
 crui::task<> the_word_under_a_finger(crui::scenario&, stage);
 
@@ -567,6 +580,8 @@ struct journeys {
     message_over_torch{.title = "A message over the torch"};
   static constexpr crui::journey<&scenarios::the_word_under_a_finger, features::buttons::readable>
     button_readable{.title = "The word on a filled button stays readable"};
+  static constexpr crui::journey<&scenarios::what_moves_under_a_finger, features::motion::follows>
+    motion_follows{.title = "What moves under a finger"};
   static constexpr crui::journey<&scenarios::pause_and_next, features::music::pause_and_next>
     music_pause_and_next{.title = "The wearer pauses, goes on and takes the next track"};
   static constexpr crui::journey<&scenarios::previous, features::music::previous> music_previous{

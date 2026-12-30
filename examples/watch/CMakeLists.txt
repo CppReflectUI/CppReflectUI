@@ -24,7 +24,7 @@ add_test(NAME example_watch COMMAND watch WORKING_DIRECTORY ${CMAKE_CURRENT_BINA
 # scenario_runs/<name>.log, which CI makes into the report of the job.
 add_executable(watch_scenarios scenarios/main.cpp scenarios/all.cpp scenarios/stage.cpp scenarios/face.cpp scenarios/launcher.cpp
                scenarios/launcher_finger.cpp scenarios/map.cpp scenarios/map_fingers.cpp scenarios/route.cpp
-               scenarios/messages.cpp scenarios/buttons.cpp
+               scenarios/messages.cpp scenarios/buttons.cpp scenarios/motion.cpp
                scenarios/music.cpp scenarios/running.cpp scenarios/agenda.cpp scenarios/wifi.cpp scenarios/rest.cpp
                scenarios/settings.cpp scenarios/restart.cpp scenarios/calls.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
@@ -208,6 +208,9 @@ target_link_libraries(watch_calendar PRIVATE cppreflectui::cppreflectui)
 add_executable(board_tile_store ${port}/watch/tests/tile_store.cpp ${port}/watch/main/tile_store.cpp)
 target_include_directories(board_tile_store PRIVATE ${port}/watch/main ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(board_tile_store PRIVATE cxx_std_26)
+add_executable(board_hardware_file ${port}/watch/tests/hardware_file.cpp)
+target_include_directories(board_hardware_file PRIVATE ${port}/watch/main)
+target_compile_features(board_hardware_file PRIVATE cxx_std_26)
 add_executable(board_card_sector ${port}/board/tests/card_sector.cpp)
 target_include_directories(board_card_sector PRIVATE ${port}/board)
 # The music of the card: what an MP3 file says of itself, and the ring and the playlist's rules.
@@ -227,7 +230,7 @@ target_compile_features(board_drawable PRIVATE cxx_std_26)
 add_executable(board_ical ${port}/watch/tests/ical.cpp ${port}/watch/main/ical.cpp)
 target_include_directories(board_ical PRIVATE ${port}/watch/main)
 target_compile_features(board_ical PRIVATE cxx_std_26)
-foreach(check board_link_text watch_calendar board_ical board_local_clock board_place_text board_forecast board_png_rows watch_letters watch_tiles board_card_sector board_touch_report board_tile_store board_mp3_file board_song_stream board_told_song board_drawable board_joining board_networks watch_typed board_power_state board_asked_again board_day_steps watch_route watch_guidance board_route_answer watch_guidance_words board_wrist_seen board_panel_parts)
+foreach(check board_link_text watch_calendar board_ical board_local_clock board_place_text board_forecast board_png_rows watch_letters watch_tiles board_card_sector board_touch_report board_tile_store board_hardware_file board_mp3_file board_song_stream board_told_song board_drawable board_joining board_networks watch_typed board_power_state board_asked_again board_day_steps watch_route watch_guidance board_route_answer watch_guidance_words board_wrist_seen board_panel_parts)
   target_link_libraries(${check} PRIVATE cppreflectui_warnings)
   add_test(NAME ${check} COMMAND ${check})
 endforeach()
