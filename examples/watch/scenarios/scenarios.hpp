@@ -39,6 +39,9 @@ struct stage {
   // The platform's part: the bytes of the pixels the screen shows now, as its panel got them; empty before
   // the first frame. They stand until the application's next step.
   std::span<const std::byte> (*shown)();
+  // The platform's part: how many frames its panel was handed since the start. Left out on a host, whose
+  // clock is moved in steps: a count there says nothing about time.
+  long long (*frames)() = nullptr;
 };
 
 // The watch as every scenario meets it: started on `screen`, with the sample messages, weather, day and
@@ -91,6 +94,9 @@ struct stroke {
   int pace             = fast;
   int moves            = swipe_reads;
   crui::duration after = settled;
+  // Called after each move of the finger with `told`, by a journey that watches the screen meanwhile.
+  void (*each_move)(void*) = nullptr;
+  void* told               = nullptr;
 };
 
 crui::task<> drag(stage on, stroke how);

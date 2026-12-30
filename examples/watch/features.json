@@ -65,6 +65,9 @@
     {"id": "buttons", "title": "The filled buttons", "tells": "The small applications share one filled button.", "no_chapter": "a look that several screens share, and nothing the wearer does", "cases": [
       {"id": "buttons.readable", "kind": "use", "says": "The word on a filled button stays readable, also under a finger", "scenarios": ["button_readable"]}
     ]},
+    {"id": "motion", "title": "How the watch moves", "tells": "What is under a finger follows it, and the device says how many frames it drew meanwhile.", "no_chapter": "a measure of the device, and nothing the wearer does", "cases": [
+      {"id": "motion.follows", "kind": "use", "says": "A page, the grid of applications and the map move with the finger", "scenarios": ["motion_follows"]}
+    ]},
     {"id": "music", "title": "The player", "tells": "The player plays the songs of the card. Swipes change the track, and the bezel is the volume.", "cases": [
       {"id": "music.pause_and_next", "kind": "use", "says": "The wearer pauses, goes on and takes the next track", "scenarios": ["music_pause_and_next"]},
       {"id": "music.previous", "kind": "use", "says": "A swipe to the right is the track before", "scenarios": ["music_previous"]},
@@ -171,6 +174,7 @@
     {"name": "message_long", "title": "A message longer than the screen", "verifies": ["messages.long_one"], "board": true},
     {"name": "message_over_torch", "title": "A message over the torch", "verifies": ["messages.over_torch"], "board": true},
     {"name": "button_readable", "title": "The word on a filled button stays readable", "verifies": ["buttons.readable"], "board": true},
+    {"name": "motion_follows", "title": "What moves under a finger", "verifies": ["motion.follows"], "board": true},
     {"name": "music_pause_and_next", "title": "The wearer pauses, goes on and takes the next track", "verifies": ["music.pause_and_next"], "board": true},
     {"name": "music_previous", "title": "A swipe to the right is the track before", "verifies": ["music.previous"], "board": true},
     {"name": "music_volume", "title": "The bezel is the volume, and the ring shows it", "verifies": ["music.volume"], "board": true},

@@ -78,6 +78,7 @@ crui::task<> drag(stage on, stroke how) {
        how.from.y + how.down_by * done * a_way_a_read}
     );
     co_await crui::sleep(a_move);
+    if (how.each_move != nullptr) how.each_move(how.told);
   }
   on.finger.release();
   co_await crui::sleep(how.after);
