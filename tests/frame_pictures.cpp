@@ -29,7 +29,7 @@ constexpr std::int32_t far_y = height - near;
 constexpr std::int32_t mid_x = width / 2;
 constexpr std::int32_t mid_y = height / 2;
 
-enum class step { one, two, above };
+enum class step { one, two, upper, lower };
 constinit crui::state<step> current{step::one};
 
 constexpr lv_color_t red{.blue = 40, .green = 40, .red = 220};
@@ -41,7 +41,8 @@ constexpr auto page_of_color() {
 }
 constexpr auto page_one = page_of_color<red>();
 constexpr auto page_two = page_of_color<green>();
-constexpr auto page_above = page_of_color<green>();
+constexpr auto page_upper = page_of_color<red>();
+constexpr auto page_lower = page_of_color<green>();
 
 constexpr auto from_right = crui::transition({.x = {width * px, 0 * px}}, slide_ms * ms);
 constexpr auto to_left = crui::transition({.x = {0 * px, -width * px}}, slide_ms * ms);
@@ -53,8 +54,9 @@ constexpr auto to_below = crui::transition({.y = {0 * px, height * px}}, slide_m
 constexpr auto pages = crui::group(
     {.size = {width * px, height * px}},
     crui::shown(current, {.enter = from_right, .leave = to_left, .enter_back = from_left, .leave_back = to_right},
-                crui::is<step::one>(page_one, {.leave = to_below}), crui::is<step::two>(page_two),
-                crui::is<step::above>(page_above, {.enter = from_above})));
+                crui::is<step::one>(page_one), crui::is<step::two>(page_two),
+                crui::is<step::upper>(page_upper, {.leave = to_below}),
+                crui::is<step::lower>(page_lower, {.enter = from_above})));
 
 constinit crui::frame<width, height> frame;
 crui::pictures<width, height, 2> room;
@@ -79,21 +81,32 @@ unsigned pixel_at(std::int32_t x, std::int32_t y) {
   return std::to_integer<unsigned>(bytes[at]) << 8 | std::to_integer<unsigned>(bytes[at + 1]);
 }
 
-// The colors of the two pages in the frame, read while each stands.
+// The colors of the two pages in the frame, read while each stands, and of the screen with no page on it.
 struct colors {
   unsigned one;
   unsigned two;
+  unsigned screen;
 };
 
-// Steps until the frame shows `first` near its first edge and `last` near its last, along x or along y. On the way
-// the frame shows the two pages and nothing else: not the screen under them, which LVGL draws when something was
-// marked as the slide began.
-bool comes_in_sight(crui::application& app, bool along_x, unsigned first, unsigned last) {
+// Whether the middle row and the middle column of the frame show the two pages and nothing else: two pages that
+// slide along one line cover the screen between them, so anything else is the screen under them, which LVGL
+// draws when something was marked as the slide began, or a page that stands where it should not.
+bool shows_only(colors page) {
+  for (std::int32_t x = 0; x < width; ++x)
+    if (const unsigned here = pixel_at(x, mid_y); here != page.one && here != page.two) return false;
+  for (std::int32_t y = 0; y < height; ++y)
+    if (const unsigned here = pixel_at(mid_x, y); here != page.one && here != page.two) return false;
+  return true;
+}
+
+// Steps until the frame shows `first` near its first edge and `last` near its last, along x or along y. Each
+// frame on the way shows the two pages and nothing else.
+bool comes_in_sight(crui::application& app, bool along_x, unsigned first, unsigned last, colors page) {
   for (int i = 0; i < steps_past_a_slide; ++i) {
     run(app, 1);
+    check(shows_only(page));
     const unsigned at_first = along_x ? pixel_at(near, mid_y) : pixel_at(mid_x, near);
     const unsigned at_last = along_x ? pixel_at(far_x, mid_y) : pixel_at(mid_x, far_y);
-    check((at_first == first || at_first == last) && (at_last == first || at_last == last));
     if (at_first == first && at_last == last) return true;
   }
   return false;
@@ -101,16 +114,18 @@ bool comes_in_sight(crui::application& app, bool along_x, unsigned first, unsign
 
 colors without_room_lvgl_draws_the_slide(crui::application& app, crui::display& display) {
   check(!display.slides_pictures());
+  run(app, steps_into_a_slide);
+  const unsigned screen = pixel_at(mid_x, mid_y);
   auto w = crui::mount<pages>(display.screen());
   run(app, steps_past_a_slide);
   const unsigned one = pixel_at(mid_x, mid_y);
   current = step::two;
   run(app, steps_past_a_slide);
   const unsigned two = pixel_at(mid_x, mid_y);
-  check(display.pictures_shown() == 0 && one != two);
+  check(display.pictures_shown() == 0 && one != two && screen != one && screen != two);
   current = step::one;
   run(app, steps_past_a_slide);
-  return {one, two};
+  return {one, two, screen};
 }
 
 void a_slide_to_the_side_is_laid_into_the_frame(crui::application& app, crui::display& display, colors page) {
@@ -121,7 +136,7 @@ void a_slide_to_the_side_is_laid_into_the_frame(crui::application& app, crui::di
   // The page that leaves stands partly past the left edge, the page that enters partly past the right one.
   const int whole_before = told_whole;
   current = step::two;
-  check(comes_in_sight(app, true, page.one, page.two));
+  check(comes_in_sight(app, true, page.one, page.two, page));
   const unsigned shown_in_the_slide = display.pictures_shown();
   check(shown_in_the_slide > 0 && told_whole > whole_before);  // each screen of pictures is a whole frame for the panel
   run(app, steps_past_a_slide);
@@ -137,7 +152,7 @@ void a_slide_to_the_side_is_laid_into_the_frame(crui::application& app, crui::di
   // The way back comes from the left, also when LVGL still had something to draw as it began.
   lv_obj_invalidate(w.root().raw());
   current = step::one;
-  check(comes_in_sight(app, true, page.one, page.two));
+  check(comes_in_sight(app, true, page.one, page.two, page));
   check(display.pictures_shown() > shown_after);
   run(app, steps_past_a_slide);
   check(pixel_at(near, mid_y) == page.one && pixel_at(far_x, mid_y) == page.one);
@@ -148,12 +163,70 @@ void a_slide_from_above_is_laid_into_the_frame(crui::application& app, crui::dis
   run(app, steps_past_a_slide);
   const unsigned before = display.pictures_shown();
 
+  current = step::upper;
+  run(app, steps_past_a_slide);
+  const unsigned before_the_slide_down = display.pictures_shown();
+  check(before_the_slide_down > before && pixel_at(mid_x, mid_y) == page.one);
+
   // The page that enters stands partly past the top edge, the page that leaves partly past the bottom one.
-  current = step::above;
-  check(comes_in_sight(app, false, page.two, page.one));
-  check(display.pictures_shown() > before);
+  current = step::lower;
+  check(comes_in_sight(app, false, page.two, page.one, page));
+  check(display.pictures_shown() > before_the_slide_down);
   run(app, steps_past_a_slide);
   check(pixel_at(mid_x, near) == page.two && pixel_at(mid_x, far_y) == page.two);
+  current = step::one;
+  run(app, steps_past_a_slide);
+}
+
+// A page asked for again while it leaves: both pages turn round where they stand, so each frame to the end shows
+// the two pages and nothing else. It holds for a slide LVGL draws and for one laid as pictures alike.
+void a_slide_that_turns_round_shows_only_the_pages(crui::application& app, crui::display& display, colors page) {
+  auto w = crui::mount<pages>(display.screen());
+  run(app, steps_past_a_slide);
+
+  current = step::two;
+  check(comes_in_sight(app, true, page.one, page.two, page));
+  const unsigned shown_before_the_turn = display.pictures_shown();
+  current = step::one;
+  for (int i = 0; i < steps_past_a_slide; ++i) run(app, 1), check(shows_only(page));
+  check((display.pictures_shown() > shown_before_the_turn) == display.slides_pictures());
+  check(pixel_at(near, mid_y) == page.one && pixel_at(far_x, mid_y) == page.one);
+
+  // The slide is over: LVGL draws again and no picture is laid.
+  const unsigned shown_after = display.pictures_shown();
+  const int told_after = told;
+  lv_obj_invalidate(w.root().raw());
+  run(app, steps_into_a_slide);
+  check(told > told_after && display.pictures_shown() == shown_after);
+}
+
+void a_tree_that_ends_in_a_slide_gives_the_frame_back(crui::application& app, crui::display& display, colors page) {
+  unsigned shown_at_the_end = 0;
+  {
+    auto w = crui::mount<pages>(display.screen());
+    run(app, steps_past_a_slide);
+    current = step::two;
+    check(comes_in_sight(app, true, page.one, page.two, page));
+    shown_at_the_end = display.pictures_shown();
+  }
+
+  // The pages are gone: the frame shows the screen, no picture is laid, and a mark reaches the panel.
+  run(app, steps_past_a_slide);
+  check(display.pictures_shown() == shown_at_the_end);
+  check(pixel_at(mid_x, mid_y) == page.screen);
+  const int told_after = told;
+  lv_obj_invalidate(display.screen().raw());
+  run(app, steps_into_a_slide);
+  check(told > told_after && display.pictures_shown() == shown_at_the_end);
+
+  // The next tree slides as the first did.
+  current = step::one;
+  auto again = crui::mount<pages>(display.screen());
+  run(app, steps_past_a_slide);
+  current = step::two;
+  check(comes_in_sight(app, true, page.one, page.two, page));
+  check(display.pictures_shown() > shown_at_the_end);
+  run(app, steps_past_a_slide);
   current = step::one;
   run(app, steps_past_a_slide);
 }
@@ -165,8 +238,11 @@ int main() {
   crui::display display{app, frame, &changed};
 
   const colors page = without_room_lvgl_draws_the_slide(app, display);
+  a_slide_that_turns_round_shows_only_the_pages(app, display, page);
   display.slide_with(room);
   a_slide_to_the_side_is_laid_into_the_frame(app, display, page);
   a_slide_from_above_is_laid_into_the_frame(app, display, page);
+  a_slide_that_turns_round_shows_only_the_pages(app, display, page);
+  a_tree_that_ends_in_a_slide_gives_the_frame_back(app, display, page);
   return failures == 0 ? 0 : 1;
 }
