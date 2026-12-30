@@ -23,7 +23,7 @@ A region is a part of the device's memory with a capacity: the application's par
 
 The sizes are what the linker placed. What the program allocates while it runs, such as a heap or a task's stack that is not a static array, is not there.
 
-A region has a table of its totals by kind and a table with one row for each part. The rows add up to the linker's total. The tool fails instead of writing a report that does not add up.
+A region has a table of its totals by kind and a table with one row for each screen, shared part, platform part and unclaimed rest. The rows add up to the linker's total. The tool fails instead of writing a report that does not add up.
 
 | Kind | What it is | How exact |
 |---|---|---|
@@ -39,6 +39,25 @@ A screen's row is exact for its object files, not for everything that the screen
 - `merged strings`: the linker makes one pool of the text literals of many files and gives all of it to the first of them. The tool takes back what is not that file's own.
 - `linker padding`: the bytes between objects, mostly for alignment.
 - `no pattern`: object files that the port file names nowhere.
+
+## What a row is made of
+
+In `resources.json` each row of a region has `parts`: the object files whose bytes make the row in that region, the largest first and then by name.
+
+```json
+{"name": "home", "kind": "screen", "bytes": 1000, "parts": [
+  {"object": "libmain.a:home.cpp.obj", "bytes": 900,
+   "symbols": [{"symbol": "_ZN3app4homeEv", "bytes": 600}]},
+  {"object": "others", "bytes": 100, "count": 3}]}
+```
+
+The `bytes` of a row's parts add up to the row's, and the tool fails if they do not. A row lists at most 12 objects. The rest are one last entry, `others`, with their bytes and their `count`.
+
+Each object lists at most 8 of its largest symbols, as `esp-idf-size` names them, each name cut at 256 characters. Symbols are a guide and not a partition: two names may share the same bytes, so they need not add up to their object.
+
+`merged strings` and `linker padding` are made by the tool from no one object, so their `parts` is empty. `no pattern` is made of object files and lists them.
+
+`resources.md` ends with the parts of the 5 largest rows of each region that have any, one folded block for each region, with 3 symbols for each object.
 
 ## Library features
 
