@@ -1,6 +1,7 @@
 // A crui::group, crui::row or crui::column inside a widget that is pressed for itself hands the press to
 // it, unless it says that it keeps it.
 #include <crui/crui.hpp>
+#include <crui/list.hpp>
 #include <crui/pointer.hpp>
 
 #include "check.hpp"
@@ -43,6 +44,22 @@ constexpr auto ui = crui::column(
   ),
   crui::group({.size = {300 * px, 60 * px}}, crui::group(crui::label({.id = "free", .text = "Free"})))
 );
+
+// A row of a list is a tree of its own: the rule holds inside it too.
+struct network {
+  crui::counter id;
+  const char* name;
+};
+
+constexpr int networks_room = 2;
+constinit crui::list<network, networks_room> networks;
+
+constexpr auto network_row = crui::button(
+  {.size = {300 * px, 60 * px}},
+  crui::group({.size = {crui::size_content, crui::size_content}}, crui::label({.text = crui::bind(&network::name)}))
+);
+
+constexpr auto listed = crui::column({.id = "rows", .size = {320 * px, 200 * px}}, crui::each(networks, &network::id, network_row));
 
 constinit crui::frame<320, 480> frame;
 
@@ -93,6 +110,14 @@ int main() {
 
   // A box in nothing that is pressed is as LVGL makes it: a list of texts in it scrolls under the finger.
   check(box_is_clickable(root->get<"free">()));
+
+  // The box around the words of a list's row hands the press to the row.
+  check(networks.push_back({crui::counter{1}, "Home"}).has_value());
+  auto rows = crui::mount<listed>(display.screen());
+  if (!rows) return 1;
+  app.advance(40 * ms), app.step();
+  lv_obj_t* row = lv_obj_get_child(rows->get<"rows">().raw(), 0);  // C API
+  check(row != nullptr && !lv_obj_is_clickable(lv_obj_get_child(row, 0)));
 
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;
