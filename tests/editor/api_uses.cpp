@@ -31,6 +31,7 @@
 #include <crui/features.hpp>
 #include <crui/features_json.hpp>
 #include <crui/scenario.hpp>
+#include <crui/scenario_host.hpp>
 #include <crui/scaled_font.hpp>
 #include <crui/shown.hpp>
 #include <crui/keep.hpp>
@@ -830,6 +831,14 @@ int use_application() {
   static_assert(std::same_as<decltype(crui::press_and_hold(mouse, crui::point{}, crui::finger_read)), crui::task<>>);
   static_assert(std::same_as<decltype(crui::drag(mouse, crui::finger_stroke{.from = {}, .to = {}, .takes = {}})), crui::task<>>);
   static_assert(crui::longest_scenario_line > 0 && crui::most_watched > 0);
+  static_assert(crui::scenario_host_options{}.most_steps > 0);
+  static_assert(crui::scenario_frame<crui::frame<8, 8>> && !crui::scenario_frame<int>);
+  struct listed {
+    std::string_view name, title;
+    crui::task<> (*run)(crui::scenario&, int);
+  };
+  static_assert(crui::host_journey<listed, int>);
+  static_assert(!std::is_copy_constructible_v<crui::scenario_host>);
   const crui::scenario_screenshot shot = [](std::string_view, int) {};
   const crui::scenario_screencast cast = [](std::string_view, int) {};
   crui::scenario pictured{"pictured", quiet, crui::scenario_options{.name = "pictured", .screenshot = shot, .screencast = cast}};
