@@ -181,6 +181,10 @@ consteval std::vector<named_style_slot> named_style_slots() {
   return slots;
 }
 
+// The event of .on_swiped: LVGL's gesture, as a type of its own, so that the member is known where its
+// handler is added. .on_gesture stays LVGL's plain event.
+enum class swipe_event : std::underlying_type_t<lv_event_code_t> { gesture = LV_EVENT_GESTURE };
+
 // What every widget has: `id`, `style`, the lv_obj_set_* properties and the events.
 // `prefix` is "lv_obj_set_". It is a parameter, and the scans are handed on as
 // arguments, because of GCC 16.2: a call whose arguments are all constants, written
@@ -198,7 +202,7 @@ consteval std::vector<member_item> scan_base(std::string_view prefix) {
     if (auto name = event_member(std::meta::identifier_of(e)); !name.empty())
       items.push_back({std::define_static_string(name), ^^arg<handler>, e, member_group::handler});
   // A gesture also has a handler that gets its direction: on_swiped, for a swipe of crui/gesture.hpp.
-  items.push_back({"on_swiped"sv, ^^arg<handler>, ^^LV_EVENT_GESTURE, member_group::handler});
+  items.push_back({"on_swiped"sv, ^^arg<handler>, ^^swipe_event::gesture, member_group::handler});
   // A turn of an encoder has a handler that gets its steps: on_turned, for crui/encoder.hpp.
   items.push_back({"on_turned"sv, ^^arg<handler>, ^^LV_EVENT_ROTARY, member_group::handler});
   sort_by_group_and_name(items);
@@ -374,6 +378,31 @@ inline void add_handler(lv_obj_t* o, lv_event_code_t code, const handler& h) {
         code, reinterpret_cast<void*>(h.with_swipe));
   } else if (h.with_turn)
     lv_obj_add_event_cb(o, &turn_handler_cb, code, reinterpret_cast<void*>(h.with_turn));
+}
+
+// The handler of .on_swiped, whatever it takes: its widget keeps gestures, because LVGL sends a swipe to a
+// widget that keeps it, and the swipe is taken, so the release clicks nothing.
+inline void add_handler(lv_obj_t* o, swipe_event, const handler& h) {
+  constexpr auto code = static_cast<lv_event_code_t>(swipe_event::gesture);
+  if (h.with_swipe) return add_handler(o, code, h);
+  if (!h.plain && !h.with_event) return;  // nothing to call: the widget passes the swipe on, as before
+  lv_obj_set_gesture_bubble(o, false);
+  if (h.plain)
+    lv_obj_add_event_cb(
+        o,
+        [](lv_event_t* e) {
+          take_swipe();
+          reinterpret_cast<void (*)()>(lv_event_get_user_data(e))();
+        },
+        code, reinterpret_cast<void*>(h.plain));
+  else if (h.with_event)
+    lv_obj_add_event_cb(
+        o,
+        [](lv_event_t* e) {
+          take_swipe();
+          reinterpret_cast<void (*)(event)>(lv_event_get_user_data(e))(event{e});
+        },
+        code, reinterpret_cast<void*>(h.with_event));
 }
 
 // Whether `f` is one of LVGL's bind functions of a property: it takes the widget and
