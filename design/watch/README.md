@@ -25,7 +25,7 @@ The face is 466 px across: the round AMOLED panel of the board the watch is buil
 | 13 | Wi-Fi | Built | The networks around the watch, the strongest first; a tap joins one, or asks for its password | Nothing |
 | 14 | Wi-Fi password | Built | Eight keys of three or four letters each, and four large tiles for the letters of the key that was tapped | Nothing |
 | 15 | Agenda with no entries | Built | Why the day is empty, and one line that says what helps | Nothing |
-| 16 | No route yet | Built | What stands in the place of the guidance: no route, no place, asking, no connection, no route found | Nothing |
+| 16 | No route yet | Built | What stands in the place of the guidance: no route, no place, a route from the last place while there is no fix, asking, no connection, no route found | Nothing |
 
 The first three are the first cut of the example. The others are built after it, each once the framework has the feature it waits for.
 
