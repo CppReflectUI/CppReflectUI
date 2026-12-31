@@ -624,6 +624,50 @@ void a_wait_that_ends_leaves_its_widget_alone(crui::application& app, crui::poin
 
 }  // namespace
 
+// A handler of .on_swiped needs no parameter: one that takes nothing, and one that takes the event, hear
+// the swipe as the one that takes its direction does, keep their widget's gestures and hold the click back.
+int plain_swipes = 0;
+int event_swipes = 0;
+void swiped_plainly() { ++plain_swipes; }
+void swiped_with_event(crui::event) { ++event_swipes; }
+
+constexpr auto other_handlers = crui::group(
+    {.size = {320 * px, 240 * px}},
+    crui::box({.id = "plain", .scroll_dir = "none", .size = {320 * px, 100 * px}, .on_swiped = &swiped_plainly},
+              crui::button({.id = "inside", .size = {100 * px, 48 * px}})),
+    crui::box({.id = "event", .scroll_dir = "none", .size = {320 * px, 100 * px}, .y = 120 * px, .on_swiped = &swiped_with_event}),
+    // A handler that takes the steps of a turn is none of a swipe: nothing could call it, so its widget
+    // takes no swipe away from the widgets around it.
+    crui::box({.id = "turn", .size = {20 * px, 20 * px}, .y = 220 * px, .on_swiped = [](crui::counter) {}}));
+
+void any_handler_hears_a_swipe(crui::application& app, crui::pointer<>& mouse, crui::obj screen) {
+  auto tree = crui::mount<other_handlers>(screen);
+  check(tree.has_value());
+  if (!tree) return;
+  read(app);
+  const crui::obj plain = tree->get<"plain">();
+  const crui::obj with_event = tree->get<"event">();
+  const crui::obj inside = tree->get<"inside">();
+  check(!lv_obj_is_gesture_bubble(plain.raw()) && !lv_obj_is_gesture_bubble(with_event.raw()));
+  check(lv_obj_is_gesture_bubble(tree->get<"turn">().raw()));
+  lv_obj_add_event_cb(inside.raw(), &count_click, LV_EVENT_CLICKED, nullptr);  // C API
+  reset();
+  drag(app, mouse, {160, 80}, 10, 0, 6);
+  check(plain_swipes == 1 && event_swipes == 0);
+  drag(app, mouse, {160, 170}, -10, 0, 6);
+  check(plain_swipes == 1 && event_swipes == 1);
+  drag(app, mouse, middle(inside), 10, 0, 6);  // begins on the button: the swipe is taken, and clicks nothing
+  check(plain_swipes == 2 && ring_clicks == 0);
+  // The same at run time: a handler set later keeps its widget's gestures too.
+  crui::view<"obj"> late = tree->get<"inside">();
+  late.set({.on_swiped = &swiped_plainly});
+  check(!lv_obj_is_gesture_bubble(inside.raw()));
+  drag(app, mouse, middle(inside), 10, 0, 6);
+  check(plain_swipes == 3);
+  tree->unmount();
+  read(app);
+}
+
 int main() {
   crui::application app;
   crui::display display{app, frame};
@@ -660,6 +704,7 @@ int main() {
   an_ended_task_whose_watcher_deletes_the_widget(app, mouse);
   a_lifted_hold_whose_watcher_deletes_the_widget(app, mouse);
   a_hold_whose_progress_goes_with_its_task(app, mouse, root->get<"ring">());
+  any_handler_hears_a_swipe(app, mouse, display.screen());
 
   if (failures == 0) std::printf("ok\n");
   return failures == 0 ? 0 : 1;

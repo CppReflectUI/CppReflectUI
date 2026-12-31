@@ -34,7 +34,7 @@ crui::task<> wait_for_left_or_right(crui::obj page) {
 }
 ```
 
-`.on_swiped = &on_swipe` is called with the direction, `crui::swipe::left`, `right`, `up` or `down`: the way the finger moved. `co_await crui::swiped(page)` gives the same value. The filter `crui::swiped<crui::swipe::left, crui::swipe::right>(page)` ignores the other directions and goes on waiting. As an arm of `crui::first` it is `crui::swiped(page).then([](crui::swipe d) { ... })`.
+`.on_swiped = &on_swipe` is called with the direction, `crui::swipe::left`, `right`, `up` or `down`: the way the finger moved. A handler that takes nothing, or the event, hears the swipe too. `co_await crui::swiped(page)` gives the same value. The filter `crui::swiped<crui::swipe::left, crui::swipe::right>(page)` ignores the other directions and goes on waiting. As an arm of `crui::first` it is `crui::swiped(page).then([](crui::swipe d) { ... })`.
 
 ## How it works
 
