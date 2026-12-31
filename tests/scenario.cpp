@@ -60,19 +60,11 @@ constexpr int most_steps = 2000;
 constexpr int reads = 8;
 constexpr int a_read = 10;
 
-crui::point middle(crui::obj widget) {
-  lv_area_t where;
-  lv_obj_get_coords(widget.raw(), &where);
-  return {(where.x1 + where.x2) / 2, (where.y1 + where.y2) / 2};
-}
-
 // A user taps the button: the scenario says each step and each expectation in a line.
 //! [tap]
 crui::task<> a_tap(crui::scenario& s, crui::pointer<>& finger, crui::obj button) {
   s.step("Tap the button");
-  finger.press(middle(button));
-  co_await crui::sleep(tick);
-  finger.release();
+  co_await crui::tap(finger, crui::middle(button));
   co_await crui::sleep(settled);
   s.expect("The button heard one click", clicks == 1);
   s.expect("The button heard two clicks", clicks == 2);
@@ -251,8 +243,8 @@ void lets_go(crui::application& app, crui::display& display) {
 // What a press would reach: the button in its middle, the box in its own, and nothing outside
 // the screen.
 void finds_what_is_under_a_finger(crui::display& display, crui::obj button, crui::obj box) {
-  check(crui::widget_at(display, middle(button)) == button);
-  check(crui::widget_at(display, middle(box)) == box);
+  check(crui::widget_at(display, crui::middle(button)) == button);
+  check(crui::widget_at(display, crui::middle(box)) == box);
   const crui::obj beside = crui::widget_at(display, {across - 1, down - 1});
   check(beside && beside != button && beside != box);
   check(!crui::widget_at(display, {-5, -5}));
@@ -261,9 +253,9 @@ void finds_what_is_under_a_finger(crui::display& display, crui::obj button, crui
   lv_obj_set_size(above.raw(), across, down);
   lv_obj_set_clickable(above.raw(), true);
   lv_obj_update_layout(above.raw());
-  check(crui::widget_at(display, middle(button)) == above);
+  check(crui::widget_at(display, crui::middle(button)) == above);
   lv_obj_delete(above.raw());
-  check(crui::widget_at(display, middle(button)) == button);
+  check(crui::widget_at(display, crui::middle(button)) == button);
 }
 
 // What a user reads: the label that shows a text, only while it can be seen, and the front-most one.

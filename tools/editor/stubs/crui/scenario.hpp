@@ -10,6 +10,7 @@
 
 #include <crui/application.hpp>
 #include <crui/display.hpp>
+#include <crui/task.hpp>
 #include <crui/units.hpp>
 #include <crui/view.hpp>
 
@@ -123,6 +124,57 @@ inline obj widget_at(const display&, point) { return obj{}; }
 
 /// The front-most label on a display that the user can see and that shows `text`; false where there is none.
 inline obj widget_with_text(const display&, std::string_view) { return obj{}; }
+
+/// Where a widget lies on its display, in pixels of the screen.
+inline area area_of(obj) { return {}; }
+
+/// The point in the middle of an area, and of a widget: where a finger that taps it goes down.
+constexpr point middle(area of) { return {of.x + of.width / 2, of.y + of.height / 2}; }
+inline point middle(obj) { return {}; }
+
+/// Whether a widget is in a state now: crui::has_state<"checked">(box).
+template <detail::fixed State>
+bool has_state(obj) {
+  return false;
+}
+
+/// One finger that a scenario moves: a crui::pointer, or anything else that is pressed at a point, moved and let go.
+template <class F>
+concept scenario_finger = requires(F& finger, point at) {
+  finger.press(at);
+  finger.move(at);
+  finger.release();
+};
+
+/// The time between two reads of a scenario's finger.
+inline constexpr duration finger_read{10};
+
+/// A short press and its release at one point: a click, where a widget takes clicks.
+template <scenario_finger F>
+task<> tap(F&, point) {
+  __builtin_unreachable();
+}
+
+/// A finger that goes down at a point, stays for `held` and leaves.
+template <scenario_finger F>
+task<> press_and_hold(F&, point, duration) {
+  __builtin_unreachable();
+}
+
+/// How a finger goes over the screen in one stroke: from where to where, in what time, and how long it rests
+/// before it leaves.
+struct finger_stroke {
+  point from;
+  point to;
+  duration takes;
+  duration rests{};
+};
+
+/// A finger that goes down at `from`, moves to `to` in a straight line and leaves, where the clock puts it.
+template <scenario_finger F>
+task<> drag(F&, finger_stroke) {
+  __builtin_unreachable();
+}
 
 /// A label whose text holds a character that its font cannot draw, and that character; false when there is none.
 struct undrawn {

@@ -42,12 +42,15 @@
 
 #include "application.hpp"
 #include "display.hpp"
+#include "style.hpp"
+#include "task.hpp"
 #include "units.hpp"
 #include "view.hpp"
 
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -526,6 +529,116 @@ inline undrawn undrawn_text(const display& on) {
                           lv_display_get_layer_bottom(d)})
     if (const detail::undrawn_label found = detail::undrawn_on(layer); found.label) return {obj{found.label}, char32_t{found.character}};
   return {};
+}
+
+// Where a widget lies on its display, in pixels of the screen. A scenario reads where to put a finger from it,
+// and what the widget covers.
+inline area area_of(obj widget) pre(static_cast<bool>(widget)) {
+  lv_area_t where;
+  lv_obj_get_coords(widget.raw(), &where);
+  return {where.x1, where.y1, lv_area_get_width(&where), lv_area_get_height(&where)};
+}
+
+// The point in the middle of an area, and of a widget: where a finger that taps it goes down. A press there
+// reaches the front-most widget that takes presses at that point, which is another one when something that
+// takes presses lies over the widget's middle: `crui::widget_at` says which.
+constexpr point middle(area of) { return {of.x + of.width / 2, of.y + of.height / 2}; }
+inline point middle(obj widget) pre(static_cast<bool>(widget)) { return middle(area_of(widget)); }
+
+namespace detail {
+
+template <class State = lv_state_t>
+consteval lv_state_t state_to_read(std::string_view text) {
+  if (const auto state = selector_named<State>(text)) return static_cast<lv_state_t>(*state);
+  fail("crui::has_state: widgets have no state " + quoted<State>(text) + ". The states: " + selector_names<State>() +
+       ". Name one of them: crui::has_state<\"checked\">(widget).");
+}
+
+// One function for every state, so that its precondition is one record in a program.
+inline bool is_in_state(obj widget, lv_state_t state) pre(static_cast<bool>(widget)) {
+  return lv_obj_has_state(widget.raw(), state);
+}
+
+}  // namespace detail
+
+// Whether a widget is in a state now, named as a style names it: crui::has_state<"checked">(box),
+// crui::has_state<"disabled">(button). A scenario asks it what the user sees of a switch or a greyed button.
+template <detail::fixed State>
+bool has_state(obj widget) {
+  static constexpr lv_state_t state = detail::state_to_read<>(State.sv());
+  return detail::is_in_state(widget, state);
+}
+
+// One finger that a scenario moves: a crui::pointer, or anything else that is pressed at a point, moved and let go.
+template <class F>
+concept scenario_finger = requires(F& finger, point at) {
+  finger.press(at);
+  finger.move(at);
+  finger.release();
+};
+
+// The time between two reads of a scenario's finger: a hundred reads a second, more than a display has frames.
+// The application steps at least once in it, so each read reaches the program before the next.
+inline constexpr duration finger_read{10};
+
+// A short press and its release at one point: a click, where a widget takes clicks. It ends as the finger
+// leaves; what the program does then (a page that slides, a button that fades back) the scenario waits for.
+// The finger must outlive the task.
+template <scenario_finger F>
+task<> tap(F& finger, point at) {
+  finger.press(at);
+  co_await sleep(finger_read);
+  finger.release();
+}
+
+// A finger that goes down at a point, stays for `held` and leaves: a long press when `held` is past the
+// pointer's `long_press`, a crui::hold that completes when it is past the hold's time.
+template <scenario_finger F>
+task<> press_and_hold(F& finger, point at, duration held) {
+  finger.press(at);
+  co_await sleep(held);
+  finger.release();
+}
+
+// How a finger goes over the screen in one stroke.
+struct finger_stroke {
+  point from;
+  point to;
+  duration takes;   // from the first move to the last: the way and this time are the finger's speed
+  duration rests{}; // how long it stays at `to` before it leaves: a finger that rested leaves with no speed
+};
+
+namespace detail {
+
+// Where the finger of a stroke is `gone` after its first move: on the line from `from` to `to`, as far as the
+// time says, and at `to` from `takes` on.
+constexpr point on_the_way(const finger_stroke& way, duration gone) {
+  if (gone.ms >= way.takes.ms) return way.to;
+  const auto part = [&](std::int32_t from, std::int32_t to) {
+    return from + static_cast<std::int32_t>(std::int64_t{to - from} * gone.ms / way.takes.ms);
+  };
+  return {part(way.from.x, way.to.x), part(way.from.y, way.to.y)};
+}
+
+}  // namespace detail
+
+// A finger that goes down at `from`, moves to `to` in a straight line and leaves: a swipe, a drag, a flick. The
+// finger stands where the application's clock says it is, so it goes the same way in the same time on a host
+// that steps its clock and on a device whose frame is longer than a read: there in fewer moves. It leaves one
+// read after its last move. The finger must outlive the task.
+template <scenario_finger F>
+task<> drag(F& finger, finger_stroke way) {
+  const std::uint32_t began = now().ms;
+  finger.press(way.from);
+  for (duration gone{}; gone.ms < way.takes.ms || gone.ms == 0;) {
+    co_await sleep(finger_read);
+    gone = {now().ms - began};
+    finger.move(detail::on_the_way(way, gone));
+  }
+  // One read at its last place, so that the program has read the move before the finger leaves.
+  co_await sleep(finger_read);
+  if (way.rests.ms != 0) co_await sleep(way.rests);
+  finger.release();
 }
 
 // Runs an application whose clock the program moves until the scenario is done: `tick` of time, one step

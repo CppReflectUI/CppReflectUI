@@ -821,6 +821,14 @@ int use_application() {
   static_assert(std::same_as<decltype(crui::now()), crui::duration>);
   static_cast<void>(crui::widget_at(plain, crui::point{}) == plain.screen());
   static_cast<void>(crui::widget_with_text(plain, "text") == plain.screen());
+  static_assert(std::same_as<decltype(crui::area_of(plain.screen())), crui::area>);
+  static_assert(crui::middle(crui::area{0, 0, 10, 10}) == crui::point{5, 5});
+  static_assert(std::same_as<decltype(crui::middle(plain.screen())), crui::point>);
+  static_assert(std::same_as<decltype(crui::has_state<"checked">(plain.screen())), bool>);
+  static_assert(crui::scenario_finger<decltype(mouse)> && crui::finger_read.ms > 0);
+  static_assert(std::same_as<decltype(crui::tap(mouse, crui::point{})), crui::task<>>);
+  static_assert(std::same_as<decltype(crui::press_and_hold(mouse, crui::point{}, crui::finger_read)), crui::task<>>);
+  static_assert(std::same_as<decltype(crui::drag(mouse, crui::finger_stroke{.from = {}, .to = {}, .takes = {}})), crui::task<>>);
   static_assert(crui::longest_scenario_line > 0 && crui::most_watched > 0);
   const crui::scenario_screenshot shot = [](std::string_view, int) {};
   const crui::scenario_screencast cast = [](std::string_view, int) {};
