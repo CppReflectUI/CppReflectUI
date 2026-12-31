@@ -11,7 +11,7 @@ The manual is one Markdown page. You write the prose; [tools/manual.py](../../to
 ## Before you write
 
 1. The program states its features and journeys ([docs/features.md](../../docs/features.md)) and commits them as `features.json`. Without that, do that first.
-2. Run the program's scenarios on the desk with screenshots, so that there is a `run.json` and a directory of pictures ([docs/scenarios.md](../../docs/scenarios.md)).
+2. Run the program's scenarios on the desk with screenshots, so that there is a `run.json` and a directory of pictures ([docs/scenarios.md](../../docs/scenarios.md)). A program that has no runner yet gets one from the library, never a hand-written one: `crui::scenario_host` in its `main` and one call of `cppreflectui_scenario_tests` in its CMake file (the section "The program that runs them" of that page; [examples/coffee/7-service/scenarios/main.cpp](../../examples/coffee/7-service/scenarios/main.cpp) is a whole one). The scenarios move the finger with `crui::tap`, `crui::press_and_hold` and `crui::drag` (the section "The finger").
 3. `python3 tools/manual.py new <page> --features features.json --title "..."` for a first page, or open the existing one.
 
 ## Writing

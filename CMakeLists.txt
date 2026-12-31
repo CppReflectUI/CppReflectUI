@@ -35,6 +35,7 @@ include(cmake/check_allocations.cmake)
 include(cmake/scenario_report.cmake)
 include(cmake/features.cmake)
 include(cmake/manual.cmake)
+include(cmake/scenario_tests.cmake)
 
 add_library(cppreflectui INTERFACE)
 add_library(cppreflectui::cppreflectui ALIAS cppreflectui)

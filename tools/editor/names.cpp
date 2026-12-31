@@ -12,6 +12,7 @@
 #include <crui/mcp.hpp>
 #include <crui/png.hpp>
 #include <crui/scenario.hpp>
+#include <crui/scenario_host.hpp>
 #include <crui/signal.hpp>
 #include <crui/signal_lamps.hpp>
 #include <crui/signal_motion.hpp>

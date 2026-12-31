@@ -130,6 +130,54 @@ A build writes the report itself after its scenario tests, whether they passed o
 
 `JOURNEY` says the scenario's name in the program's list of journeys ([Features and journeys](features.md)). `s.skipped("why")` says `SKIPPED why` in place of the steps for a scenario that is not run in this place, and `crui::say_run(&say, commit, place)` says `RUN <commit> <place>` once before the scenarios.
 
+## The program that runs them
+
+On a host the scenarios are a program of their own, and `crui::scenario_host` (`<crui/scenario_host.hpp>`) is all of it but the application: it reads what the run asks for, keeps the pictures and the frames, and runs the scenarios the run names from the program's journeys ([Features and journeys](features.md)).
+
+<!-- snippet: examples/coffee/7-service/scenarios/main.cpp host -->
+```cpp
+int main(int argc, char** argv) {
+  crui::scenario_host host{frame, argc, argv, {.frame = coffee::tick, .most_steps = most_steps}};
+  if (host.asks_for("--features"))
+    return host.print(crui::features_json<coffee::features, coffee::journeys>());
+  crui::application app;
+  crui::display display{app, frame, crui::signal::day};
+  display.follow(coffee::mode, {crui::signal::day, crui::signal::dark});
+  if (!coffee::start(display.screen())) return 1;
+  crui::pointer finger{display};
+  return host.run(
+    app,
+    crui::traced_journeys<coffee::journeys>,
+    coffee::stage{.display = display, .finger = finger}
+  );
+}
+```
+
+The run's words come in a fixed order: options with their values, then the names of the scenarios, which run one after another in the one program.
+
+| The run says | What happens |
+|---|---|
+| `--features` | `host.asks_for("--features")` is true: the program prints its list and runs nothing |
+| `--screenshots <directory>` | a picture after each step and at a failure, `<name>-<number>.png` |
+| `--screencast <directory>` | the frames of each scenario, `<name>-frame-<look>.png` |
+| `--frame <milliseconds>` | one step of the clock, for a device whose frame is longer than a host's step |
+| any other option | the program's own: `host.option("--kept")` gives its value |
+
+- The program returns 0 when every scenario passed, 1 when one failed, 2 for a name it does not have and 3 for a run it does not understand, which runs nothing and says why: an option with no value, a `--frame` that is no number above 0, an option that neither the host nor the program reads, or no name at all.
+- A scenario that does not end within its steps fails the run and ends it. Its task still holds the scenario, so the names after it are not run. A picture that could not be written fails the run, whatever its scenarios said: a step without its picture has no evidence.
+- The pictures and frames an earlier run left under the scenario's name go first, so a report never shows an old one.
+- `host.run(app, journeys, stage, before)` calls `before` with each scenario before it starts, for `s.throughout`. `host.play(app, name, title, start)` runs one scenario, for a program that builds something of its own for each; `host.result()` is then what the program returns.
+- `scenario_host_options` names the step of the clock, the steps after which a scenario is given up, and the steps of the application after each scenario (`.settling_steps`), which a program that runs several in one process needs so that no task of one is asleep in the next.
+
+One call of CMake makes the tests of such a program:
+
+```cmake
+cppreflectui_scenario_tests(coffee_7_scenario PROGRAM coffee_7_scenarios DATA 7-service/features.json
+                            MANUAL 7-service/manual/README.md)
+```
+
+It adds `coffee_7_scenario_features` (the committed list is what the program prints), a test `coffee_7_scenario_<name>` for each scenario of the list, each in a process of its own, `coffee_7_scenario_report` after them, passed or not (`coffee_7_scenario_report/report.html`, `run.json` and `run.xml` in the build directory), and with `MANUAL` the check of the manual against that run ([The user manual](manual.md)). `EXCEPT <regex>` leaves scenarios to tests of the program's own, `SCREENCAST` keeps the frames, and `TESTS <variable>` gives the tests' names.
+
 ## What must hold all the way
 
 Some things must hold at every step, whatever the scenario is about. `s.throughout(sentence, &check)` names one, with a function that says whether it holds now. `crui::play` asks after each step, a program on a device calls `s.look()` where it steps its application, and the scenario says once at its end whether it held all the way. A scenario watches at most `crui::most_watched` things, 4.

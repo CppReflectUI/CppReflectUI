@@ -20,7 +20,7 @@ The text between them belongs to this tool. The keys are:
   compile probes of tools/metrics/probes.json), `presets_push` and `presets_nightly` (the presets of
   CMakePresets.json that .github/workflows/ci.yml and nightly.yml name), `watch_screens` (the pages that
   examples/watch/screens/pages.hpp declares), `watch_scenarios` (the scenarios of
-  examples/watch/features.json, which the test watch_features_data holds to what the program declares).
+  examples/watch/features.json, which the test watch_scenario_features holds to what the program declares).
 - `migration.<toolkit>.works` and `migration.<toolkit>.concepts`: the concepts of a toolkit in
   docs/migration/coverage.json that work, and all of them, as tools/migration_matrix.py counts them.
 - Any other key is a field of tools/metrics/numbers.json: `arm_m4.<program>.<field>` from the

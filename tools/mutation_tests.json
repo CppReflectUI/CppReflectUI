@@ -95,6 +95,10 @@
       "tests": "^scenario$|^scenario_fingers$|^fail_track_one_place$|^fail_has_state_no_such_state$|^glyphs$",
       "targets": "scenario scenario_fingers glyphs"
     },
+    "include/crui/scenario_host.hpp": {
+      "tests": "^scenario_host$",
+      "targets": "scenario_host"
+    },
     "include/crui/keep.hpp": {
       "tests": "^keep$|^keep_violation|^example_keep|fail_keep_|fail_state_between_|fail_missing_header_keeper$",
       "targets": "keep example_keep"
@@ -176,8 +180,8 @@
       "targets": "style_add mounted_storage start_style"
     },
     "include/crui/pointer.hpp": {
-      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^dragged_two$|^touch$|^signal_gesture$|^pointer_parts|^scenario$|^scenario_fingers$|^navigator$|^watch_page_memory$|^screen_rest$|^press_through$",
-      "targets": "pointer window_app app_loop concepts gesture dragged dragged_two touch signal_gesture pointer_parts scenario navigator screen_rest press_through scenario_fingers"
+      "tests": "^pointer$|pointer_violation|^window_app$|fail_pointer|^app_loop$|^concepts$|^gesture$|^dragged$|^dragged_two$|^touch$|^signal_gesture$|^pointer_parts|^scenario$|^scenario_fingers$|^scenario_host$|^navigator$|^watch_page_memory$|^screen_rest$|^press_through$",
+      "targets": "pointer window_app app_loop concepts gesture dragged dragged_two touch signal_gesture pointer_parts scenario navigator screen_rest press_through scenario_fingers scenario_host"
     },
     "include/crui/encoder.hpp": {
       "tests": "^encoder$|^encoder_internals$|fail_encoder_|fail_missing_header_encoder$|fail_missing_header_turned$|^watch_page_memory$|^screen_rest$",
