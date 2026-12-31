@@ -105,11 +105,11 @@ Tools that are no C++ read the same lists as one JSON document. `<crui/features_
 A program of the project prints it, the file is committed beside the program, and a test fails when the two differ. So a change of a feature shows in a pull request, and an agent reads the list without a build. Two CMake functions do the rest:
 
 ```cmake
-cppreflectui_features_data(watch_features_data PROGRAM watch_scenarios ARGUMENT --features DATA features.json)
+cppreflectui_features_data(watch_scenario_features PROGRAM watch_scenarios ARGUMENT --features DATA features.json)
 cppreflectui_feature_scenarios(scenarios DATA features.json EXCEPT "^settings_")
 ```
 
-The first is the test of the file. The second gives the names of the scenarios in it, from which a project makes one test for each: a new journey then needs no line in a list of tests. The document holds what the code declares and no result of a run. Its form is `docs/reference/features.schema.json`:
+The first is the test of the file. The second gives the names of the scenarios in it, from which a project makes one test for each: a new journey then needs no line in a list of tests. `cppreflectui_scenario_tests` calls both and makes the tests, their report and the manual's check in one call ([Scenarios](scenarios.md), "The program that runs them"). The document holds what the code declares and no result of a run. Its form is `docs/reference/features.schema.json`:
 
 | Member | Holds |
 |---|---|
