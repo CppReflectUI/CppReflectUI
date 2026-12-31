@@ -86,7 +86,7 @@ inline constexpr int swipe_reads = 6;
 inline constexpr int fast = 1;
 inline constexpr int slow = 5;
 
-// How a finger moves over the face: from where, by how much of a read at each read, and how long.
+// How a finger moves over the face: from where, by how many reads of way in each direction, and how fast.
 struct stroke {
   crui::point from;
   int across_by        = 0;
@@ -94,10 +94,27 @@ struct stroke {
   int pace             = fast;
   int moves            = swipe_reads;
   crui::duration after = settled;
-  // Called after each move of the finger with `told`, by a journey that watches the screen meanwhile.
-  void (*each_move)(void*) = nullptr;
-  void* told               = nullptr;
 };
+
+// The stroke as the library's finger goes it: a straight line of `moves` reads of way, a read of way in
+// each `pace` reads of time. A slow finger rests at its end for as long as one of its reads of way took,
+// so that it leaves with no speed.
+constexpr crui::finger_stroke way_of(const stroke& how) {
+  const int far = how.moves * a_way_a_read;
+  return {
+    .from  = how.from,
+    .to    = {how.from.x + how.across_by * far, how.from.y + how.down_by * far},
+    .takes = reads_of(how.moves * how.pace),
+    .rests = reads_of(how.pace - fast),
+  };
+}
+static_assert(
+  way_of({.from = centre, .across_by = -1}).to.x == centre.x - swipe_reads * a_way_a_read
+);
+static_assert(way_of({.from = centre, .down_by = 1}).takes.ms == reads_of(swipe_reads).ms);
+static_assert(way_of({.from = centre}).rests.ms == 0, "a fast finger leaves with its speed");
+static_assert(way_of({.from = centre, .pace = slow, .moves = 2}).takes.ms == reads_of(2 * slow).ms);
+static_assert(way_of({.from = centre, .pace = slow}).rests.ms == reads_of(slow - fast).ms);
 
 crui::task<> drag(stage on, stroke how);
 crui::task<> tap(stage on, crui::point at);

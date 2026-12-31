@@ -118,9 +118,7 @@ crui::task<> a_tap_brings_a_tile_to_the_centre(crui::scenario& s, stage on) {
   crui::track tile{crui::widget_at(on.display, beside_it)};
   const crui::area before = tile.first().where;
   s.step("Tap the tile beside the centre");
-  on.finger.press(beside_it);
-  co_await crui::sleep(read_time);
-  on.finger.release();
+  co_await crui::tap(on.finger, beside_it);
   co_await crui::sleep(at_rest);
   s.expect("The tile is at the centre", middle_x(tile.last().where) == middle);
   s.expect("It came straight there", tile.one_way() && tile.moved().x == middle - middle_x(before));
@@ -128,9 +126,7 @@ crui::task<> a_tap_brings_a_tile_to_the_centre(crui::scenario& s, stage on) {
   s.expect("The watch still shows the applications", nav.current() == screen::applications);
   s.step("Tap the tile that stands at the left now");
   crui::track back{crui::widget_at(on.display, {middle - pitch, middle})};
-  on.finger.press({middle - pitch, middle});
-  co_await crui::sleep(read_time);
-  on.finger.release();
+  co_await crui::tap(on.finger, {middle - pitch, middle});
   co_await crui::sleep(at_rest);
   s.expect("It is at the centre again", middle_x(back.last().where) == middle);
   s.done();

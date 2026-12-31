@@ -173,9 +173,7 @@ crui::task<> the_menu_brings_the_place_back(crui::scenario& s, stage on) {
   co_await move_it(on, -1);
   const map_point away = map_centre();
   for (int i = 0; i < 2; ++i) {
-    on.finger.press(centre);
-    co_await crui::sleep(one_read);
-    on.finger.release();
+    co_await crui::tap(on.finger, centre);
     co_await crui::sleep(one_read);
   }
   co_await crui::sleep(settled);
