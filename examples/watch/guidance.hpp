@@ -9,6 +9,7 @@
 #include <chrono>
 #include <optional>
 #include <span>
+#include <utility>
 
 namespace watch {
 
@@ -18,7 +19,8 @@ enum class travel { on_foot, by_bike };
 enum class guidance {
   none,      // the wearer goes nowhere
   paused,    // the route is kept, and nothing is asked for
-  no_place,  // the watch does not know, or no longer knows, where it is
+  no_place,  // the watch does not know, or no longer knows, where it is, and kept no place either
+  from_the_last_place,  // a route from the place that was kept; the receiver has no place to follow it with
   asking,
   no_connection,  // it asks again by itself
   no_way,         // the service knows none, or none that the watch can hold
@@ -54,6 +56,10 @@ class guide {
 
   // The wearer stands here now: a place the receiver heard, never one that was kept.
   void stands_at(ground_place at, moment now);
+  // The place the watch kept of an earlier fix, or none. While the receiver knows no place a route is asked
+  // from it, so that a wearer indoors sees the way; it is followed once `stands_at` tells a place.
+  // True when it is another than before.
+  bool was_at(std::optional<ground_place> kept) { return !(std::exchange(kept_, kept) == kept); }
 
   // The request to send now, if any. The next one comes only after `answered`, and never within
   // `between_requests` of this one.
@@ -71,7 +77,9 @@ class guide {
 
  private:
   guidance along_the_way() const;
+  guidance without_a_fix() const;
   bool knows_the_place(moment now) const;
+  std::optional<ground_place> start_of_a_way(moment now) const;
   void forget_the_way();
   void follow(moment now);
   void left_the_way(moment now);
@@ -84,6 +92,7 @@ class guide {
   travel how_ = travel::on_foot;
   std::optional<ground_place> at_{};
   moment at_since_{};
+  std::optional<ground_place> kept_{};
 
   bool paused_      = false;
   bool needs_a_way_ = false;

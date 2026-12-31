@@ -109,6 +109,47 @@ void a_place_grows_old() {
   expect(w.asks().has_value());
 }
 
+void without_a_fix_the_route_starts_at_the_kept_place() {
+  watched& w = anew();
+  w.guide.go(goal, travel::on_foot);
+  expect(w.is(guidance::no_place) && !w.asks());
+  expect(w.guide.was_at(start) && !w.guide.was_at(start));  // it says when the place is another
+  expect(w.is(guidance::asking));
+  const auto asked = w.asks();
+  expect(asked && asked->from == start && asked->to == goal);
+  w.comes(answer::nothing);
+  expect(w.is(guidance::no_connection));
+  w.now += watch::first_try_again;
+  expect(w.asks().has_value());
+  w.comes(answer::a_route);
+  expect(w.is(guidance::from_the_last_place) && w.guide.way().held());
+  expect(
+    w.guide.progress().next == nullptr && !w.asks()
+  );  // nothing is followed, and nothing asked for
+  expect(w.guide.progress().done == watch::metres{0});
+  w.stands(sea(200));
+  expect(w.is(guidance::on_the_way) && w.guide.progress().next != nullptr);
+  w.now += watch::a_place_holds + 1s;
+  expect(w.is(guidance::from_the_last_place));  // the fix is lost, the way stays
+  expect(w.guide.was_at(std::nullopt));
+  expect(w.is(guidance::no_place));
+}
+
+void a_fresh_place_beats_the_kept_one() {
+  watched& w = anew();
+  w.guide.was_at(aside);
+  w.stands(start);
+  w.guide.go(goal, travel::on_foot);
+  const auto asked = w.asks();
+  expect(asked && asked->from == start);
+  w.comes(answer::a_route);
+  expect(w.is(guidance::on_the_way));
+  w.now += watch::a_place_holds + 1s;
+  w.guide.go(goal, travel::by_bike);
+  const auto later = w.asks();
+  expect(later && later->from == aside && later->how == travel::by_bike);  // the fix grew old
+}
+
 void no_answer_is_asked_again() {
   watched& w = anew();
   w.stands(start);
@@ -306,7 +347,7 @@ class walk {
   explicit walk(unsigned seed) : chance_(seed) {}
 
   void step() {
-    switch (pick(9)) {
+    switch (pick(10)) {
       case 0:
         w_.guide.go(pick(2) == 0 ? goal : aside, travel::on_foot), wants_ = true, paused_ = false;
         break;
@@ -322,6 +363,10 @@ class walk {
       case 4:
         paused_ = !paused_;
         paused_ ? w_.guide.pause() : w_.goes_on();
+        break;
+      case 5:
+        keeps_ = pick(3) != 0;
+        w_.guide.was_at(keeps_ ? std::optional{sea(pick(1000))} : std::nullopt);
         break;
       default:
         w_.now += 1s, stands();
@@ -347,7 +392,7 @@ class walk {
     if (!w_.asks()) return;
     expect(!asked_ && wants_ && !paused_);
     expect(!last_request_ || w_.now - *last_request_ >= watch::between_requests);
-    expect(last_place_ && w_.now - *last_place_ <= watch::a_place_holds);
+    expect(keeps_ || (last_place_ && w_.now - *last_place_ <= watch::a_place_holds));
     asked_ = true, last_request_ = w_.now;
   }
   void check() {
@@ -355,8 +400,10 @@ class walk {
     expect((status == guidance::none) == !wants_);
     expect((status == guidance::paused) == (wants_ && paused_));
     const bool follows = status == guidance::on_the_way || status == guidance::off_the_way ||
-                         status == guidance::there;
+                         status == guidance::there || status == guidance::from_the_last_place;
     expect(!follows || w_.guide.way().held());
+    expect(status != guidance::from_the_last_place || keeps_);
+    expect(status != guidance::no_place || !keeps_);
     expect(wants_ || !w_.guide.way().held());
     const auto* next = w_.guide.progress().next;
     const auto held  = w_.guide.way().turns();
@@ -368,6 +415,7 @@ class walk {
   bool wants_  = false;
   bool paused_ = false;
   bool asked_  = false;
+  bool keeps_  = false;
   std::optional<watch::guide::moment> last_request_{}, last_place_{};
 };
 
@@ -387,6 +435,8 @@ int main() {
   for (const auto check :
        {a_route_is_asked_for_and_followed,
         a_place_grows_old,
+        without_a_fix_the_route_starts_at_the_kept_place,
+        a_fresh_place_beats_the_kept_one,
         no_answer_is_asked_again,
         a_refusal_is_the_end,
         an_answer_to_an_old_wish_is_dropped,

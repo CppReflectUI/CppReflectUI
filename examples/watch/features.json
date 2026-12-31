@@ -51,7 +51,8 @@
       {"id": "route.and_back", "kind": "use", "says": "The navigation and the map lead to each other, and the route goes on", "scenarios": ["route_and_back"]},
       {"id": "route.followed", "kind": "use", "says": "The guidance follows the wearer along the route, and says when the route is left", "scenarios": ["route_followed"]},
       {"id": "route.missing", "kind": "edge", "says": "Without a place, a connection or a way the navigation says so", "scenarios": ["route_missing"]},
-      {"id": "route.choices", "kind": "use", "says": "The choices over the route go by bike, and stop the route", "scenarios": ["route_choices"]}
+      {"id": "route.choices", "kind": "use", "says": "The choices over the route go by bike, and stop the route", "scenarios": ["route_choices"]},
+      {"id": "route.from_kept", "kind": "edge", "says": "Without a fix the route starts at the place the watch kept, and is followed once a fix comes", "scenarios": ["route_from_kept_place"]}
     ]},
     {"id": "messages", "title": "Messages", "tells": "A message of the phone comes over the open screen. The wearer closes it, and the list keeps the newest.", "cases": [
       {"id": "messages.dismiss", "kind": "use", "says": "The wearer dismisses a message", "scenarios": ["message_dismiss"]},
@@ -166,6 +167,7 @@
     {"name": "route_followed", "title": "The route is followed, and left", "verifies": ["route.followed"], "board": true},
     {"name": "route_missing", "title": "What keeps a route away", "verifies": ["route.missing"], "board": true},
     {"name": "route_choices", "title": "The choices over the route end it", "verifies": ["route.choices"], "board": true},
+    {"name": "route_from_kept_place", "title": "A route from the kept place, with no fix", "verifies": ["route.from_kept"], "board": true},
     {"name": "message_dismiss", "title": "The wearer dismisses a message", "verifies": ["messages.dismiss"], "board": true},
     {"name": "message_arrives", "title": "A message arrives over the open screen", "verifies": ["messages.arrives"], "board": true},
     {"name": "message_list", "title": "The list keeps the newest eight", "verifies": ["messages.list"], "board": true},

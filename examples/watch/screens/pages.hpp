@@ -161,6 +161,8 @@ void end_the_route();
 void pause_the_route(bool paused);
 void choose_travel(travel how);
 void set_the_place(ground_place live);  // from the receiver, never one that was kept
+// The place kept of an earlier fix, or none: where a route starts while the receiver knows no place.
+void set_the_kept_place(std::optional<ground_place> last);
 std::optional<route_request> take_a_route_request();
 void set_the_route(
   std::span<const ground_place> line, std::span<const route_turn> turns, std::chrono::seconds takes
