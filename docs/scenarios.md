@@ -16,9 +16,7 @@ A program's tests include `<crui/scenario.hpp>` themselves: it is not part of `<
 ```cpp
 crui::task<> a_tap(crui::scenario& s, crui::pointer<>& finger, crui::obj button) {
   s.step("Tap the button");
-  finger.press(middle(button));
-  co_await crui::sleep(tick);
-  finger.release();
+  co_await crui::tap(finger, crui::middle(button));
   co_await crui::sleep(settled);
   s.expect("The button heard one click", clicks == 1);
   s.expect("The button heard two clicks", clicks == 2);
@@ -60,6 +58,42 @@ RESULT a tap 1 passed 1 failed
 `--port <serial port>` reads a device's console in place of a file (it needs pyserial): for `--seconds`, 30 unless given, or until the scenario named by `--until` said its result. `--restart` restarts the device first, by the RTS line as the boards of Espressif take it. Only the lines of scenarios are taken from the console, so nothing else that a device says is printed or kept. `--until` also fails the run when that scenario never said its result: a program that says how it started as a scenario is checked after each install with `scenario_report.py --check --port <serial port> --restart --until start`, as [the watch on its board](targets.md) is. `--send <line>` sends the device a line first, `--after` seconds after the port was opened (15 unless given): a test build waits for such a line, so that an image never starts a test by itself.
 
 `--each <name>...` runs each named scenario on a device that was started again for it: the device is restarted, gets the line of `--send` and the name (`g face_torch`), and is read until that scenario said its result. A scenario is written for a program as it starts, and a device runs it so, as a host does with a process for each. `--seconds` is then what one scenario gets: one that says no result in that time, or that the device never began, is listed as one that did not end, and the next is asked. The lines of each scenario go to `--log` as it ends, so a run that is stopped has kept what it read. A device that says nothing at all after its restart is not asked again: the scenarios left are listed as not ended, and the tool says which one met the silence. A device that spoke and began no scenario within 20 seconds of its line is started once more for that scenario. `--note REGEX` keeps the lines of each start that match in the log, as comments before the scenario: a chip's reason for its reset tells a start that went wrong from a scenario that did. A program takes such a line with a function of its board; the watch's board has `board::when_told(letter, function)` for a letter and a word.
+
+## The finger
+
+A scenario moves a finger as a user does, and the library brings the three moves as tasks. Each takes the finger, a `crui::pointer` or anything else that is pressed at a point, moved and let go (`crui::scenario_finger`), and ends when the finger leaves; what the program does then, a page that slides or a button that fades back, the scenario waits for with `crui::sleep`.
+
+| Task | What the finger does |
+|---|---|
+| `crui::tap(finger, at)` | Goes down and leaves at one point: a click, where a widget takes clicks |
+| `crui::press_and_hold(finger, at, held)` | Stays down for `held`: a long press past the pointer's `long_press`, a `crui::hold` that completes past the hold's time |
+| `crui::drag(finger, {.from, .to, .takes, .rests})` | Goes from `from` to `to` in a straight line in the time `takes`, a `crui::finger_stroke`: a swipe, a drag, a flick. With `.rests` it stays at `to` before it leaves, so it leaves with no speed |
+
+<!-- snippet: tests/scenario_fingers.cpp fingers -->
+```cpp
+crui::task<> a_swipe_and_a_long_press(crui::scenario& s, crui::pointer<>& finger, crui::obj button) {
+  s.step("Swipe to the left");
+  co_await crui::drag(finger, a_swipe);
+  co_await crui::sleep(settled);
+  s.expect("The box heard one swipe", swipes == 1);
+  s.step("Press the button for a long time");
+  co_await crui::press_and_hold(finger, crui::middle(button), held_long);
+  co_await crui::sleep(settled);
+  s.expect("It heard a long press", long_presses == 1);
+  s.expect("It is not left pressed", !crui::has_state<"pressed">(button));
+  s.done();
+}
+```
+
+The finger of `crui::drag` stands where the application's clock says it is. On a host that steps its clock by `crui::finger_read`, 10 ms, it moves at each step; on a device whose frame takes 30 ms it goes the same way in the same time in a third of the moves, so a swipe has the same speed in both places. It leaves one read after its last move.
+
+Where the finger goes is read from the widget: `crui::area_of(widget)` is the `crui::area` it covers on the screen, and `crui::middle(widget)` the point in the middle of it. A press reaches the front-most widget that takes presses at that point, so a tap on the middle of a label lands on what the label lies on: the button around it, or the row. A plain `crui::group` takes no press and passes it to what lies under it. `crui::widget_at(display, point)` says which widget a press at a point reaches.
+
+A widget of the program's own tree needs no search: the scenario is given the mounted tree and asks it, `root->get<"go">()`, which the compiler checks. The names of a tree do not exist while the program runs, so there is no search by id at run time; a widget of another file is found by what the user reads on it, `crui::widget_with_text`.
+
+What a widget shows of itself is its state: `crui::has_state<"checked">(box)` and `crui::has_state<"disabled">(button)` say whether a switch is on and whether a button is greyed, named as a style names a state.
+
+LVGL clicks a widget when a long press on it ends, as it does after a short one. A program that must tell the two apart listens to the long press and ignores that click, and a scenario expects both.
 
 ## Screenshots and a screencast
 
@@ -152,7 +186,7 @@ crui::task<> a_box_that_moves(crui::scenario& s, crui::obj box) {
 }
 ```
 
-A scenario needs no id in the program to find its widget: `crui::widget_at(display, point)` is the widget that a press at the point would reach, as LVGL's pointer finds it, so `crui::track seen{crui::widget_at(display, middle)};` follows what is under the finger. It is false where nothing takes a press.
+A scenario needs no id in the program to find its widget: `crui::widget_at(display, point)` is the widget that a press at the point would reach, as LVGL's pointer finds it, so `crui::track seen{crui::widget_at(display, centre)};` follows what is under the finger. It is false where nothing takes a press.
 
 A scenario also finds what the user reads: `crui::widget_with_text(display, "ROUTE")` is the label that shows the text and can be seen, the front-most one if several do. A label that is hidden, lies on something hidden, or lies wholly outside what it lies on does not count; what is drawn over it is not looked at. So `static_cast<bool>(crui::widget_with_text(display, "ROUTE"))` says that the word is on the screen, and `crui::track seen{crui::widget_with_text(display, "ROUTE")};` follows it, and its `first().where` is where to tap. The text is the whole text of the label, so an icon or a part of a sentence is not found this way.
 
@@ -161,7 +195,9 @@ A track keeps 64 sightings in itself and allocates nothing; `crui::track<200> se
 ## Checks
 
 - `crui::track<1>` does not compile: "a track keeps at least 2 sightings, where the widget stood first and last".
+- `crui::has_state<"ticked">(box)` does not compile: "widgets have no state 'ticked'", followed by the states there are.
 - A scenario without a function for its lines, a track of no widget, and a sighting past `size()` break a precondition.
+- `crui::area_of`, `crui::middle` and `crui::has_state` of no widget break a precondition, and the run ends there with no result. `crui::widget_with_text` and `crui::widget_at` give a widget that is false when the screen has none, so a scenario expects it first: `s.expect("The screen says ROUTE", static_cast<bool>(label))`.
 
 ## What it costs
 
