@@ -151,6 +151,11 @@ struct features {
     static constexpr crui::use_case choices{
       .says = "The choices over the route go by bike, and stop the route"
     };
+    static constexpr crui::edge_case from_kept{
+      .says =
+        "Without a fix the route starts at the place the watch kept, and is "
+        "followed once a fix comes"
+    };
   };
   struct messages {
     static constexpr crui::feature about{
@@ -390,6 +395,7 @@ crui::task<> the_route_and_the_way_back(crui::scenario&, stage);
 crui::task<> the_route_is_followed(crui::scenario&, stage);
 crui::task<> what_keeps_a_route_away(crui::scenario&, stage);
 crui::task<> the_choices_over_the_route(crui::scenario&, stage);
+crui::task<> a_route_from_the_kept_place(crui::scenario&, stage);
 
 // Messages (messages.cpp).
 crui::task<> a_message_is_dismissed(crui::scenario&, stage);
@@ -561,6 +567,9 @@ struct journeys {
     route_missing{.title = "What keeps a route away"};
   static constexpr crui::journey<&scenarios::the_choices_over_the_route, features::route::choices>
     route_choices{.title = "The choices over the route end it"};
+  static constexpr crui::journey<
+    &scenarios::a_route_from_the_kept_place, features::route::from_kept>
+    route_from_kept_place{.title = "A route from the kept place, with no fix"};
   static constexpr crui::journey<&scenarios::a_message_is_dismissed, features::messages::dismiss>
     message_dismiss{.title = "The wearer dismisses a message"};
   static constexpr crui::journey<&scenarios::a_message_arrives, features::messages::arrives>

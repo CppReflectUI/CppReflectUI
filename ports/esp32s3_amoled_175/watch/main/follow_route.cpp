@@ -93,12 +93,20 @@ void hand_the_answer_over() {
   desk = desk_is::free;
 }
 
+// The receiver's place, and the place kept of an earlier fix, from which a route starts while there is none.
+void tell_the_place() {
+  if (const auto here = board::where()) watch::set_the_place({.latitude = here->latitude, .longitude = here->longitude});
+  const auto kept = board::last_place();
+  if (!kept) return watch::set_the_kept_place(std::nullopt);
+  watch::set_the_kept_place(watch::ground_place{.latitude = kept->latitude, .longitude = kept->longitude});
+}
+
 }  // namespace
 
 void follow_the_route() { board::start_task(fetcher, "route", fetcher_stack, fetcher_block, task_priority); }
 
 void pass_the_route_on() {
-  if (const auto here = board::where()) watch::set_the_place({.latitude = here->latitude, .longitude = here->longitude});
+  tell_the_place();
   hand_the_answer_over();
   if (desk != desk_is::free) return;
   const auto wanted = watch::take_a_route_request();

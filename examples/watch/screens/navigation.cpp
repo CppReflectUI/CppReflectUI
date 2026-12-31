@@ -134,6 +134,10 @@ constexpr notice notices[]{
   {guidance::none, crui::glyph<"signpost">, "No route", "Hold the map, then GO HERE"},
   {guidance::paused, crui::glyph<"pause">, "Paused", "Hold, then GO ON"},
   {guidance::no_place, crui::glyph<"crosshair">, "No place yet", "Looking for satellites"},
+  {guidance::from_the_last_place,
+   crui::glyph<"crosshair">,
+   "From the last place",
+   "Looking for satellites"},
   {guidance::asking,
    crui::glyph<"hourglass">,
    "Asking for a route",
@@ -251,6 +255,9 @@ void choose_travel(travel how) {
 void set_the_place(ground_place live) {
   leader.stands_at(live, time_now);
   if (guided.get()) show_the_guidance();
+}
+void set_the_kept_place(std::optional<ground_place> last) {
+  if (leader.was_at(last) && guided.get()) show_the_guidance();
 }
 std::optional<route_request> take_a_route_request() { return leader.take_request(time_now); }
 void set_the_route(

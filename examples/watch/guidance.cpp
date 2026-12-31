@@ -68,13 +68,17 @@ void guide::left_the_way(moment now) {
 
 bool guide::knows_the_place(moment now) const { return at_ && now - at_since_ <= a_place_holds; }
 
+std::optional<ground_place> guide::start_of_a_way(moment now) const {
+  return knows_the_place(now) ? at_ : kept_;
+}
+
 std::optional<route_request> guide::take_request(moment now) {
-  if (paused_ || !needs_a_way_ || asked_ || !knows_the_place(now) || now < waits_until_)
-    return std::nullopt;
+  const std::optional<ground_place> from = start_of_a_way(now);
+  if (paused_ || !needs_a_way_ || asked_ || !from || now < waits_until_) return std::nullopt;
   if (asked_at_ && now - *asked_at_ < between_requests) return std::nullopt;
   asked_    = true;
   asked_at_ = now;
-  return route_request{.from = *at_, .to = *to_, .how = how_};
+  return route_request{.from = *from, .to = *to_, .how = how_};
 }
 
 void guide::answered(
@@ -102,7 +106,7 @@ void guide::take_the_way(
   progress_  = {};
   follower_  = {};
   off_since_ = std::nullopt;
-  if (way_.take(line, turns, takes)) follow(now);
+  if (way_.take(line, turns, takes) && knows_the_place(now)) follow(now);
 }
 
 guidance guide::status(moment now) const {
@@ -110,8 +114,14 @@ guidance guide::status(moment now) const {
   if (paused_) return guidance::paused;
   if (refused_) return guidance::no_way;
   if (progress_.where == wearer_is::there) return guidance::there;
-  if (!knows_the_place(now)) return guidance::no_place;
+  if (!knows_the_place(now)) return without_a_fix();
   return way_.held() ? along_the_way() : failed_ ? guidance::no_connection : guidance::asking;
+}
+
+guidance guide::without_a_fix() const {
+  if (!kept_) return guidance::no_place;
+  if (way_.held()) return guidance::from_the_last_place;
+  return failed_ ? guidance::no_connection : guidance::asking;
 }
 
 guidance guide::along_the_way() const {
