@@ -28,42 +28,27 @@ add_executable(watch_scenarios scenarios/main.cpp scenarios/all.cpp scenarios/st
                scenarios/music.cpp scenarios/running.cpp scenarios/agenda.cpp scenarios/wifi.cpp scenarios/rest.cpp
                scenarios/settings.cpp scenarios/restart.cpp scenarios/calls.cpp)
 target_link_libraries(watch_scenarios PRIVATE watch_pages)
-# The features and journeys as data: the file is what the runner prints, and the tests below are made from it.
-cppreflectui_features_data(watch_features_data PROGRAM watch_scenarios ARGUMENT --features DATA features.json)
+# The features and journeys as data, a test of each scenario, their report and the manual's check.
 # The scenarios of the kept settings run with a file of settings, in an order: they have tests of their own below.
-cppreflectui_feature_scenarios(scenarios DATA features.json EXCEPT "^settings_")
+# With WATCH_SCENARIO_SCREENCASTS each scenario also keeps its frames, and the report shows it as it moved.
+# Off by default: the report then takes minutes to write.
+option(WATCH_SCENARIO_SCREENCASTS "The report of the watch's scenarios shows each as a moving picture" OFF)
+set(asked)
+if(WATCH_SCENARIO_SCREENCASTS)
+  list(APPEND asked SCREENCAST)
+endif()
+# The manual tells scenarios of this run and shows its screens. LVGL v10 may draw other pixels.
+if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
+  list(APPEND asked MANUAL manual/README.md)
+endif()
+set(runs ${CMAKE_CURRENT_BINARY_DIR}/scenario_runs)
 find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  cppreflectui_scenario_tests(watch_scenario PROGRAM watch_scenarios DATA features.json EXCEPT "^settings_"
+                              RUNS ${runs} OUT ${CMAKE_CURRENT_BINARY_DIR}/scenario_report TESTS scenarios ${asked})
+endif()
 if(Python3_FOUND AND scenarios)  # no test of a scenario before features.json is written
-  set(runs ${CMAKE_CURRENT_BINARY_DIR}/scenario_runs)
   file(MAKE_DIRECTORY ${runs}/at_a_device_frame)
-  # Each takes a picture of the screen as a step left it, and the report after them holds the pictures:
-  # scenario_report/report.html in this directory of the build.
-  # With WATCH_SCENARIO_SCREENCASTS each also keeps its frames, and the report shows every scenario as it moved.
-  # Off by default: the report then takes minutes to write.
-  option(WATCH_SCENARIO_SCREENCASTS "The report of the watch's scenarios shows each as a moving picture" OFF)
-  set(kept_frames)
-  set(shown_frames)
-  if(WATCH_SCENARIO_SCREENCASTS)
-    file(MAKE_DIRECTORY ${runs}/screencast)
-    set(kept_frames --screencast ${runs}/screencast)
-    set(shown_frames SCREENCAST ${runs}/screencast)
-  endif()
-  set(reported)
-  foreach(scenario ${scenarios})
-    add_test(NAME watch_scenario_${scenario}
-             COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/scenario_report.py --check
-                     --log ${runs}/${scenario}.log --run $<TARGET_FILE:watch_scenarios>
-                     --screenshots ${runs}/screenshots ${kept_frames} ${scenario})
-    list(APPEND reported watch_scenario_${scenario})
-  endforeach()
-  cppreflectui_scenario_report(watch_scenarios_report RUNS ${runs} SCREENSHOTS ${runs}/screenshots ${shown_frames}
-                               OUT ${CMAKE_CURRENT_BINARY_DIR}/scenario_report AFTER ${reported})
-  # The manual tells scenarios of this run and shows its screens. LVGL v10 may draw other pixels.
-  if(CPPREFLECTUI_LVGL_REF STREQUAL "v9.6.1")
-    cppreflectui_manual(watch_manual PAGE manual/README.md FEATURES features.json
-                        RUN ${CMAKE_CURRENT_BINARY_DIR}/scenario_report/run.json SCREENSHOTS ${runs}/screenshots
-                        REPORT watch_scenarios_report)
-  endif()
   # The journeys a board runs, with the clock stepping as a board's frames do: a wait lasts a frame there,
   # 30 ms and more while the launcher is drawn. The flick is the one that fails with a finger that counts
   # its waits in place of the time.
