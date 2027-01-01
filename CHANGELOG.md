@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Application:** `app.heap().blocks` counts the blocks of LVGL's heap in use. The same count after the same work done again says no block was kept; the bytes in use move by a few with how the free room is cut up, which made the watch's check of the launcher depend on the moment it read them. A block that grew where it lies shows in the bytes alone.
 - **Build:** the checks of includes and fonts no longer read a dependency's headers, so a build is quiet about LVGL's `lv_conf.h`, the ports of FreeRTOS and the like (1039 lines in a build of the watch for the ESP32-S3), and a warning about a header of the program is seen. A dependency is a target that was imported or lies in ESP-IDF's tree or in a directory a package manager fills (`_deps`, `managed_components`); a project names the place of another SDK in `CPPREFLECTUI_DEPENDENCY_DIRS`. An include is still found there, and a source of a dependency still counts for the fonts it defines.
 - **Tools:** `tools/manual.py sheet <page> --out sheet.png` writes the screens a manual shows as sheets of pictures, a row of the page as a row of a sheet, and says which line of the page each row is: an agent that wrote a manual can look at it without a browser.
 - **Input:** `.on_swiped` hears a swipe with any handler. A handler that takes nothing, or the event, compiled and was never called: only one that takes the `crui::swipe` made its widget keep gestures, so the swipe went past it. Now every form keeps them and takes the swipe, so the release clicks nothing.

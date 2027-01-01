@@ -25,12 +25,6 @@ constexpr crui::duration held_long = 600 * ms;
 // More steps of the bezel than the launcher has applications.
 constexpr int all_the_way_back = -100;
 
-// How many of its moves a finger has made `gone_ms` after its first: one at once, one more for each
-// `a_move` that passed, and never more than it has.
-constexpr int moves_by(std::uint32_t gone_ms, crui::duration a_move, int moves) {
-  const std::uint32_t made = 1 + gone_ms / a_move.ms;
-  return made < static_cast<std::uint32_t>(moves) ? static_cast<int>(made) : moves;
-}
 // The relative luminance of a pixel of RGB565, from 0 to 1 (WCAG 2.2, "relative luminance").
 double luminance_of(int packed) {
   const auto linear = [packed](int low_bit, int most) {
@@ -39,15 +33,6 @@ double luminance_of(int packed) {
   };
   return 0.2126 * linear(11, 31) + 0.7152 * linear(5, 63) + 0.0722 * linear(0, 31);
 }
-
-static_assert(moves_by(0, reads_of(fast), swipe_reads) == 1);
-static_assert(moves_by(one_read.ms, reads_of(fast), swipe_reads) == 2);
-static_assert(
-  moves_by(3 * one_read.ms, reads_of(fast), swipe_reads) == 4,
-  "a frame of three reads is three moves"
-);
-static_assert(moves_by(reads_of(slow).ms - 1, reads_of(slow), swipe_reads) == 1);
-static_assert(moves_by(100 * one_read.ms, reads_of(fast), swipe_reads) == swipe_reads);
 
 }  // namespace
 
@@ -64,30 +49,13 @@ int contrast_in_tenths(stage on, crui::area where) {
   return static_cast<int>(10 * (lightest + flare) / (darkest + flare));
 }
 
-// The finger is where the clock says it is: on a device a wait lasts as long as a frame, so the finger
-// goes the same way in the same time in fewer moves, and leaves with the speed it has on a host.
 crui::task<> drag(stage on, stroke how) {
-  on.finger.press(how.from);
-  co_await crui::sleep(one_read);
-  const crui::duration a_move = reads_of(how.pace);
-  const std::uint32_t began   = crui::now().ms;
-  for (int done = 0; done < how.moves;) {
-    done = moves_by(crui::now().ms - began, a_move, how.moves);
-    on.finger.move(
-      {how.from.x + how.across_by * done * a_way_a_read,
-       how.from.y + how.down_by * done * a_way_a_read}
-    );
-    co_await crui::sleep(a_move);
-    if (how.each_move != nullptr) how.each_move(how.told);
-  }
-  on.finger.release();
+  co_await crui::drag(on.finger, way_of(how));
   co_await crui::sleep(how.after);
 }
 
 crui::task<> tap(stage on, crui::point at) {
-  on.finger.press(at);
-  co_await crui::sleep(one_read);
-  on.finger.release();
+  co_await crui::tap(on.finger, at);
   co_await crui::sleep(settled);
 }
 
@@ -104,9 +72,7 @@ crui::task<> pull_up(stage on, crui::duration after) {
 }
 
 crui::task<> press_long(stage on, crui::point at) {
-  on.finger.press(at);
-  co_await crui::sleep(held_long);
-  on.finger.release();
+  co_await crui::press_and_hold(on.finger, at, held_long);
   co_await crui::sleep(settled);
 }
 
@@ -133,8 +99,7 @@ crui::task<> tap_on(crui::scenario& s, stage on, std::string_view text) {
     s.expect(missing, false);
     co_return;
   }
-  const crui::area where = crui::track<2>{label}.first().where;
-  co_await tap(on, {where.x + where.width / 2, where.y + where.height / 2});
+  co_await tap(on, crui::middle(label));
 }
 
 // The hash FNV-1a of 64 bits (Fowler, Noll and Vo): its offset basis and its prime.

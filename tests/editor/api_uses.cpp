@@ -661,7 +661,7 @@ int use_application() {
   app.advance(5 * ms);
   const crui::duration next = app.step();
   const crui::heap_use heap = app.heap();
-  app.quit(static_cast<int>(next.ms + heap.total + heap.used + heap.largest_free));
+  app.quit(static_cast<int>(next.ms + heap.total + heap.used + heap.largest_free + heap.blocks));
 
   frame_listener on_frame;
   band_listener on_band;

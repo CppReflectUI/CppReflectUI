@@ -61,6 +61,10 @@ struct heap_use {
   std::size_t total = 0;         // without the bookkeeping of the blocks, so it varies a little
   std::size_t used = 0;
   std::size_t largest_free = 0;  // the largest block that can still be allocated
+  // How many blocks are in use. The same count after the same work done again says that no block
+  // was kept, where `used` moves by a few bytes with how the free room is cut up. A block that grew
+  // where it lies shows in `used` alone.
+  std::size_t blocks = 0;
 };
 
 namespace detail {
@@ -238,7 +242,12 @@ class application {
   heap_use heap() const {
     lv_mem_monitor_t now;
     lv_mem_monitor(&now);
-    return {now.total_size, now.total_size - now.free_size, now.free_biggest_size};
+    return {
+        .total        = now.total_size,
+        .used         = now.total_size - now.free_size,
+        .largest_free = now.free_biggest_size,
+        .blocks       = now.used_cnt,
+    };
   }
 
   // Ends run() after the step that is running. Call it from a handler or a task.

@@ -42,14 +42,22 @@ struct motion {
   bool as_pictures() const { return on.display.pictures_shown() > pictures; }
 };
 
+// The watch's finger, with a look at the frames at each of its moves.
+struct followed_finger {
+  motion& seen;
+  void press(crui::point at) { seen.on.finger.press(at); }
+  void move(crui::point to) {
+    seen.on.finger.move(to);
+    seen.look();
+  }
+  void release() { seen.on.finger.release(); }
+};
+
 // Moves the finger and follows the frames until the screen rests.
 crui::task<> follow(motion& seen, stroke how) {
-  how.after     = one_read;
-  how.each_move = [](void* m) {
-    static_cast<motion*>(m)->look();
-  };
-  how.told = &seen;
-  co_await drag(seen.on, how);
+  followed_finger finger{seen};
+  co_await crui::drag(finger, way_of(how));
+  co_await crui::sleep(one_read);
   seen.look();
   while (!seen.rests() && crui::now().ms - seen.began < at_most.ms) {
     co_await crui::sleep(one_read);

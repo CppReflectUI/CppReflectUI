@@ -24,7 +24,7 @@ crui::task<> the_word_under_a_finger(crui::scenario& s, stage on) {
   s.measure("the contrast of the word", left_alone, "tenths");
   s.expect("The word can be read", left_alone >= readable);
   s.step("Rest a finger on the button");
-  on.finger.press({place.x + place.width / 2, place.y + place.height / 2});
+  on.finger.press(crui::middle(place));
   co_await crui::sleep(settled);
   const int pressed = contrast_in_tenths(on, place);
   s.measure("the contrast under the finger", pressed, "tenths");
