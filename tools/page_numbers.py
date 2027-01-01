@@ -17,8 +17,10 @@ The text between them belongs to this tool. The keys are:
   to a multiple of COUNT_STEP and below the count, so that "more than N" holds.
 - `count.<what>`: counted in the repository each time, never stored (COUNTED): `test_sources_more_than`
   (the C++ files at the top of tests/, rounded down to a multiple of SOURCES_STEP and below the count), `reference_pictures` (tests/ref/*.png), `cost_probes` (the
-  compile probes of tools/metrics/probes.json), `presets_push` and `presets_nightly` (the presets of
-  CMakePresets.json that .github/workflows/ci.yml and nightly.yml name), `watch_screens` (the pages that
+  compile probes of tools/metrics/probes.json), `presets` (the configure presets of CMakePresets.json
+  that are not hidden), `presets_push` and `presets_nightly` (those of them that
+  .github/workflows/ci.yml and nightly.yml name), `fuzz_targets` (the C++ files of fuzz/ except
+  replay_main.cpp), `watch_screens` (the pages that
   examples/watch/screens/pages.hpp declares), `watch_scenarios` (the scenarios of
   examples/watch/features.json, which the test watch_scenario_features holds to what the program declares).
 - `migration.<toolkit>.works` and `migration.<toolkit>.concepts`: the concepts of a toolkit in
@@ -52,6 +54,8 @@ COUNT_STEP = 50
 # A new test file comes with nearly every feature: with the exact count, each of those pull requests
 # would change Status and collide with the others.
 SOURCES_STEP = 25
+# The one C++ file of fuzz/ that is no target: the main() that runs a target on the files of a corpus.
+FUZZ_REPLAY = "replay_main.cpp"
 MARKER = re.compile(r"(<!-- number: ([\w.|]+) -->)(.*?)(<!-- /number -->)")
 HEAP = re.compile(r"\b(screen|task):\s+(\d+) bytes of LVGL's heap")
 NIGHTLY = "nightly.yml"
@@ -85,6 +89,10 @@ def presets_of(root: pathlib.Path, workflow: str) -> int:
     return sum(1 for name in preset_names(root) if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text))
 
 
+def fuzz_targets(root: pathlib.Path) -> int:
+    return sum(1 for f in (root / "fuzz").glob("*.cpp") if f.name != FUZZ_REPLAY)
+
+
 def compile_probes(root: pathlib.Path) -> int:
     probes = json.loads((root / "tools" / "metrics" / "probes.json").read_text(encoding="utf-8"))["probes"]
     return sum(1 for p in probes if p["kind"] == "compile")
@@ -106,6 +114,8 @@ COUNTED = {
     "count.test_sources_more_than": lambda root: more_than(len(list((root / "tests").glob("*.cpp"))), SOURCES_STEP),
     "count.reference_pictures": lambda root: len([f for f in (root / "tests" / "ref").glob("*.png") if not f.stem.endswith("_err")]),
     "count.cost_probes": compile_probes,
+    "count.fuzz_targets": fuzz_targets,
+    "count.presets": lambda root: len(preset_names(root)),
     "count.presets_push": lambda root: presets_of(root, "ci.yml"),
     "count.presets_nightly": lambda root: presets_of(root, "nightly.yml"),
 }
