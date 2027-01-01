@@ -1511,7 +1511,7 @@ The others are the [timer](../examples/watch/screens/timer.cpp), the [alarm](../
 
 ## Try it on your desk
 
-You need GCC 16.2 or newer (the preset calls it `gcc-16` and `g++-16`), CMake 3.30 or newer, Ninja, and SDL2 for the window. CMake fetches LVGL. The watch is on `main`, newer than release 0.2.0.
+You need GCC 16.2 or newer (the preset calls it `gcc-16` and `g++-16`), CMake 3.30 or newer, Ninja, and SDL2 for the window. CMake fetches LVGL. The watch is in release 0.3.0 and later; the commands below build `main`.
 
 ```sh
 git clone https://github.com/CppReflectUI/CppReflectUI && cd CppReflectUI
@@ -1629,7 +1629,7 @@ What the board fills in needs something beside it:
 - The time of day comes from a time server over Wi-Fi or from an iPhone, whichever answers first. A server knows no time zone: the watch takes it from the iPhone or from the weather's answer for the wearer's place, and keeps it for the next start. Until it knows both, the clock stands still.
 - What the wearer sets is kept in the chip's flash by one `crui::keeper` over the struct of settings above: it comes back after a restart. [Settings that outlive a restart](keeping-settings.md) says how. The player goes on with its song where it was, paused. The glasses of water belong to their day and start from 0 on the next.
 - LIGHT sets the brightness of the panel, in three levels; a lit torch takes all of it. PHONE ends the link to the iPhone and allows it again, and the pairing stays.
-- The screen does not rest on the board yet: its motion sensor does not tell the watch where the arm is.
+- The screen rests while the motion chip sees the arm down; a raised wrist, a touch or the bezel brings it back, and a tile of the quick settings turns the rest off ([A screen that rests](screen-rest.md)).
 - The button BOOT is the press of the bezel, since the rim of the glass can be turned by a finger but not pressed.
 - The notifications come from an iPhone: pair it with `ReflectWatch` in Settings, Bluetooth, and type the code the watch shows.
 - The agenda needs the link of a calendar: `python3 tools/board_calendar.py <port>` asks for it and sends it to the watch.
