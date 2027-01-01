@@ -92,7 +92,7 @@ The room holds two frames, which take turns: the panel may send one from a task 
 
 ### Watch the heap
 
-`app.heap()` says how much of LVGL's heap is in use. [Targets](targets.md) gives what a screen and a task take on a microcontroller.
+`app.heap()` says how much of LVGL's heap is in use, in bytes and in blocks. A test that some work keeps no block compares `blocks` before and after the work done again: the bytes in use move a little with how the free room is cut up, and the count of blocks does not. A block that grew where it lies shows in the bytes alone. [Targets](targets.md) gives what a screen and a task take on a microcontroller.
 
 ### Put LVGL's heap in a memory of your choosing
 

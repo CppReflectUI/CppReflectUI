@@ -176,6 +176,21 @@ void hidden_draws_nothing(crui::application& app, fake_window& window, crui::dis
 int told = 0;
 void count_told(crui::detail::watch_node&) { ++told; }
 
+// The heap says how many blocks are in use: one more for each block taken, and as many as before
+// when it is given back, whatever the bytes in use say then.
+void heap_counts_blocks(crui::application& app) {
+  const crui::heap_use before = app.heap();
+  check(before.blocks > 0 && before.used > 0);
+  constexpr std::size_t some = 40;
+  void* const one = lv_malloc(some);
+  void* const two = lv_malloc(some);
+  check(app.heap().blocks == before.blocks + 2 && app.heap().used > before.used);
+  lv_free(one);
+  check(app.heap().blocks == before.blocks + 1);
+  lv_free(two);
+  check(app.heap().blocks == before.blocks);
+}
+
 void visible_is_observable(crui::application& app, crui::display& display) {
   crui::detail::watch_node node;
   node.changed = &count_told;
@@ -339,6 +354,7 @@ int main(int argc, char** argv) {
     hidden_draws_nothing(app, window, display, root->get<"text">());
     display_of_a_widget(display, root->get<"go">());
   }
+  heap_counts_blocks(app);
   visible_is_observable(app, display);
   a_display_ends_its_watchers(app);
   a_band_panel_is_attached(app);

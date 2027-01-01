@@ -15,6 +15,7 @@ struct heap_use {
   std::size_t total = 0;
   std::size_t used = 0;
   std::size_t largest_free = 0;  // the largest block that can still be allocated
+  std::size_t blocks = 0;        // how many blocks are in use
 };
 
 /// Something an application's loop drives: it is polled before each step.
