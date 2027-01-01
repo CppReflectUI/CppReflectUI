@@ -8,6 +8,11 @@
                                                      `arm` passed (needs gh), then writes
     python3 tools/page_numbers.py refresh --from-file arm-run.txt --date D --commit C --run URL
                                                      the same, from the output of tools/arm-run.sh
+    python3 tools/page_numbers.py refresh-watch           reads the sizes of the watch's image from the newest
+                                                     night of the history on the branch metrics (needs a
+                                                     fetched origin/metrics), then writes
+    python3 tools/page_numbers.py refresh-watch --history history.jsonl
+                                                     the same, from a copy of that history
 
 A key may end with `|N` to round a measured number to N decimals (`measured.core_g|1`).
 A page holds a number between two comments: `<!-- number: arm_m4.cppreflectui.text -->279,364<!-- /number -->`.
@@ -21,12 +26,20 @@ The text between them belongs to this tool. The keys are:
   that are not hidden), `presets_push` and `presets_nightly` (those of them that
   .github/workflows/ci.yml and nightly.yml name), `fuzz_targets` (the C++ files of fuzz/ except
   replay_main.cpp), `watch_screens` (the pages that
-  examples/watch/screens/pages.hpp declares), `watch_scenarios` (the scenarios of
-  examples/watch/features.json, which the test watch_scenario_features holds to what the program declares).
+  examples/watch/screens/pages.hpp declares), `watch_apps` (the applications of the launcher, the
+  enumerators of `app` in examples/watch/screens/apps.hpp), `watch_features`, `watch_cases` and
+  `watch_scenarios` (those of examples/watch/features.json, which the test watch_scenario_features
+  holds to what the program declares).
+- `proof.<program>.<what>`: counted each time from the run documents a program keeps of its board
+  (PROOFS; tools/scenario_report.py --json writes them). Of each scenario that the program's features
+  file runs on a board, the newest run that ran it counts: `scenarios` (how many the file runs on a
+  board), `passed` (how many of them passed then), `expectations` (what held in those) and `newest`
+  (the day of the newest of these runs).
 - `migration.<toolkit>.works` and `migration.<toolkit>.concepts`: the concepts of a toolkit in
   docs/migration/coverage.json that work, and all of them, as tools/migration_matrix.py counts them.
 - Any other key is a field of tools/metrics/numbers.json: `arm_m4.<program>.<field>` from the
-  nightly job `arm`, and measured numbers that name their source beside them (`set_stack.bytes`).
+  nightly job `arm`, `watch.image.<field>` from the nightly history (the watch built for the
+  ESP32-S3), and measured numbers that name their source beside them (`set_stack.bytes`).
   A number of bytes is written with a comma for thousands. A field that is null there is not
   measured yet, and a page that names it fails the check.
 
@@ -44,6 +57,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NUMBERS = ROOT / "tools" / "metrics" / "numbers.json"
 sys.path.insert(0, str(ROOT / "tools"))
+import features  # noqa: E402  (finds the run documents of a directory)
 import rules  # noqa: E402  (its parser of tests/CMakeLists.txt finds every compile-fail test)
 import migration_matrix  # noqa: E402  (counts the concepts of a toolkit as Status shows them)
 
@@ -60,6 +74,13 @@ MARKER = re.compile(r"(<!-- number: ([\w.|]+) -->)(.*?)(<!-- /number -->)")
 HEAP = re.compile(r"\b(screen|task):\s+(\d+) bytes of LVGL's heap")
 NIGHTLY = "nightly.yml"
 ARM_JOB = "arm"
+# The programs whose proof on a board the pages count: the features a program prints, and the folder
+# of the run documents of its board.
+PROOFS = {"watch": ("examples/watch/features.json", "ports/esp32s3_amoled_175/watch/proof")}
+# The nightly probes that are the sizes of the watch's image, and the field each is kept in.
+WATCH_SIZES = {"esp32s3_flash": "flash", "esp32s3_ram": "ram", "esp32s3_psram": "psram"}
+METRICS_HISTORY = "origin/metrics:history.jsonl"
+APPS = re.compile(r"^enum app : int \{(.*?)\};", re.M | re.S)
 
 
 def pages(root: pathlib.Path = ROOT) -> list[pathlib.Path]:
@@ -103,13 +124,23 @@ def watch_screens(root: pathlib.Path) -> int:
     return len(re.findall(r"^extern const crui::page ", pages_hpp, re.M))
 
 
-def watch_scenarios(root: pathlib.Path) -> int:
-    features = (root / "examples" / "watch" / "features.json").read_text(encoding="utf-8")
-    return len(json.loads(features)["scenarios"])
+def watch_features(root: pathlib.Path) -> dict:
+    return json.loads((root / "examples" / "watch" / "features.json").read_text(encoding="utf-8"))
+
+
+def watch_apps(root: pathlib.Path) -> int:
+    apps_hpp = (root / "examples" / "watch" / "screens" / "apps.hpp").read_text(encoding="utf-8")
+    listed = APPS.search(apps_hpp)
+    if listed is None:
+        raise KeyError("count.watch_apps: examples/watch/screens/apps.hpp has no `enum app : int`")
+    return len(re.findall(r"\w+", re.sub(r"//.*", "", listed.group(1))))
 
 
 COUNTED = {
-    "count.watch_scenarios": watch_scenarios,
+    "count.watch_apps": watch_apps,
+    "count.watch_cases": lambda root: sum(len(feature["cases"]) for feature in watch_features(root)["features"]),
+    "count.watch_features": lambda root: len(watch_features(root)["features"]),
+    "count.watch_scenarios": lambda root: len(watch_features(root)["scenarios"]),
     "count.watch_screens": watch_screens,
     "count.test_sources_more_than": lambda root: more_than(len(list((root / "tests").glob("*.cpp"))), SOURCES_STEP),
     "count.reference_pictures": lambda root: len([f for f in (root / "tests" / "ref").glob("*.png") if not f.stem.endswith("_err")]),
@@ -132,14 +163,71 @@ def migration_count(key: str, root: pathlib.Path) -> int:
     return works if what == "works" else concepts
 
 
-def counted(key: str, root: pathlib.Path = ROOT) -> int | None:
-    """The number of a counted key, or None for a key that is not counted."""
+def ran_plainly(scenario: dict) -> bool:
+    return not scenario.get("way") and scenario["verdict"] != "skipped"
+
+
+def run_documents(folder: pathlib.Path) -> list[dict]:
+    """The run documents of a folder, the oldest first; none for a program with no run yet."""
+    files = features.run_files([folder]) if folder.is_dir() else []
+    return sorted((json.loads(file.read_text(encoding="utf-8")) for file in files), key=lambda one: one["started"])
+
+
+def newer(entry: dict, than: dict | None) -> bool:
+    return than is None or entry["started"] >= than["started"]
+
+
+def board_entries(program: str, root: pathlib.Path) -> dict:
+    """For each scenario that `program` runs on a board, its newest entry on record that ran it in the
+    plain way, with the day it began; None for a scenario that no run on record ran. An entry began
+    when it says so, as one run again later in its document does, and with its document otherwise."""
+    declared, runs = PROOFS[program]
+    scenarios = json.loads((root / declared).read_text(encoding="utf-8"))["scenarios"]
+    found = {scenario["name"]: None for scenario in scenarios if scenario.get("board")}
+    for run in run_documents(root / runs):
+        for scenario in filter(ran_plainly, run["scenarios"]):
+            entry = {"started": run["started"]} | scenario
+            if entry["name"] in found and newer(entry, found[entry["name"]]):
+                found[entry["name"]] = entry | {"day": entry["started"][:10]}
+    return found
+
+
+def that_passed(found: dict) -> list[dict]:
+    return [entry for entry in found.values() if entry is not None and entry["verdict"] == "passed"]
+
+
+PROOF = {
+    "scenarios": len,
+    "passed": lambda found: len(that_passed(found)),
+    "expectations": lambda found: sum(entry["held"] for entry in that_passed(found)),
+    "newest": lambda found: max((entry["day"] for entry in found.values() if entry is not None), default=None),
+}
+
+
+def proof_value(key: str, root: pathlib.Path) -> int | str:
+    """`proof.<program>.<what>`, from the run documents of the program's board."""
+    _, program, what = key.split(".")
+    if program not in PROOFS or what not in PROOF:
+        raise KeyError(f"{key}: no such number")
+    value = PROOF[what](board_entries(program, root))
+    if value is None:
+        raise KeyError(f"{key}: no run on record")
+    return value
+
+
+# A key of one of these groups is counted by the function beside it, when it has two dots.
+COUNTED_GROUPS = {"migration": migration_count, "proof": proof_value}
+
+
+def counted(key: str, root: pathlib.Path = ROOT) -> int | str | None:
+    """The value of a counted key, or None for a key that is not counted."""
     if key in COUNTED:
         return COUNTED[key](root)
     if key.startswith("count."):
         raise KeyError(f"{key}: no such number")
-    if key.startswith("migration.") and key.count(".") == 2:
-        return migration_count(key, root)
+    group = key.split(".")[0]
+    if group in COUNTED_GROUPS and key.count(".") == 2:
+        return COUNTED_GROUPS[group](key, root)
     return None
 
 
@@ -266,9 +354,35 @@ def refresh(args) -> dict:
     return numbers["arm_m4"][args.into]
 
 
+def watch_image(history: str) -> dict:
+    """The sizes of the watch's image from the newest night of the nightly history that has all of them,
+    with the night they are of. `history` is one JSON document a line, the oldest first."""
+    for line in reversed([line for line in history.splitlines() if line.strip()]):
+        night = json.loads(line)
+        sizes = {WATCH_SIZES[row["probe"]]: row["value"] for row in night["rows"] if row["probe"] in WATCH_SIZES}
+        if len(sizes) == len(WATCH_SIZES):
+            return {"date": night["date"], "commit": night["commit"][:7], "run": night["run"]} | sizes
+    raise ValueError("no night of the history has the sizes of the watch's image: " + ", ".join(WATCH_SIZES))
+
+
+def refresh_watch(args) -> dict:
+    if args.history:
+        history = pathlib.Path(args.history).read_text(encoding="utf-8")
+    else:
+        history = subprocess.run(["git", "show", METRICS_HISTORY], cwd=ROOT, check=True, capture_output=True,
+                                 text=True).stdout
+    numbers = json.loads(NUMBERS.read_text(encoding="utf-8"))
+    numbers["watch"]["image"] = watch_image(history)
+    NUMBERS.write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
+    return numbers["watch"]["image"]
+
+
+REFRESH = {"refresh": refresh, "refresh-watch": refresh_watch}
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=["check", "write", "refresh"])
+    parser.add_argument("command", choices=["check", "write", *REFRESH])
     parser.add_argument("--compile-fail", type=int, help="the count of compile-fail tests that CMake registered")
     parser.add_argument("--from-file")
     parser.add_argument("--date")
@@ -276,9 +390,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--run")
     parser.add_argument("--into", default="cppreflectui", help="the program under arm_m4 (cppreflectui or c_baseline)")
     parser.add_argument("--elf", default="slice.elf", help="the file name in the size line")
+    parser.add_argument("--history", help="a copy of history.jsonl of the branch metrics, for refresh-watch")
     args = parser.parse_args(argv)
-    if args.command == "refresh":
-        print(json.dumps(refresh(args)))
+    if args.command in REFRESH:
+        print(json.dumps(REFRESH[args.command](args)))
     count = compile_fail_count()
     problems = []
     if args.compile_fail is not None and args.compile_fail != count:

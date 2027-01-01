@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of tools/page_numbers.py. Run: python3 tools/test_page_numbers.py"""
 
+import json
 import pathlib
 import sys
 import tempfile
@@ -100,6 +101,24 @@ class Counted(unittest.TestCase):
               '{"features": [], "scenarios": [{"name": "face_torch"}, {"name": "map_drag"}, {"name": "wifi_off"}]}')
         self.assertEqual(nb.counted("count.watch_scenarios", self.root), 3)
 
+    def test_watch_features_and_their_cases_are_those_of_the_features_file(self):
+        write(self.root, "examples/watch/features.json",
+              '{"features": [{"id": "face", "cases": [{"id": "face.time"}, {"id": "face.torch"}]},'
+              ' {"id": "map", "cases": [{"id": "map.drag"}]}], "scenarios": []}')
+        self.assertEqual(nb.counted("count.watch_features", self.root), 2)
+        self.assertEqual(nb.counted("count.watch_cases", self.root), 3)
+
+    def test_watch_apps_are_the_enumerators_of_the_launcher(self):
+        write(self.root, "examples/watch/screens/apps.hpp",
+              "enum other : int { one, two };\nenum app : int {\n  alerts,\n  map,  // not_one\n  music\n};\n"
+              "inline constexpr int first_choice = map;\n")
+        self.assertEqual(nb.counted("count.watch_apps", self.root), 3)
+
+    def test_a_launcher_without_its_list_has_no_count(self):
+        write(self.root, "examples/watch/screens/apps.hpp", "enum class app { alerts };\n")
+        with self.assertRaisesRegex(KeyError, "no `enum app : int`"):
+            nb.counted("count.watch_apps", self.root)
+
     def test_an_unknown_counted_key_has_no_value(self):
         for key in ("count.examples", "migration.qt.planned", "migration.flutter.works"):
             with self.assertRaisesRegex(KeyError, "no such number"):
@@ -183,6 +202,126 @@ class Pages(unittest.TestCase):
         self.assertIn("docs/targets.md", names)
         self.assertIn("site/status.html", names)
         self.assertFalse([n for n in names if n.startswith(("docs/research/", "site/docs/"))])
+
+
+def run_document(started, scenarios, form="cppreflectui.run"):
+    return json.dumps({"format": form, "version": 1, "commit": "abc1234", "changed_files": False,
+                       "place": "a_board", "started": started, "scenarios": scenarios})
+
+
+def entry(name, verdict="passed", held=0, way=""):
+    return {"name": name, "title": name, "way": way, "verdict": verdict, "held": held, "failed": 0}
+
+
+class Proof(unittest.TestCase):
+    """The keys counted from the run documents of a board: a program of four scenarios, three of them
+    for a board."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.dir.name)
+        self.features, self.runs = nb.PROOFS["watch"]
+        write(self.root, self.features, json.dumps({"features": [], "scenarios": [
+            {"name": "face", "board": True}, {"name": "map", "board": True}, {"name": "torch", "board": True},
+            {"name": "kept", "board": False}]}))
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def run_of(self, file, started, scenarios, form="cppreflectui.run"):
+        write(self.root, f"{self.runs}/{file}", run_document(started, scenarios, form))
+
+    def value(self, what):
+        return nb.counted(f"proof.watch.{what}", self.root)
+
+    def test_the_scenarios_are_those_the_features_file_runs_on_a_board(self):
+        self.run_of("run-1.json", "2026-12-28T10:00:00Z", [entry("face", held=3)])
+        self.assertEqual(self.value("scenarios"), 3)
+
+    def test_a_scenario_counts_with_what_held_in_its_run(self):
+        self.run_of("run-1.json", "2026-12-28T10:00:00Z", [entry("face", held=3), entry("map", held=5)])
+        self.assertEqual((self.value("passed"), self.value("expectations")), (2, 8))
+
+    def test_the_newest_run_of_a_scenario_counts(self):
+        self.run_of("run-b.json", "2026-12-30T10:00:00Z", [entry("face", "failed", held=1)])
+        self.run_of("run-a.json", "2026-12-28T10:00:00Z", [entry("face", held=3), entry("map", held=5)])
+        self.assertEqual((self.value("passed"), self.value("expectations")), (1, 5))
+        self.assertEqual(self.value("newest"), "2026-12-30")
+
+    def test_a_scenario_run_again_in_its_document_began_when_it_says(self):
+        again = entry("face", "failed", held=1) | {"started": "2026-12-29T09:00:00Z"}
+        self.run_of("run-a.json", "2026-12-28T10:00:00Z", [again, entry("map", held=5)])
+        self.run_of("run-b.json", "2026-12-28T12:00:00Z", [entry("face", held=3)])
+        self.assertEqual((self.value("passed"), self.value("expectations")), (1, 5))
+        self.assertEqual(self.value("newest"), "2026-12-29")
+
+    def test_a_run_of_part_of_the_scenarios_leaves_the_others_as_they_were(self):
+        self.run_of("run-a.json", "2026-12-28T10:00:00Z", [entry("face", held=3), entry("map", held=5)])
+        self.run_of("run-b.json", "2026-12-30T10:00:00Z", [entry("map", held=6)])
+        self.assertEqual((self.value("passed"), self.value("expectations")), (2, 9))
+
+    def test_a_skipped_scenario_and_one_run_another_way_do_not_count(self):
+        self.run_of("run-a.json", "2026-12-28T10:00:00Z", [entry("face", held=3), entry("map", held=5)])
+        self.run_of("run-b.json", "2026-12-30T10:00:00Z",
+                    [entry("face", "skipped"), entry("map", "failed", way="at a frame of 33 ms")])
+        self.assertEqual((self.value("passed"), self.value("expectations")), (2, 8))
+
+    def test_a_scenario_of_the_desk_alone_does_not_count(self):
+        self.run_of("run-a.json", "2026-12-28T10:00:00Z", [entry("kept", held=9), entry("face", held=3)])
+        self.assertEqual((self.value("passed"), self.value("expectations")), (1, 3))
+
+    def test_a_file_that_is_no_run_document_is_passed_over(self):
+        self.run_of("run-a.json", "2026-12-28T10:00:00Z", [entry("face", held=3)])
+        self.run_of("hand.json", "2026-12-31T10:00:00Z", [entry("face", "failed")], form="cppreflectui.hand-checks")
+        write(self.root, f"{self.runs}/README.md", "no document")
+        self.assertEqual((self.value("passed"), self.value("newest")), (1, "2026-12-28"))
+
+    def test_a_board_with_no_run_has_counts_and_no_day(self):
+        self.assertEqual((self.value("scenarios"), self.value("passed"), self.value("expectations")), (3, 0, 0))
+        with self.assertRaisesRegex(KeyError, "no run on record"):
+            self.value("newest")
+
+    def test_an_unknown_program_or_value_is_no_number(self):
+        for key in ("proof.coffee.passed", "proof.watch.failed"):
+            with self.assertRaisesRegex(KeyError, "no such number"):
+                nb.counted(key, self.root)
+
+    def test_a_page_shows_a_day_as_it_is(self):
+        self.assertRegex(nb.value_of("proof.watch.newest", NUMBERS, 0), r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_the_repository_has_runs_of_its_board_on_record(self):
+        self.assertGreater(nb.counted("proof.watch.passed"), 0)
+        self.assertLessEqual(nb.counted("proof.watch.passed"), nb.counted("proof.watch.scenarios"))
+
+
+def night(date, sizes, commit="0123456789abcdef"):
+    rows = [{"kind": "size", "probe": probe, "value": value} for probe, value in sizes.items()]
+    return json.dumps({"commit": commit, "date": date, "rows": [{"kind": "compile", "probe": "smoke", "value": 1}, *rows],
+                       "run": f"https://example.org/runs/{date}", "verdicts": {}})
+
+
+WATCH = {"esp32s3_flash": 2773885, "esp32s3_ram": 193884, "esp32s3_psram": 3323864}
+
+
+class WatchImage(unittest.TestCase):
+    def test_the_sizes_are_those_of_the_newest_night(self):
+        older = night("2026-12-30", WATCH | {"esp32s3_flash": 2700000})
+        self.assertEqual(nb.watch_image(older + "\n" + night("2026-12-31", WATCH) + "\n\n"),
+                         {"date": "2026-12-31", "commit": "0123456", "run": "https://example.org/runs/2026-12-31",
+                          "flash": 2773885, "ram": 193884, "psram": 3323864})
+
+    def test_a_night_that_lacks_a_size_is_passed_over(self):
+        without_ram = {probe: value for probe, value in WATCH.items() if probe != "esp32s3_ram"}
+        history = night("2026-12-30", WATCH) + "\n" + night("2026-12-31", without_ram) + "\n"
+        self.assertEqual(nb.watch_image(history)["date"], "2026-12-30")
+
+    def test_a_history_without_the_sizes_fails(self):
+        with self.assertRaisesRegex(ValueError, "esp32s3_flash"):
+            nb.watch_image(night("2026-12-31", {}) + "\n")
+
+    def test_the_file_holds_an_image_with_every_size(self):
+        numbers = json.loads(nb.NUMBERS.read_text(encoding="utf-8"))
+        self.assertLessEqual(set(nb.WATCH_SIZES.values()) | {"date", "commit", "run"}, set(numbers["watch"]["image"]))
 
 
 class ArmLog(unittest.TestCase):
