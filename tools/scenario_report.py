@@ -988,14 +988,26 @@ def lines_of_a_device(args, heard):
         return scenario_lines(port, args.seconds, args.until, sent=sent, heard=heard)
 
 
+def each_of_a_device(args):
+    """Whether the run asks a device for each scenario alone. --run is read before --port, so a run that names
+    a program asks no device, whatever else it names."""
+    return bool(not args.run and args.port and args.each)
+
+
+def write_log(args, lines):
+    """Writes the lines of the run to --log. A device asked for each scenario wrote its log as it went, scenario
+    by scenario, with what it said beside each (--note): that file holds more than the lines, and is left as it is."""
+    if args.log and not each_of_a_device(args):
+        save(args.log, "".join(line + "\n" for line in lines))
+
+
 def main():
     args = arguments()
     zero = time.time()
     started = started_at()
     heard = []
     lines, status = lines_and_status(args, heard)
-    if args.log:
-        save(args.log, "".join(line + "\n" for line in lines))
+    write_log(args, lines)
     run = settle(read_run(lines), commit_named(args), args.place, args.way)
     stamp(run.scenarios, heard, zero)
     show_as_moved(args, run.scenarios)

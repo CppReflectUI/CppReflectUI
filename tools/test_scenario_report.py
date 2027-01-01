@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of tools/scenario_report.py."""
 
+import argparse
 import json
 import os
 import re
@@ -899,6 +900,31 @@ class Device(unittest.TestCase):
         self.assertEqual(self.kept[0][:2], ["# a, start 1: rst:0x15 boot:0x23", "# a, start 2: rst:0x15 boot:0x2b"])
         self.assertEqual(self.kept[0][2:], lines)
         self.assertEqual(report.read(self.kept[0])[0].verdict, "passed")
+
+    def test_the_end_of_a_run_of_each_leaves_what_its_log_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "run.log")
+            kept = ["# a, start 1: rst:0x15 boot:0x2b", "SCENARIO A", "RESULT A 0 passed 0 failed"]
+            report.kept_in(log)(kept)
+            report.write_log(argparse.Namespace(log=log, run=None, port="/dev/board", each=["a"]), kept[1:])
+            with open(log, encoding="utf-8") as file:
+                self.assertEqual(file.read().splitlines(), kept)
+
+    def test_the_log_of_any_other_run_is_its_lines(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "run.log")
+            files, one_reading = argparse.Namespace(run=None, port=None, each=None), argparse.Namespace(
+                run=None, port="/dev/board", each=None)
+            a_program = argparse.Namespace(run=["./program"], port="/dev/board", each=["a"])  # --run is read first
+            for run in (files, one_reading, a_program):
+                run.log = log
+                report.write_log(run, ["SCENARIO A"])
+                with open(log, encoding="utf-8") as file:
+                    self.assertEqual(file.read(), "SCENARIO A\n")
+                os.remove(log)
+            files.log = None
+            report.write_log(files, ["SCENARIO A"])
+            self.assertEqual(os.listdir(folder), [])
 
     def test_the_lines_of_each_scenario_are_kept_as_it_ends(self):
         said = {"a": ["SCENARIO A", "JOURNEY a", "RESULT A 0 passed 0 failed"]}
