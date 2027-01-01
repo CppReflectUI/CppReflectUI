@@ -45,6 +45,8 @@ The test runs `manual.py check` after the report `REPORT` was written (`cpprefle
 
 `python3 tools/manual.py html <page> --out manual.html` writes one HTML file with the pictures inside it (it needs pandoc).
 
+`python3 tools/manual.py sheet <page> --out sheet.png` writes the screens of the page as one picture, a row of the page as a row of the sheet with a gap where a step left the screen as before, and says for each row which line of the page it is and which pictures it holds. It is for a reader that reads pictures and opens no page, an agent that checks the manual it wrote; a long manual is several sheets, `sheet-1.png`, `sheet-2.png`. It needs nothing but Python.
+
 ## An example
 
 [The watch's manual](../examples/watch/manual/README.md) is written this way from the scenarios of `examples/watch`.

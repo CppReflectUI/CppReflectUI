@@ -13,6 +13,7 @@ import zlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import manual as tool  # noqa: E402
+import manual_sheet as sheet  # noqa: E402
 import scenario_report as report  # noqa: E402
 
 SHOP = {
@@ -412,6 +413,94 @@ class Tool(unittest.TestCase):
         self.assertEqual(page.count("data:image/png;base64,"), 5)
         self.assertIn("""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; """
                       """style-src 'unsafe-inline'">""", page)
+
+    def sheet(self, out):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            try:
+                status = tool.main(["sheet", str(self.page), "--out", str(out)])
+            except SystemExit as stopped:
+                status, _ = 1, said.write(str(stopped.code))
+        return status, said.getvalue()
+
+    def test_sheet_lays_the_screens_out_as_the_page_does_and_says_each_row(self):
+        self.tool("sync")
+        out = self.dir / "sheet.png"
+        status, said = self.sheet(out)
+        self.assertEqual(status, 0)
+        rows = [line.strip() for line in said.splitlines() if line.startswith("  row")]
+        page = self.lines()
+        first = page.index(next(line for line in page if "pictures/sale-1.png" in line)) + 1
+        self.assertEqual(rows[0], f"row 1: line {first} of the page: sale-1.png sale-2.png - sale-3.png")
+        self.assertEqual(rows[-1].split(": ")[-1], "paid-2.png")
+        width, height, lines = sheet.pixels_of(out.read_bytes())
+        across, screen_width, screen_height = 4, 8, 1
+        self.assertEqual(width, sheet.GAP + across * (screen_width + sheet.GAP))
+        self.assertEqual(height, sheet.GAP + len(rows) * (screen_height + sheet.GAP))
+        self.assertEqual(lines[0], sheet.PAPER * width)
+        shown = lines[sheet.GAP]  # the first row of screens: paper, then the first screen of shade 0
+        self.assertEqual(shown[:sheet.GAP * 4], sheet.PAPER * sheet.GAP)
+        self.assertEqual(shown[sheet.GAP * 4:sheet.GAP * 4 + 4], bytes(4))
+        cell = (screen_width + sheet.GAP) * 4  # bytes from one screen to the next
+        third, fourth = sheet.GAP * 4 + 2 * cell, sheet.GAP * 4 + 3 * cell
+        self.assertEqual(shown[third:third + screen_width * 4], sheet.PAPER * screen_width)  # step 3 left no picture
+        self.assertEqual(shown[fourth:fourth + 4], bytes((2, 2, 2, 2)))  # sale-3.png, of shade 2
+        last = lines[-sheet.GAP - 1]  # the last row has one screen: paper stands where the others would
+        self.assertEqual(last[(2 * sheet.GAP + screen_width) * 4:], sheet.PAPER * (width - 2 * sheet.GAP - screen_width))
+
+    def test_a_long_manual_is_several_sheets(self):
+        self.tool("sync")
+        row = next(line for line in self.lines() if "pictures/paid-2.png" in line)
+        self.page.write_text("\n".join(self.lines() + [row] * sheet.ROWS_ON_A_SHEET) + "\n", encoding="utf-8")
+        status, said = self.sheet(self.dir / "sheet.png")
+        self.assertEqual(status, 0)
+        self.assertFalse((self.dir / "sheet.png").exists())
+        self.assertTrue((self.dir / "sheet-1.png").is_file() and (self.dir / "sheet-2.png").is_file())
+        self.assertFalse((self.dir / "sheet-3.png").exists())
+        self.assertEqual(said.count("  row 1:"), 2)
+        on_the_second = said.count("  row ") - sheet.ROWS_ON_A_SHEET
+        self.assertGreater(on_the_second, 0)
+        self.assertEqual(sheet.pixels_of((self.dir / "sheet-2.png").read_bytes())[1],
+                         sheet.GAP + on_the_second * (1 + sheet.GAP))
+
+    def test_sheet_says_what_it_cannot_show(self):
+        self.assertIn("shows no picture", self.sheet(self.dir / "sheet.png")[1])  # before sync
+        self.tool("sync")
+        (self.page.parent / "pictures" / "sale-2.png").write_bytes(b"no picture")
+        (self.page.parent / "pictures" / "sale-3.png").unlink()
+        status, said = self.sheet(self.dir / "sheet.png")
+        self.assertEqual(status, 1)
+        self.assertIn("the picture sale-2.png cannot be shown: it is no PNG file", said)
+        self.assertIn("the picture sale-3.png cannot be shown", said)
+        self.assertFalse((self.dir / "sheet.png").exists())
+        with self.assertRaises(SystemExit) as stopped:
+            tool.main(["sheet", str(self.page)])
+        self.assertIn("sheet needs --out", str(stopped.exception.code))
+
+    def test_a_line_of_a_picture_is_read_through_each_filter(self):
+        above, step = bytes((10, 20, 30, 40)), 2
+        self.assertEqual(sheet.unfiltered(bytes((1, 2, 3, 4)), 0, above, step), bytes((1, 2, 3, 4)))
+        self.assertEqual(sheet.unfiltered(bytes((1, 2, 3, 4)), 1, above, step), bytes((1, 2, 4, 6)))  # the left
+        self.assertEqual(sheet.unfiltered(bytes((1, 2, 3, 250)), 2, above, step), bytes((11, 22, 33, 34)))  # above
+        self.assertEqual(sheet.unfiltered(bytes((1, 2, 3, 4)), 3, above, step), bytes((6, 12, 21, 30)))  # their mean
+        self.assertEqual(sheet.unfiltered(bytes((1, 2, 3, 4)), 4, above, step), bytes((11, 22, 33, 44)))  # Paeth
+        self.assertEqual(sheet.paeth(5, 9, 5), 9)
+        self.assertEqual(sheet.paeth(9, 5, 5), 9)
+        self.assertEqual(sheet.paeth(5, 5, 9), 5)
+        self.assertEqual(sheet.paeth(1, 9, 5), 5)
+
+    def test_a_picture_without_transparency_is_opaque_on_the_sheet(self):
+        rows = b"\x00" + bytes((1, 2, 3)) * 2 + b"\x01" + bytes((1, 2, 3, 0, 0, 0))
+        head = struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0)
+        file = report.PNG_SIGNATURE + b"".join(report.png_chunk(kind, data) for kind, data in (
+            (b"IHDR", head), (b"IDAT", zlib.compress(rows)), (b"IEND", b"")))
+        self.assertEqual(sheet.pixels_of(file), (2, 2, [bytes((1, 2, 3, 255)) * 2] * 2))
+        self.assertEqual(sheet.pixels_of(sheet.png_of(2, [bytes((1, 2, 3, 255)) * 2] * 2))[2][1], bytes((1, 2, 3, 255)) * 2)
+        for broken, why in ((file[:40], "cut"), (file.replace(head, struct.pack(">IIBBBBB", 2, 2, 16, 2, 0, 0, 0)), "8 bits"),
+                            (file.replace(head, struct.pack(">IIBBBBB", 2, 3, 8, 2, 0, 0, 0)), "not its size")):
+            with self.assertRaises(ValueError) as refused:
+                sheet.pixels_of(broken)
+            self.assertIn(why, str(refused.exception))
 
     def test_html_needs_a_file_to_write(self):
         with self.assertRaises(SystemExit) as stopped:

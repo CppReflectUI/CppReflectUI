@@ -5,6 +5,7 @@
   manual.py sync  <page.md> --features <features.json> --run <run.json> --screenshots <directory>
   manual.py check <page.md> --features <features.json> [--run <run.json> --screenshots <directory>]
   manual.py html  <page.md> --out <file.html>
+  manual.py sheet <page.md> --out <file.png>
 
 The manual is a Markdown page that a person or an agent writes. Two kinds of block in it are written by
 `sync`, and everything else is the writer's:
@@ -21,7 +22,9 @@ feature. Each feature has one chapter, or says why it has none (crui::no_chapter
 with --screenshots, and only from scenarios that passed: a step that no longer works has no place in a
 manual. The pictures go beside the page, into pictures/. `check` ends with 1 and says each problem when the
 page is not what `sync` would write; without --run it checks the chapters and what the features tell.
-`new` writes a page with a chapter for each feature. `html` needs pandoc.
+`new` writes a page with a chapter for each feature. `html` needs pandoc. `sheet` writes the screens of the
+page as pictures, a row of the page as a row of a sheet, for a reader that reads pictures and opens no page:
+it says which line of the page each row is (tools/manual_sheet.py).
 """
 import argparse
 import base64
@@ -37,6 +40,7 @@ import tempfile
 import zlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import manual_sheet  # noqa: E402
 import scenario_report as report  # noqa: E402  the pictures of a run are read as that tool writes them
 
 FEATURES_FORMAT = "cppreflectui.features"
@@ -449,6 +453,19 @@ def html_page(args):
     return 0
 
 
+def sheet_page(args):
+    """The screens of the page as sheets of pictures, and a line for each row of them."""
+    if not args.out:
+        fail("sheet needs --out, the picture to write")
+    page = pathlib.Path(args.page)
+    shown = re.compile(rf"{PICTURES}/({PICTURE_FILE.pattern})")
+    try:
+        problems = manual_sheet.written(page, page.parent / PICTURES, args.out, shown, print)
+    except OSError as error:
+        fail(f"{args.page} cannot be read: {error}")
+    return judged(problems, args.page)
+
+
 def judged(problems, page):
     """Says the problems of a page and gives the status of the run."""
     for problem in problems:
@@ -476,17 +493,21 @@ def synced(args, lines, blocks, told, problems):
     return 0
 
 
+# The commands that read the page alone, with no list of features.
+ALONE = {"html": html_page, "sheet": sheet_page}
+
+
 def arguments(given):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("new", "sync", "check", "html"))
+    parser.add_argument("command", choices=("new", "sync", "check", "html", "sheet"))
     parser.add_argument("page", help="the manual, a Markdown file")
     parser.add_argument("--features", help="the document crui::features_json printed")
     parser.add_argument("--run", help="the run document of the scenarios, written with --screenshots")
     parser.add_argument("--screenshots", help="the directory of the pictures of that run")
     parser.add_argument("--title", help="with new: the heading of the manual")
-    parser.add_argument("--out", help="with html: the file to write")
+    parser.add_argument("--out", help="with html and sheet: the file to write")
     args = parser.parse_args(given)
-    if args.command != "html" and not args.features:
+    if args.command not in ("html", "sheet") and not args.features:
         parser.error(f"{args.command} needs --features")
     if args.command == "sync" and not args.run:
         parser.error("sync needs --run and --screenshots")
@@ -497,8 +518,8 @@ def arguments(given):
 
 def main(given=None):
     args = arguments(given)
-    if args.command == "html":
-        return html_page(args)
+    if args.command in ALONE:
+        return ALONE[args.command](args)
     features = document(args.features, FEATURES_FORMAT)
     if args.command == "new":
         return new_page(args, features)

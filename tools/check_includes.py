@@ -194,9 +194,12 @@ def page(argv: list[str]) -> int:
     return 0
 
 
-def followed(path: pathlib.Path, include_dirs: list[pathlib.Path] = ()) -> list[pathlib.Path]:
-    """`path` and every file of the program it includes, each once: beside it or through an include directory."""
-    files, unresolved = include_graph.files_of([path], list(include_dirs))
+def followed(
+    path: pathlib.Path, include_dirs: list[pathlib.Path] = (), dependencies: list[pathlib.Path] = ()
+) -> list[pathlib.Path]:
+    """`path` and every file of the program it includes, each once: beside it or through an include directory.
+    A file found through a directory of `dependencies` is not the program's."""
+    files, unresolved = include_graph.files_of([path], list(include_dirs), list(dependencies))
     include_graph.warn(unresolved, "check_includes.py")
     return files
 
@@ -207,12 +210,13 @@ def escaped(path: pathlib.Path) -> str:
 
 
 def build(argv: list[str]) -> int:
+    dependencies, argv = include_graph.split_dependency_dirs(argv)
     include_dirs, argv = include_graph.split_include_dirs(argv)
     stamp, depfile, source = (pathlib.Path(a) for a in argv[:3])
     table, _ = load_table()
-    files = followed(source, include_dirs)
+    files = followed(source, include_dirs, dependencies)
     found = [problem for path in files for problem in problems(path, table, include_dirs=include_dirs)]
-    inputs = files + [TABLE, pathlib.Path(__file__).resolve()]
+    inputs = files + [TABLE, pathlib.Path(__file__).resolve(), pathlib.Path(include_graph.__file__).resolve()]
     depfile.parent.mkdir(parents=True, exist_ok=True)
     depfile.write_text(f"{escaped(stamp)}: " + " ".join(escaped(f) for f in inputs) + "\n")
     for problem in found:
@@ -230,6 +234,7 @@ def main(argv: list[str]) -> int:
     if argv and argv[0] == "--build":
         return build(argv[1:])
     exact = "--exact" in argv
+    _, argv = include_graph.split_dependency_dirs(argv)
     include_dirs, argv = include_graph.split_include_dirs(argv)
     files = [pathlib.Path(a) for a in argv if a != "--exact"]
     table, _ = load_table()

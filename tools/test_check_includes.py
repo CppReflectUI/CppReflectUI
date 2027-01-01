@@ -50,6 +50,59 @@ class ThroughIncludeDirectories(unittest.TestCase):
                 tool.followed(main)
             self.assertIn('warning: check_includes.py could not find the include "design/design.hpp"', err.getvalue())
 
+    def test_a_fetched_dependency_is_not_followed_and_its_missing_includes_are_not_said(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            main = self.layout(root)
+            fetched = root / "build" / "_deps" / "lib-src" / "include"
+            fetched.mkdir(parents=True)
+            (fetched / "lib.h").write_text('#if 0\n#include "lib_conf.h"\n#endif\n')
+            main.write_text(main.read_text() + "#include <lib.h>\n")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                names = [f.name for f in tool.followed(main, [root / "include", fetched])]
+            self.assertEqual(names, ["main.cpp", "design.hpp"])
+            self.assertEqual(err.getvalue(), "")
+
+    def test_a_header_found_in_a_dependencys_directory_is_found_and_not_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            main = self.layout(root)
+            sdk = root / "sdk" / "include"
+            sdk.mkdir(parents=True)
+            (sdk / "sdk.h").write_text('#if 0\n#include "port.h"\n#endif\n')
+            main.write_text(main.read_text() + '#include "sdk.h"\n')
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                names = [f.name for f in tool.followed(main, [root / "include"], [sdk])]
+            self.assertEqual(names, ["main.cpp", "design.hpp"])
+            self.assertEqual(err.getvalue(), "")  # the quoted include is found, and sdk.h is not read
+            with contextlib.redirect_stderr(err):
+                names = [f.name for f in tool.followed(main, [root / "include", sdk])]
+            self.assertEqual(names, ["main.cpp", "design.hpp", "sdk.h"])  # as an include directory it is read
+            self.assertIn('could not find the include "port.h"', err.getvalue())
+
+    def test_a_source_of_a_dependency_is_kept_and_its_includes_are_its_own(self):
+        import include_graph
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            main = self.layout(root)
+            sdk = root / "sdk"
+            sdk.mkdir()
+            (sdk / "part.cpp").write_text('#include "part.hpp"\n#include "gone.h"\n')
+            (sdk / "part.hpp").write_text("")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                files, unresolved = include_graph.files_of([main, sdk / "part.cpp"], [root / "include"], [sdk])
+            self.assertEqual([f.name for f in files], ["main.cpp", "part.cpp", "design.hpp"])
+            self.assertEqual(unresolved, [])
+
+    def test_a_command_line_says_which_directories_are_a_dependencys(self):
+        from include_graph import split_dependency_dirs, split_include_dirs
+        theirs, rest = split_dependency_dirs(["--dependency", "sdk", "-I", "a", "-Ib", "main.cpp"])
+        self.assertEqual((theirs, rest), ([pathlib.Path("sdk")], ["-I", "a", "-Ib", "main.cpp"]))
+        self.assertEqual(split_include_dirs(rest), ([pathlib.Path("a"), pathlib.Path("b")], ["main.cpp"]))
+
     def test_followed_gives_the_header_of_the_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

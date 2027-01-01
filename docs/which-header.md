@@ -87,6 +87,8 @@ src/parts.hpp:4: crui::list needs #include <crui/list.hpp>
 
 It checks the headers of the program that a file includes with quotes too, skips comments and strings, and reads a file again only when it, or a header it includes, changes. `-DCPPREFLECTUI_CHECK_INCLUDES=OFF` turns it off; `cppreflectui_check_includes(target)` checks one target when it is off. It needs Python 3; without it CMake says so and the build goes on.
 
+The check does not read the headers of a dependency: of a target that was imported, or that lies in ESP-IDF's tree or in a directory a package manager fills (`_deps`, `managed_components`). An include of one is still found. A project with another SDK names its place: `-DCPPREFLECTUI_DEPENDENCY_DIRS=/opt/sdk`.
+
 ## The editor says which header
 
 With [editor support](editor-support.md), the editor marks the line with the same text as the compiler: `crui::list is in <crui/list.hpp>: add #include <crui/list.hpp>`. clangd reads it from the stubs, so it shows at once.

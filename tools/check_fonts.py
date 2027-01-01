@@ -70,9 +70,12 @@ def without_comments(text: str) -> str:
     return COMMENT.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
 
 
-def program_files(sources: list[pathlib.Path], include_dirs: list[pathlib.Path] = ()) -> list[pathlib.Path]:
-    """The sources and the files they include, beside them or through an include directory."""
-    files, unresolved = include_graph.files_of(sources, list(include_dirs))
+def program_files(
+    sources: list[pathlib.Path], include_dirs: list[pathlib.Path] = (), dependencies: list[pathlib.Path] = ()
+) -> list[pathlib.Path]:
+    """The sources and the files they include, beside them or through an include directory. A file found
+    through a directory of `dependencies` is not the program's."""
+    files, unresolved = include_graph.files_of(sources, list(include_dirs), list(dependencies))
     include_graph.warn(unresolved, "check_fonts.py")
     return files
 
@@ -142,8 +145,9 @@ def main(argv: list[str]) -> int:
         else:
             print(f"unknown option {flag}", file=sys.stderr)
             return 2
+    dependencies, args = include_graph.split_dependency_dirs(args)
     include_dirs, args = include_graph.split_include_dirs(args)
-    files = program_files([pathlib.Path(a) for a in args], include_dirs)
+    files = program_files([pathlib.Path(a) for a in args], include_dirs, dependencies)
     problems = (missing_fonts(files, defined) if fonts else []) + (missing_images(files, defined_images) if images else [])
     for problem in problems:
         print(problem)
@@ -152,7 +156,9 @@ def main(argv: list[str]) -> int:
     if stamp:
         pathlib.Path(stamp).parent.mkdir(parents=True, exist_ok=True)
         pathlib.Path(stamp).write_text("")
-        pathlib.Path(depfile).write_text(f"{stamp}: " + " ".join(str(f).replace(" ", "\\ ") for f in files) + "\n")
+        # The graph decides which files are read, so a change of it checks again.
+        inputs = [*files, pathlib.Path(include_graph.__file__).resolve()]
+        pathlib.Path(depfile).write_text(f"{stamp}: " + " ".join(str(f).replace(" ", "\\ ") for f in inputs) + "\n")
     return 0
 
 
