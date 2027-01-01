@@ -63,7 +63,7 @@ crui::task<> follow(motion& seen, stroke how) {
     co_await crui::sleep(one_read);
     seen.look();
   }
-  co_await crui::sleep(settled);
+  co_await come_to_rest(seen.on);
 }
 
 void say_the_pace(

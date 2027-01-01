@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <optional>
 #include <span>
 #include <string>
@@ -24,6 +25,9 @@ namespace {
 constexpr crui::duration held_long = 600 * ms;
 // More steps of the bezel than the launcher has applications.
 constexpr int all_the_way_back = -100;
+// What a journey prints when the display did not come to rest in time. It is no line of a scenario, so a
+// report passes it by, and a run that keeps its device's lines has it.
+constexpr char unsettled[] = "UNSETTLED the display did not come to rest";
 
 // The relative luminance of a pixel of RGB565, from 0 to 1 (WCAG 2.2, "relative luminance").
 double luminance_of(int packed) {
@@ -49,14 +53,23 @@ int contrast_in_tenths(stage on, crui::area where) {
   return static_cast<int>(10 * (lightest + flare) / (darkest + flare));
 }
 
+crui::task<> come_to_rest(stage on, crui::duration after) {
+  co_await crui::sleep(after);
+  if (after.ms < settled.ms) co_return;
+  // The expectation that follows says what the screen shows then; the line says that the wait ran out.
+  // Empty without memory for its frame, and an empty task is not awaited.
+  const crui::task<bool> wait = crui::settled(on.display);
+  if (!wait || !co_await wait) std::puts(unsettled);
+}
+
 crui::task<> drag(stage on, stroke how) {
   co_await crui::drag(on.finger, way_of(how));
-  co_await crui::sleep(how.after);
+  co_await come_to_rest(on, how.after);
 }
 
 crui::task<> tap(stage on, crui::point at) {
   co_await crui::tap(on.finger, at);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
 }
 
 crui::task<> swipe(stage on, int way, crui::duration after) {
@@ -73,19 +86,19 @@ crui::task<> pull_up(stage on, crui::duration after) {
 
 crui::task<> press_long(stage on, crui::point at) {
   co_await crui::press_and_hold(on.finger, at, held_long);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
 }
 
 crui::task<> press_the_bezel(stage on) {
   on.knob.press();
   co_await crui::sleep(reads_of(2));
   on.knob.release();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
 }
 
 crui::task<> turn(stage on, int steps, crui::duration after) {
   on.knob.turn(crui::counter{steps});
-  co_await crui::sleep(after);
+  co_await come_to_rest(on, after);
 }
 
 bool shows(stage on, std::string_view text) {
@@ -130,7 +143,7 @@ bool start_the_watch(crui::obj screen) {
 crui::task<> start_at_the_face(crui::scenario& s, stage on) {
   s.step("Look at the watch face");
   show_the_face();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face shows the date and the time", shows(on, date.get()) && shows(on, clock.get()));
 }
 
@@ -151,7 +164,7 @@ crui::task<> open_the_map(crui::scenario& s, stage on) {
   set_map_signal({.heard = 9, .fix = true});
   co_await crui::sleep(at_rest);
   on.write_the_tiles();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The map is on the screen", nav.current() == screen::map);
 }
 

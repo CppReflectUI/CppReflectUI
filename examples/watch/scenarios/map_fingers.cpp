@@ -42,7 +42,7 @@ two_points apart_by(int half, int degrees) {
 crui::task<> turn_to(stage on, int steps) {
   co_await turn(on, steps, at_rest);
   on.write_the_tiles();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
 }
 
 // Both fingers land, go from `from` to `to` apart while the line between them turns by `degrees`, and

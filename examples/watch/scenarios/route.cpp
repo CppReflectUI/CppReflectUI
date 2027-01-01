@@ -40,7 +40,7 @@ crui::task<> to_a_route(crui::scenario& s, stage on) {
   s.expect("It asks from the place", asked && asked->from == shown_place);
   s.expect("It asks once", !take_a_route_request());
   answer_with_the_sample();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The navigation shows the street of the next turn", shows(on, "KING STREET"));
 }
 
@@ -53,7 +53,7 @@ crui::task<> the_route_is_on_the_map(crui::scenario& s, stage on) {
   s.step("Go back to the map");
   co_await press_long(on, centre);
   co_await tap_on(s, on, "MAP");
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   const picture with_the_way = picture_of(on);
   s.expect("The map shows the route", differ(with_the_way, bare));
   s.step("Hold a finger on the map and tap PAUSE");
@@ -135,11 +135,11 @@ crui::task<> what_keeps_a_route_away(crui::scenario& s, stage on) {
   co_await open_the_map(s, on);
   s.step("Open the navigation with no route");
   nav.go(screen::navigation);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It says that there is none", shows(on, "No route"));
   s.expect("It says how to get one", shows(on, "Hold the map, then GO HERE"));
   nav.back();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   co_await the_key_of_the_route(s, on, "GO HERE");
   s.expect("Without a place it says so", shows(on, "No place yet"));
   s.expect("It asks nobody", !take_a_route_request());
@@ -147,14 +147,14 @@ crui::task<> what_keeps_a_route_away(crui::scenario& s, stage on) {
   co_await stand_at(0, 0);
   s.expect("It asks for a route", take_a_route_request().has_value());
   set_no_route(answer::nothing);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It says that there is no connection", shows(on, "No connection"));
   s.expect("It does not ask at once", !take_a_route_request());
   co_await crui::sleep(asks_again);
   s.expect("It asks again after a while", take_a_route_request().has_value());
   s.step("The service knows no way");
   set_no_route(answer::no_route);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It says that there is none", shows(on, "No route found"));
   co_await crui::sleep(asks_again);
   s.expect("It asks no more", !take_a_route_request());
@@ -172,13 +172,13 @@ crui::task<> a_route_from_the_kept_place(crui::scenario& s, stage on) {
   const std::optional<route_request> asked = take_a_route_request();
   s.expect("It asks from the kept place", asked && asked->from == shown_place);
   answer_with_the_sample();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It says that the route starts at the last place", shows(on, "From the last place"));
   s.expect("It says what it waits for", shows(on, "Looking for satellites"));
   s.step("Go back to the map");
   co_await press_long(on, centre);
   co_await tap_on(s, on, "MAP");
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The map shows the route", differ(picture_of(on), bare));
   s.step("The receiver finds the place");
   co_await stand_at(0, 0);

@@ -37,7 +37,7 @@ crui::task<> an_application_comes_to_the_centre(crui::scenario& s, stage on) {
   s.step("Turn the bezel a step");
   co_await turn(on, 1, sliding);
   s.expect("The grid is on its way to AGENDA", heading_application() == dates);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("AGENDA comes to the centre", shows(on, "AGENDA"));
   s.step("Turn a step back and tap the edge of the tile on the left");
   co_await turn(on, -1);
@@ -89,7 +89,7 @@ crui::task<> open_and_leave(crui::scenario& s, stage on) {
   s.step("Swipe down from the top edge");
   co_await pull_down(on, sliding);
   s.expect("The watch leaves for the face", nav.current() == screen::home);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face is on the screen", shows(on, date.get()) && side.get() == beside::face);
   s.expect("The applications left downward", name.moved().y > 0 && name.one_way());
   s.done();

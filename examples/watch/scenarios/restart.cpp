@@ -66,14 +66,14 @@ crui::task<> a_hold_asks_once(crui::scenario& s, stage on) {
   s.step("Rest a finger on RESTART until the ring is full");
   on.finger.press(on_restart(on));
   co_await crui::sleep(hold_time);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("A restart is asked", asked() == 1);
   s.expect("The watch shows its face", nav.current() == screen::home && side.get() == beside::face);
   s.step("Leave the finger there twice as long, and lift it");
   co_await crui::sleep(hold_time);
   co_await crui::sleep(hold_time);
   on.finger.release();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It was asked once", asked() == 1);
   s.expect("The face stays", nav.current() == screen::home && side.get() == beside::face);
   s.done();
@@ -88,11 +88,11 @@ crui::task<> a_message_ends_the_hold(crui::scenario& s, stage on) {
   receive({message_id{77}, "EMAIL", "Lunch", "At noon?"}, true);
   co_await crui::sleep(hold_time);
   on.finger.release();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("No restart is asked", asked() == 0);
   s.step("Put the message away");
   put_message_away();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The quick settings are back", in_the_quick_settings());
   s.expect("The ring is empty", same(picture_of(on), before));
   s.done();
@@ -109,9 +109,9 @@ crui::task<> the_bezel_holds_too(crui::scenario& s, stage on) {
   s.step("Keep the bezel pressed");
   on.knob.press();
   co_await crui::sleep(hold_time);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   on.knob.release();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("A restart is asked, once", asked() == 1);
   s.done();
 }

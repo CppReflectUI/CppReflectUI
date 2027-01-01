@@ -84,19 +84,19 @@ crui::task<> the_map_shows_the_place(crui::scenario& s, stage on) {
   s.step("Press the bezel on the map's tile, before any place is told");
   co_await press_the_bezel(on);
   set_map_signal({.heard = 0, .fix = false});
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The map says that there is no place yet", shows(on, "NO PLACE YET"));
   s.step("A place arrives, without a fix");
   set_map_home(point_of(shown_latitude, shown_longitude, shown_zoom));
   on.write_the_tiles();
   set_map_signal({.heard = 2, .fix = false});
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It no longer says so", !shows(on, "NO PLACE YET"));
   s.expect("Two satellites are heard", shows(on, "2"));
   const picture kept = picture_of(on);
   s.step("The fix comes back");
   set_map_signal({.heard = 9, .fix = true});
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("Nine satellites are heard", shows(on, "9"));
   s.expect("The place is drawn another way", differ(picture_of(on), kept));
   s.done();
@@ -113,7 +113,7 @@ crui::task<> missing_tiles_are_said(crui::scenario& s, stage on) {
   s.expect("With the time of day", shows(on, clock.get()));
   s.step("The tiles arrive");
   on.write_the_tiles();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It no longer says so", !shows(on, "NO TILES YET"));
   s.expect("The time of day stays", shows(on, clock.get()));
   s.step("Drag the map to a place with no tiles");
@@ -122,7 +122,7 @@ crui::task<> missing_tiles_are_said(crui::scenario& s, stage on) {
   s.expect("It says so again", shows(on, "NO TILES YET") && shows(on, clock.get()));
   s.step("Those tiles arrive");
   on.write_the_tiles();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It no longer says so", !shows(on, "NO TILES YET"));
   s.step("Turn the bezel a step back");
   co_await turn(on, -1);
@@ -132,7 +132,7 @@ crui::task<> missing_tiles_are_said(crui::scenario& s, stage on) {
   s.expect("Then the time of day is over it", shows(on, clock.get()) && shows(on, "NO TILES YET"));
   s.step("The tiles of that zoom arrive");
   on.write_the_tiles();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("Only the time of day is left", shows(on, clock.get()) && !shows(on, "NO TILES YET"));
   s.done();
 }
@@ -176,7 +176,7 @@ crui::task<> the_menu_brings_the_place_back(crui::scenario& s, stage on) {
     co_await crui::tap(on.finger, centre);
     co_await crui::sleep(one_read);
   }
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The same ground is one zoom nearer", map_centre() == at_zoom(away, away.zoom + 1));
   s.step("Choose HERE");
   co_await in_the_menu(s, on, "HERE");

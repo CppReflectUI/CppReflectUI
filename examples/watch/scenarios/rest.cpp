@@ -74,7 +74,7 @@ crui::task<> the_arm_goes_down_and_up(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Open the weather");
   nav.go(screen::weather);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.step("Lower the arm");
   the_arm_goes_down();
   s.expect("The screen is dim at once", dim());
@@ -129,7 +129,7 @@ crui::task<> the_bezel_only_wakes(crui::scenario& s, stage on) {
   s.step("Go to the face, and lower the arm again");
   the_wrist_turns_up();
   show_the_face();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   const crui::counter before = kept.volume.get();
   the_arm_goes_down();
   co_await crui::sleep(until_off);
@@ -152,7 +152,7 @@ crui::task<> a_message_wakes(crui::scenario& s, stage on) {
   s.step("A mail arrives");
   receive({message_id{300}, "EMAIL", "Hello", "See you at ten."}, true);
   s.expect("The screen is lit", lit());
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The mail is on it", shows(on, "CLOSE"));
   s.step("Leave the watch alone");
   co_await crui::sleep(*tok.duration.rest_message);
@@ -172,7 +172,7 @@ crui::task<> the_torch_stays_lit(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Light the torch and lower the arm");
   nav.go(screen::torch);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   the_arm_goes_down();
   co_await crui::sleep(two_minutes);
   s.expect("It has all the light of the panel", torch_on.get() && panel_light.get().value == 100);
@@ -197,7 +197,7 @@ crui::task<> an_alarm_wakes(crui::scenario& s, stage on) {
   s.expect("The screen is off", off(on));
   s.step("It is seven");
   clock = "07:00";
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The alarm is on the screen", shows(on, "WAKE UP"));
   co_await it_stays_lit_until_the_answer(s, "The alarm rings", &alarm_rings);
   s.step("Tap the switch");
@@ -217,11 +217,11 @@ crui::task<> a_timer_wakes(crui::scenario& s, stage on) {
   kept.rests                         = crui::rest_when::away_or_still;
   s.step("Start a timer of one minute, and go back to the face");
   nav.go(screen::timer);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   co_await turn(on, 1 - longest_timer.value);
   co_await tap(on, answer);
   show_the_face();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It runs, and the face is shown", timer_runs.get() && nav.current() == screen::home);
   s.step("Lower the arm, and lay the watch down when the screen is off");
   the_arm_goes_down();
@@ -251,12 +251,12 @@ crui::task<> a_phone_that_pairs_wakes(crui::scenario& s, stage on) {
   s.expect("The screen is off", off(on));
   s.step("A phone asks to pair");
   pairing_code = "123456";
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The code is on the screen", shows(on, "123456"));
   co_await it_stays_lit_until_the_answer(s, "The code waits", &a_code_is_asked);
   s.step("The phone has the code");
   pairing_code = "";
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The code is gone, and the screen is lit", !shows(on, "123456") && lit());
   co_await it_rests_again(s, on);
   s.done();
@@ -276,7 +276,7 @@ crui::task<> each_level_of_the_setting(crui::scenario& s, stage on) {
   s.expect("It rests also while it lies still", shows(on, "+ STILL"));
   co_await crui::sleep(nearly_still);
   s.expect("Nearly a minute after the tap it is lit", lit());
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("After a minute it is dim", dim());
   co_await crui::sleep(until_off);
   s.expect("Then it is off", off(on));
