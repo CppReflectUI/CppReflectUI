@@ -119,6 +119,26 @@ class Counted(unittest.TestCase):
         with self.assertRaisesRegex(KeyError, "no `enum app : int`"):
             nb.counted("count.watch_apps", self.root)
 
+    def test_watch_tokens_are_the_values_of_its_token_file(self):
+        write(self.root, "examples/watch/design/tokens.json", json.dumps({
+            "$description": "the watch", "space": {"$type": "dimension", "1": {"$value": {"value": 4, "unit": "px"}},
+                                                    "2": {"$value": "{space.1}", "$description": "twice"}},
+            "tile": {"radius": {"$value": "{space.1}"}, "pressed": {"bg_opa": {"$value": 1}},
+                     "$extensions": {"io.github.cppreflectui": {"layout": "flex"}}},
+            "ring": {"$root": {"$value": 1}, "wide": {"$value": 2}}}))
+        self.assertEqual(nb.counted("count.watch_tokens", self.root), 6)
+
+    def test_the_exceptions_of_the_watch_are_counted_in_its_own_sources(self):
+        write(self.root, "examples/watch/screens/agenda.cpp",
+              "crui::style({.transform_rotation = crui::raw(-90 * deg)}) | crui::contrast_unchecked<\"why\">\n")
+        write(self.root, "examples/watch/design/design.hpp",
+              "inline constexpr auto small_key = crui::touch_unchecked<\"why\">;\nauto draw(type);\n")
+        write(self.root, "examples/watch/tests/tiles.cpp", "crui::raw(1 * px) crui::touch_unchecked<\"a test\">\n")
+        write(self.root, "examples/watch/scenarios/stage.cpp", "crui::raw(2 * px)\n")
+        write(self.root, "examples/other/main.cpp", "crui::raw(3 * px)\n")
+        self.assertEqual(nb.counted("count.watch_raw_values", self.root), 1)
+        self.assertEqual(nb.counted("count.watch_unchecked", self.root), 2)
+
     def test_an_unknown_counted_key_has_no_value(self):
         for key in ("count.examples", "migration.qt.planned", "migration.flutter.works"):
             with self.assertRaisesRegex(KeyError, "no such number"):

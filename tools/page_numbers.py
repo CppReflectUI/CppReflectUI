@@ -29,7 +29,9 @@ The text between them belongs to this tool. The keys are:
   examples/watch/screens/pages.hpp declares), `watch_apps` (the applications of the launcher, the
   enumerators of `app` in examples/watch/screens/apps.hpp), `watch_features`, `watch_cases` and
   `watch_scenarios` (those of examples/watch/features.json, which the test watch_scenario_features
-  holds to what the program declares).
+  holds to what the program declares), `watch_tokens` (the tokens of examples/watch/design/tokens.json),
+  `watch_raw_values` and `watch_unchecked` (the `crui::raw(` and the `crui::..._unchecked<` that the
+  watch's own sources hold: examples/watch without its tests and scenarios).
 - `proof.<program>.<what>`: counted each time from the run documents a program keeps of its board
   (PROOFS; tools/scenario_report.py --json writes them). Of each scenario that the program's features
   file runs on a board, the newest run that ran it counts: `scenarios` (how many the file runs on a
@@ -119,6 +121,11 @@ def compile_probes(root: pathlib.Path) -> int:
     return sum(1 for p in probes if p["kind"] == "compile")
 
 
+WATCH = pathlib.Path("examples") / "watch"
+# The folders of the watch that test it: what they write is no part of the program.
+WATCH_TESTS = {"tests", "scenarios"}
+
+
 def watch_screens(root: pathlib.Path) -> int:
     pages_hpp = (root / "examples" / "watch" / "screens" / "pages.hpp").read_text(encoding="utf-8")
     return len(re.findall(r"^extern const crui::page ", pages_hpp, re.M))
@@ -136,12 +143,38 @@ def watch_apps(root: pathlib.Path) -> int:
     return len(re.findall(r"\w+", re.sub(r"//.*", "", listed.group(1))))
 
 
+def tokens_in(node) -> int:
+    if not isinstance(node, dict):
+        return 0
+    if "$value" in node:
+        return 1
+    return sum(tokens_in(child) for name, child in node.items() if name == "$root" or not name.startswith("$"))
+
+
+def watch_tokens(root: pathlib.Path) -> int:
+    return tokens_in(json.loads((root / WATCH / "design" / "tokens.json").read_text(encoding="utf-8")))
+
+
+def watch_sources(root: pathlib.Path) -> str:
+    """The text of the watch's own sources: its screens and what they share, without what tests it."""
+    files = (file for kind in ("*.cpp", "*.hpp") for file in (root / WATCH).rglob(kind)
+             if not WATCH_TESTS & set(file.relative_to(root / WATCH).parts[:-1]))
+    return "".join(file.read_text(encoding="utf-8") for file in sorted(files))
+
+
+def written(pattern: str):
+    return lambda root: len(re.findall(pattern, watch_sources(root)))
+
+
 COUNTED = {
     "count.watch_apps": watch_apps,
     "count.watch_cases": lambda root: sum(len(feature["cases"]) for feature in watch_features(root)["features"]),
     "count.watch_features": lambda root: len(watch_features(root)["features"]),
+    "count.watch_raw_values": written(r"\bcrui::raw\("),
     "count.watch_scenarios": lambda root: len(watch_features(root)["scenarios"]),
     "count.watch_screens": watch_screens,
+    "count.watch_tokens": watch_tokens,
+    "count.watch_unchecked": written(r"\bcrui::\w+_unchecked<"),
     "count.test_sources_more_than": lambda root: more_than(len(list((root / "tests").glob("*.cpp"))), SOURCES_STEP),
     "count.reference_pictures": lambda root: len([f for f in (root / "tests" / "ref").glob("*.png") if not f.stem.endswith("_err")]),
     "count.cost_probes": compile_probes,
