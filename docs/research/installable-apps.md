@@ -126,7 +126,7 @@ Measured on 2027-01-01, on the desk. Each of the 23 page objects of the watch's 
 | Words that name an import | 54 to 167 a page, for 49 to 156 distinct imports. In the dice page 65 words for 59 imports: 53 in the literals of its code and 12 in its constants (a font in a constant style, a widget class in a theme entry) | `measured` 2027-01-01 |
 | Words that name the module's own RAM | 39 to 248 a page, 43 in the dice page | `measured` 2027-01-01 |
 | Flash of a page linked alone | 7,039 bytes (torch) to 68,204 (map); dice 9,011; 477,270 for all 23 | `measured` 2027-01-01 |
-| Statics of a page linked alone | about 1 KB for 13 of the pages; 5 KB for four; agenda 14,868; navigation 60,776; map 1,218,468 | `measured` 2027-01-01 |
+| Statics of a page linked alone | 972 to 1,400 bytes for 11 of the pages; 1,636 to 3,280 for five (media, face, wifi, quick_settings, wifi_password); 5,192 to 5,476 for four (notification, messages, about, launcher); agenda 14,868; navigation 60,776; map 1,218,468 | `measured` 2027-01-01 |
 | Largest stack frame among the 56 functions of the dice page (`-fstack-usage`) | 64 bytes, and no frame of a size known only at run time | `measured` 2027-01-01 |
 | With stand-in addresses outside the gigabyte of the window the linker refuses each call out: "windowed longcall crosses 1GB boundary; return may fail" | seen with the stand-ins at 0 | `measured` 2027-01-01 |
 

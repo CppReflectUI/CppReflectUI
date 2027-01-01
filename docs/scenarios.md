@@ -153,7 +153,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-The run's words come in a fixed order: options with their values, then the names of the scenarios, which run one after another in the one program.
+The run's words come in a fixed order: options with their values, then the names of the scenarios, which run one after another in the one program. Nothing is reset between them: each scenario starts where the one before left the program. A scenario written for the program as it starts is run by itself, which is how `cppreflectui_scenario_tests` runs each name.
 
 | The run says | What happens |
 |---|---|
@@ -246,6 +246,7 @@ A track keeps 64 sightings in itself and allocates nothing; `crui::track<200> se
 - `crui::has_state<"ticked">(box)` does not compile: "widgets have no state 'ticked'", followed by the states there are.
 - A scenario without a function for its lines, a track of no widget, and a sighting past `size()` break a precondition.
 - `crui::area_of`, `crui::middle` and `crui::has_state` of no widget break a precondition, and the run ends there with no result. `crui::widget_with_text` and `crui::widget_at` give a widget that is false when the screen has none, so a scenario expects it first: `s.expect("The screen says ROUTE", static_cast<bool>(label))`.
+- On macOS the message of a broken precondition may name another function, file and line: GCC 16.2 writes the place of a contract in a way that the linker there can mix up. The condition in the message is the right one.
 
 ## What it costs
 
