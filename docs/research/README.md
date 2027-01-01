@@ -63,6 +63,7 @@ These files hold what has already been looked up for CppReflectUI, with sources.
 | [watch-speech.md](watch-speech.md) | Speech on the watch's board: what Espressif's ESP-SR does with two microphones, what a wake word and spoken commands cost in RAM and processor, why transcription does not run on the chip, and Polish |
 | [resource-visualisation.md](resource-visualisation.md) | Drawing where a firmware's memory goes: what the size tools draw, how well a part of a whole reads from each chart, and what the resource poster took from it |
 | [agenda-now.md](agenda-now.md) | Where the time of day goes on the watch's agenda: what watches and calendars do about now, seven options for the round face with their costs, and the questions for the owner. |
+| [installable-apps.md](installable-apps.md) | Apps and faces a device installs at run time: running code that was not linked in on the ESP32-S3, why native code cannot be contained there, WebAssembly, what a page needs from outside (measured), how Pebble, Flipper, Garmin and Wear OS do it, signed delivery, European rules, and what C++26 in GCC 16 gives |
 
 ## How each claim is marked
 
