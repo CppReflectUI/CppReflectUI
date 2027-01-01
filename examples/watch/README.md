@@ -93,6 +93,5 @@ It also runs on a board, an ESP32-S3 with a round AMOLED touch display, where a 
 
 - The other three screens of the mock-up (face gallery, game, animated face): each waits for a feature of the framework that the mock-up's readme names.
 - A reply to a message: it can be dismissed and closed, not answered.
-- The route drawn on the map.
 - The browser page.
 - The ring of the volume jumps to its value; in the mock-up it moves there in `duration-enter`.

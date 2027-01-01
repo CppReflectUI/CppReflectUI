@@ -77,6 +77,14 @@ class Counted(unittest.TestCase):
         self.assertEqual(nb.counted("count.presets_push", self.root), 1)
         self.assertEqual(nb.counted("count.presets_nightly", self.root), 2)
 
+    def test_presets_are_those_that_are_not_hidden(self):
+        self.assertEqual(nb.counted("count.presets", self.root), 3)
+
+    def test_fuzz_targets_are_the_sources_without_the_replay_main(self):
+        for name in ("a.cpp", "b.cpp", "replay_main.cpp", "prev_loc.c", "afl.sh", "corpus/a/input.cpp"):
+            write(self.root, f"fuzz/{name}", "")
+        self.assertEqual(nb.counted("count.fuzz_targets", self.root), 2)
+
     def test_migration_counts_the_concepts_that_work(self):
         self.assertEqual(nb.counted("migration.qt.works", self.root), 2)
         self.assertEqual(nb.counted("migration.qt.concepts", self.root), 3)
