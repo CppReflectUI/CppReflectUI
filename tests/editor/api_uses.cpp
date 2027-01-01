@@ -829,6 +829,8 @@ int use_application() {
   static_assert(crui::middle(crui::area{0, 0, 10, 10}) == crui::point{5, 5});
   static_assert(std::same_as<decltype(crui::middle(plain.screen())), crui::point>);
   static_assert(std::same_as<decltype(crui::has_state<"checked">(plain.screen())), bool>);
+  static_assert(std::same_as<decltype(crui::settled(plain)), crui::task<bool>> && crui::settles_within.ms > 0);
+  static_assert(std::same_as<decltype(crui::settled(plain, crui::finger_read)), crui::task<bool>>);
   static_assert(crui::scenario_finger<decltype(mouse)> && crui::finger_read.ms > 0);
   static_assert(std::same_as<decltype(crui::tap(mouse, crui::point{})), crui::task<>>);
   static_assert(std::same_as<decltype(crui::press_and_hold(mouse, crui::point{}, crui::finger_read)), crui::task<>>);

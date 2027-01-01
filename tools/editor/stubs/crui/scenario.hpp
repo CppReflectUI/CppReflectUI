@@ -132,6 +132,13 @@ inline area area_of(obj) { return {}; }
 constexpr point middle(area of) { return {of.x + of.width / 2, of.y + of.height / 2}; }
 inline point middle(obj) { return {}; }
 
+/// How long crui::settled waits at most, when it is not told.
+inline constexpr duration settles_within{5000};
+
+/// Waits until a display shows what its program has built: no change of the pages of a crui::shown is on its
+/// way, and the display has drawn since. True when it settled within `at_most`.
+inline task<bool> settled(const display&, duration = settles_within) { __builtin_unreachable(); }
+
 /// Whether a widget is in a state now: crui::has_state<"checked">(box).
 template <detail::fixed State>
 bool has_state(obj) {

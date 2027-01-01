@@ -33,6 +33,7 @@
 #include <crui/animate.hpp>
 #include <crui/computed.hpp>
 #include <crui/detail/focus.hpp>
+#include <crui/detail/moving_pages.hpp>
 #include <crui/easing.hpp>
 #include <crui/detail/deferred.hpp>
 #include <crui/detail/enumerators.hpp>
@@ -805,6 +806,9 @@ inline std::uint32_t part_of(const transition_spec& t, std::int32_t from) {
   return static_cast<std::uint32_t>(std::min<std::int64_t>(t.ms, std::int64_t{t.ms} * left / whole));
 }
 
+// LVGL deletes the animation of a transition: the page moves no more, or a newer transition of it has started.
+inline void transition_gone(lv_anim_t*) { --pages_moving(); }
+
 // Runs `t` on the root of the page in `s`, from `from`: its own start, or where the page stands.
 inline void run_transition(shown_slot& s, const transition_spec& t, std::int32_t from) {
   lv_obj_t* root = s.holds->root(s.memory);
@@ -824,8 +828,12 @@ inline void run_transition(shown_slot& s, const transition_spec& t, std::int32_t
   lv_anim_set_duration(&a, part_of(t, from));
   t.how.apply(&a);
   lv_anim_set_completed_cb(&a, &transition_done);
+  lv_anim_set_deleted_cb(&a, &transition_gone);
   lv_anim_set_user_data(&a, &s);
-  if (lv_anim_start(&a) != nullptr) return;
+  if (lv_anim_start(&a) != nullptr) {
+    ++pages_moving();  // LVGL has counted off the transition this one took the place of
+    return;
+  }
   // Without memory for the animation the page takes its end at once.
   t.step(root, t.to);
   if (s.phase == slot_phase::leaving)

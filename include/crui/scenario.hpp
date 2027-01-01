@@ -41,6 +41,8 @@
 // the display of its widget; it stops when its widget is deleted.
 
 #include "application.hpp"
+#include "detail/deferred.hpp"
+#include "detail/moving_pages.hpp"
 #include "display.hpp"
 #include "style.hpp"
 #include "task.hpp"
@@ -54,6 +56,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <optional>
 #include <string_view>
 
 namespace crui {
@@ -567,6 +570,120 @@ template <detail::fixed State>
 bool has_state(obj widget) {
   static constexpr lv_state_t state = detail::state_to_read<>(State.sv());
   return detail::is_in_state(widget, state);
+}
+
+namespace detail {
+
+// Whether a change of the pages is on its way: work waits for a display's next refresh, or a page of a
+// crui::shown enters or leaves.
+inline bool pages_change() { return !deferred().empty() || pages_moving() != 0; }
+
+// The second refresh after a change holds all that was asked for before the first one ended.
+inline constexpr int refreshes_that_hold_every_change = 2;
+
+// Hears the refreshes of a display while a task waits for it to settle: `ended` counts those that ended with no
+// change of the pages on its way, `at` is the tick at which the newest one did, and `asked` says that a redraw was
+// asked for that no refresh has taken up since, so what that one shows is old. `deaf` says that LVGL had no memory
+// for one of the handlers. It lives in the frame of that task, and takes itself off.
+struct settled_refresh {
+  lv_display_t* on;
+  std::optional<std::uint32_t> at{};
+  int ended = 0;
+  bool asked = false;
+  bool deaf = false;
+  std::uint32_t work_run = deferred().ran();
+
+  explicit settled_refresh(lv_display_t* d) : on(d) {
+    // LVGL sends REFR_REQUEST for a redraw that is asked for. Not INVALIDATE_AREA: LVGL also sends that while it
+    // draws, to have the height of its band rounded, and no redraw is asked for then.
+    for (const lv_event_code_t code : {LV_EVENT_REFR_REQUEST, LV_EVENT_REFR_START, LV_EVENT_RENDER_START, LV_EVENT_REFR_READY}) {
+      deaf = lv_display_add_event_cb(on, &heard_cb, code, this) == nullptr || deaf;
+    }
+  }
+  settled_refresh(const settled_refresh&) = delete;
+  settled_refresh& operator=(const settled_refresh&) = delete;
+  ~settled_refresh() { lv_display_remove_event_cb_with_user_data(on, &heard_cb, this); }
+
+  static void heard_cb(lv_event_t* e) {
+    auto& self = *static_cast<settled_refresh*>(lv_event_get_user_data(e));
+    const lv_event_code_t code = lv_event_get_code(e);
+    self.forget_what_is_old();  // a switch that ran as this refresh started is in its frame
+    if (code != LV_EVENT_REFR_READY) {
+      self.asked = code == LV_EVENT_REFR_REQUEST;  // a frame that starts, and draws, takes up what was asked
+    } else if (!pages_change()) {
+      // A slide can end between this refresh and the next step: a frame drawn on the way must not count.
+      self.at = lv_tick_get(), ++self.ended;
+    }
+  }
+
+  // Forgets what was heard when page work has run since: a switch can run from start to end between two looks,
+  // and a slide starts with such work.
+  void forget_what_is_old() {
+    if (const std::uint32_t run = deferred().ran(); run != work_run) work_run = run, at.reset(), ended = 0;
+  }
+
+  // A frame that was heard shows what was asked for, or enough have been: an animation that never ends asks
+  // again after every frame.
+  bool shows_the_changes() const { return at && (!asked || ended >= refreshes_that_hold_every_change); }
+};
+
+// The shortest sleep: it ends at the program's next step.
+inline constexpr duration until_the_next_step{1};
+
+// That sleep, saying whether it waited: without memory for its timer a sleep does not wait, and a loop that asked
+// again at once would hold the program for ever.
+struct step_sleep : sleep_source {
+  bool waited = false;
+
+  step_sleep() : sleep_source{until_the_next_step.ms} {}
+  bool arm(void (*done_fn)(void*), void* done_context, task_promise_base* owner) noexcept {
+    waited = sleep_source::arm(done_fn, done_context, owner);
+    return waited;
+  }
+  bool value() const noexcept { return waited; }
+};
+
+// Whether nothing is marked to draw on a display: LVGL pauses the timer of its refresh until something is. The
+// timer is paused while a refresh runs too, so the answer holds only between the program's steps.
+inline bool draws_nothing(lv_display_t* d) { return lv_timer_get_paused(lv_display_get_refr_timer(d)); }
+
+// The wait of crui::settled, on LVGL's display. It takes one step at least: a task that was woken from inside a
+// refresh would otherwise take the frame before it for the frame of that refresh.
+inline task<bool> settled_display(lv_display_t* d, duration at_most) {
+  settled_refresh heard{d};
+  const std::uint32_t began = lv_tick_get();
+  if (heard.deaf) co_return false;  // not in the condition below: GCC 16.2 would sleep there all the same
+  while (co_await step_sleep{}) {
+    heard.forget_what_is_old();  // page work of another display, or after this one's frame, calls no handler here
+    if (!pages_change() && (draws_nothing(d) || heard.shows_the_changes())) {
+      // A refresh counts by the time it ended; a display that had nothing left to draw needed no refresh.
+      co_return (heard.at ? *heard.at - began : lv_tick_elaps(began)) <= at_most.ms;
+    }
+    if (lv_tick_elaps(began) >= at_most.ms) co_return false;
+  }
+  co_return false;
+}
+
+}  // namespace detail
+
+// How long crui::settled waits at most, when it is not told: far past a change of the pages on a slow device.
+inline constexpr duration settles_within{5000};
+
+// Waits until a display shows what its program has built: no change of the pages of a crui::shown is on its way,
+// and the display has drawn since, so a panel that takes whole frames has the frame. On a display at rest it ends
+// at the program's next step. How long a page takes to come depends on the device (it is built, pictures of the
+// pages are taken, a whole screen is drawn), so a scenario waits for this before it compares what the screen shows.
+// What the program times itself, such as a button that fades back, a scenario sleeps through as before, and it
+// sleeps before this wait too: a finger's press that LVGL has not read yet has changed nothing. True when the
+// display settled within `at_most`; false when it did not, or when LVGL has no memory to wait with, and the
+// scenario's next expectation says what is wrong. As every task, this one is empty when LVGL has no memory for its
+// frame, and an empty task is checked, not awaited. The display must outlive the task.
+//
+// What is on the panel then: all that the program asked to be drawn up to the end of the first frame after its
+// changes, also what a handler of that end asked for. What a handler of a later frame asks for is another change,
+// and is not waited for; neither is the next frame of an animation, which would never end.
+inline task<bool> settled(const display& on, duration at_most = settles_within) {
+  return detail::settled_display(on.raw(), at_most);
 }
 
 // One finger that a scenario moves: a crui::pointer, or anything else that is pressed at a point, moved and let go.

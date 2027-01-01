@@ -246,6 +246,7 @@ cppreflectui_test(shown_pictures)
 cppreflectui_test(frame_pictures)
 # A display with room for whole frames hands its panel each frame in one piece.
 cppreflectui_test(whole_frames)
+cppreflectui_test(settled)
 # A wrong call on a slot ends the program: unmount() of an empty slot, the handle of a tree
 # that is not mounted (also after an arm switched the slot), error() of a slot that holds one.
 foreach(case unmount_empty get_other held_after_remount error_of_mounted)
