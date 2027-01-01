@@ -1,6 +1,6 @@
 # Apps and faces a device installs at run time
 
-Whether a device running CppReflectUI can download an app or a watch face and run it without a new firmware, in a fixed block of memory, against an API the app must match, and how safe that can be made. The device looked at is the watch's board, an ESP32-S3 with 16 MB of flash and 8 MB of external RAM. Looked up on 2027-01-01. Nothing here was built or run, except the measurements of the watch's own image in "What a page needs from outside".
+Whether a device running CppReflectUI can download an app or a watch face and run it without a new firmware, in a fixed block of memory, against an API the app must match, and how safe that can be made. The device looked at is the watch's board, an ESP32-S3 with 16 MB of flash and 8 MB of external RAM. Looked up on 2027-01-01. Nothing here was run on a board. Two sections are measurements made on the desk from the watch's own image: "What a page needs from outside" and "A page linked alone for a fixed address".
 
 In the tables, ESP-IDF means the tree the watch is built with: 6.3.0-dev at commit `5b795ce6`. A path with no link is a file of that tree.
 
@@ -66,7 +66,7 @@ What it means for us: it proves that a C++ shared object with LVGL imported from
 | MicroPython's linker for native modules turns the literal pools into a table of addresses and patches the `L32R` instructions. Zephyr patches `SLOT0_OP` too. | [MicroPython](https://github.com/micropython/micropython) `tools/mpy_ld.py`, `docs/develop/natmod.rst` | `source` 2027-01-01 |
 | A MicroPython native module has no data and no static BSS, links only against a fixed table of exports, must match the version of its format, and has no route for C++. | same `natmod.rst` | `source` 2027-01-01 |
 
-What it means for us: Xtensa reaches an address through a 32-bit word in a literal pool, so a module linked for a fixed address needs only those words filled in for what lies outside it. That is one kind of patch, and it can be made once, when the module is installed. Whether a CppReflectUI page links that way is not known: nothing of this framework was built with `-fPIC` or at a fixed base.
+What it means for us: Xtensa reaches an address through a 32-bit word in a literal pool, so a module linked for a fixed address needs only those words filled in for what lies outside it. That is one kind of patch, and it can be made once, when the module is installed. Whether a CppReflectUI page links that way was measured afterwards: see "A page linked alone for a fixed address". Nothing of this framework was built with `-fPIC`.
 
 ## WebAssembly
 
@@ -106,13 +106,49 @@ Measured on 2027-01-01 with `nm` and `size` from the Xtensa toolchain on the obj
 | Text of one page | 8,095 bytes (torch) to 80,945 bytes; 17,348 for the stopwatch, 11,345 for the weather, 19,137 for the timer; 532,272 bytes in all | `measured` 2027-01-01 |
 | Weak definitions in each page object | one of every shared state (`watch::clock`, `watch::date`, `watch::kept`, `watch::nav`, `watch::rest` and about ten more, with their guard variables), and 53 of `crui::detail::source_ops_of` | `measured` 2027-01-01 |
 
-The list of weak symbols was cut at 25 lines and held objects only. Weak functions and the library's own inline variables are not listed yet.
+The list of weak symbols was cut at 25 lines and held objects only. The section after this one lists them in full for one page.
 
 What it means for us:
 
 - The API an app needs is small enough to list: about 140 LVGL functions, the fonts, and the program's published values. It is not LVGL's whole surface.
 - A shared state is an `inline` variable, so each page object has a copy and the linker keeps one. A module linked alone keeps its own. Whatever exists once in a program must be imported by a module, never defined in it: the shared states, the library's inline state, and every function the library recognises by its address (`detail::turn_handler_cb`, `detail::state_step`, the tag of a transition).
 - A test on the desk must not hide this. A host's loader merges weak symbols of a shared library with the program's, so the desk module is built with hidden visibility.
+
+## A page linked alone for a fixed address
+
+Measured on 2027-01-01, on the desk. Each of the 23 page objects of the watch's image was linked alone by the toolchain's `ld` with `-q --gc-sections`: code and constants for a window of flash at `0x42C00000`, data for a block of RAM, and each symbol it lacks given a stand-in address in the firmware's region. `-q` keeps the relocations, so a script could sort them by what they point at. The objects are the ones of the image, compiled with `-mlongcalls -O2`; nothing was compiled for this but the stack figures.
+
+| Measured | Value | Mark |
+|---|---|---|
+| Pages that link alone for a fixed address | 23 of 23, with no complaint of the linker | `measured` 2027-01-01 |
+| Kinds of relocation in code and data | three: `R_XTENSA_SLOT0_OP`, always to the module's own code; `R_XTENSA_ASM_EXPAND`, the mark of a long call; and a word of 32 bits that holds an address | `measured` 2027-01-01 |
+| Instructions that name an outside address | none. Every call out is a long call through a word: 163 to 1,413 call sites a page | `measured` 2027-01-01 |
+| Words that name an import | 54 to 167 a page, for 49 to 156 distinct imports. In the dice page 65 words for 59 imports: 53 in the literals of its code and 12 in its constants (a font in a constant style, a widget class in a theme entry) | `measured` 2027-01-01 |
+| Words that name the module's own RAM | 39 to 248 a page, 43 in the dice page | `measured` 2027-01-01 |
+| Flash of a page linked alone | 7,039 bytes (torch) to 68,204 (map); dice 9,011; 477,270 for all 23 | `measured` 2027-01-01 |
+| Statics of a page linked alone | about 1 KB for 13 of the pages; 5 KB for four; agenda 14,868; navigation 60,776; map 1,218,468 | `measured` 2027-01-01 |
+| Largest stack frame among the 56 functions of the dice page (`-fstack-usage`) | 64 bytes, and no frame of a size known only at run time | `measured` 2027-01-01 |
+| With stand-in addresses outside the gigabyte of the window the linker refuses each call out: "windowed longcall crosses 1GB boundary; return may fail" | seen with the stand-ins at 0 | `measured` 2027-01-01 |
+
+What the dice page defines for itself when it is linked alone:
+
+| What | Which | Mark |
+|---|---|---|
+| The program's shared states, each an `inline` variable of `examples/watch/state.hpp` | 15: `watch::kept` (240 bytes), `watch::rest` (148), `watch::panel_light` (120), `watch::nav` (108), `watch::call_way` (72), and `watch::clock`, `date`, `blink`, `guided`, `has_motor`, `pairing_code`, `restarts_asked`, `route_paused`, `side`, `torch_on` at 16 each; with a guard for each and 16 calls of `__cxa_atexit` at its start | `measured` 2027-01-01 |
+| State of the library that exists once | the queue of deferred work (`detail::after_sources()::queue`), the idle frame of tasks (`detail::idle_frame_of_tasks`), the switch of page memory (`detail::outside_pages`) | `measured` 2027-01-01 |
+| Functions found by their address | `detail::turn_handler_cb`, which the encoder's code compares with. Also the callbacks `detail::drop_nodes`, `detail::sleep_source::elapsed_cb` and `detail::rest_engine::display_ends`, which are added and removed by address: a copy is harmless only while the same side does both | `measured` 2027-01-01 |
+| Constants, where a copy does no harm | 40 template parameter objects (constant styles and theme entries), the tables `source_ops_of<...>::ops`, Signal's press transition | `measured` 2027-01-01 |
+| Weak functions | 47, 6,477 of the 7,523 bytes of its code. The destructor of `watch::settings` alone is 2,408 bytes and that of `crui::screen_rest` 992: code for states the page should never own | `measured` 2027-01-01 |
+
+What it means for us:
+
+- The assumption holds on the desk: a page links for a fixed address, and what is not known until install is a list of 32-bit words. Binding a module is filling in about 50 to 170 words once; no instruction is patched.
+- A window must lie in the gigabyte of the code it calls. The firmware's code, the chip's ROM and the window at `0x42...` all lie in `0x40000000` to `0x7FFFFFFF`.
+- Constants are read through the data bus. The chip shows one mapped page at `0x42000000` plus its offset for code and at `0x3C000000` plus the same offset for data (`SOC_MMU_LINEAR_ADDR_MASK` in `components/soc/esp32s3/include/soc/ext_mem_defs.h`), so a module's constants are linked for the second address of the same page. Not yet run on a board.
+- A block of RAM at an address fixed for its kind makes the words that name the module's own RAM final at link time too. Otherwise they are bound like the imports.
+- A module must not include the program's header of states as the firmware's pages do: it would own a copy of each, build it at its start and register its destructor. It needs the same names as declarations, and the firmware as their one owner. Then most of the weak code above goes away, and a page like the dice is nearer 2 KB than 9.
+- The copy of `detail::turn_handler_cb` shows the harm without any crash: the encoder finds a widget that takes turns by comparing its callback with the firmware's function, so a module's `.on_turned` would never be found.
+- The sizes above are of pages written for one image. Pages with large statics (navigation, map) hold buffers that a module would have to declare as its room.
 
 ## The block of an app
 
@@ -273,8 +309,8 @@ The owner chose, after reading the above: native modules that run from flash fir
 ## Not known
 
 - Whether code runs from a mapped data partition on this chip, and at what speed against the firmware's own code.
-- Whether a page of CppReflectUI links for a fixed address with every outside address in a word a tool can list, and how large its text is then.
-- The full list of what must exist once in a program: weak functions and the library's inline variables were not listed.
+- The full list of what must exist once in a program. It is known for one page; the library has no mark for such a thing yet.
+- How large a page is once it imports the shared states and does not own them.
 - The flash and RAM the ELF loader costs, WAMR's size on Xtensa, and any speed of WebAssembly on an S3.
 - Whether a split into the chip's two worlds can be made secure (chapter 16 of the reference manual was not read).
 - Hashing and signature times with Mbed TLS on this chip, with the hardware SHA on and off.
