@@ -1,5 +1,5 @@
 {
-  "comment": "The numbers that README.md, site/ and docs/ show, measured or counted. tools/page_numbers.py writes them into the pages between <!-- number: key --> and <!-- /number -->, and fails when a page differs. arm_m4 is read from the log of the nightly job `arm`: `python3 tools/page_numbers.py refresh` takes the latest night on main whose job passed. CppReflectUI is examples/mcu/slice.cpp; c_baseline is the same screen written in plain LVGL C, null until it is measured. Bytes are arm-none-eabi-size of the ELF (text, data, bss) and the growth of LVGL's heap the program prints. The count of compile-fail tests is not kept here: the tool counts the tests that tests/CMakeLists.txt registers. The other groups are measured once and name where: set_stack is the stack of one set({.value = v}) on the Cortex-M4 (the nightly probe set_stack, tools/stack_budget.py); include_only is what the split of the core header saved; set_by_name is what set<\"value\", \"range\"> saves against set({...}) on the Arm slice, and the setters that set({...}) links. watch is the watch of examples/watch built for the ESP32-S3-Touch-AMOLED-1.75: image is read from the nightly history on the branch metrics (`python3 tools/page_numbers.py refresh-watch`: the probes esp32s3_flash, esp32s3_ram and esp32s3_psram, sums of sections in bytes), and frames are the frames a second that the journey motion_follows measured on the board, with the run document they are of; slide_before is the slide of a page before pages slid as pictures beside unseen widgets. measured and measured_run are written by tools/docs_measure.py (compile cost in billions of instructions of cc1plus on the Mac, the heap that tests/lists and tests/printer_cost print); nightly_probes are read from the nightly history on the branch metrics.",
+  "comment": "The numbers that README.md, site/ and docs/ show, measured or counted. tools/page_numbers.py writes them into the pages between <!-- number: key --> and <!-- /number -->, and fails when a page differs. arm_m4 is read from the log of the nightly job `arm`: `python3 tools/page_numbers.py refresh` takes the latest night on main whose job passed. CppReflectUI is examples/mcu/slice.cpp; c_baseline is the same screen written in plain LVGL C, null until it is measured. Bytes are arm-none-eabi-size of the ELF (text, data, bss) and the growth of LVGL's heap the program prints. The count of compile-fail tests is not kept here: the tool counts the tests that tests/CMakeLists.txt registers. The other groups are measured once and name where: set_stack is the stack of one set({.value = v}) on the Cortex-M4 (the nightly probe set_stack, tools/stack_budget.py); include_only is what the split of the core header saved; set_by_name is what set<\"value\", \"range\"> saves against set({...}) on the Arm slice, and the setters that set({...}) links. watch is the watch of examples/watch built for the ESP32-S3-Touch-AMOLED-1.75: image is read from the nightly history on the branch metrics (`python3 tools/page_numbers.py refresh-watch`: the probes esp32s3_flash, esp32s3_ram and esp32s3_psram, sums of sections in bytes), and frames are the frames a second that the journey motion_follows measured on the board, with the run document they are of; slide_before is the slide of a page before pages slid as pictures beside unseen widgets. gains are what single changes gave the watch on that board, each as CHANGELOG.md states it: the token file that the image no longer holds, the chip's own RAM left free in use before and after the radios' code moved to flash, the map's memory that became static, and the allocation sites that left the lists the build checks. measured and measured_run are written by tools/docs_measure.py (compile cost in billions of instructions of cc1plus on the Mac, the heap that tests/lists and tests/printer_cost print); nightly_probes are read from the nightly history on the branch metrics.",
   "arm_m4": {
     "cppreflectui": {
       "date": "2027-01-01",
@@ -587,6 +587,15 @@
       "map": 17,
       "slide_before": 21,
       "slide_before_source": "https://github.com/CppReflectUI/CppReflectUI/pull/542"
+    },
+    "gains": {
+      "date": "2027-01-02",
+      "source": "CHANGELOG.md, read on that date: the token file under Unreleased; the RAM left free, the map's memory and the allocation sites under 0.3.0 of 2026-12-29",
+      "token_file_kb": 61,
+      "own_ram_free_before_kb": 4,
+      "own_ram_free_kb": 39,
+      "map_static_mb": "1.1",
+      "allocation_sites": 18
     }
   }
 }
