@@ -83,7 +83,9 @@
     {
       "title": "A whole application",
       "pages": [
-        "watch.md"
+        "watch.md",
+        "watch-case-study.md",
+        "design-to-device.md"
       ]
     },
     {
