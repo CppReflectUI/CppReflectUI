@@ -8,6 +8,7 @@
 // The queue is intrusive: a node lives in what owns it, and the queue allocates nothing.
 // Like all of LVGL, use it from the UI thread only.
 
+#include <cstdint>
 #include <lvgl/lvgl.h>
 
 namespace crui {
@@ -29,11 +30,18 @@ struct deferred_node {
 class deferred_queue {
   deferred_node* first_ = nullptr;
   deferred_node* last_ = nullptr;
+  std::uint32_t ran_ = 0;
 
  public:
   constexpr deferred_queue() = default;
   deferred_queue(const deferred_queue&) = delete;
   deferred_queue& operator=(const deferred_queue&) = delete;
+
+  // Whether no work waits.
+  bool empty() const noexcept { return first_ == nullptr; }
+
+  // How much work has run: whether some ran between two looks, also when none waits at either.
+  std::uint32_t ran() const noexcept { return ran_; }
 
   // Adds `n` after the others, unless it is already queued.
   void add(deferred_node& n) {
@@ -59,6 +67,7 @@ class deferred_queue {
     while (first_ != nullptr) {
       deferred_node& n = *first_;
       remove(n);
+      ++ran_;
       n.run(n);
     }
   }

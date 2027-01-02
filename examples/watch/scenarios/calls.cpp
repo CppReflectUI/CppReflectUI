@@ -123,11 +123,11 @@ crui::task<> a_motor_adds_its_ways(crui::scenario& s, stage on) {
   has_motor = false;
   s.expect("No motor is asked", !vibrates_now() && rings_now());
   alarm_calls = false;
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It calls with sound", shows(on, "SOUND") && !speaker_silent());
   s.step("Keep a blink with vibration");
   kept.call = call_by::blink_and_vibration;
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It blinks, with no sound", shows(on, "BLINK") && speaker_silent());
   s.done();
 }
@@ -156,7 +156,7 @@ crui::task<> a_timer_blinks_and_sounds(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Start a timer of one minute, and go back to the face");
   nav.go(screen::timer);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   co_await turn(on, 1 - longest_timer.value);
   co_await tap(on, answer);
   show_the_face();

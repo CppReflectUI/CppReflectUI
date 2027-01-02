@@ -15,7 +15,7 @@ crui::task<> the_word_under_a_finger(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Open the dice");
   nav.go(screen::dice);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   const crui::obj word = crui::widget_with_text(on.display, "ROLL");
   s.expect("The button says ROLL", static_cast<bool>(word));
   if (!word) co_return s.done();
@@ -25,7 +25,7 @@ crui::task<> the_word_under_a_finger(crui::scenario& s, stage on) {
   s.expect("The word can be read", left_alone >= readable);
   s.step("Rest a finger on the button");
   on.finger.press(crui::middle(place));
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   const int pressed = contrast_in_tenths(on, place);
   s.measure("the contrast under the finger", pressed, "tenths");
   s.expect("The word can still be read", pressed >= readable);

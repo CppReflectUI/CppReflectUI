@@ -22,9 +22,9 @@ constexpr int day_number(std::chrono::sys_days day) {
   return static_cast<int>(day.time_since_epoch().count());
 }
 
-crui::task<> open(screen which) {
+crui::task<> open(stage on, screen which) {
   nav.go(which);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
 }
 
 }  // namespace
@@ -43,23 +43,23 @@ crui::task<> everything_is_set(crui::scenario& s, stage on) {
   co_await tap_on(s, on, "LIGHT 3");
   co_await tap_on(s, on, "RAISE");
   s.step("Set the alarm two hours later");
-  co_await open(screen::alarm);
+  co_await open(on, screen::alarm);
   co_await turn(on, 2);
   kept.alarm_on = true;
   s.step("Make the timer three minutes longer");
-  co_await open(screen::timer);
+  co_await open(on, screen::timer);
   co_await turn(on, 3);
   s.step("Drink three glasses of water");
-  co_await open(screen::water);
+  co_await open(on, screen::water);
   co_await turn(on, 3);
   s.step("Choose the largest street names");
   set_map_names(map_names::twice);
   s.step("Hold a finger on the map and tap DARK");
-  co_await open(screen::map);
+  co_await open(on, screen::map);
   co_await press_long(on, centre);
   co_await tap_on(s, on, "DARK");
   s.step("Light the torch, and wait");
-  co_await open(screen::torch);
+  co_await open(on, screen::torch);
   s.expect("The torch is lit", torch_is_on());
   s.expect("The panel is as bright as it can be", panel_light.get().value == 100);
   co_await crui::sleep(written);
@@ -81,10 +81,10 @@ crui::task<> everything_is_back(crui::scenario& s, stage on) {
   s.expect("The phone and the pop-ups are off", !kept.phone.get() && !kept.popups.get());
   s.expect("A call blinks, with no sound", kept.call.get() == call_by::blink && shows(on, "BLINK"));
   s.step("Look at the timer, the water and the map's names");
-  co_await open(screen::timer);
+  co_await open(on, screen::timer);
   s.expect("The timer stands at eight minutes", shows(on, "08:00"));
   set_day(a_wednesday);
-  co_await open(screen::water);
+  co_await open(on, screen::water);
   s.expect("Three glasses are counted on the same day", glasses_drunk() == 3);
   set_day(the_next_day);
   s.expect("None is on the next", glasses_drunk() == 0);
@@ -95,10 +95,10 @@ crui::task<> everything_is_back(crui::scenario& s, stage on) {
   s.expect("The street names are twice as large", map_names_chosen() == map_names::twice);
   s.expect("The map is still dark", kept.map_dark.get());
   show_the_face();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.step("Wait for nine, with the alarm's page never opened");
   clock = "09:00";
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The alarm rings", alarm_rings() && nav.current() == screen::alarm);
   s.expect("It shows the time it was set to", shows(on, "09:00"));
   s.done();

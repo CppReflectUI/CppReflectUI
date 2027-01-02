@@ -71,13 +71,13 @@ crui::task<> a_message_arrives(crui::scenario& s, stage on) {
      "Dzień dobry, spotkanie przesunięte na jutro na 9:30. Czy pasuje? Pozdrawiam..."},
     true
   );
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It is shown over the face", shows(on, "EMAIL") && shows(on, mail_title));
   s.expect("It can be closed", shows(on, "CLOSE"));
   s.expect("It is first in the list", messages[0].id.value == mail_id.value);
   s.step("Put it away");
   put_message_away();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face is back", shows(on, date.get()) && !shows(on, "CLOSE"));
   const std::size_t rows = messages.size();
   s.step("The phone writes the mail anew");
@@ -88,7 +88,7 @@ crui::task<> a_message_arrives(crui::scenario& s, stage on) {
      "Dzień dobry, spotkanie przesunięte na jutro. Czy pasuje? Pozdrawiam i do zobaczenia."},
     true
   );
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It is shown again", shows(on, "CLOSE"));
   s.expect("And is still one row of the list", messages.size() == rows);
   s.step("Drag far up and down, past both ends of the message");
@@ -107,11 +107,11 @@ crui::task<> the_list_keeps_the_newest(crui::scenario& s, stage on) {
   const message_id open = messages[0].id;
   s.step("Open the newest message");
   open_message(open);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It is open", shows(on, "DISMISS"));
   s.step("The phone clears it");
   clear_message(open);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The screen it was opened from is back", shows(on, date.get()));
   s.expect("It is off the list", !place_of(open));
   s.step("Fill the list to eight");
@@ -134,7 +134,7 @@ crui::task<> a_silent_watch_takes_no_chime(crui::scenario& s, stage on) {
   s.expect("It asks for one chime", take_a_chime() && !take_a_chime());
   s.step("Put it away, swipe down and tap SOUND");
   put_message_away();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   co_await pull_down(on);
   co_await tap_on(s, on, "SOUND");
   s.expect("Calls blink, with no sound", kept.call.get() == call_by::blink);
@@ -143,7 +143,7 @@ crui::task<> a_silent_watch_takes_no_chime(crui::scenario& s, stage on) {
   s.expect("It asks for no chime", !take_a_chime());
   s.expect("And nothing rings", !rings_now());
   put_message_away();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.step("Give calls their sound back");
   kept.call = call_by::sound;
   s.expect("Nothing rings", !rings_now());
@@ -154,7 +154,7 @@ crui::task<> the_way_back_past_a_message(crui::scenario& s, stage on) {
   co_await open_the_launcher(s, on);
   s.step("A mail arrives over the applications");
   receive({mail_id, "EMAIL", "Hello", "See you at ten."}, true);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It can be closed", shows(on, "CLOSE"));
   s.step("Look at the quick settings and go back");
   co_await pull_down(on);
@@ -175,25 +175,25 @@ crui::task<> a_long_message_is_read(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("A message longer than the screen arrives");
   receive(letter, true);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It is shown from its title", shows(on, letter.title) && starts_at_its_title(on));
   s.step("Put it away, open another from the list, and the long one arrives again");
   put_message_away();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   open_message(messages[1].id);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   co_await tap(on, centre);
   receive(letter, true);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It is shown from its title again", shows(on, letter.title) && starts_at_its_title(on));
   s.step("Put it away, look at the player from the face, and the message arrives again");
   put_message_away();
   set_music({.title = "SLOW RIVER", .artist = "", .played = {}, .length = {}, .playing = true});
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   co_await press_the_bezel(on);
   co_await pull_up(on);
   receive(letter, true);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It is shown from its title then too", starts_at_its_title(on));
   s.step("Drag it up to its end");
   for (int i = 0; i < 2; ++i) co_await drag(on, {.from = centre, .down_by = -long_way});
@@ -210,11 +210,11 @@ crui::task<> the_torch_under_a_message(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("Light the torch");
   nav.go(screen::torch);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The torch is lit", torch_on.get());
   s.step("A mail arrives");
   receive({mail_id, "EMAIL", "Hello", "See you at ten."}, true);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The mail is on the screen", shows(on, "CLOSE"));
   s.expect("The torch is still lit", torch_on.get());
   s.step("Tap CLOSE");
@@ -225,7 +225,7 @@ crui::task<> the_torch_under_a_message(crui::scenario& s, stage on) {
   s.expect("The torch is out", !torch_on.get() && shows(on, "TAP FOR LIGHT"));
   s.step("Another mail arrives, and a swipe up from the bottom edge puts it away");
   receive({mail_id, "EMAIL", "Hello again", "Or at eleven."}, true);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The mail is on the screen", shows(on, "CLOSE"));
   co_await pull_up(on);
   s.expect("The torch is back, still out", shows(on, "TAP FOR LIGHT") && !torch_on.get());

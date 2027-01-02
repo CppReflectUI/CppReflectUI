@@ -43,7 +43,7 @@ std::string time_so_far() {
 
 crui::task<> start(stage on, screen which, crui::point button) {
   nav.go(which);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   co_await tap(on, button);
   co_await pull_up(on);
 }
@@ -59,7 +59,7 @@ crui::task<> the_song(crui::scenario& s, stage on) {
   s.expect("Nothing opens", nav.current() == screen::home);
   s.step("A song plays");
   set_music(playing);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face shows how far it is", shows(on, "0:10"));
   s.expect("The numbers made room", !shows(on, "STEPS") && shows(on, date.get()));
   s.step("Swipe to the left over the song's tile");
@@ -78,7 +78,7 @@ crui::task<> the_song(crui::scenario& s, stage on) {
   co_await pull_up(on);
   s.step("The platform finds no music any more");
   set_no_music();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face is as it was", same(picture_of(on), before));
   s.done();
 }
@@ -87,17 +87,17 @@ crui::task<> a_paused_song(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   s.step("A song plays, and is paused");
   set_music(playing);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   const picture while_it_plays = picture_of(on);
   set_music(paused);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It is still on the face", shows(on, "0:10"));
   s.expect("It is drawn as paused", differ(picture_of(on), while_it_plays));
   s.step("Wait four minutes, play it again and pause it");
   co_await minutes(four);
   s.expect("It is still on the face", shows(on, "0:10"));
   set_music(playing);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   set_music(paused);
   s.step("Wait two minutes more");
   co_await minutes(two);

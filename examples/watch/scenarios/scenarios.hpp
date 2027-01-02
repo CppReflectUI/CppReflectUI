@@ -116,6 +116,11 @@ static_assert(way_of({.from = centre}).rests.ms == 0, "a fast finger leaves with
 static_assert(way_of({.from = centre, .pace = slow, .moves = 2}).takes.ms == reads_of(2 * slow).ms);
 static_assert(way_of({.from = centre, .pace = slow}).rests.ms == reads_of(slow - fast).ms);
 
+// The wait after a finger, the bezel or a change the scenario made itself: the time given, for what the watch
+// times itself, and then until the display shows what the watch has built. A board needs longer than a desk to
+// bring a page, so a time alone looks at the page from before there. A scenario that gives a shorter time than
+// `settled` looks while something still moves, and waits that time alone.
+crui::task<> come_to_rest(stage on, crui::duration after = settled);
 crui::task<> drag(stage on, stroke how);
 crui::task<> tap(stage on, crui::point at);
 // A swipe to the side from the middle of the face, left when `way` is negative.

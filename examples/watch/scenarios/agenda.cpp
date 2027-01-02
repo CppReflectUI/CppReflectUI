@@ -40,7 +40,7 @@ constexpr std::array a_calendar{
 crui::task<> open_the_agenda(crui::scenario& s, stage on) {
   co_await start_at_the_face(s, on);
   nav.go(screen::agenda);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
 }
 
 // How far below the middle of the face the wearer sees the time, and whether it stands in the strip at
@@ -69,11 +69,11 @@ crui::task<> a_day_that_passes(crui::scenario& s, stage on) {
   s.expect("The next entry says when it begins", shows(on, "in 1 h 50 min"));
   s.step("Wait a minute");
   set_wall_time(monday + 9h + 11min);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("A minute less is left", shows(on, "19 min left") && shows(on, "in 1 h 49 min"));
   s.step("Wait until it is over");
   set_wall_time(monday + 9h + 30min);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It says how long it took", shows(on, "09:00 Stand-up") && shows(on, "30 min"));
   s.expect("The list stays where the wearer has it", agenda_entry() == 0);
   s.step("Go back and open the agenda again");
@@ -98,7 +98,7 @@ crui::task<> days_of_other_lengths(crui::scenario& s, stage on) {
   s.expect("Nothing lies further on", same(picture_of(on), before));
   s.step("Pull the list far up");
   co_await drag(on, {.from = centre, .down_by = -a_way_a_read, .pace = slow, .moves = 12});
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It comes back to its entry", same(picture_of(on), before));
   s.step("Swipe to yesterday");
   co_await swipe(on, 1);
@@ -115,7 +115,7 @@ crui::task<> midnight(crui::scenario& s, stage on) {
   s.expect("It is Monday", shows(on, "MON 2 MAR") && agenda_day() == today);
   s.step("Wait for midnight");
   set_wall_time(monday + days{1});
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("Today is Tuesday", shows(on, "TUE 3 MAR") && agenda_day() == today);
   s.expect("Its entry is there", shows(on, "08:00 Train") && shows(on, "in 8 h"));
   s.done();
@@ -128,16 +128,16 @@ crui::task<> nothing_to_show(crui::scenario& s, stage on) {
   s.expect("It says so", shows(on, "NO CALENDAR"));
   s.step("Tell it of one that was not read yet");
   set_calendar(calendar_is::awaited);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It says so", shows(on, "NOT READ YET"));
   s.step("Let its link give a page that is none");
   set_calendar(calendar_is::no_calendar_there);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It says so", shows(on, "NOT A CALENDAR"));
   s.step("Read a calendar with one entry, and five the watch cannot show");
   set_calendar(calendar_is::read, std::span{a_calendar}.first(1), 5);
   set_wall_time(monday + 8h);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The entry is there", shows(on, "09:00 Stand-up"));
   s.expect("So is how many are missing", shows(on, "5 MORE") && !shows(on, "NOT READ YET"));
   s.done();
@@ -171,24 +171,24 @@ crui::task<> the_time_marks_now(crui::scenario& s, stage on) {
   s.expect("It stands beside the entry that runs", time_below_the_middle(on) == 0);
   s.step("Wait until the stand-up is over");
   set_wall_time(monday + 10h);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It stands at the gap before the next entry", time_below_the_middle(on) == half_a_row);
   s.step("Turn the bezel one step");
   co_await turn(on, 1);
-  co_await crui::sleep(settled);  // the list is still coming to rest
+  co_await come_to_rest(on);  // the list is still coming to rest
   s.expect("It follows the gap up", time_below_the_middle(on) == half_a_row - a_row);
   s.step("Turn the bezel two steps on");
   co_await turn(on, 2);
   s.expect("Now is out of view: the time waits at the middle", time_below_the_middle(on) == 0);
   s.step("Tap the time");
   co_await tap_on(s, on, the_time);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The next entry is at the centre", agenda_entry() == 1);
   s.expect("The time is at its gap again", time_below_the_middle(on) == -half_a_row);
   s.step("Swipe to tomorrow, and tap the time");
   co_await swipe(on, -1);
   co_await tap_on(s, on, the_time);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("Tomorrow has no now: the time waits at the middle", time_below_the_middle(on) == 0);
   s.expect("The tap moved nothing", agenda_entry() == 0 && shows(on, "08:00 Train"));
   s.done();

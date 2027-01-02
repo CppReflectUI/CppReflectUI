@@ -84,7 +84,7 @@ crui::task<> join_a_new_one(crui::scenario& s, stage on) {
   s.expect("And the watch forgets the password then", *told == 0);
   s.step("The network lets the watch in");
   tell(wifi_is::away, wifi_is::joined, true);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The watch says so", shows(on, "JOINED") && wifi_joined.get());
   s.step("Swipe up from the bottom edge");
   co_await pull_up(on);
@@ -99,7 +99,7 @@ crui::task<> a_wrong_password(crui::scenario& s, stage on) {
   co_await type_a_password(s, on);
   co_await tap_on(s, on, "JOIN");
   tell(wifi_is::away, wifi_is::refused, false);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The watch says why", shows(on, "WRONG PASSWORD?"));
   s.step("Tap AGAIN");
   co_await tap_on(s, on, "AGAIN");

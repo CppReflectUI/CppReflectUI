@@ -171,7 +171,7 @@ crui::task<> the_weather_from_the_face(crui::scenario& s, stage on) {
   s.expect("The face is back", shows(on, date.get()));
   s.step("Start as a watch that was told no weather");
   weather_known = false;
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face shows no number for it", shows(on, "--") && !shows(on, "12°"));
   co_await tap_on(s, on, "--");
   s.expect("Neither does its screen", nav.current() == screen::weather && !shows(on, "HIGH 14"));
@@ -183,11 +183,11 @@ crui::task<> the_battery_on_the_face(crui::scenario& s, stage on) {
   s.expect("The face says how full the battery is", shows(on, "82%") && shows(on, "BATTERY"));
   s.step("Put the watch on its charger");
   set_battery(battery_told{.percent = 40, .charging = true});
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face says that it charges", shows(on, "40%") && shows(on, "CHARGING"));
   s.step("Take the battery out");
   set_battery(std::nullopt);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face shows no number for it", shows(on, "--") && !shows(on, "40%"));
   s.expect("It says no more that it charges", shows(on, "BATTERY") && !shows(on, "CHARGING"));
   s.done();
@@ -199,12 +199,12 @@ crui::task<> the_steps_on_the_face(crui::scenario& s, stage on) {
   s.expect("The face shows the steps", shows(on, "6420"));
   s.step("Start as a watch that counts no steps");
   set_steps(std::nullopt);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face shows no number for them", shows(on, "--") && !shows(on, "6420"));
   s.expect("The ring is drawn anew", !same(picture_of(on), walked));
   s.step("Walk further than the goal of the day");
   set_steps(12'345);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face shows them all", shows(on, "12345") && !shows(on, "--"));
   s.done();
 }
@@ -214,7 +214,7 @@ crui::task<> the_face_before_anything_is_known(crui::scenario& s, stage on) {
   s.expect("The face shows the time", shows(on, "10:09"));
   s.step("Start as a watch that was told nothing");
   start_with_nothing_known();
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The face says that it knows no time", shows(on, "--:--") && shows(on, "NO TIME YET"));
   s.expect(
     "It shows no number at all",

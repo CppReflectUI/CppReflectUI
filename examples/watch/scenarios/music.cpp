@@ -21,7 +21,7 @@ crui::task<> open_the_player(crui::scenario& s, stage on) {
   s.step("Open the player while a track plays");
   set_music(first);
   nav.go(screen::media);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect(
     "The player shows the track", shows(on, "SLOW RIVER") && shows(on, "0:10") && shows(on, "3:20")
   );
@@ -52,7 +52,7 @@ crui::task<> pause_and_next(crui::scenario& s, stage on) {
   s.expect("The platform is asked for the next track", next.steps == 1 && !next.play);
   s.expect("The page waits for the platform", shows(on, "SLOW RIVER"));
   set_music(second);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("It shows the track the platform tells", shows(on, "SECOND SONG") && shows(on, "0:00"));
   s.done();
 }
@@ -101,7 +101,7 @@ crui::task<> none(crui::scenario& s, stage on) {
   s.step("Open the player, with a platform that found no music on the card");
   set_no_music();
   nav.go(screen::media);
-  co_await crui::sleep(settled);
+  co_await come_to_rest(on);
   s.expect("The page says there is no music", shows(on, "NO MUSIC"));
   s.step("Swipe to the left");
   co_await swipe(on, -1);
