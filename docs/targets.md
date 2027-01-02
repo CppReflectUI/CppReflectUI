@@ -18,14 +18,14 @@ tools/arm-toolchain.sh build/_tools/arm                      # builds newlib and
 tools/arm-run.sh                                             # builds the slice, runs it in QEMU
 ```
 
-The nightly run of <!-- number: arm_m4.cppreflectui.date -->2026-11-30<!-- /number --> measured this at commit <!-- number: arm_m4.cppreflectui.commit -->327793f<!-- /number -->, with LVGL's default configuration, where every widget and feature is on:
+The nightly run of <!-- number: arm_m4.cppreflectui.date -->2027-01-01<!-- /number --> measured this at commit <!-- number: arm_m4.cppreflectui.commit -->8114939<!-- /number -->, with LVGL's default configuration, where every widget and feature is on:
 
 | What | Size |
 |---|---|
-| Code of the slice (text) | <!-- number: arm_m4.cppreflectui.text -->246,808<!-- /number --> bytes |
+| Code of the slice (text) | <!-- number: arm_m4.cppreflectui.text -->249,636<!-- /number --> bytes |
 | Initialised data (data) | <!-- number: arm_m4.cppreflectui.data -->192<!-- /number --> bytes |
-| Zeroed data (bss) | <!-- number: arm_m4.cppreflectui.bss -->73,016<!-- /number --> bytes |
-| LVGL's heap for the screen | <!-- number: arm_m4.cppreflectui.heap_screen -->988<!-- /number --> bytes |
+| Zeroed data (bss) | <!-- number: arm_m4.cppreflectui.bss -->73,024<!-- /number --> bytes |
+| LVGL's heap for the screen | <!-- number: arm_m4.cppreflectui.heap_screen -->1,000<!-- /number --> bytes |
 | LVGL's heap for the task | <!-- number: arm_m4.cppreflectui.heap_task -->128<!-- /number --> bytes |
 
 ### The size budget
@@ -44,14 +44,14 @@ The limits are bytes, not percent, because the build is deterministic: one perce
 
 ### The same screen in plain C
 
-`tools/arm_slice_c.c` makes the screen of the slice with LVGL's C API alone: the same widgets, the label bound to an LVGL subject, and an LVGL timer that runs three times where the slice runs a task. The preset `arm-m4` builds it with the same LVGL, the same configuration and the same flags, and `tools/arm-run.sh` runs it after the slice. Both columns come from the nightly run of <!-- number: arm_m4.c_baseline.date -->2026-11-30<!-- /number --> at commit <!-- number: arm_m4.c_baseline.commit -->327793f<!-- /number -->.
+`tools/arm_slice_c.c` makes the screen of the slice with LVGL's C API alone: the same widgets, the label bound to an LVGL subject, and an LVGL timer that runs three times where the slice runs a task. The preset `arm-m4` builds it with the same LVGL, the same configuration and the same flags, and `tools/arm-run.sh` runs it after the slice. Both columns come from the nightly run of <!-- number: arm_m4.c_baseline.date -->2027-01-01<!-- /number --> at commit <!-- number: arm_m4.c_baseline.commit -->8114939<!-- /number -->.
 
 | What | CppReflectUI (`slice.elf`) | Plain C (`slice_c.elf`) |
 |---|---|---|
-| `.text` | <!-- number: arm_m4.cppreflectui.text -->246,808<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.text -->244,288<!-- /number --> bytes |
+| `.text` | <!-- number: arm_m4.cppreflectui.text -->249,636<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.text -->246,676<!-- /number --> bytes |
 | `.data` | <!-- number: arm_m4.cppreflectui.data -->192<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.data -->184<!-- /number --> bytes |
-| `.bss` | <!-- number: arm_m4.cppreflectui.bss -->73,016<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.bss -->73,020<!-- /number --> bytes |
-| LVGL's heap for the screen | <!-- number: arm_m4.cppreflectui.heap_screen -->988<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.heap_screen -->964<!-- /number --> bytes |
+| `.bss` | <!-- number: arm_m4.cppreflectui.bss -->73,024<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.bss -->73,020<!-- /number --> bytes |
+| LVGL's heap for the screen | <!-- number: arm_m4.cppreflectui.heap_screen -->1,000<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.heap_screen -->964<!-- /number --> bytes |
 | LVGL's heap for the task (C: the timer) | <!-- number: arm_m4.cppreflectui.heap_task -->128<!-- /number --> bytes | <!-- number: arm_m4.c_baseline.heap_task -->36<!-- /number --> bytes |
 
 What differs, from the object file of the slice and the two link maps of a local build of 2026-11-28 (a4b254d):
