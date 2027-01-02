@@ -20,7 +20,13 @@ struct weather {
   friend constexpr bool operator==(const weather&, const weather&) = default;
 };
 
-// Reads the service's answer, and nothing from an answer that lacks one of the four values.
+// What a weather holds: degrees that two digits and a sign show, which is every air temperature measured on
+// the earth (-89.2 and 56.7), and a sky of the table, whose codes are 00 to 99.
+inline constexpr int coldest = -99, hottest = 99;
+inline constexpr int last_sky_code = 99;
+
+// Reads the service's answer, and nothing from an answer that lacks one of the four values or holds one that
+// is no such degree or code: a number beyond them, or none.
 std::optional<weather> read(std::string_view answer);
 
 // How far the local time of the place is ahead of the universal time, which the same answer says; nothing
