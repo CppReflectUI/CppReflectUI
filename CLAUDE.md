@@ -43,6 +43,10 @@ Every change must pass `host-v96` and `host-v10` locally. Run the tests side by 
 - Every token file is checked against the official Design Tokens Format schemas 2025.10 (`tools/check_tokens.py`, ctest `tokens_check`). The schemas are copies in `tools/dtcg/`. A file that does not conform is listed in `tools/token_exceptions.json` with counts per violation kind: a new violation fails, and so does a listed one that no longer occurs. Write the list again with `--update` after a file converges, never to hide a new violation.
 - The CI jobs compile through ccache (`.github/actions/setup`). Each build step prints its
   hit rate: an unchanged file must be a hit.
+- A job's compiler cache has a key of its own: the name a job passes as `cache-key`, then `--`, then the commit. A job
+  restores the newest cache whose key begins with its name and `--`, so no name may be the beginning of another's key:
+  `tools/check_cache_keys.py` (ctest `ci_cache_keys`) fails for such a pair. A job whose build step prints few hits
+  after a change that touched no header restored another job's cache: read its line "Cache restored from key".
 - Module scanning is off (`CMAKE_CXX_SCAN_FOR_MODULES` in `CMakeLists.txt`): ccache refuses a
   compile that has the module flags. A target with C++ modules turns it on for itself.
 - ccache before 4.14 needs `CCACHE_NODIRECT=1`: its direct mode does not see a changed

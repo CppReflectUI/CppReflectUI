@@ -1671,6 +1671,9 @@ if(Python3_FOUND)
   add_test(NAME roadmap_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_roadmap.py)
   # The sign-off of every commit of a pull request (tools/check_dco.py, run by .github/workflows/dco.yml).
   add_test(NAME dco_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_dco.py)
+  # No job of CI restores the compiler cache of another (.github/actions/setup).
+  add_test(NAME ci_cache_keys COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_cache_keys.py)
+  add_test(NAME ci_cache_keys_tools COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/test_check_cache_keys.py)
   # Every component group of the looks example's token file is named by a crui::look in its source:
   # a group that nothing uses (a typo, a look that went unused) fails the test and is listed.
   add_test(NAME look_groups_example
