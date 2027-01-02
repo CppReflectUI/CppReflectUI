@@ -648,6 +648,9 @@ static_assert(std::same_as<crui::pictures_for<small_screen>, crui::pictures<320,
 static_assert(std::same_as<crui::pictures_for<small_screen, 3>, crui::pictures<320, 240, 3>>);
 static_assert(crui::kept_frames<320, 240>::width == 320 && crui::kept_frames<320, 240>::height == 240);
 crui::pictures<320, 240, 2> picture_room;
+// A room is memory that a program holds from its start, so it is written constinit, as the tests write it.
+constinit crui::kept_frames_for<small_screen> frame_room_from_the_start;
+constinit crui::pictures_for<small_screen> picture_room_from_the_start;
 static_assert(crui::pictures<320, 240, 2>::count == 2 && crui::pictures<320, 240, 2>::width == 320 && crui::pictures<320, 240, 2>::height == 240);
 
 crui::duration since_start() { return 0 * ms; }
