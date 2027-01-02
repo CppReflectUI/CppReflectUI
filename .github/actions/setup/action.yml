@@ -24,11 +24,13 @@ runs:
           echo "CCACHE_NODIRECT=1" >> "$GITHUB_ENV"
           echo "Direct mode is off."
         fi
+    # A run takes the newest cache whose key begins with restore-keys, so the name ends with "--", which no
+    # name holds: one "-" would give host-v96 the cache of host-v96-coverage.
     - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: .ccache
-        key: ccache-${{ inputs.cache-key }}-${{ github.sha }}
-        restore-keys: ccache-${{ inputs.cache-key }}-
+        key: ccache-${{ inputs.cache-key }}--${{ github.sha }}
+        restore-keys: ccache-${{ inputs.cache-key }}--
     # The statistics a job prints after its build then count that build alone.
     - name: Zero the cache statistics
       shell: bash
