@@ -70,7 +70,7 @@ struct pictures {
   static constexpr std::int32_t height = Height;
   static constexpr std::size_t count = Count;
 
-  std::byte memory[1];
+  std::byte memory[1]{};
 };
 
 /// A picture and where it stands on the screen, which may lie partly or wholly outside it.
@@ -92,7 +92,7 @@ struct kept_frames {
   static constexpr std::int32_t width = Width;
   static constexpr std::int32_t height = Height;
 
-  std::byte memory[1];
+  std::byte memory[1]{};
 };
 
 /// The memory of a screen, which says how large the screen is: a crui::frame or a crui::band.
