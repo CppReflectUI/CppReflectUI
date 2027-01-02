@@ -4,6 +4,7 @@
 #include "place.hpp"
 
 #include <atomic>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 
@@ -36,15 +37,26 @@ const char* field(const char* line, int number) {
   return line;
 }
 
-// "ddmm.mmmm" (or "dddmm.mmmm") and the hemisphere after it, as millionths of a degree. The minutes are
-// always the two digits before the point, so what stands before them is the degrees.
-std::int32_t degrees(const char* text) {
-  const double both    = std::strtod(text, nullptr);
-  const double whole   = static_cast<int>(both / minutes_shift);
+// "ddmm.mmmm" (or "dddmm.mmmm") as millionths of a degree. The minutes are always the two digits before
+// the point, so what stands before them is the degrees. Nothing for a number below zero, for minutes of 60
+// or more, and for what is no number.
+std::optional<double> millionths_of(double both) {
+  if (!(both >= 0)) return std::nullopt;
+  const double whole   = std::floor(both / minutes_shift);
   const double minutes = both - whole * minutes_shift;
-  const double value   = (whole + minutes / minutes_a_degree) * millionths;
+  if (!(minutes < minutes_a_degree)) return std::nullopt;
+  return (whole + minutes / minutes_a_degree) * millionths;
+}
+
+// The number of a field in that form and the hemisphere after it, as millionths of a degree: south and west
+// are below zero. Nothing for a field that holds no such number, or one beyond `most`.
+std::optional<std::int32_t> degrees(const char* text, std::int32_t most) {
+  char* end         = nullptr;
+  const double both = std::strtod(text, &end);
+  const auto value  = end == text ? std::nullopt : millionths_of(both);
+  if (!value || *value > most) return std::nullopt;
   const char hemisphere = *field(text, 1);
-  return static_cast<std::int32_t>(hemisphere == 'S' || hemisphere == 'W' ? -value : value);
+  return static_cast<std::int32_t>(hemisphere == 'S' || hemisphere == 'W' ? -*value : *value);
 }
 
 bool is_kind(const char* line, const char* kind) {
@@ -52,15 +64,19 @@ bool is_kind(const char* line, const char* kind) {
   return line[0] == '$' && std::strlen(line) > name_at + 2 && std::strncmp(line + name_at, kind, 3) == 0;
 }
 
-// The number in a field, and 0 for one that is empty or missing.
+constexpr int decimal = 10;  // the base a sentence writes its counts in
+
+// The count in a field, and 0 for a field that is empty or missing, or holds no count of two digits.
 int number_at(const char* line, int number) {
   const char* text = field(line, number);
-  return text == nullptr ? 0 : std::atoi(text);
+  if (text == nullptr) return 0;
+  const long read = std::strtol(text, nullptr, decimal);
+  return read >= 0 && read <= most_counted ? static_cast<int>(read) : 0;
 }
 
-// A GSV sentence names up to four satellites, four fields each, from field 4 on; the fourth is the signal.
+// A GSV sentence names its satellites with four fields each, from field 4 on; the fourth is the signal.
 constexpr int sentence_number_field = 2, expected_field = 3, first_satellite = 4, fields_a_satellite = 4,
-              satellites_a_sentence = 4, signal_field = 3;
+              signal_field = 3;
 
 }  // namespace
 
@@ -81,17 +97,18 @@ void read_sentence(const char* line) {
   if (!is_kind(line, "GGA")) return;
   signals = tally;  // a report begins with its GGA: what was listed since the one before is that report's
   tally   = 0;
-  const char* latitude  = field(line, latitude_field);
-  const char* longitude = field(line, longitude_field);
-  const char* quality   = field(line, quality_field);
-  const char* count     = field(line, satellites_field);
-  if (count == nullptr) return;
-  used = std::atoi(count);
+  if (field(line, satellites_field) == nullptr) return;
+  const char* quality = field(line, quality_field);
   if (*quality == '0' || *quality == ',') {
+    used   = number_at(line, satellites_field);
     newest = no_place;
     return;
   }
-  newest = packed({degrees(latitude), degrees(longitude)});
+  const auto north = degrees(field(line, latitude_field), most_north);
+  const auto east  = degrees(field(line, longitude_field), most_east);
+  if (!north || !east) return;
+  used   = number_at(line, satellites_field);
+  newest = packed({*north, *east});
 }
 
 std::optional<place> where() {

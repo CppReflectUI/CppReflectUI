@@ -53,9 +53,16 @@ constexpr bool worth_keeping(const std::optional<place>& kept, place now, std::c
   return moved && since_written >= keeps_no_more_often;
 }
 
+// The farthest north and east that a place lies, in millionths of a degree.
+inline constexpr std::int32_t most_north = 90'000'000, most_east = 180'000'000;
+// The most that a sentence counts in one field: its counts have two digits.
+inline constexpr int most_counted = 99;
+// How many satellites one sentence that lists them names at most.
+inline constexpr int satellites_a_sentence = 4;
+
 // What one sentence that lists satellites (GSV) tells: how many the receiver expects in the sky (said by
 // the first sentence of a list, else 0), how many of this sentence's have a signal, and the strongest of
-// them in dB-Hz. Any other sentence gives zeros.
+// them in dB-Hz. Any other sentence gives zeros, and a field that holds no count of two digits counts as 0.
 struct listed {
   int expected;
   int heard;
@@ -84,7 +91,8 @@ int heard();
 
 // One line of the receiver's text (NMEA 0183), for the task and for a check: a GGA sentence with a fix
 // sets the place and the count, one without a fix takes the place away, a GSV sentence adds to the
-// satellites heard until the next GGA, and any other line does nothing.
+// satellites heard until the next GGA, and any other line does nothing. A GGA sentence with a fix whose
+// place is none on the earth, or no number, is such a line: the place and the count stay as they were.
 void read_sentence(const char* line);
 
 }  // namespace board
