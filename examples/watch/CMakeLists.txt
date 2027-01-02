@@ -168,6 +168,15 @@ target_include_directories(board_png_rows PRIVATE ${port}/watch/main)
 target_link_libraries(board_png_rows PRIVATE cppreflectui::cppreflectui)
 target_compile_options(board_png_rows PRIVATE --embed-dir=${port}/watch/tests)
 target_compile_features(board_png_rows PRIVATE cxx_std_26)
+# The fuzz target of those rows, with a plain main: its corpus, and every input that a fuzzer finds
+# later, is replayed under every preset, the sanitizers among them. fuzz/afl.sh fuzzes it with coverage.
+add_executable(fuzz_tile_rows_replay ${PROJECT_SOURCE_DIR}/fuzz/tile_rows.cpp ${PROJECT_SOURCE_DIR}/fuzz/replay_main.cpp
+                                     ${port}/watch/main/png_rows.cpp)
+target_include_directories(fuzz_tile_rows_replay PRIVATE ${port}/watch/main)
+target_link_libraries(fuzz_tile_rows_replay PRIVATE cppreflectui::cppreflectui cppreflectui_warnings)
+target_compile_features(fuzz_tile_rows_replay PRIVATE cxx_std_26)
+file(GLOB WATCH_TILE_CORPUS CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/fuzz/corpus/tile_rows/*)
+add_test(NAME fuzz_corpus_tile_rows COMMAND fuzz_tile_rows_replay ${WATCH_TILE_CORPUS})
 add_executable(watch_letters tests/letters.cpp)
 target_link_libraries(watch_letters PRIVATE watch_pages)
 # The tile arithmetic of the map knows no screen either.

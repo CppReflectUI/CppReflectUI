@@ -5,7 +5,8 @@
 #   fuzz/afl.sh [seconds] [target]     (default 600, runtime_document)
 #
 # Targets: runtime_document (corpus/document), mcp_message (corpus/mcp),
-# mcp_stream (corpus/stream).
+# mcp_stream (corpus/stream), tile_rows (corpus/tile_rows; the rows of the watch's
+# PNG reader, with the main of replay_main.cpp).
 # AFL_PLUGIN and LVGL_SRC say where the plugin and LVGL's source are, if not in build/.
 #
 # Needs: the host-v96-asan preset built (for LVGL), afl-fuzz on the PATH, and the
@@ -19,11 +20,15 @@ set -eu
 cd "$(dirname "$0")/.."
 seconds=${1:-600}
 target=${2:-runtime_document}
+# What a target needs beside its own file: more sources, and where its headers are.
+more=
+watch=ports/esp32s3_amoled_175/watch/main
 case $target in
   runtime_document) corpus=fuzz/corpus/document ;;
   mcp_message) corpus=fuzz/corpus/mcp ;;
   mcp_stream) corpus=fuzz/corpus/stream ;;
-  *) echo "afl.sh: no target '$target'. Targets: runtime_document, mcp_message, mcp_stream" >&2; exit 2 ;;
+  tile_rows) corpus=fuzz/corpus/tile_rows; more="fuzz/replay_main.cpp $watch/png_rows.cpp -I$watch" ;;
+  *) echo "afl.sh: no target '$target'. Targets: runtime_document, mcp_message, mcp_stream, tile_rows" >&2; exit 2 ;;
 esac
 plugin=${AFL_PLUGIN:-$PWD/build/_tools/afl/afl-gcc-pass.so}
 source=${LVGL_SRC:-build/_src/lvgl-v9.6.1}
@@ -46,7 +51,7 @@ g++-16 -std=gnu++26 -freflection -O1 -g -fsanitize=address,undefined,float-cast-
   -DLV_USE_TEST_SCREENSHOT_COMPARE=1 \
   -Iinclude -isystem "$source" -isystem "$source/include" -isystem "$lvgl" \
   --embed-dir="$source/include" \
-  "fuzz/$target.cpp" $extra "$lvgl/liblvgl.a" "$runtime" -lstdc++exp \
+  "fuzz/$target.cpp" $more $extra "$lvgl/liblvgl.a" "$runtime" -lstdc++exp \
   -o "$out/${target}_afl"
 
 rm -rf "$out/afl_out_$target"
