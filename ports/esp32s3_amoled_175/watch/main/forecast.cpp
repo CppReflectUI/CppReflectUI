@@ -23,7 +23,12 @@ std::optional<double> number(std::string_view text, std::string_view part, std::
   return read;
 }
 
-int whole(double degrees) { return static_cast<int>(std::lround(degrees)); }
+// The whole number nearest to what was read, and nothing for a number below `least` or above `most`, or
+// for what is no number.
+std::optional<int> whole(std::optional<double> read, int least, int most) {
+  if (!read || !(*read >= least && *read <= most)) return std::nullopt;
+  return static_cast<int>(std::lround(*read));
+}
 
 constexpr int millionths_a_hundredth = 10'000;
 constexpr int hundredths             = 100;
@@ -37,18 +42,19 @@ int write(int millionths, char* into, std::size_t room) {
 }  // namespace
 
 std::optional<weather> read(std::string_view answer) {
-  const auto now  = number(answer, R"("current":{)"sv, R"("temperature_2m":)"sv);
-  const auto sky  = number(answer, R"("current":{)"sv, R"("weather_code":)"sv);
-  const auto high = number(answer, R"("daily":{)"sv, R"("temperature_2m_max":[)"sv);
-  const auto low  = number(answer, R"("daily":{)"sv, R"("temperature_2m_min":[)"sv);
+  const auto now  = whole(number(answer, R"("current":{)"sv, R"("temperature_2m":)"sv), coldest, hottest);
+  const auto sky  = whole(number(answer, R"("current":{)"sv, R"("weather_code":)"sv), 0, last_sky_code);
+  const auto high = whole(number(answer, R"("daily":{)"sv, R"("temperature_2m_max":[)"sv), coldest, hottest);
+  const auto low  = whole(number(answer, R"("daily":{)"sv, R"("temperature_2m_min":[)"sv), coldest, hottest);
   if (!now || !sky || !high || !low) return std::nullopt;
-  return weather{.sky_code = whole(*sky), .now = whole(*now), .highest = whole(*high), .lowest = whole(*low)};
+  return weather{.sky_code = *sky, .now = *now, .highest = *high, .lowest = *low};
 }
 
 std::optional<std::chrono::seconds> zone(std::string_view answer) {
   const auto ahead = number(answer, "{"sv, R"("utc_offset_seconds":)"sv);
   constexpr double seconds_a_day = 24 * 60 * 60;
-  if (!ahead || !(std::abs(*ahead) < seconds_a_day)) return std::nullopt;
+  constexpr double rounds_to_a_day = seconds_a_day - 0.5;  // from here std::lround gives a whole day
+  if (!ahead || !(std::abs(*ahead) < rounds_to_a_day)) return std::nullopt;
   return std::chrono::seconds{std::lround(*ahead)};
 }
 

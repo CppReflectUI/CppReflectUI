@@ -177,6 +177,20 @@ target_link_libraries(fuzz_tile_rows_replay PRIVATE cppreflectui::cppreflectui c
 target_compile_features(fuzz_tile_rows_replay PRIVATE cxx_std_26)
 file(GLOB WATCH_TILE_CORPUS CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/fuzz/corpus/tile_rows/*)
 add_test(NAME fuzz_corpus_tile_rows COMMAND fuzz_tile_rows_replay ${WATCH_TILE_CORPUS})
+# The fuzz targets of the weather's answer and of the receiver's text, replayed in the same way. They are
+# plain C++, so Clang fuzzes them with coverage every night (fuzz-json in nightly.yml).
+add_executable(fuzz_weather_answer_replay ${PROJECT_SOURCE_DIR}/fuzz/weather_answer.cpp
+                                          ${PROJECT_SOURCE_DIR}/fuzz/replay_main.cpp ${port}/watch/main/forecast.cpp)
+target_include_directories(fuzz_weather_answer_replay PRIVATE ${port}/watch/main)
+target_link_libraries(fuzz_weather_answer_replay PRIVATE cppreflectui_warnings)
+file(GLOB WATCH_WEATHER_CORPUS CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/fuzz/corpus/weather_answer/*)
+add_test(NAME fuzz_corpus_weather_answer COMMAND fuzz_weather_answer_replay ${WATCH_WEATHER_CORPUS})
+add_executable(fuzz_place_text_replay ${PROJECT_SOURCE_DIR}/fuzz/place_text.cpp ${PROJECT_SOURCE_DIR}/fuzz/replay_main.cpp
+                                      ${port}/board/place_text.cpp)
+target_include_directories(fuzz_place_text_replay PRIVATE ${port}/board/include)
+target_link_libraries(fuzz_place_text_replay PRIVATE cppreflectui_warnings)
+file(GLOB WATCH_PLACE_TEXT_CORPUS CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/fuzz/corpus/place_text/*)
+add_test(NAME fuzz_corpus_place_text COMMAND fuzz_place_text_replay ${WATCH_PLACE_TEXT_CORPUS})
 add_executable(watch_letters tests/letters.cpp)
 target_link_libraries(watch_letters PRIVATE watch_pages)
 # The tile arithmetic of the map knows no screen either.

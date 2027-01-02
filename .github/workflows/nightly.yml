@@ -115,7 +115,13 @@ jobs:
           clang++ -std=c++23 -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
             -Iinclude -Iexamples/watch -Iports/esp32s3_amoled_175/watch/main \
             fuzz/route_answer.cpp ports/esp32s3_amoled_175/watch/main/route_answer.cpp examples/watch/route.cpp -o route_answer
-      - name: Fuzz for three quarters of an hour
+          clang++ -std=c++23 -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
+            -Iports/esp32s3_amoled_175/watch/main \
+            fuzz/weather_answer.cpp ports/esp32s3_amoled_175/watch/main/forecast.cpp -o weather_answer
+          clang++ -std=c++23 -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
+            -Iports/esp32s3_amoled_175/board/include \
+            fuzz/place_text.cpp ports/esp32s3_amoled_175/board/place_text.cpp -o place_text
+      - name: Fuzz for most of an hour
         run: |
           mkdir -p new_corpus
           ./json_reader new_corpus fuzz/corpus/json -max_total_time=1800 -max_len=4096
@@ -125,6 +131,10 @@ jobs:
           ./ical new_ical fuzz/corpus/ical -max_total_time=300 -max_len=4096
           mkdir -p new_route
           ./route_answer new_route fuzz/corpus/route_answer -max_total_time=300 -max_len=6000
+          mkdir -p new_weather
+          ./weather_answer new_weather fuzz/corpus/weather_answer -max_total_time=300 -max_len=2048
+          mkdir -p new_text
+          ./place_text new_text fuzz/corpus/place_text -max_total_time=300 -max_len=1024
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
