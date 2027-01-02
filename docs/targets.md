@@ -85,13 +85,13 @@ idf.py -C ports/esp32s3_amoled_175/watch -B build/esp32s3-watch build flash moni
 
 LVGL's heap lies in the extra RAM, which keeps the chip's own RAM free for radios and audio; the pages slid no slower for it on the board (2026-12-16).
 
-The nightly run builds this port in an image with ESP-IDF at that commit, with the components that `dependencies.lock` pins, and fails when the build fails, changes the lock or is over the budget of the chip's own RAM (`tools/esp32s3-run.sh`). It runs nothing, and a pull request does not build the port. It judges three sizes of the program in bytes (`tools/metrics/probes.json`, kind `size`):
+The nightly run builds this port in an image with ESP-IDF at that commit, with the components that `dependencies.lock` pins, and fails when the build fails, changes the lock or is over the budget of the chip's own RAM (`tools/esp32s3-run.sh`). It runs nothing, and a pull request does not build the port. It judges three sizes of the program in bytes (`tools/metrics/probes.json`, kind `size`). The second column is what the night of <!-- number: watch.image.date -->2027-01-01<!-- /number --> measured:
 
-| Size | Fails the night above its baseline by |
-|---|---|
-| Flash: what the application image holds | 4,096 bytes |
-| The chip's own RAM, code included | 1,024 bytes |
-| The extra RAM, where LVGL's heap lies | 1,024 bytes |
+| Size | Bytes | Fails the night above its baseline by |
+|---|---|---|
+| Flash: what the application image holds | <!-- number: watch.image.flash -->2,773,885<!-- /number --> | 4,096 bytes |
+| The chip's own RAM, code included | <!-- number: watch.image.ram -->193,884<!-- /number --> | 1,024 bytes |
+| The extra RAM, where LVGL's heap lies | <!-- number: watch.image.psram -->3,323,864<!-- /number --> | 1,024 bytes |
 
 Beside the face, the pages and touch, the port links to an iPhone over Bluetooth, plays the ring and the chime through the board's codec, reads its place from the satellite receiver of the board's -G version, and joins a Wi-Fi network to fetch the weather of that place.
 
